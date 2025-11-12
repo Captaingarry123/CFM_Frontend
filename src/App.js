@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SidebarProvider } from './contexts/SidebarContext';
 import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
+import { NotificationProvider } from './contexts/NotificationContext';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -21,6 +22,10 @@ import RemindersManagement from './pages/RemindersManagement';
 import Reports from './pages/Reports';
 import AdminManagement from './pages/AdminManagement';
 import Settings from './pages/Settings';
+import FleetVesselManagement from './pages/FleetVesselManagement';
+import AdminAssignments from './pages/AdminAssignments';
+import AdminNotifications from './pages/AdminNotifications';
+import ClientNotifications from './pages/ClientNotifications';
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -29,7 +34,10 @@ const AdminRoutes = () => {
       <Route path="/dashboard" element={<AdminDashboard />} />
       <Route path="/crew" element={<CrewManagement />} />
       <Route path="/clients" element={<ClientManagement />} />
+      <Route path="/fleet-vessel" element={<FleetVesselManagement />} />
+      <Route path="/assignments" element={<AdminAssignments />} />
       <Route path="/requests" element={<AdminRequests />} />
+      <Route path="/notifications" element={<AdminNotifications />} />
       <Route path="/reminders" element={<RemindersManagement />} />
       <Route path="/reports" element={<Reports />} />
       <Route path="/admin-management" element={<AdminManagement />} />
@@ -46,6 +54,7 @@ const ClientRoutes = () => {
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/requests" element={<ClientRequests />} />
+      <Route path="/notifications" element={<ClientNotifications />} />
       <Route path="*" element={<Navigate to="/client/portal" />} />
     </Routes>
   );
@@ -106,7 +115,7 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />
-            <Route path="/register" element={<CrewRegistration />} />
+            <Route path="/register" element={<Navigate to="/" replace />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/client/login" element={<ClientLogin />} />
             
@@ -115,11 +124,13 @@ function App() {
               path="/admin/*" 
               element={
                 <ProtectedRoute userType="admin">
-                  <SidebarProvider type="admin">
-                    <UrgentCrewProvider>
-                      <AdminRoutes />
-                    </UrgentCrewProvider>
-                  </SidebarProvider>
+                  <NotificationProvider>
+                    <SidebarProvider type="admin">
+                      <UrgentCrewProvider>
+                        <AdminRoutes />
+                      </UrgentCrewProvider>
+                    </SidebarProvider>
+                  </NotificationProvider>
                 </ProtectedRoute>
               } 
             />
@@ -129,9 +140,11 @@ function App() {
               path="/client/*" 
               element={
                 <ProtectedRoute userType="client">
-                  <SidebarProvider type="client">
-                    <ClientRoutes />
-                  </SidebarProvider>
+                  <NotificationProvider>
+                    <SidebarProvider type="client">
+                      <ClientRoutes />
+                    </SidebarProvider>
+                  </NotificationProvider>
                 </ProtectedRoute>
               } 
             />

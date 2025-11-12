@@ -125,7 +125,41 @@ const ClientManagementContent = () => {
 
   const handleCreateClient = async () => {
     try {
-      await api.post('/admin/clients', createForm);
+      // Validate form before submitting
+      if (!createForm.companyName.trim()) {
+        alert('Please enter company name');
+        return;
+      }
+      if (!createForm.email.trim()) {
+        alert('Please enter email');
+        return;
+      }
+      if (!createForm.password.trim() || createForm.password.length < 6) {
+        alert('Password must be at least 6 characters long');
+        return;
+      }
+      if (!createForm.contactPerson.trim()) {
+        alert('Please enter contact person');
+        return;
+      }
+      if (!createForm.phone.trim()) {
+        alert('Please enter phone number');
+        return;
+      }
+      if (!createForm.address.trim()) {
+        alert('Please enter address');
+        return;
+      }
+      if (!createForm.industry.trim()) {
+        alert('Please enter industry');
+        return;
+      }
+
+      console.log('Creating client with data:', createForm);
+      const response = await api.post('/admin/clients', createForm);
+      console.log('Client creation response:', response.data);
+      
+      alert('Client created successfully!');
       setShowCreateModal(false);
       setCreateForm({
         companyName: '',
@@ -141,6 +175,27 @@ const ClientManagementContent = () => {
       fetchClients();
     } catch (error) {
       console.error('Error creating client:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Show specific error messages
+      if (error.response?.data?.message) {
+        alert(`Error: ${error.response.data.message}`);
+      } else if (error.response?.data?.errors) {
+        const errorMessages = error.response.data.errors.map(err => err.msg || err.message).join(', ');
+        alert(`Validation Error: ${errorMessages}`);
+      } else if (error.response?.status === 400) {
+        alert('Bad Request: Please check your input data');
+      } else if (error.response?.status === 401) {
+        alert('Unauthorized: Please login again');
+      } else if (error.response?.status === 403) {
+        alert('Forbidden: You do not have permission to create clients');
+      } else if (error.response?.status === 500) {
+        alert('Server Error: Please try again later');
+      } else if (error.message === 'Network Error') {
+        alert('Network Error: Please check your connection');
+      } else {
+        alert(`Error creating client: ${error.message || 'Unknown error'}`);
+      }
     }
   };
 
@@ -183,63 +238,61 @@ const ClientManagementContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${
+        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+      } transition-all duration-300 overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center py-6">
+          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
+            <div className="flex items-center py-3">
               <div className="flex items-center">
-                <Ship className="h-8 w-8 text-primary-600 mr-2" />
-                <h1 className="text-2xl font-bold text-gray-900">Client Management</h1>
+              <img 
+                src="/crewdex.png" 
+                alt="Crewdex Logo" 
+                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+              />
+                <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">Client Management</h1>
               </div>
-              {/* <div className="flex items-center space-x-4">
-                <button
-                  onClick={() => navigate('/admin/dashboard')}
-                  className="text-gray-600 hover:text-gray-900"
-                >
-                  Dashboard
-                </button>
-              </div> */}
             </div>
           </div>
         </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+        <div className="flex-1 py-3 sm:py-4 overflow-x-hidden overflow-y-auto">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 overflow-x-hidden">
         {/* Stats Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                <Building className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+              <div className="p-1.5 bg-blue-100 rounded-lg">
+                <Building className="h-4 w-4 text-blue-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Total Clients</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">{total}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Total Clients</p>
+                <p className="text-xl font-bold text-gray-900">{total}</p>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                <UserCheck className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+              <div className="p-1.5 bg-green-100 rounded-lg">
+                <UserCheck className="h-4 w-4 text-green-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Active</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Active</p>
+                <p className="text-xl font-bold text-gray-900">
                   {clients.filter(c => c.isActive).length}
                 </p>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                <UserX className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
+              <div className="p-1.5 bg-red-100 rounded-lg">
+                <UserX className="h-4 w-4 text-red-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Inactive</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Inactive</p>
+                <p className="text-xl font-bold text-gray-900">
                   {clients.filter(c => !c.isActive).length}
                 </p>
               </div>
@@ -248,9 +301,9 @@ const ClientManagementContent = () => {
         </div>
 
         {/* Filters and Actions */}
-        <div className="bg-white rounded-lg shadow mb-6">
-          <div className="p-6">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+        <div className="bg-white rounded-lg shadow mb-3">
+          <div className="p-3">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
               {/* Search */}
               <div className="flex-1 max-w-md">
                 <div className="relative">
@@ -274,11 +327,11 @@ const ClientManagementContent = () => {
               </div>
 
               {/* Filters and Actions */}
-              <div className="flex flex-wrap gap-4 items-center">
+              <div className="flex flex-wrap gap-2 sm:gap-4 items-center">
                 <select
                   value={filters.isActive}
                   onChange={(e) => handleFilterChange('isActive', e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base w-full sm:w-auto"
                 >
                   <option value="">All Status</option>
                   <option value="true">Active</option>
@@ -288,10 +341,11 @@ const ClientManagementContent = () => {
                 {/* Add Client Button */}
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200"
+                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 text-sm sm:text-base w-full sm:w-auto"
                 >
-                  <Building className="h-4 w-4 mr-2" />
-                  Add Client
+                  <Building className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Add Client</span>
+                  <span className="sm:hidden">Add</span>
                 </button>
               </div>
 
@@ -300,30 +354,30 @@ const ClientManagementContent = () => {
         </div>
 
         {/* Clients Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden stable-table table-container">
-          <div className="overflow-x-auto">
-            <table className="client-table min-w-full divide-y divide-gray-200" style={{ minWidth: '1200px' }}>
-              <thead className="bg-gray-50">
+        <div className="bg-white rounded-lg shadow overflow-hidden stable-table">
+          <div className="table-container overflow-x-auto overflow-y-visible" style={{ maxWidth: '100%' }}>
+            <table className="client-table min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Company
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Contact Person
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Email
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Industry
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Created
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -333,34 +387,34 @@ const ClientManagementContent = () => {
                   <>
                     {[...Array(5)].map((_, index) => (
                       <tr key={index} className="animate-pulse">
-                        <td className="px-6 py-4">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
                           <div className="flex items-center">
-                            <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
-                            <div className="ml-4">
-                              <div className="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                              <div className="h-3 bg-gray-200 rounded w-24"></div>
+                            <div className="h-8 w-8 sm:h-10 sm:w-10 bg-gray-200 rounded-full"></div>
+                            <div className="ml-2 sm:ml-4">
+                              <div className="h-3 sm:h-4 bg-gray-200 rounded w-24 sm:w-32 mb-2"></div>
+                              <div className="h-2 sm:h-3 bg-gray-200 rounded w-20 sm:w-24"></div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="h-4 bg-gray-200 rounded w-24"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-20 sm:w-24"></div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="h-4 bg-gray-200 rounded w-32"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-24 sm:w-32"></div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="h-4 bg-gray-200 rounded w-28"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-20 sm:w-28"></div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="h-4 bg-gray-200 rounded w-20"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-16 sm:w-20"></div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="h-6 bg-gray-200 rounded-full w-16"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="h-5 sm:h-6 bg-gray-200 rounded-full w-12 sm:w-16"></div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex space-x-2">
-                            <div className="h-8 bg-gray-200 rounded w-16"></div>
-                            <div className="h-8 bg-gray-200 rounded w-16"></div>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <div className="flex space-x-1 sm:space-x-2">
+                            <div className="h-6 sm:h-8 bg-gray-200 rounded w-12 sm:w-16"></div>
+                            <div className="h-6 sm:h-8 bg-gray-200 rounded w-12 sm:w-16"></div>
                           </div>
                         </td>
                       </tr>
@@ -368,36 +422,36 @@ const ClientManagementContent = () => {
                   </>
                 ) : clients.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-8 sm:py-12 text-center text-xs sm:text-sm text-gray-500">
                       No clients found
                     </td>
                   </tr>
                 ) : (
                   clients.map((client) => (
                     <tr key={client._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10">
-                            <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                              <Building className="h-5 w-5 text-primary-600" />
+                          <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
+                              <Building className="h-4 w-4 sm:h-5 sm:w-5 text-primary-600" />
                             </div>
                           </div>
-                          <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">{client.companyName}</div>
-                            <div className="text-sm text-gray-500">{client.phone}</div>
+                          <div className="ml-2 sm:ml-4">
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">{client.companyName}</div>
+                            <div className="text-xs sm:text-sm text-gray-500">{client.phone}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{client.contactPerson}</div>
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                        <div className="text-xs sm:text-sm text-gray-900">{client.contactPerson}</div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{client.email}</div>
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                        <div className="text-xs sm:text-sm text-gray-900">{client.email}</div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{client.industry}</div>
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                        <div className="text-xs sm:text-sm text-gray-900">{client.industry}</div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 py-1 text-xs rounded-full ${
                           client.isActive 
                             ? 'bg-green-100 text-green-800' 
@@ -406,10 +460,10 @@ const ClientManagementContent = () => {
                           {client.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-xs sm:text-sm text-gray-500">
                         {formatDate(client.createdAt)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
                         <div className="flex justify-end space-x-2">
                           <button
                             onClick={() => handleViewDetails(client._id)}
@@ -505,8 +559,8 @@ const ClientManagementContent = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-20 mx-auto p-5 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
             <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Client Details</h3>
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Client Details</h3>
                 <button
                   onClick={() => setShowDetailModal(false)}
                   className="text-gray-400 hover:text-gray-600"
@@ -589,108 +643,127 @@ const ClientManagementContent = () => {
 
       {/* Create Client Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Create New Client</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
+              <div className="flex items-center space-x-3">
+                <Building className="h-6 w-6" />
+                <h3 className="text-xl font-bold">Create New Client</h3>
+              </div>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            {/* Form Content */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Left Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Company Name *</label>
+                    <input
+                      type="text"
+                      value={createForm.companyName}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, companyName: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter company name"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                    <input
+                      type="email"
+                      value={createForm.email}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, email: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter email address"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
+                    <input
+                      type="password"
+                      value={createForm.password}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, password: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter password"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Contact Person *</label>
+                    <input
+                      type="text"
+                      value={createForm.contactPerson}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter contact person name"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Right Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
+                    <input
+                      type="tel"
+                      value={createForm.phone}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, phone: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter phone number"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Industry *</label>
+                    <input
+                      type="text"
+                      value={createForm.industry}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, industry: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter industry"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Width Address Field */}
+              <div className="mt-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                <textarea
+                  value={createForm.address}
+                  onChange={(e) => setCreateForm(prev => ({ ...prev, address: e.target.value }))}
+                  rows={3}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
+                  placeholder="Enter company address"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
                 <button
                   onClick={() => setShowCreateModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Company Name</label>
-                  <input
-                    type="text"
-                    value={createForm.companyName}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, companyName: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter company name"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    value={createForm.email}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter email address"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                  <input
-                    type="password"
-                    value={createForm.password}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, password: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter password"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Contact Person</label>
-                  <input
-                    type="text"
-                    value={createForm.contactPerson}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, contactPerson: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter contact person name"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                  <input
-                    type="tel"
-                    value={createForm.phone}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, phone: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter phone number"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
-                  <textarea
-                    value={createForm.address}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, address: e.target.value }))}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter company address"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Industry</label>
-                  <input
-                    type="text"
-                    value={createForm.industry}
-                    onChange={(e) => setCreateForm(prev => ({ ...prev, industry: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter industry"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleCreateClient}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
                 >
                   Create Client
                 </button>

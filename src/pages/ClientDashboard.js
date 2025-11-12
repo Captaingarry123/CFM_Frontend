@@ -101,34 +101,40 @@ const ClientDashboardContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-16'}`}>
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${
+        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+      } overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center py-6">
-              <Ship className="h-8 w-8 text-primary-600 mr-2" />
-              <h1 className="text-2xl font-bold text-gray-900">Client Dashboard</h1>
+          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
+            <div className="flex items-center py-3">
+            <img 
+                src="/crewdex.png" 
+                alt="Crewdex Logo" 
+                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+              />
+              <h1 className="text-xl font-bold text-gray-900">Client Dashboard</h1>
             </div>
           </div>
         </header>
 
-        <div className="flex-1 py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Welcome Section */}
-            <div className="mb-6">
-              <div className="bg-white rounded-lg shadow p-4">
+            <div className="mb-3">
+              <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                    <h2 className="text-base font-semibold text-gray-900 mb-0.5">
                       Welcome back, {user?.contactPerson}! 👋
                     </h2>
-                    <p className="text-gray-600 text-sm">
+                    <p className="text-gray-600 text-xs">
                       Here's an overview of your crew management activities.
                     </p>
                   </div>
                   <div className="hidden md:block">
-                    <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                      <Users className="h-6 w-6 text-white" />
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+                      <Users className="h-4 w-4 text-white" />
                     </div>
                   </div>
                 </div>
@@ -136,99 +142,111 @@ const ClientDashboardContent = () => {
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+              <button
+                onClick={() => navigate('/client/portal')}
+                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+              >
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <Users className="h-6 w-6 text-blue-600" />
+                    <div className="p-1.5 bg-blue-100 rounded-lg">
+                      <Users className="h-4 w-4 text-blue-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Available Crew</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Available Crew</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {dashboardData.availableCrewCount || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </button>
 
-              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+              <button
+                onClick={() => navigate('/client/portal?tab=shortlisted')}
+                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+              >
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-pink-100 rounded-lg">
-                      <Heart className="h-6 w-6 text-pink-600" />
+                    <div className="p-1.5 bg-pink-100 rounded-lg">
+                      <Heart className="h-4 w-4 text-pink-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Shortlisted</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Shortlisted</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {dashboardData.shortlistedCount || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </button>
 
-              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+              <button
+                onClick={() => navigate('/client/requests')}
+                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+              >
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <MessageSquare className="h-6 w-6 text-green-600" />
+                    <div className="p-1.5 bg-green-100 rounded-lg">
+                      <MessageSquare className="h-4 w-4 text-green-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Total Requests</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Total Requests</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {dashboardData.requestsCount || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </button>
 
-              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+              <button
+                onClick={() => navigate('/client/requests?status=approved')}
+                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+              >
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <CheckCircle className="h-6 w-6 text-purple-600" />
+                    <div className="p-1.5 bg-purple-100 rounded-lg">
+                      <CheckCircle className="h-4 w-4 text-purple-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Approved</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Approved</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {dashboardData.approvedRequestsCount || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </button>
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow p-4 mb-6">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white rounded-lg shadow p-3 mb-3">
+              <h3 className="text-sm font-medium text-gray-900 mb-2">Quick Actions</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <button
                   onClick={() => navigate('/client/portal')}
-                  className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-2 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <Users className="h-5 w-5 text-primary-600" />
+                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <Users className="h-4 w-4 text-primary-600" />
                   </div>
-                  <div className="text-left ml-3">
-                    <p className="font-medium text-gray-900 group-hover:text-primary-700">Browse Available Crew</p>
-                    <p className="text-sm text-gray-600">Find qualified crew members</p>
+                  <div className="text-left ml-2.5">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Browse Available Crew</p>
+                    <p className="text-xs text-gray-600">Find qualified crew members</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => navigate('/client/portal')}
-                  className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-2 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <Heart className="h-5 w-5 text-primary-600" />
+                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <Heart className="h-4 w-4 text-primary-600" />
                   </div>
-                  <div className="text-left ml-3">
-                    <p className="font-medium text-gray-900 group-hover:text-primary-700">View Shortlisted Crew</p>
-                    <p className="text-sm text-gray-600">Your saved crew members</p>
+                  <div className="text-left ml-2.5">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">View Shortlisted Crew</p>
+                    <p className="text-xs text-gray-600">Your saved crew members</p>
                   </div>
                 </button>
               </div>
@@ -236,20 +254,20 @@ const ClientDashboardContent = () => {
 
             {/* Recent Requests */}
             <div className="bg-white rounded-lg shadow">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Recent Requests</h3>
+              <div className="px-4 py-2 border-b border-gray-200">
+                <h3 className="text-sm font-medium text-gray-900">Recent Requests</h3>
               </div>
-              <div className="p-6">
+              <div className="p-3">
                 {dashboardData.recentRequests && dashboardData.recentRequests.length > 0 ? (
-                  <div className="max-h-96 overflow-y-auto space-y-4 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                     {dashboardData.recentRequests.map((request) => (
-                      <div key={request._id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div key={request._id} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
                         <div>
-                          <p className="font-medium text-gray-900">{request.crew?.fullName}</p>
-                          <p className="text-sm text-gray-600">{request.crew?.rank} • {request.requestType}</p>
+                          <p className="text-sm font-medium text-gray-900">{request.crew?.fullName}</p>
+                          <p className="text-xs text-gray-600">{request.crew?.rank} • {request.requestType}</p>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-1 text-xs rounded-full ${
+                          <span className={`px-2 py-0.5 text-xs rounded-full ${
                             request.status === 'approved' ? 'bg-green-100 text-green-800' :
                             request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                             request.status === 'rejected' ? 'bg-red-100 text-red-800' :
@@ -265,10 +283,10 @@ const ClientDashboardContent = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8">
-                    <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-500">No requests yet</p>
-                    <p className="text-sm text-gray-400 mt-1">
+                  <div className="text-center py-4">
+                    <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">No requests yet</p>
+                    <p className="text-xs text-gray-400 mt-1">
                       Start browsing crew to make your first request
                     </p>
                   </div>

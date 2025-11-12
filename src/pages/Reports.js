@@ -115,14 +115,14 @@ const ReportsContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`} style={{ minWidth: sidebarOpen ? 'calc(100vw - 256px)' : 'calc(100vw - 64px)', maxWidth: 'none' }}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between py-6">
+            <div className="flex items-center justify-between py-3">
               <div className="flex items-center">
-                <BarChart3 className="h-8 w-8 text-primary-600 mr-2" />
-                <h1 className="text-2xl font-bold text-gray-900">Reports & Analytics</h1>
+                <BarChart3 className="h-6 w-6 text-primary-600 mr-2" />
+                <h1 className="text-xl font-bold text-gray-900">Reports & Analytics</h1>
               </div>
               <div className="flex items-center space-x-4">
                 <select
@@ -164,10 +164,10 @@ const ReportsContent = () => {
           </div>
         </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
             {/* Tab Navigation */}
-            <div className="mb-6">
+            <div className="mb-3">
               <nav className="flex space-x-8">
                 <button
                   onClick={() => setActiveTab('overview')}
@@ -206,57 +206,57 @@ const ReportsContent = () => {
             {activeTab === 'overview' && analyticsData && (
               <div className="space-y-6">
                 {/* Key Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
-                      <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                        <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+                      <div className="p-1.5 bg-blue-100 rounded-lg">
+                        <Users className="h-4 w-4 text-blue-600" />
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Total Crew</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Total Crew</p>
+                        <p className="text-xl font-semibold text-gray-900">
                           {formatNumber(analyticsData.crewStats.total)}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
-                      <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                        <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                      <div className="p-1.5 bg-green-100 rounded-lg">
+                        <CheckCircle className="h-4 w-4 text-green-600" />
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Approved</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Approved</p>
+                        <p className="text-xl font-semibold text-gray-900">
                           {formatNumber(analyticsData.crewStats.approved)}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
-                      <div className="p-2 sm:p-3 bg-yellow-100 rounded-lg">
-                        <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
+                      <div className="p-1.5 bg-yellow-100 rounded-lg">
+                        <Clock className="h-4 w-4 text-yellow-600" />
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Pending</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Pending</p>
+                        <p className="text-xl font-semibold text-gray-900">
                           {formatNumber(analyticsData.crewStats.pending)}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
-                      <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                        <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
+                      <div className="p-1.5 bg-red-100 rounded-lg">
+                        <AlertTriangle className="h-4 w-4 text-red-600" />
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Missing Docs</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Missing Docs</p>
+                        <p className="text-xl font-semibold text-gray-900">
                           {formatNumber(analyticsData.crewStats.missingDocs)}
                         </p>
                       </div>
@@ -265,7 +265,7 @@ const ReportsContent = () => {
                 </div>
 
                 {/* Charts Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   {/* Nationality Distribution */}
                   <div className="bg-white rounded-lg shadow p-6">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Nationalities</h3>

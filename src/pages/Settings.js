@@ -325,25 +325,25 @@ const SettingsContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`} style={{ minWidth: sidebarOpen ? 'calc(100vw - 256px)' : 'calc(100vw - 64px)', maxWidth: 'none' }}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-6">
+            <div className="flex justify-between items-center py-3">
               <div className="flex items-center">
-                <SettingsIcon className="h-8 w-8 text-primary-600 mr-2" />
-                <h1 className="text-2xl font-bold text-gray-900">Admin Settings & Management</h1>
+                <SettingsIcon className="h-6 w-6 text-primary-600 mr-2" />
+                <h1 className="text-xl font-bold text-gray-900">Admin Settings & Management</h1>
               </div>
             </div>
           </div>
         </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
             {/* Tab Navigation */}
-            <div className="bg-white rounded-lg shadow mb-6">
+            <div className="bg-white rounded-lg shadow mb-3">
               <div className="border-b border-gray-200">
-                <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+                <nav className="-mb-px flex space-x-8 px-4" aria-label="Tabs">
                   {tabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
@@ -354,9 +354,9 @@ const SettingsContent = () => {
                           activeTab === tab.id
                             ? 'border-primary-500 text-primary-600'
                             : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
+                        } whitespace-nowrap py-2 px-1 border-b-2 font-medium text-xs flex items-center`}
                       >
-                        <Icon className="h-4 w-4 mr-2" />
+                        <Icon className="h-3 w-3 mr-1.5" />
                         {tab.label}
                       </button>
                     );
@@ -367,106 +367,106 @@ const SettingsContent = () => {
 
             {/* Tab Content */}
             {activeTab === 'dashboard' && (
-              <div className="space-y-6">
+              <div className="space-y-3">
                 {/* Stats Overview */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                          <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+                        <div className="p-1.5 bg-blue-100 rounded-lg">
+                          <Users className="h-4 w-4 text-blue-600" />
                         </div>
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Total Crew</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">{dashboardStats.totalCrew || 0}</p>
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Total Crew</p>
+                        <p className="text-xl font-semibold text-gray-900">{dashboardStats.totalCrew || 0}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                          <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                        <div className="p-1.5 bg-green-100 rounded-lg">
+                          <CheckCircle className="h-4 w-4 text-green-600" />
                         </div>
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Approved</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">{dashboardStats.approved || 0}</p>
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Approved</p>
+                        <p className="text-xl font-semibold text-gray-900">{dashboardStats.approved || 0}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="p-2 sm:p-3 bg-yellow-100 rounded-lg">
-                          <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
+                        <div className="p-1.5 bg-yellow-100 rounded-lg">
+                          <Clock className="h-4 w-4 text-yellow-600" />
                         </div>
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Pending</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">{dashboardStats.pending || 0}</p>
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Pending</p>
+                        <p className="text-xl font-semibold text-gray-900">{dashboardStats.pending || 0}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                  <div className="bg-white rounded-lg shadow p-3">
                     <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                          <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
+                        <div className="p-1.5 bg-red-100 rounded-lg">
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
                         </div>
                       </div>
-                      <div className="ml-3 sm:ml-4">
-                        <p className="text-xs sm:text-sm font-medium text-gray-500">Missing Docs</p>
-                        <p className="text-xl sm:text-2xl font-semibold text-gray-900">{dashboardStats.missingDocs || 0}</p>
+                      <div className="ml-3">
+                        <p className="text-xs font-medium text-gray-500">Missing Docs</p>
+                        <p className="text-xl font-semibold text-gray-900">{dashboardStats.missingDocs || 0}</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Quick Actions */}
-                <div className="bg-white rounded-lg shadow p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-white rounded-lg shadow p-3">
+                  <h3 className="text-sm font-medium text-gray-900 mb-2">Quick Actions</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <button
                       onClick={() => setActiveTab('crew-management')}
-                      className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                      className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                     >
-                      <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                        <FileText className="h-6 w-6 text-primary-600" />
+                      <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                        <FileText className="h-4 w-4 text-primary-600" />
                       </div>
-                      <div className="text-left ml-4">
-                        <p className="font-medium text-gray-900 group-hover:text-primary-700">Manage Crew Profiles</p>
-                        <p className="text-sm text-gray-600">View and manage all crew submissions</p>
+                      <div className="text-left ml-2.5">
+                        <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Manage Crew Profiles</p>
+                        <p className="text-xs text-gray-600">View and manage all crew submissions</p>
                       </div>
                     </button>
 
                     <button
                       onClick={() => setActiveTab('status-management')}
-                      className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                      className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                     >
-                      <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                        <CheckCircle className="h-6 w-6 text-primary-600" />
+                      <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                        <CheckCircle className="h-4 w-4 text-primary-600" />
                       </div>
-                      <div className="text-left ml-4">
-                        <p className="font-medium text-gray-900 group-hover:text-primary-700">Status Management</p>
-                        <p className="text-sm text-gray-600">Update crew status and approvals</p>
+                      <div className="text-left ml-2.5">
+                        <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Status Management</p>
+                        <p className="text-xs text-gray-600">Update crew status and approvals</p>
                       </div>
                     </button>
 
                     <button
                       onClick={() => setActiveTab('export-download')}
-                      className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                      className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                     >
-                      <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                        <Download className="h-6 w-6 text-primary-600" />
+                      <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                        <Download className="h-4 w-4 text-primary-600" />
                       </div>
-                      <div className="text-left ml-4">
-                        <p className="font-medium text-gray-900 group-hover:text-primary-700">Export Data</p>
-                        <p className="text-sm text-gray-600">Download crew data and reports</p>
+                      <div className="text-left ml-2.5">
+                        <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Export Data</p>
+                        <p className="text-xs text-gray-600">Download crew data and reports</p>
                       </div>
                     </button>
                   </div>
@@ -475,13 +475,13 @@ const SettingsContent = () => {
             )}
 
             {activeTab === 'crew-management' && (
-              <div className="space-y-6">
+              <div className="space-y-3">
                 {/* Filters */}
-                <div className="bg-white rounded-lg shadow p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Crew Profile Management</h3>
+                <div className="bg-white rounded-lg shadow p-3">
+                  <h3 className="text-sm font-medium text-gray-900 mb-2">Crew Profile Management</h3>
                   
                   {/* Search and Filters */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
                       <div className="relative">
@@ -653,44 +653,44 @@ const SettingsContent = () => {
 
             {/* Status Management Tab */}
             {activeTab === 'status-management' && (
-              <div className="space-y-6">
+              <div className="space-y-3">
                 {/* Status Overview */}
-              <div className="bg-white rounded-lg shadow p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-6">Crew Status Overview</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <div className="bg-white rounded-lg shadow p-3">
+                  <h3 className="text-sm font-medium text-gray-900 mb-2">Crew Status Overview</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                       <div className="flex items-center">
-                        <Clock className="h-8 w-8 text-yellow-600 mr-3" />
+                        <Clock className="h-5 w-5 text-yellow-600 mr-2" />
                         <div>
-                          <p className="text-sm font-medium text-yellow-800">Pending Review</p>
-                          <p className="text-2xl font-bold text-yellow-900">{statusCounts.pending}</p>
+                          <p className="text-xs font-medium text-yellow-800">Pending Review</p>
+                          <p className="text-xl font-bold text-yellow-900">{statusCounts.pending}</p>
               </div>
                       </div>
                     </div>
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                       <div className="flex items-center">
-                        <CheckCircle className="h-8 w-8 text-green-600 mr-3" />
+                        <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
                         <div>
-                          <p className="text-sm font-medium text-green-800">Approved</p>
-                          <p className="text-2xl font-bold text-green-900">{statusCounts.approved}</p>
+                          <p className="text-xs font-medium text-green-800">Approved</p>
+                          <p className="text-xl font-bold text-green-900">{statusCounts.approved}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                       <div className="flex items-center">
-                        <X className="h-8 w-8 text-red-600 mr-3" />
+                        <X className="h-5 w-5 text-red-600 mr-2" />
                         <div>
-                          <p className="text-sm font-medium text-red-800">Rejected</p>
-                          <p className="text-2xl font-bold text-red-900">{statusCounts.rejected}</p>
+                          <p className="text-xs font-medium text-red-800">Rejected</p>
+                          <p className="text-xl font-bold text-red-900">{statusCounts.rejected}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
                       <div className="flex items-center">
-                        <AlertTriangle className="h-8 w-8 text-orange-600 mr-3" />
+                        <AlertTriangle className="h-5 w-5 text-orange-600 mr-2" />
                         <div>
-                          <p className="text-sm font-medium text-orange-800">Missing Docs</p>
-                          <p className="text-2xl font-bold text-orange-900">{statusCounts.missingDocs}</p>
+                          <p className="text-xs font-medium text-orange-800">Missing Docs</p>
+                          <p className="text-xl font-bold text-orange-900">{statusCounts.missingDocs}</p>
                         </div>
                       </div>
                     </div>
@@ -698,10 +698,10 @@ const SettingsContent = () => {
                 </div>
 
                 {/* Bulk Status Update */}
-              <div className="bg-white rounded-lg shadow p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Bulk Status Update</h3>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-white rounded-lg shadow p-3">
+                  <h3 className="text-sm font-medium text-gray-900 mb-2">Bulk Status Update</h3>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Select Status
@@ -741,9 +741,9 @@ const SettingsContent = () => {
                 </div>
 
                 {/* Status Rules */}
-              <div className="bg-white rounded-lg shadow p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Status Rules & Guidelines</h3>
-                  <div className="space-y-4">
+              <div className="bg-white rounded-lg shadow p-3">
+                  <h3 className="text-sm font-medium text-gray-900 mb-2">Status Rules & Guidelines</h3>
+                  <div className="space-y-2">
                     <div className="border-l-4 border-yellow-400 pl-4">
                       <h4 className="font-medium text-gray-900">Pending Review</h4>
                       <p className="text-sm text-gray-600">New submissions awaiting initial review</p>
@@ -770,9 +770,9 @@ const SettingsContent = () => {
             )}
 
             {activeTab === 'export-download' && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Export/Download</h3>
-                <div className="space-y-4">
+              <div className="bg-white rounded-lg shadow p-3">
+                <h3 className="text-sm font-medium text-gray-900 mb-2">Export/Download</h3>
+                <div className="space-y-3">
                   <button
                     onClick={handleExport}
                     className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 flex items-center"
@@ -793,8 +793,8 @@ const SettingsContent = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-10 mx-auto p-0 border w-11/12 max-w-5xl shadow-lg rounded-md bg-white flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="flex justify-between items-center p-6 border-b border-gray-200 bg-white rounded-t-md">
-              <h3 className="text-lg font-medium text-gray-900">Crew Details</h3>
+            <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-white rounded-t-md">
+              <h3 className="text-base font-medium text-gray-900">Crew Details</h3>
               <button
                 onClick={() => {
                   setShowDetailModal(false);
@@ -807,12 +807,12 @@ const SettingsContent = () => {
             </div>
             
             {/* Modal Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="flex-1 overflow-y-auto p-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Personal Information */}
                 <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
-                  <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-2">Personal Information</h4>
+                  <div className="space-y-1.5">
                     <div className="flex">
                       <span className="font-medium text-gray-700 w-32">Name:</span>
                       <span className="text-gray-900">{selectedCrew.fullName}</span>
@@ -850,8 +850,8 @@ const SettingsContent = () => {
 
                 {/* Professional Information */}
                 <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
-                  <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-2">Professional Information</h4>
+                  <div className="space-y-1.5">
                     <div className="flex">
                       <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
                       <span className="text-gray-900">{selectedCrew.preferredVesselType || 'Not specified'}</span>
@@ -871,9 +871,9 @@ const SettingsContent = () => {
               </div>
 
               {/* Documents Section */}
-              <div className="mt-6">
-                <h4 className="text-md font-semibold text-gray-900 mb-3">Documents</h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="mt-4">
+                <h4 className="text-sm font-semibold text-gray-900 mb-2">Documents</h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {Object.entries(selectedCrew.documents || {}).map(([docType, doc]) => (
                     <div key={docType} className={`border rounded-lg p-3 ${doc ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
                       <div className="flex items-center justify-between">
@@ -900,7 +900,7 @@ const SettingsContent = () => {
             </div>
             
             {/* Modal Footer */}
-            <div className="flex justify-end space-x-3 p-6 border-t border-gray-200 bg-gray-50 rounded-b-md">
+            <div className="flex justify-end space-x-2 p-4 border-t border-gray-200 bg-gray-50 rounded-b-md">
               <button
                 onClick={handlePrintProfile}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center transition-colors duration-200"
@@ -947,10 +947,10 @@ const SettingsContent = () => {
       {/* Status Update Modal */}
       {showStatusModal && selectedCrew && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Update Status</h3>
+          <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Update Status</h3>
                 <button
                   onClick={() => {
                     setShowStatusModal(false);
@@ -1014,19 +1014,19 @@ const SettingsContent = () => {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end space-x-3">
+              <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setShowStatusModal(false);
                     setSidebarOpen(true);
                   }}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleStatusUpdate}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700"
                 >
                   Update Status
                 </button>
@@ -1039,10 +1039,10 @@ const SettingsContent = () => {
       {/* Client Assignment Modal */}
       {showClientAssignmentModal && selectedCrew && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Assign to Client Shortlist</h3>
+          <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Assign to Client Shortlist</h3>
                 <button
                   onClick={() => {
                     setShowClientAssignmentModal(false);
@@ -1079,19 +1079,19 @@ const SettingsContent = () => {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end space-x-3">
+              <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setShowClientAssignmentModal(false);
                     setSidebarOpen(true);
                   }}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleAssignToClient}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                  className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
                 >
                   Assign to Client
                 </button>

@@ -29,7 +29,9 @@ import {
   RefreshCw,
   Plus,
   MoreVertical,
-  Printer
+  Printer,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
 
 const RANKS = [
@@ -46,8 +48,7 @@ const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending Review', color: 'yellow' },
   { value: 'approved', label: 'Approved for Client View', color: 'green' },
   { value: 'rejected', label: 'Rejected', color: 'red' },
-  { value: 'missing_docs', label: 'Missing Documents', color: 'orange' },
-  { value: 'priority', label: 'Priority / Urgent', color: 'red' }
+  { value: 'missing_docs', label: 'Missing Documents', color: 'orange' }
 ];
 
 const PRIORITY_TAGS = [
@@ -308,7 +309,33 @@ const CrewManagementContent = () => {
 
   const handleStatusUpdate = async () => {
     try {
-      await api.patch(`/admin/crew/${selectedCrew._id}/status`, statusForm, {
+      // Validate status is selected
+      if (!statusForm.status) {
+        alert('Please select a status');
+        return;
+      }
+
+      // Prepare request data - only send defined fields
+      const requestData = {
+        status: statusForm.status,
+        priority: statusForm.priority || false,
+        approvedForClients: statusForm.approvedForClients || false
+      };
+
+      // Only include optional fields if they have values
+      if (statusForm.tags && statusForm.tags.length > 0) {
+        requestData.tags = statusForm.tags;
+      }
+      if (statusForm.internalComments) {
+        requestData.internalComments = statusForm.internalComments;
+      }
+      if (statusForm.adminNotes) {
+        requestData.adminNotes = statusForm.adminNotes;
+      }
+
+      console.log('Sending status update:', requestData);
+
+      await api.patch(`/admin/crew/${selectedCrew._id}/status`, requestData, {
         timeout: 10000 // 10 seconds timeout
       });
       
@@ -519,6 +546,7 @@ const CrewManagementContent = () => {
       });
 
       setShowClientAssignmentModal(false);
+      setShowDetailModal(false); // Close details modal as well
       setSelectedClientId('');
       // Restore sidebar when modal closes
       setSidebarOpen(true);
@@ -660,8 +688,61 @@ const CrewManagementContent = () => {
     }
   };
 
-  const handlePrintProfile = () => {
+  const handlePrintProfile = async () => {
     if (!selectedCrew) return;
+    
+    // Get logo as base64 for embedding
+    const getLogoBase64 = () => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = this.naturalWidth || this.width;
+            canvas.height = this.naturalHeight || this.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(this, 0, 0);
+            const base64 = canvas.toDataURL('image/png');
+            console.log('Logo converted to base64 successfully');
+            resolve(base64);
+          } catch (e) {
+            console.error('Error converting logo to base64:', e);
+            resolve(null);
+          }
+        };
+        img.onerror = (e) => {
+          console.error('Logo image failed to load:', e);
+          // Try alternative path
+          const img2 = new Image();
+          img2.crossOrigin = 'anonymous';
+          img2.onload = function() {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = this.naturalWidth || this.width;
+              canvas.height = this.naturalHeight || this.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(this, 0, 0);
+              const base64 = canvas.toDataURL('image/png');
+              resolve(base64);
+            } catch (err) {
+              resolve(null);
+            }
+          };
+          img2.onerror = () => resolve(null);
+          img2.src = window.location.origin + '/logo-main1.png';
+        };
+        // Try multiple paths
+        img.src = '/logo-main1.png';
+      });
+    };
+    
+    // Get logo base64
+    const logoBase64 = await getLogoBase64();
+    // Use base64 if available, otherwise try direct path
+    const logoImg = logoBase64 
+      ? `<img src="${logoBase64}" alt="CFM Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none';" />`
+      : `<img src="${window.location.origin}/logo-main1.png" alt="CFM Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none'; console.error('Logo failed to load');" />`;
     
     const printWindow = window.open('', '_blank');
     const printContent = `
@@ -671,23 +752,41 @@ const CrewManagementContent = () => {
         <title>Crew Profile - ${selectedCrew.fullName}</title>
         <style>
           body { font-family: Arial, sans-serif; margin: 20px; }
-          .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+          .header { display: flex; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+          .header-logo { margin-right: 20px; flex-shrink: 0; min-width: 80px; }
+          .header-logo img { height: 60px; width: auto; display: block; max-width: 150px; }
+          .header-content { flex: 1; }
+          .header-content h1 { margin: 0; font-size: 24px; font-weight: bold; }
+          .header-content h2 { margin: 5px 0 0 0; font-size: 18px; color: #666; }
+          .header-address { text-align: left; font-size: 12px; color: #666; margin-top: 8px; }
+          .header-address div { margin: 2px 0; line-height: 1.4; }
           .section { margin-bottom: 20px; }
           .section h3 { background-color: #f0f0f0; padding: 8px; margin: 0 0 10px 0; }
           .info-row { display: flex; margin-bottom: 5px; }
           .label { font-weight: bold; width: 150px; }
           .value { flex: 1; }
-          .documents { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-          .doc-item { border: 1px solid #ccc; padding: 10px; text-align: center; }
-          .doc-available { background-color: #d4edda; }
-          .doc-missing { background-color: #f8d7da; }
-          @media print { body { margin: 0; } }
+          .documents-list { display: flex; flex-direction: column; gap: 5px; }
+          .doc-row { display: flex; padding: 5px 0; border-bottom: 1px solid #eee; }
+          .doc-label { font-weight: bold; width: 150px; }
+          .doc-value { flex: 1; }
+          @media print { 
+            body { margin: 0; }
+            .header-logo img { height: 60px !important; }
+          }
         </style>
       </head>
       <body>
         <div class="header">
-          <h1>Captain Cary - Crew Profile</h1>
-          <h2>${selectedCrew.fullName}</h2>
+          <div class="header-logo">
+            ${logoImg}
+            <div style="font-size: 12px; font-weight: bold; margin-top: 8px; color: #333;">CHARTER FLEET MARINE</div>
+            <div style="font-size: 11px; margin-top: 3px; color: #666;">12 MARONOA ST, PARAMATTA PARK,</div>
+            <div style="font-size: 11px; margin-top: 2px; color: #666;">CAIRNS, AUSTRALIA 4870.</div>
+          </div>
+          <div class="header-content">
+            <h1>CFM Group - Crew Profile</h1>
+            <h2>${selectedCrew.fullName}</h2>
+          </div>
         </div>
         
         <div class="section">
@@ -713,11 +812,11 @@ const CrewManagementContent = () => {
         
         <div class="section">
           <h3>Documents Status</h3>
-          <div class="documents">
+          <div class="documents-list">
             ${Object.entries(selectedCrew.documents || {}).map(([docType, doc]) => `
-              <div class="doc-item ${doc ? 'doc-available' : 'doc-missing'}">
-                <strong>${docType.toUpperCase()}</strong><br>
-                ${doc ? `✅ ${doc.name}` : '❌ Missing'}
+              <div class="doc-row">
+                <span class="doc-label">${docType.charAt(0).toUpperCase() + docType.slice(1)}:</span>
+                <span class="doc-value">${doc ? doc.name : 'Missing'}</span>
               </div>
             `).join('')}
           </div>
@@ -734,8 +833,8 @@ const CrewManagementContent = () => {
         </div>
       </body>
       </html>
-    `;
-    
+      `;
+      
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.focus();
@@ -780,14 +879,21 @@ const CrewManagementContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`} style={{ minWidth: sidebarOpen ? 'calc(100vw - 256px)' : 'calc(100vw - 64px)', maxWidth: 'none' }}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center py-6">
+            <div className="flex items-center py-3">
               <div className="flex items-center">
-                <Ship className="h-8 w-8 text-primary-600 mr-2" />
-                <h1 className="text-2xl font-bold text-gray-900">Crew Management</h1>
+              <div className="flex items-center justify-center rounded-full shadow-lg">
+              <img 
+                src="/crewdex.png" 
+                alt="Crewdex Logo" 
+                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+              />
+            </div>
+                {/* <Ship className="h-8 w-8 text-primary-600 mr-2" /> */}
+                <h1 className="text-xl ml-3 font-bold text-gray-900">Crew Management</h1>
               </div>
               {/* <div className="flex items-center space-x-4">
                 <div className="flex items-center space-x-2">
@@ -814,55 +920,55 @@ const CrewManagementContent = () => {
           </div>
         </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
         {/* Stats Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+              <div className="p-1.5 bg-blue-100 rounded-lg">
+                <Users className="h-4 w-4 text-blue-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Total Crew</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">{total}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Total Crew</p>
+                <p className="text-xl font-bold text-gray-900">{total}</p>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-yellow-100 rounded-lg">
-                <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
+              <div className="p-1.5 bg-yellow-100 rounded-lg">
+                <AlertTriangle className="h-4 w-4 text-yellow-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Pending</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Pending</p>
+                <p className="text-xl font-bold text-gray-900">
                   {crews.filter(c => c.status === 'pending').length}
                 </p>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                <Check className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+              <div className="p-1.5 bg-green-100 rounded-lg">
+                <Check className="h-4 w-4 text-green-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Approved</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Approved</p>
+                <p className="text-xl font-bold text-gray-900">
                   {crews.filter(c => c.status === 'approved').length}
                 </p>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                <X className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
+              <div className="p-1.5 bg-red-100 rounded-lg">
+                <X className="h-4 w-4 text-red-600" />
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-600">Missing Docs</p>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900">
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-600">Missing Docs</p>
+                <p className="text-xl font-bold text-gray-900">
                   {crews.filter(c => c.status === 'missing_docs').length}
                 </p>
               </div>
@@ -871,10 +977,10 @@ const CrewManagementContent = () => {
         </div>
 
         {/* Filters and Actions */}
-        <div className="bg-white rounded-lg shadow mb-6">
-          <div className="p-6">
+        <div className="bg-white rounded-lg shadow mb-3">
+          <div className="p-3">
             {/* Top Row - Search and Action Buttons */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 mb-3">
               {/* Search */}
               <div className="flex-1 max-w-md">
                 <div className="relative">
@@ -1045,9 +1151,9 @@ const CrewManagementContent = () => {
         </div>
 
         {/* Advanced Filters */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-medium text-gray-900">Advanced Filters</h3>
+        <div className="bg-white rounded-lg shadow p-3 mb-3">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-medium text-gray-900">Advanced Filters</h3>
             <button
               onClick={() => setFilters({
                 search: '',
@@ -1449,15 +1555,15 @@ const CrewManagementContent = () => {
         </div>
 
         {/* Quick Actions & Info - Bottom Section */}
-        <div className="mt-6 bg-white rounded-lg shadow overflow-hidden">
-          <div className="p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-6">Quick Actions & Info</h3>
+        <div className="mt-3 bg-white rounded-lg shadow overflow-hidden">
+          <div className="p-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-2">Quick Actions & Info</h3>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Quick Stats */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Quick Stats</h4>
-                  <div className="space-y-2">
+              <div className="bg-gray-50 rounded-lg p-2.5">
+                  <h4 className="text-xs font-medium text-gray-700 mb-2">Quick Stats</h4>
+                  <div className="space-y-1.5">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Total Crew:</span>
                       <span className="font-medium">{total}</span>
@@ -1574,8 +1680,8 @@ const CrewManagementContent = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-10 mx-auto p-0 border w-11/12 max-w-5xl shadow-lg rounded-md bg-white flex flex-col max-h-[90vh]">
             {/* Modal Header - Fixed */}
-            <div className="flex justify-between items-center p-6 border-b border-gray-200 bg-white rounded-t-md">
-              <h3 className="text-lg font-medium text-gray-900">Crew Details</h3>
+            <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-white rounded-t-md">
+              <h3 className="text-base font-medium text-gray-900">Crew Details</h3>
               <button
                 onClick={() => {
                   setShowDetailModal(false);
@@ -1589,8 +1695,8 @@ const CrewManagementContent = () => {
             </div>
             
             {/* Modal Content - Scrollable */}
-            <div className="flex-1 overflow-y-auto p-6 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Personal Information */}
                 <div>
                   <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
@@ -1679,68 +1785,101 @@ const CrewManagementContent = () => {
               </div>
 
               {/* Documents Section */}
-              <div className="mt-6">
-                <h4 className="text-md font-semibold text-gray-900 mb-3">Documents</h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="mt-6 px-5">
+                <h4 className="text-md font-semibold text-gray-900 mb-4">Documents</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries(selectedCrew.documents || {}).map(([docType, doc]) => (
-                    <div key={docType} className={`border rounded-lg p-3 ${doc ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
-                      <div className="flex items-center justify-between">
+                    <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
+                      <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center space-x-2">
-                            <p className="text-sm font-medium text-gray-900 capitalize">{docType}</p>
-                            {doc ? (
-                              <Check className="h-4 w-4 text-green-600" />
-                            ) : (
-                              <X className="h-4 w-4 text-red-600" />
-                            )}
+                          <div className="flex items-center space-x-3 mb-2">
+                            <div className={`p-2 rounded-lg ${doc ? 'bg-green-200' : 'bg-red-200'}`}>
+                              {doc ? (
+                                <CheckCircle className="h-5 w-5 text-green-700" />
+                              ) : (
+                                <AlertCircle className="h-5 w-5 text-red-700" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
+                              <p className="text-xs text-gray-600">
+                                {doc ? 'Available' : 'Not Available'}
+                              </p>
+                            </div>
                           </div>
+                          
                           {doc ? (
-                            <p className="text-xs text-gray-500">{doc.name}</p>
+                            <div className="ml-11">
+                              <p className="text-xs text-gray-600 bg-white/50 px-2 py-1 rounded-md inline-block">
+                                📄 {doc.name}
+                              </p>
+                            </div>
                           ) : (
-                            <p className="text-xs text-red-500">Missing</p>
+                            <div className="ml-11">
+                              <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
+                                Missing Document
+                              </p>
+                            </div>
                           )}
                         </div>
-                        {doc && docType === 'cv' ? (
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={() => handleDownloadCV(selectedCrew._id)}
-                              className="text-primary-600 hover:text-primary-800"
-                              title="Download CV (Word)"
+                        
+                        <div className="flex flex-col items-end space-y-2">
+                          {docType === 'cv' ? (
+                            doc ? (
+                              <div className="flex flex-col space-y-2">
+                                <button
+                                  onClick={() => handleDownloadCV(selectedCrew._id)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                  title="Download CV (Word)"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  <span>Download</span>
+                                </button>
+                                <button
+                                  onClick={() => handleDownloadRawCV(selectedCrew._id)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                  title="Download Raw CV"
+                                >
+                                  <FileText className="h-3 w-3" />
+                                  <span>Raw CV</span>
+                                </button>
+                                <button
+                                  onClick={() => setShowCVFormatModal(true)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium"
+                                  title="Format CV"
+                                >
+                                  <FileText className="h-3 w-3" />
+                                  <span>Format</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="text-center">
+                                <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
+                                  ❌ Not Available
+                                </div>
+                                <p className="text-xs text-red-500 mt-1">Missing Document</p>
+                              </div>
+                            )
+                          ) : doc ? (
+                            <a
+                              href={`http://localhost:5000${doc.url}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                              title="View Document"
                             >
-                              <Download className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDownloadRawCV(selectedCrew._id)}
-                              className="text-green-600 hover:text-green-800"
-                              title="Download Raw CV"
-                            >
-                              <FileText className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => setShowCVReuploadModal(true)}
-                              className="text-orange-600 hover:text-orange-800"
-                              title="Reupload CV"
-                            >
-                              <Plus className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => setShowCVFormatModal(true)}
-                              className="text-purple-600 hover:text-purple-800"
-                              title="Format CV"
-                            >
-                              <FileText className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : doc ? (
-                          <a
-                            href={`http://localhost:5000${doc.url}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary-600 hover:text-primary-800"
-                          >
-                            <FileText className="h-4 w-4" />
-                          </a>
-                        ) : null}
+                              <Eye className="h-3 w-3" />
+                              <span>View</span>
+                            </a>
+                          ) : (
+                            <div className="text-center">
+                              <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
+                                ❌ Not Available
+                              </div>
+                              <p className="text-xs text-red-500 mt-1">Missing Document</p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1818,116 +1957,130 @@ const CrewManagementContent = () => {
 
       {/* Status Update Modal */}
       {showStatusModal && selectedCrew && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Update Status</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
+              <div className="flex items-center space-x-3">
+                <Tag className="h-6 w-6" />
+                <h3 className="text-xl font-bold">Update Status</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowStatusModal(false);
+                  // Restore sidebar when modal closes
+                  setSidebarOpen(true);
+                }}
+                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            {/* Form Content */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Left Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Status *</label>
+                    <select
+                      value={statusForm.status}
+                      onChange={(e) => setStatusForm(prev => ({ ...prev, status: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    >
+                      {STATUS_OPTIONS.map(status => (
+                        <option key={status.value} value={status.value}>
+                          {status.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <input
+                        type="checkbox"
+                        id="priority"
+                        checked={statusForm.priority}
+                        onChange={(e) => setStatusForm(prev => ({ ...prev, priority: e.target.checked }))}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <label htmlFor="priority" className="ml-3 block text-sm font-medium text-gray-900">
+                        Mark as Priority
+                      </label>
+                    </div>
+
+                    <div className="flex items-center p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <input
+                        type="checkbox"
+                        id="approvedForClients"
+                        checked={statusForm.approvedForClients}
+                        onChange={(e) => setStatusForm(prev => ({ ...prev, approvedForClients: e.target.checked }))}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <label htmlFor="approvedForClients" className="ml-3 block text-sm font-medium text-gray-900">
+                        Approve for Client View
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Tags (comma-separated)</label>
+                    <input
+                      type="text"
+                      value={statusForm.tags.join(', ')}
+                      onChange={(e) => setStatusForm(prev => ({ 
+                        ...prev, 
+                        tags: e.target.value.split(',').map(tag => tag.trim()).filter(tag => tag) 
+                      }))}
+                      placeholder="e.g., Yacht, Urgent, Experienced"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    />
+                  </div>
+                </div>
+
+                {/* Right Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Internal Comments</label>
+                    <textarea
+                      value={statusForm.internalComments}
+                      onChange={(e) => setStatusForm(prev => ({ ...prev, internalComments: e.target.value }))}
+                      rows={5}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
+                      placeholder="Internal notes for admin team..."
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Admin Notes</label>
+                    <textarea
+                      value={statusForm.adminNotes}
+                      onChange={(e) => setStatusForm(prev => ({ ...prev, adminNotes: e.target.value }))}
+                      rows={5}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
+                      placeholder="Notes visible to crew member..."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
                 <button
                   onClick={() => {
                     setShowStatusModal(false);
                     // Restore sidebar when modal closes
                     setSidebarOpen(true);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                  <select
-                    value={statusForm.status}
-                    onChange={(e) => setStatusForm(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    {STATUS_OPTIONS.map(status => (
-                      <option key={status.value} value={status.value}>
-                        {status.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center">
-                  <input
-                    type="checkbox"
-                    id="priority"
-                    checked={statusForm.priority}
-                    onChange={(e) => setStatusForm(prev => ({ ...prev, priority: e.target.checked }))}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="priority" className="ml-2 block text-sm text-gray-900">
-                    Mark as Priority
-                  </label>
-                </div>
-
-                <div className="flex items-center">
-                  <input
-                    type="checkbox"
-                    id="approvedForClients"
-                    checked={statusForm.approvedForClients}
-                    onChange={(e) => setStatusForm(prev => ({ ...prev, approvedForClients: e.target.checked }))}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="approvedForClients" className="ml-2 block text-sm text-gray-900">
-                    Approve for Client View
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tags (comma-separated)</label>
-                  <input
-                    type="text"
-                    value={statusForm.tags.join(', ')}
-                    onChange={(e) => setStatusForm(prev => ({ 
-                      ...prev, 
-                      tags: e.target.value.split(',').map(tag => tag.trim()).filter(tag => tag) 
-                    }))}
-                    placeholder="e.g., Yacht, Urgent, Experienced"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Internal Comments</label>
-                  <textarea
-                    value={statusForm.internalComments}
-                    onChange={(e) => setStatusForm(prev => ({ ...prev, internalComments: e.target.value }))}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Internal notes for admin team..."
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Admin Notes</label>
-                  <textarea
-                    value={statusForm.adminNotes}
-                    onChange={(e) => setStatusForm(prev => ({ ...prev, adminNotes: e.target.value }))}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Notes visible to crew member..."
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => {
-                    setShowStatusModal(false);
-                    // Restore sidebar when modal closes
-                    setSidebarOpen(true);
-                  }}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleStatusUpdate}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
                 >
                   Update Status
                 </button>
@@ -1980,7 +2133,6 @@ const CrewManagementContent = () => {
                 <button
                   onClick={() => {
                     setShowCVReuploadModal(false);
-                    // Restore sidebar when modal closes
                     setSidebarOpen(true);
                   }}
                   className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"

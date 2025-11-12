@@ -117,19 +117,19 @@ const RemindersManagementContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`} style={{ minWidth: sidebarOpen ? 'calc(100vw - 256px)' : 'calc(100vw - 64px)', maxWidth: 'none' }}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-6">
+            <div className="flex justify-between items-center py-3">
               <div className="flex items-center">
                 <button
                   onClick={() => navigate('/admin/dashboard')}
-                  className="mr-4 p-2 text-gray-400 hover:text-gray-600"
+                  className="mr-3 p-1.5 text-gray-400 hover:text-gray-600"
                 >
-                  <ArrowLeft className="h-6 w-6" />
+                  <ArrowLeft className="h-5 w-5" />
                 </button>
-                <h1 className="text-3xl font-bold text-gray-900">Reminders Management</h1>
+                <h1 className="text-xl font-bold text-gray-900">Reminders Management</h1>
               </div>
               {/* <div className="flex items-center space-x-4">
                 <span className="text-sm text-gray-500">Welcome, {user?.fullName}</span>
@@ -146,13 +146,13 @@ const RemindersManagementContent = () => {
         </header>
 
         {/* Main Content */}
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
             {/* Header Actions */}
-            <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div className="mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900">All Reminders</h2>
-                <p className="text-sm sm:text-base text-gray-600">Manage your internal reminders and tasks</p>
+                <h2 className="text-base font-bold text-gray-900">All Reminders</h2>
+                <p className="text-xs text-gray-600">Manage your internal reminders and tasks</p>
               </div>
               <button
                 onClick={() => setShowCreateModal(true)}
@@ -186,7 +186,7 @@ const RemindersManagementContent = () => {
                       <div className="flex items-center justify-between">
                         <div className="flex-1">
                           <div className="flex items-center space-x-3">
-                            <h3 className="text-lg font-medium text-gray-900">{reminder.title}</h3>
+                            <h3 className="text-sm font-medium text-gray-900">{reminder.title}</h3>
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[reminder.priority]}`}>
                               {reminder.priority}
                             </span>
@@ -259,7 +259,7 @@ const RemindersManagementContent = () => {
           <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
             <div className="mt-3">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Add New Reminder</h3>
+                <h3 className="text-base font-medium text-gray-900">Add New Reminder</h3>
                 <button
                   onClick={() => setShowCreateModal(false)}
                   className="text-gray-400 hover:text-gray-600"

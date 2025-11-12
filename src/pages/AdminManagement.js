@@ -20,8 +20,11 @@ import {
   Filter,
   X,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  Lock,
+  Save
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const AdminManagementContent = () => {
   const { user, logout } = useAuth();
@@ -33,7 +36,9 @@ const AdminManagementContent = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [permissions, setPermissions] = useState({});
   const [filters, setFilters] = useState({
     search: '',
     role: '',
@@ -225,6 +230,44 @@ const AdminManagementContent = () => {
     setShowPasswordModal(true);
   };
 
+  const openPermissionsModal = async (admin) => {
+    // Only Super Admin can manage permissions
+    if (user?.role !== 'super_admin') {
+      toast.error('Only Super Admin can manage permissions');
+      return;
+    }
+
+    // Cannot manage permissions for Super Admin
+    if (admin.role === 'super_admin') {
+      toast.error('Cannot manage permissions for Super Admin');
+      return;
+    }
+
+    setSelectedAdmin(admin);
+    try {
+      const response = await api.get(`/admin/admins/${admin._id}/permissions`);
+      setPermissions(response.data.permissions || {});
+      setShowPermissionsModal(true);
+    } catch (error) {
+      console.error('Error fetching permissions:', error);
+      toast.error('Failed to load permissions');
+    }
+  };
+
+  const handleUpdatePermissions = async () => {
+    try {
+      await api.patch(`/admin/admins/${selectedAdmin._id}/permissions`, {
+        permissions
+      });
+      toast.success('Permissions updated successfully');
+      setShowPermissionsModal(false);
+      fetchAdmins();
+    } catch (error) {
+      console.error('Error updating permissions:', error);
+      toast.error(error.response?.data?.message || 'Failed to update permissions');
+    }
+  };
+
   const getRoleBadge = (role) => {
     const badges = {
       super_admin: 'bg-red-100 text-red-800',
@@ -258,90 +301,95 @@ const AdminManagementContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${
+        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+      } transition-all duration-300 overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between py-6">
+          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0 py-3">
               <div className="flex items-center">
-                <Shield className="h-8 w-8 text-primary-600 mr-2" />
-                <h1 className="text-2xl font-bold text-gray-900">Admin Management</h1>
+                <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-primary-600 mr-2" />
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900">Admin Management</h1>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2 sm:space-x-4">
                 <button
                   onClick={fetchAdmins}
-                  className="flex items-center px-3 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="flex items-center px-2 sm:px-3 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-sm sm:text-base"
                 >
-                  <RefreshCw className="h-4 w-4 mr-1" />
-                  Refresh
+                  <RefreshCw className="h-4 w-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Refresh</span>
                 </button>
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="flex items-center px-4 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add Admin
-                </button>
+                {user?.role === 'super_admin' && (
+                  <button
+                    onClick={() => setShowCreateModal(true)}
+                    className="flex items-center px-3 sm:px-4 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-sm sm:text-base"
+                  >
+                    <Plus className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Add Admin</span>
+                    <span className="sm:hidden">Add</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
         </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-3 sm:py-4 overflow-y-auto">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
             {/* System Stats */}
             {systemStats && (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-6 mb-6">
-                <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+                <div className="bg-white rounded-lg shadow p-3">
                   <div className="flex items-center">
-                    <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+                    <div className="p-1.5 bg-blue-100 rounded-lg">
+                      <Users className="h-4 w-4 text-blue-600" />
                     </div>
-                    <div className="ml-3 sm:ml-4">
-                      <p className="text-xs sm:text-sm font-medium text-gray-500">Total Crew</p>
-                      <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-500">Total Crew</p>
+                      <p className="text-xl font-semibold text-gray-900">
                         {systemStats?.crewCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                <div className="bg-white rounded-lg shadow p-3">
                   <div className="flex items-center">
-                    <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                    <div className="p-1.5 bg-green-100 rounded-lg">
+                      <Users className="h-4 w-4 text-green-600" />
                     </div>
-                    <div className="ml-3 sm:ml-4">
-                      <p className="text-xs sm:text-sm font-medium text-gray-500">Total Clients</p>
-                      <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-500">Total Clients</p>
+                      <p className="text-xl font-semibold text-gray-900">
                         {systemStats?.clientCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                <div className="bg-white rounded-lg shadow p-3">
                   <div className="flex items-center">
-                    <div className="p-2 sm:p-3 bg-purple-100 rounded-lg">
-                      <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
+                    <div className="p-1.5 bg-purple-100 rounded-lg">
+                      <Shield className="h-4 w-4 text-purple-600" />
                     </div>
-                    <div className="ml-3 sm:ml-4">
-                      <p className="text-xs sm:text-sm font-medium text-gray-500">Admins</p>
-                      <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-500">Admins</p>
+                      <p className="text-xl font-semibold text-gray-900">
                         {systemStats?.adminCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+                <div className="bg-white rounded-lg shadow p-3">
                   <div className="flex items-center">
-                    <div className="p-2 sm:p-3 bg-orange-100 rounded-lg">
-                      <Check className="h-5 w-5 sm:h-6 sm:w-6 text-orange-600" />
+                    <div className="p-1.5 bg-orange-100 rounded-lg">
+                      <Check className="h-4 w-4 text-orange-600" />
                     </div>
-                    <div className="ml-3 sm:ml-4">
-                      <p className="text-xs sm:text-sm font-medium text-gray-500">System Health</p>
-                      <p className="text-xl sm:text-2xl font-semibold text-gray-900 capitalize">
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-500">System Health</p>
+                      <p className="text-xl font-semibold text-gray-900 capitalize">
                         {systemStats?.systemHealth || 'Unknown'}
                       </p>
                     </div>
@@ -351,9 +399,9 @@ const AdminManagementContent = () => {
             )}
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow mb-6">
-              <div className="p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 mb-4">
+            <div className="bg-white rounded-lg shadow mb-3">
+              <div className="p-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 mb-3">
                   <div className="flex-1 max-w-md">
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -406,19 +454,19 @@ const AdminManagementContent = () => {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Admin
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Role
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Status
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Created
                       </th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
@@ -426,56 +474,72 @@ const AdminManagementContent = () => {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {admins && admins.length > 0 ? admins.map((admin) => (
                       <tr key={admin._id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
-                            <div className="flex-shrink-0 h-10 w-10">
-                              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                                <span className="text-sm font-medium text-primary-600">
+                            <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
+                                <span className="text-xs sm:text-sm font-medium text-primary-600">
                                   {(admin.fullName || admin.name) ? (admin.fullName || admin.name).split(' ').map(n => n[0]).join('').toUpperCase() : 'AD'}
                                 </span>
                               </div>
                             </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">{admin.fullName || admin.name || 'Unknown'}</div>
-                              <div className="text-sm text-gray-500">{admin.email || 'No email'}</div>
+                            <div className="ml-2 sm:ml-4">
+                              <div className="text-xs sm:text-sm font-medium text-gray-900">{admin.fullName || admin.name || 'Unknown'}</div>
+                              <div className="text-xs sm:text-sm text-gray-500">{admin.email || 'No email'}</div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 py-1 text-xs rounded-full ${getRoleBadge(admin.role)}`}>
                             {admin.role ? admin.role.replace('_', ' ').toUpperCase() : 'UNKNOWN'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 py-1 text-xs rounded-full ${
                             admin.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                           }`}>
                             {admin.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-xs sm:text-sm text-gray-500">
                           {admin.createdAt ? new Date(admin.createdAt).toLocaleDateString() : 'Unknown'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
                           <div className="flex items-center justify-end space-x-2">
+                            {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
+                              <button
+                                onClick={() => openPermissionsModal(admin)}
+                                className="text-purple-600 hover:text-purple-900"
+                                title="Manage Permissions"
+                              >
+                                <Lock className="h-4 w-4" />
+                              </button>
+                            )}
                             <button
                               onClick={() => openEditModal(admin)}
                               className="text-primary-600 hover:text-primary-900"
+                              title="Edit Admin"
                             >
                               <Edit className="h-4 w-4" />
                             </button>
-                            <button
-                              onClick={() => openPasswordModal(admin)}
-                              className="text-yellow-600 hover:text-yellow-900"
-                            >
-                              <Key className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteAdmin(admin._id)}
-                              className="text-red-600 hover:text-red-900"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            {user?.role === 'super_admin' && (
+                              <button
+                                onClick={() => openPasswordModal(admin)}
+                                className="text-yellow-600 hover:text-yellow-900"
+                                title="Change Password"
+                              >
+                                <Key className="h-4 w-4" />
+                              </button>
+                            )}
+                            {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
+                              <button
+                                onClick={() => handleDeleteAdmin(admin._id)}
+                                className="text-red-600 hover:text-red-900"
+                                title="Delete Admin"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -762,6 +826,326 @@ const AdminManagementContent = () => {
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
                 >
                   Change Password
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Permissions Modal */}
+      {showPermissionsModal && selectedAdmin && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-10 mx-auto p-5 border w-full max-w-3xl shadow-lg rounded-md bg-white max-h-[90vh] overflow-y-auto">
+            <div className="mt-3">
+              <div className="flex justify-between items-center mb-4">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-6 w-6 text-purple-600" />
+                  <h3 className="text-lg font-medium text-gray-900">Manage Permissions</h3>
+                </div>
+                <button
+                  onClick={() => setShowPermissionsModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold text-gray-900">Admin:</span> {selectedAdmin.fullName || selectedAdmin.name}
+                </p>
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold text-gray-900">Email:</span> {selectedAdmin.email}
+                </p>
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold text-gray-900">Role:</span> {selectedAdmin.role?.replace('_', ' ').toUpperCase()}
+                </p>
+              </div>
+
+              <div className="space-y-6">
+                {/* Crew Management */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    Crew Managementssssssssssss
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewView || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewCreate || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewCreate: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Create Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Crew</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Client Management */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-green-600" />
+                    Client Management
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.clientView || false}
+                        onChange={(e) => setPermissions({ ...permissions, clientView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Clients</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.clientCreate || false}
+                        onChange={(e) => setPermissions({ ...permissions, clientCreate: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Create Client</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.clientEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, clientEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Client</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.clientDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, clientDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Client</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Fleet & Vessel Management */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-purple-600" />
+                    Fleet & Vessel Management
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselView || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselCreate || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselCreate: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Create Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Fleet/Vessel</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Crew Assignments */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-orange-600" />
+                    Crew Assignments
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentView || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Assignments</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentManage || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentManage: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Manage Assignments</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentExport || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentExport: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Export Assignments</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Client Requests */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-indigo-600" />
+                    Client Requests
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.requestView || false}
+                        onChange={(e) => setPermissions({ ...permissions, requestView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Requests</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.requestRespond || false}
+                        onChange={(e) => setPermissions({ ...permissions, requestRespond: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Respond to Requests</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Reports */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-teal-600" />
+                    Reports
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.reportView || false}
+                        onChange={(e) => setPermissions({ ...permissions, reportView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Reports</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.reportExport || false}
+                        onChange={(e) => setPermissions({ ...permissions, reportExport: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Export Reports</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Admin Management & Settings */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-gray-600" />
+                    System Access
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.adminView || false}
+                        onChange={(e) => setPermissions({ ...permissions, adminView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Admin Management</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.settingsView || false}
+                        onChange={(e) => setPermissions({ ...permissions, settingsView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Settings</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.settingsEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, settingsEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Settings</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end space-x-3">
+                <button
+                  onClick={() => setShowPermissionsModal(false)}
+                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdatePermissions}
+                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
+                >
+                  <Save className="h-4 w-4" />
+                  Save Permissions
                 </button>
               </div>
             </div>

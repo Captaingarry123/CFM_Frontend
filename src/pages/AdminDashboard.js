@@ -219,137 +219,142 @@ const AdminDashboardContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`}>
+      <div className={`flex-1 flex flex-col ${
+        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+      } transition-all duration-300 overflow-x-hidden`}>
       {/* Header */}
       <header className="bg-white shadow">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
+        <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-0 py-3">
             <div className="flex items-center">
-              <Ship className="h-8 w-8 text-primary-600 mr-2" />
-              <h1 className="text-2xl font-bold text-gray-900">Captain Cary Admin</h1>
+            <div className="flex items-center justify-center rounded-full shadow-lg">
+              <img 
+                src="/crewdex.png" 
+                alt="Crewdex Logo" 
+                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+              />
             </div>
-            <div className="flex items-center space-x-4">
-              
+              <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">CFM Group Admin</h1>
+            </div>
+            <div className="flex items-center space-x-2 sm:space-x-4">
               {/* Refresh Button */}
               <button
                 onClick={handleRefreshData}
-                className="flex items-center text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors"
+                className="flex items-center text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2 sm:px-3 py-2 rounded-lg transition-colors text-sm sm:text-base"
                 title="Refresh Data"
               >
-                <RefreshCw className="h-4 w-4 mr-1" />
-                Refresh
+                <RefreshCw className="h-4 w-4 sm:mr-1" />
+                <span className="hidden sm:inline">Refresh</span>
               </button>
-              
-              
             </div>
           </div>
         </div>
       </header>
 
-        <div className="flex-1 py-4 sm:py-6 lg:py-8">
+        <div className="flex-1 py-3 sm:py-4 overflow-y-auto">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
         {/* Tab Content */}
         {activeTab === 'overview' && (
           <>
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                  <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+                <div className="p-1.5 bg-blue-100 rounded-lg">
+                  <Users className="h-4 w-4 text-blue-600" />
                 </div>
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-500">Total Crew</p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900">{stats.total || 0}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-500">Total Crew</p>
+                <p className="text-xl font-semibold text-gray-900">{stats.total || 0}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="p-2 sm:p-3 bg-yellow-100 rounded-lg">
-                  <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
+                <div className="p-1.5 bg-yellow-100 rounded-lg">
+                  <Clock className="h-4 w-4 text-yellow-600" />
                 </div>
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-500">Pending Review</p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900">{stats.pending || 0}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-500">Pending Review</p>
+                <p className="text-xl font-semibold text-gray-900">{stats.pending || 0}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                  <UserCheck className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                <div className="p-1.5 bg-green-100 rounded-lg">
+                  <UserCheck className="h-4 w-4 text-green-600" />
                 </div>
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-500">Approved</p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900">{stats.approved || 0}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-500">Approved</p>
+                <p className="text-xl font-semibold text-gray-900">{stats.approved || 0}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                  <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
+                <div className="p-1.5 bg-red-100 rounded-lg">
+                  <AlertTriangle className="h-4 w-4 text-red-600" />
                 </div>
               </div>
-              <div className="ml-3 sm:ml-4">
-                <p className="text-xs sm:text-sm font-medium text-gray-500">Missing Docs</p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900">{stats.missingDocs || 0}</p>
+              <div className="ml-3">
+                <p className="text-xs font-medium text-gray-500">Missing Docs</p>
+                <p className="text-xl font-semibold text-gray-900">{stats.missingDocs || 0}</p>
               </div>
             </div>
           </div>
         </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="text-lg font-medium text-gray-900 mb-6">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white rounded-lg shadow p-3 mb-3">
+              <h3 className="text-sm font-medium text-gray-900 mb-2">Quick Actions</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <button
                   onClick={() => navigate('/admin/crew')}
-                  className="flex items-center p-6 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <FileText className="h-6 w-6 text-primary-600" />
+                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <FileText className="h-4 w-4 text-primary-600" />
                   </div>
-                  <div className="text-left ml-4">
-                    <p className="font-medium text-gray-900 group-hover:text-primary-700">Manage Crew</p>
-                    <p className="text-sm text-gray-600">View and manage crew profiles</p>
+                  <div className="text-left ml-2.5">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Manage Crew</p>
+                    <p className="text-xs text-gray-600">View and manage crew profiles</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/clients')}
-                  className="flex items-center p-6 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <Building className="h-6 w-6 text-primary-600" />
+                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <Building className="h-4 w-4 text-primary-600" />
                   </div>
-                  <div className="text-left ml-4">
-                    <p className="font-medium text-gray-900 group-hover:text-primary-700">Manage Clients</p>
-                    <p className="text-sm text-gray-600">View and manage client accounts</p>
+                  <div className="text-left ml-2.5">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Manage Clients</p>
+                    <p className="text-xs text-gray-600">View and manage client accounts</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/requests')}
-                  className="flex items-center p-6 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-3 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <MessageSquare className="h-6 w-6 text-primary-600" />
+                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <MessageSquare className="h-4 w-4 text-primary-600" />
                   </div>
-                  <div className="text-left ml-4">
-                    <p className="font-medium text-gray-900 group-hover:text-primary-700">Client Requests</p>
-                    <p className="text-sm text-gray-600">Review and respond to requests</p>
+                  <div className="text-left ml-2.5">
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Client Requests</p>
+                    <p className="text-xs text-gray-600">Review and respond to requests</p>
                   </div>
                 </button>
               </div>
@@ -359,20 +364,20 @@ const AdminDashboardContent = () => {
 
         {activeTab === 'recent-crew' && (
           <div className="bg-white rounded-lg shadow">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">Recent Crew Submissions</h3>
+            <div className="px-4 py-2 border-b border-gray-200">
+              <h3 className="text-sm font-medium text-gray-900">Recent Crew Submissions</h3>
             </div>
-            <div className="p-6">
+            <div className="p-3">
               {recentCrew.length > 0 ? (
-                <div className="max-h-96 overflow-y-auto space-y-4 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                <div className="max-h-64 overflow-y-auto space-y-2 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                   {recentCrew.map((crew, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div key={index} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
                       <div>
-                        <p className="font-medium text-gray-900">{crew.fullName}</p>
-                        <p className="text-sm text-gray-600">{crew.rank} • {crew.nationality}</p>
+                        <p className="text-sm font-medium text-gray-900">{crew.fullName}</p>
+                        <p className="text-xs text-gray-600">{crew.rank} • {crew.nationality}</p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-1 text-xs rounded-full ${
+                        <span className={`px-2 py-0.5 text-xs rounded-full ${
                           crew.status === 'approved' ? 'bg-green-100 text-green-800' :
                           crew.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                           crew.status === 'rejected' ? 'bg-red-100 text-red-800' :
@@ -388,17 +393,17 @@ const AdminDashboardContent = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8">
-                  <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500 text-lg mb-2">No recent submissions</p>
-                  <p className="text-gray-400 text-sm">Crew members will appear here once they submit their applications</p>
+                <div className="text-center py-4">
+                  <Users className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                  <p className="text-gray-500 text-sm mb-1">No recent submissions</p>
+                  <p className="text-gray-400 text-xs">Crew members will appear here once they submit their applications</p>
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-gray-200">
+            <div className="px-4 py-2 border-t border-gray-200">
               <button
                 onClick={() => navigate('/admin/crew')}
-                className="text-primary-600 hover:text-primary-500 font-medium"
+                className="text-primary-600 hover:text-primary-500 text-sm font-medium"
               >
                 View all crew →
               </button>

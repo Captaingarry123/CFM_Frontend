@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -28,6 +28,7 @@ const ClientRequestsContent = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   // This is now only for client context
   const [requests, setRequests] = useState([]);
@@ -42,11 +43,19 @@ const ClientRequestsContent = () => {
   const [total, setTotal] = useState(0);
   const [limit] = useState(10);
   
-  // Filters
+  // Filters - Initialize from URL params
   const [filters, setFilters] = useState({
     search: '',
-    status: ''
+    status: searchParams.get('status') || ''
   });
+  
+  // Update filters when URL params change
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    if (statusParam) {
+      setFilters(prev => ({ ...prev, status: statusParam }));
+    }
+  }, [searchParams]);
   
   
   // Follow-up form
@@ -204,76 +213,82 @@ const ClientRequestsContent = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-16'}`}>
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${
+        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+      } overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center py-6">
-              <Ship className="h-8 w-8 text-primary-600 mr-2" />
-              <h1 className="text-2xl font-bold text-gray-900">
+          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
+            <div className="flex items-center py-3">
+            <img 
+                src="/crewdex.png" 
+                alt="Crewdex Logo" 
+                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+              />
+              <h1 className="text-xl font-bold text-gray-900">
                 My Requests
               </h1>
             </div>
           </div>
         </header>
 
-        <div className="flex-1 py-8">
+        <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Stats Bar */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <div className="bg-white rounded-lg shadow p-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+              <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <MessageSquare className="h-6 w-6 text-blue-600" />
+                    <div className="p-1.5 bg-blue-100 rounded-lg">
+                      <MessageSquare className="h-4 w-4 text-blue-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Total Requests</p>
-                    <p className="text-2xl font-semibold text-gray-900">{total}</p>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Total Requests</p>
+                    <p className="text-xl font-semibold text-gray-900">{total}</p>
                   </div>
                 </div>
               </div>
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-yellow-100 rounded-lg">
-                      <Clock className="h-6 w-6 text-yellow-600" />
+                    <div className="p-1.5 bg-yellow-100 rounded-lg">
+                      <Clock className="h-4 w-4 text-yellow-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Pending</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Pending</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {requests?.filter(r => r.status === 'pending').length || 0}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <Check className="h-6 w-6 text-green-600" />
+                    <div className="p-1.5 bg-green-100 rounded-lg">
+                      <Check className="h-4 w-4 text-green-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Approved</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Approved</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {requests?.filter(r => r.status === 'approved').length || 0}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <div className="p-2 bg-red-100 rounded-lg">
-                      <X className="h-6 w-6 text-red-600" />
+                    <div className="p-1.5 bg-red-100 rounded-lg">
+                      <X className="h-4 w-4 text-red-600" />
                     </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-500">Rejected</p>
-                    <p className="text-2xl font-semibold text-gray-900">
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-500">Rejected</p>
+                    <p className="text-xl font-semibold text-gray-900">
                       {requests?.filter(r => r.status === 'rejected').length || 0}
                     </p>
                   </div>
@@ -282,9 +297,9 @@ const ClientRequestsContent = () => {
         </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow mb-8">
-              <div className="p-6">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+            <div className="bg-white rounded-lg shadow mb-3">
+              <div className="p-3">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
                   {/* Search */}
                   <div className="flex-1 max-w-md">
                     <div className="relative">
@@ -331,10 +346,10 @@ const ClientRequestsContent = () => {
 
             {/* Requests Table */}
             <div className="bg-white rounded-lg shadow overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">My Requests</h3>
+              <div className="px-4 py-2 border-b border-gray-200">
+                <h3 className="text-sm font-medium text-gray-900">My Requests</h3>
               </div>
-              <div className="overflow-x-auto max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+              <div className="overflow-x-auto max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50 sticky top-0 z-10">
                     <tr>
@@ -369,11 +384,11 @@ const ClientRequestsContent = () => {
                   </tr>
                 ) : !requests || requests.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
                       <div className="flex flex-col items-center">
-                        <AlertCircle className="h-12 w-12 text-gray-400 mb-4" />
-                        <p className="text-lg font-medium text-gray-900 mb-2">No requests found</p>
-                        <p className="text-sm text-gray-500">Try adjusting your search or filter criteria</p>
+                        <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
+                        <p className="text-sm font-medium text-gray-900 mb-1">No requests found</p>
+                        <p className="text-xs text-gray-500">Try adjusting your search or filter criteria</p>
                       </div>
                     </td>
                   </tr>
@@ -433,7 +448,7 @@ const ClientRequestsContent = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+            <div className="bg-white px-3 py-2 flex items-center justify-between border-t border-gray-200 sm:px-4">
               <div className="flex-1 flex justify-between sm:hidden">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -452,7 +467,7 @@ const ClientRequestsContent = () => {
               </div>
               <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm text-gray-700">
+                  <p className="text-xs text-gray-700">
                     Showing <span className="font-medium">{(currentPage - 1) * limit + 1}</span> to{' '}
                     <span className="font-medium">{Math.min(currentPage * limit, total)}</span> of{' '}
                     <span className="font-medium">{total}</span> results
@@ -498,10 +513,10 @@ const ClientRequestsContent = () => {
       {/* Request Detail Modal */}
       {showDetailModal && selectedRequest && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Request Details</h3>
+          <div className="relative top-20 mx-auto p-4 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Request Details</h3>
                 <button
                   onClick={() => {
                     setShowDetailModal(false);
@@ -514,11 +529,11 @@ const ClientRequestsContent = () => {
                 </button>
               </div>
               
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Client Information */}
                 <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Client Information</h4>
-                  <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
+                  <div className="space-y-1.5">
                     <div className="flex">
                       <span className="font-medium text-gray-700 w-32">Company:</span>
                       <span className="text-gray-900">{selectedRequest.client.companyName}</span>
@@ -540,8 +555,8 @@ const ClientRequestsContent = () => {
 
                 {/* Crew Information */}
                 <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Crew Information</h4>
-                  <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-2">Crew Information</h4>
+                  <div className="space-y-1.5">
                     <div className="flex">
                       <span className="font-medium text-gray-700 w-32">Name:</span>
                       <span className="text-gray-900">{selectedRequest.crew.fullName}</span>
@@ -563,10 +578,10 @@ const ClientRequestsContent = () => {
               </div>
 
               {/* Request Details */}
-              <div className="mt-6">
-                <h4 className="text-md font-semibold text-gray-900 mb-3">Request Details</h4>
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="mt-4">
+                <h4 className="text-sm font-semibold text-gray-900 mb-2">Request Details</h4>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-700">Request Type</label>
                       <p className="mt-1 text-sm text-gray-900">{selectedRequest.requestType}</p>
@@ -606,10 +621,10 @@ const ClientRequestsContent = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="mt-6 flex justify-end space-x-3">
+              <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={() => setShowDetailModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Close
                 </button>
@@ -623,10 +638,10 @@ const ClientRequestsContent = () => {
       {/* Follow-up Modal */}
       {showFollowUpModal && selectedRequest && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Add Follow-up Message</h3>
+          <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Add Follow-up Message</h3>
                 <button
                   onClick={() => {
                     setShowFollowUpModal(false);
@@ -639,34 +654,34 @@ const ClientRequestsContent = () => {
                 </button>
               </div>
               
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Your Message</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">Your Message</label>
                   <textarea
                     value={followUpForm.clientMessage}
                     onChange={(e) => setFollowUpForm(prev => ({ ...prev, clientMessage: e.target.value }))}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    rows={3}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                     placeholder="Add your follow-up message or questions..."
                   />
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end space-x-3">
+              <div className="mt-4 flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setShowFollowUpModal(false);
                     // Restore sidebar when modal closes
                     setSidebarOpen(true);
                   }}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSubmitFollowUp}
                   disabled={!followUpForm.clientMessage.trim()}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Send Follow-up
                 </button>

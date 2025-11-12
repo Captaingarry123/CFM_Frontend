@@ -5,7 +5,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Upload, FileText, User, Mail, Phone, MapPin, Calendar, Ship, FileCheck, ArrowLeft, Home, UserCheck } from 'lucide-react';
 import { api } from '../utils/api';
-import NotificationService from '../services/notificationService';
 
 const RANKS = [
   'Master / Captain', 'Chief Officer', '2nd Officer', '3rd Officer',
@@ -20,6 +19,21 @@ const RANKS = [
 const VESSEL_TYPES = [
   'Tanker', 'AHTS', 'Yacht', 'Barge', 'Container', 'Bulk Carrier', 'Offshore', 'Other'
 ];
+
+// Offshore & Support Vessels
+const OFFSHORE_SUPPORT_VESSELS = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG'];
+
+// Tankers & Energy Transport Vessels
+const TANKERS_ENERGY_VESSELS = ['VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO'];
+
+// Cargo, Container & Bulk Vessels
+const CARGO_CONTAINER_BULK_VESSELS = ['BC', 'OBC', 'GBC', 'GCV', 'MPP', 'CON', 'RORO', 'ROPAX', 'LOLO', 'HC', 'HLCV', 'PC', 'LASH', 'FEEDER', 'PCC', 'PCTC', 'REEFER'];
+
+// Special Purpose & Research Vessels
+const SPECIAL_PURPOSE_RESEARCH_VESSELS = ['RV', 'SV', 'SSV', 'DSRV', 'ASV', 'USV', 'DPV', 'PLSV', 'SRV', 'HYV', 'POLV', 'T-ATF', 'T-ARS'];
+
+// Passenger & Service Vessels
+const PASSENGER_SERVICE_VESSELS = ['FERRY', 'CRS', 'HSC', 'CAT', 'YACHT', 'MEV'];
 
 const COUNTRIES = [
   'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia',
@@ -47,14 +61,16 @@ const COUNTRIES = [
 ];
 
 
-const REQUIRED_DOCUMENTS = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa'];
-const OPTIONAL_DOCUMENTS = ['photo'];
+const REQUIRED_DOCUMENTS = ['cv', 'passport', 'stcw', 'seamanBook', 'visa'];
+const OPTIONAL_DOCUMENTS = ['photo', 'coc'];
 
 const CrewRegistration = () => {
   const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm();
   const [uploadedFiles, setUploadedFiles] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Note: CDC document has been removed from required documents
 
   const onDrop = useCallback((acceptedFiles, fieldName) => {
     if (acceptedFiles.length > 0) {
@@ -80,17 +96,6 @@ const CrewRegistration = () => {
 
   const passportDropzone = useDropzone({
     onDrop: (files) => onDrop(files, 'passport'),
-    accept: {
-      'application/pdf': ['.pdf'],
-      'image/jpeg': ['.jpg', '.jpeg'],
-      'image/png': ['.png']
-    },
-    maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
-  });
-
-  const cdcDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'cdc'),
     accept: {
       'application/pdf': ['.pdf'],
       'image/jpeg': ['.jpg', '.jpeg'],
@@ -155,6 +160,85 @@ const CrewRegistration = () => {
     maxSize: 10 * 1024 * 1024
   });
 
+  // Additional optional documents dropzones
+  const aramcoApproveLetterDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'aramcoApproveLetter'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  const lastAppraisalsDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'lastAppraisals'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  const additionalVisasDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'additionalVisas'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  const adnocApproveLetterDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'adnocApproveLetter'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  const marlinsScoreCardDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'marlinsScoreCard'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  // Safety Officer additional documents dropzones
+  const neboshDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'nebosh'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
+  const poshSafetyDropzone = useDropzone({
+    onDrop: (files) => onDrop(files, 'poshSafety'),
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png']
+    },
+    maxFiles: 1,
+    maxSize: 10 * 1024 * 1024
+  });
+
   const renderDropzone = (dropzone, fieldName, required = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
     
@@ -205,7 +289,6 @@ const CrewRegistration = () => {
           switch(doc) {
             case 'cv': return 'CV';
             case 'passport': return 'Passport';
-            case 'cdc': return 'CDC';
             case 'stcw': return 'STCW Certificates';
             case 'coc': return 'COC';
             case 'seamanBook': return 'Seaman Book';
@@ -249,16 +332,7 @@ const CrewRegistration = () => {
         timeout: 180000 // 3 minutes timeout for crew registration with large files
       });
 
-      // Send notifications
-      try {
-        await NotificationService.notifyCrewConfirmation(data);
-        await NotificationService.notifyNewCrewSubmission(data);
-      } catch (notificationError) {
-        console.error('Notification failed:', notificationError);
-        // Don't fail the registration if notifications fail
-      }
-
-      // Auto reminders are now created on the backend
+      // Notifications and reminders are now handled automatically by the backend
 
       toast.success('Registration successful! We will review your application soon.');
       navigate('/');
@@ -280,9 +354,9 @@ const CrewRegistration = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100">
-      {/* Beautiful Header */}
-      <header className="bg-white shadow-lg border-b-2 border-primary-200">
+    <div className="flex flex-col h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100">
+      {/* Beautiful Header - Fixed at top */}
+      <header className="bg-white shadow-lg border-b-2 border-primary-200 z-10 flex-shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-4">
@@ -313,9 +387,9 @@ const CrewRegistration = () => {
         </div>
       </header>
 
-      {/* Main Content with Scrollbar */}
-      <div className="max-h-screen overflow-y-auto custom-scrollbar">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Main Content with Scrollbar - Scrollable area */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
           <div className="bg-white rounded-2xl shadow-2xl border-2 border-primary-100 overflow-hidden">
             {/* Header Section */}
             <div className="bg-gradient-to-r from-primary-600 to-primary-700 text-white p-8">
@@ -333,7 +407,7 @@ const CrewRegistration = () => {
             {/* Form Content */}
             <div className="p-8">
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          <form id="crew-registration-form" onSubmit={handleSubmit(onSubmit)} className="space-y-8">
             {/* Personal Information */}
             <section>
               <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
@@ -475,12 +549,12 @@ const CrewRegistration = () => {
 
             {/* Professional Information */}
             <section>
-              <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+              {/* <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
                 <Ship className="h-5 w-5 mr-2" />
                 Professional Information
-              </h2>
+              </h2> */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="md:col-span-2">
+                {/* <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Sea Time Summary / Joining Availability
                   </label>
@@ -490,7 +564,7 @@ const CrewRegistration = () => {
                     className="input-field"
                     placeholder="Describe your sea time experience and total years of experience"
                   />
-                </div>
+                </div> */}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -507,6 +581,95 @@ const CrewRegistration = () => {
                   </select>
                 </div>
 
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Offshore & Support Vessels
+                  </label>
+                  <select
+                    {...register('offshoreSupportVessels')}
+                    className="input-field"
+                  >
+                    <option value="">Select  Offshore & Support type</option>
+                    {OFFSHORE_SUPPORT_VESSELS.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Tankers & Energy Transport Vessels
+                  </label>
+                  <select
+                    {...register('tankersEnergyVessels')}
+                    className="input-field"
+                  >
+                    <option value="">Select  Tankers & Energy Transport type</option>
+                    {TANKERS_ENERGY_VESSELS.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Cargo, Container & Bulk Vessels
+                  </label>
+                  <select
+                    {...register('cargoContainerBulkVessels')}
+                    className="input-field"
+                  >
+                    <option value="">Select Cargo,Container & Bulk Vessels type</option>
+                    {CARGO_CONTAINER_BULK_VESSELS.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+
+            
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Special Purpose & Research Vessels
+                  </label>
+                  <select
+                    {...register('specialPurposeResearchVessels')}
+                    className="input-field"
+                  >
+                    <option value="">Select Research Vessels</option>
+                    {SPECIAL_PURPOSE_RESEARCH_VESSELS.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Passenger & Service Vessels
+                  </label>
+                  <select
+                    {...register('passengerServiceVessels')}
+                    className="input-field"
+                  >
+                    <option value="">Select  Passenger & Service</option>
+                    {PASSENGER_SERVICE_VESSELS.map(type => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
+                <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                <Ship className="h-5 w-5 mr-2" />
+                Professional Information
+              </h2>
+              <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Sea Time Summary / Joining Availability
+                  </label>
+                  <textarea
+                    {...register('seaTimeSummary')}
+                    rows={4}
+                    className="input-field"
+                    placeholder="Describe your sea time experience and total years of experience"
+                  />
+                </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Additional Notes
@@ -547,21 +710,9 @@ const CrewRegistration = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        CDC *
-                      </label>
-                      {renderDropzone(cdcDropzone, 'cdc', true)}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
                         STCW Certificates *
                       </label>
                       {renderDropzone(stcwDropzone, 'stcw', true)}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        COC *
-                      </label>
-                      {renderDropzone(cocDropzone, 'coc', true)}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -575,42 +726,103 @@ const CrewRegistration = () => {
                       </label>
                       {renderDropzone(visaDropzone, 'visa', true)}
                     </div>
+                  </div>
+                </div>
+
+                {/* Additional Optional Documents (for all ranks) */}
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-3">
+                    Additional Optional Documents
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Photo (Passport Size)
+                        ARAMCO Approve Letter (Optional)
+                      </label>
+                      {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Last Appraisals (Optional)
+                      </label>
+                      {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Additional Visas (Optional)
+                      </label>
+                      {renderDropzone(additionalVisasDropzone, 'additionalVisas', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        ADNOC Approve Letter (Optional)
+                      </label>
+                      {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Marlins Latest Score Card (Optional)
+                      </label>
+                      {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        NEBOSH (Optional)
+                      </label>
+                      {renderDropzone(neboshDropzone, 'nebosh', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        POSH Safety (Optional)
+                      </label>
+                      {renderDropzone(poshSafetyDropzone, 'poshSafety', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        COC (Optional)
+                      </label>
+                      {renderDropzone(cocDropzone, 'coc', false)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Photo (Optional)
                       </label>
                       {renderDropzone(photoDropzone, 'photo', false)}
                     </div>
                   </div>
                 </div>
-
-                {/* Optional Documents */}
                 
               </div>
             </section>
 
-              {/* Submit Button */}
-              <div className="flex justify-center pt-6">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-gradient-to-r from-primary-600 to-primary-700 text-white px-12 py-4 rounded-xl font-semibold text-lg hover:from-primary-700 hover:to-primary-800 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105"
-                >
-                  {isSubmitting ? (
-                    <div className="flex items-center">
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                      Submitting...
-                    </div>
-                  ) : (
-                    'Submit Registration'
-                  )}
-                </button>
-              </div>
             </form>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Fixed Footer with Submit Button */}
+      <footer className="bg-white border-t-2 border-primary-200 shadow-lg z-10 flex-shrink-0">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex justify-center">
+            <button
+              type="submit"
+              form="crew-registration-form"
+              disabled={isSubmitting}
+              className="bg-gradient-to-r from-primary-600 to-primary-700 text-white px-12 py-4 rounded-xl font-semibold text-lg hover:from-primary-700 hover:to-primary-800 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105"
+            >
+              {isSubmitting ? (
+                <div className="flex items-center">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  Submitting...
+                </div>
+              ) : (
+                'Submit Registration'
+              )}
+            </button>
+          </div>
+        </div>
+      </footer>
 
       {/* Custom Scrollbar Styles */}
       <style jsx>{`
