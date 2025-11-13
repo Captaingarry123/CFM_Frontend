@@ -229,7 +229,7 @@ const AdminDashboardContent = () => {
             <div className="flex items-center">
             <div className="flex items-center justify-center rounded-full shadow-lg">
               <img 
-                src="/crewdex.png" 
+                src="/Crewdex.png?v=1" 
                 alt="Crewdex Logo" 
                 className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
               />

@@ -44,7 +44,7 @@ const ClientLogin = () => {
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center space-x-3 mb-3">
               <img 
-                src="/crewdex.png" 
+                src="/Crewdex.png?v=1" 
                 alt="Logo" 
                 className="h-12 w-auto"
               />
