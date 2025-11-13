@@ -258,7 +258,11 @@ const AdminDashboardContent = () => {
           <>
         {/* Stats Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          <button
+            onClick={() => navigate('/admin/crew')}
+            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            tabIndex={0}
+          >
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <div className="p-1.5 bg-blue-100 rounded-lg">
@@ -270,9 +274,13 @@ const AdminDashboardContent = () => {
                 <p className="text-xl font-semibold text-gray-900">{stats.total || 0}</p>
               </div>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          <button
+            onClick={() => navigate('/admin/crew?status=pending')}
+            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+            tabIndex={0}
+          >
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <div className="p-1.5 bg-yellow-100 rounded-lg">
@@ -284,9 +292,13 @@ const AdminDashboardContent = () => {
                 <p className="text-xl font-semibold text-gray-900">{stats.pending || 0}</p>
               </div>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          <button
+            onClick={() => navigate('/admin/crew?status=approved')}
+            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            tabIndex={0}
+          >
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <div className="p-1.5 bg-green-100 rounded-lg">
@@ -298,9 +310,13 @@ const AdminDashboardContent = () => {
                 <p className="text-xl font-semibold text-gray-900">{stats.approved || 0}</p>
               </div>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          <button
+            onClick={() => navigate('/admin/crew?filter=missingDocs')}
+            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            tabIndex={0}
+          >
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <div className="p-1.5 bg-red-100 rounded-lg">
@@ -312,7 +328,7 @@ const AdminDashboardContent = () => {
                 <p className="text-xl font-semibold text-gray-900">{stats.missingDocs || 0}</p>
               </div>
             </div>
-          </div>
+          </button>
         </div>
 
             {/* Quick Actions */}
