@@ -12,8 +12,7 @@ import {
   User, 
   LogOut,
   Menu,
-  
- 
+  Plane
 } from 'lucide-react';
 
 const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -27,15 +26,40 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     setSidebarOpen(prev => !prev);
   };
 
+  // Check if user has permission to view flight requests
+  const hasFlightPermission = () => {
+    // Super Admin has all permissions
+    if (user?.role === 'super_admin') {
+      return true;
+    }
+    // If permissions object doesn't exist or flightView is not explicitly false, show it
+    // (since flightView defaults to true in the model)
+    if (!user?.permissions || user.permissions.flightView === undefined) {
+      return true;
+    }
+    // Only hide if explicitly set to false
+    return user.permissions.flightView !== false;
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
+    { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
+
+  // Filter menu items based on permissions
+  const filteredMenuItems = menuItems.filter(item => {
+    // Filter out items that require permissions the user doesn't have
+    if (item.requiresPermission === 'flightView') {
+      return hasFlightPermission();
+    }
+    return true;
+  });
 
   const isActive = (path) => {
     return location.pathname === path;
@@ -81,7 +105,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
 
       {/* Sidebar Navigation */}
       <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const Icon = item.icon;
           return (
             <button

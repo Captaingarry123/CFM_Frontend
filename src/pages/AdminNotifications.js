@@ -17,7 +17,9 @@ import {
   CheckCircle,
   AlertTriangle,
   Clock,
-  Filter
+  Filter,
+  Eye,
+  ExternalLink
 } from 'lucide-react';
 
 const AdminNotificationsContent = () => {
@@ -37,6 +39,8 @@ const AdminNotificationsContent = () => {
 
   const [filter, setFilter] = useState('all'); // all, unread, read
   const [selectedNotifications, setSelectedNotifications] = useState([]);
+  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
 
   useEffect(() => {
     fetchNotifications(filter === 'unread');
@@ -72,12 +76,39 @@ const AdminNotificationsContent = () => {
     }
   };
 
-  const handleNotificationClick = (notification) => {
+  const handleNotificationClick = (notification, e) => {
+    // Prevent navigation if clicking on action buttons
+    if (e && (e.target.closest('button') || e.target.closest('svg') || e.target.closest('[role="button"]'))) {
+      return;
+    }
+    
+    // Mark as read on click
     if (!notification.isRead) {
       markAsRead(notification._id);
     }
-    if (notification.actionUrl) {
-      navigate(notification.actionUrl);
+    
+    // Show notification details in modal instead of navigating
+    setSelectedNotification(notification);
+    setShowDetailModal(true);
+  };
+
+  const handleViewDetails = (notification, e) => {
+    e.stopPropagation();
+    
+    // Mark as read if not already read
+    if (!notification.isRead) {
+      markAsRead(notification._id);
+    }
+    
+    // Show notification details in modal
+    setSelectedNotification(notification);
+    setShowDetailModal(true);
+  };
+
+  const handleNavigateToAction = () => {
+    if (selectedNotification && selectedNotification.actionUrl) {
+      navigate(selectedNotification.actionUrl);
+      setShowDetailModal(false);
     }
   };
 
@@ -213,7 +244,7 @@ const AdminNotificationsContent = () => {
                   className={`bg-white rounded-lg shadow p-3 sm:p-4 cursor-pointer transition-all hover:shadow-md ${
                     !notification.isRead ? 'border-l-4 border-blue-600' : ''
                   }`}
-                  onClick={() => handleNotificationClick(notification)}
+                  onClick={(e) => handleNotificationClick(notification, e)}
                 >
                   <div className="flex items-start justify-between gap-2 sm:gap-3">
                     <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
@@ -249,6 +280,15 @@ const AdminNotificationsContent = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                      {notification.actionUrl && (
+                        <button
+                          onClick={(e) => handleViewDetails(notification, e)}
+                          className="p-1.5 sm:p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4 text-blue-600" />
+                        </button>
+                      )}
                       {!notification.isRead && (
                         <button
                           onClick={(e) => {
@@ -279,6 +319,74 @@ const AdminNotificationsContent = () => {
           )}
         </div>
       </div>
+
+      {/* Notification Detail Modal */}
+      {showDetailModal && selectedNotification && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-t-lg flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                {getNotificationIcon(selectedNotification.type, selectedNotification.priority)}
+                <h3 className="text-lg font-semibold">Notification Details</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowDetailModal(false);
+                  setSelectedNotification(null);
+                }}
+                className="text-white hover:text-gray-200 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-4">
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">
+                  {selectedNotification.title}
+                </h4>
+                <p className="text-gray-700 text-sm mb-4">
+                  {selectedNotification.message}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-500">Type:</span>
+                  <span className="ml-2 text-gray-900 capitalize">
+                    {selectedNotification.type?.replace('_', ' ') || 'N/A'}
+                  </span>
+                </div>
+                {selectedNotification.priority && (
+                  <div>
+                    <span className="text-gray-500">Priority:</span>
+                    <span className={`ml-2 px-2 py-1 rounded text-xs ${
+                      selectedNotification.priority === 'urgent' ? 'bg-red-100 text-red-700' :
+                      selectedNotification.priority === 'high' ? 'bg-orange-100 text-orange-700' :
+                      selectedNotification.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                      'bg-gray-100 text-gray-700'
+                    }`}>
+                      {selectedNotification.priority}
+                    </span>
+                  </div>
+                )}
+                <div>
+                  <span className="text-gray-500">Status:</span>
+                  <span className={`ml-2 ${selectedNotification.isRead ? 'text-green-600' : 'text-blue-600'}`}>
+                    {selectedNotification.isRead ? 'Read' : 'Unread'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Date:</span>
+                  <span className="ml-2 text-gray-900">
+                    {formatDate(selectedNotification.createdAt)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

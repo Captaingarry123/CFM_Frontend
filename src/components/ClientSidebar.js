@@ -17,7 +17,8 @@ import {
   Download,
   Filter,
   Calendar,
-  MessageSquare
+  MessageSquare,
+  Plane
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -42,6 +43,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
+    { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount }
   ];
 

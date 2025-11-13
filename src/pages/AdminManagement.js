@@ -868,7 +868,7 @@ const AdminManagementContent = () => {
                 <div className="border border-gray-200 rounded-lg p-4">
                   <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
                     <Users className="h-5 w-5 text-blue-600" />
-                    Crew Managementssssssssssss
+                    Crew Management
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="flex items-center">
@@ -1035,6 +1035,52 @@ const AdminManagementContent = () => {
                         className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                       />
                       <span className="ml-2 text-sm text-gray-700">Export Assignments</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Flight Requests */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-blue-600" />
+                    Flight Requests
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.flightView || false}
+                        onChange={(e) => setPermissions({ ...permissions, flightView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Flight Requests</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.flightManage || false}
+                        onChange={(e) => setPermissions({ ...permissions, flightManage: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Manage Flight Requests</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.flightApprove || false}
+                        onChange={(e) => setPermissions({ ...permissions, flightApprove: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Approve/Reject Requests</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.flightDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, flightDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Flight Requests</span>
                     </label>
                   </div>
                 </div>

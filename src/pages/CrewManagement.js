@@ -1788,7 +1788,9 @@ const CrewManagementContent = () => {
               <div className="mt-6 px-5">
                 <h4 className="text-md font-semibold text-gray-900 mb-4">Documents</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {Object.entries(selectedCrew.documents || {}).map(([docType, doc]) => (
+                  {Object.entries(selectedCrew.documents || {})
+                    .filter(([docType, doc]) => doc !== null && doc !== undefined) // Only show uploaded documents
+                    .map(([docType, doc]) => (
                     <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
                       <div className="flex items-start justify-between">
                         <div className="flex-1">

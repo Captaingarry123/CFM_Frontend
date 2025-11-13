@@ -16,11 +16,8 @@ const RANKS = [
   'Project Engineer', 'Marine Surveyor', 'Others'
 ];
 
-const VESSEL_TYPES = [
-  'Tanker', 'AHTS', 'Yacht', 'Barge', 'Container', 'Bulk Carrier', 'Offshore', 'Other'
-];
+const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']
 
-const OFFSHORE_SUPPORT_VESSELS = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG'];
 const TANKERS_ENERGY_VESSELS = ['VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO'];
 const CARGO_CONTAINER_BULK_VESSELS = ['BC', 'OBC', 'GBC', 'GCV', 'MPP', 'CON', 'RORO', 'ROPAX', 'LOLO', 'HC', 'HLCV', 'PC', 'LASH', 'FEEDER', 'PCC', 'PCTC', 'REEFER'];
 const SPECIAL_PURPOSE_RESEARCH_VESSELS = ['RV', 'SV', 'SSV', 'DSRV', 'ASV', 'USV', 'DPV', 'PLSV', 'SRV', 'HYV', 'POLV', 'T-ATF', 'T-ARS'];
@@ -51,12 +48,15 @@ const COUNTRIES = [
   'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
 ];
 
-const REQUIRED_DOCUMENTS = ['cv', 'passport', 'stcw', 'seamanBook', 'visa'];
+const REQUIRED_DOCUMENTS = ['cv', 'passport', 'stcw', 'seamanBook'];
 
 const HomePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { register, handleSubmit, formState: { errors }, watch } = useForm();
+  const { register, handleSubmit, formState: { errors }, watch, reset, trigger } = useForm({
+    mode: 'onChange', // Validate on change for real-time validation
+    reValidateMode: 'onChange' // Re-validate on change
+  });
   const [uploadedFiles, setUploadedFiles] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showMoreFields, setShowMoreFields] = useState(false);
@@ -65,6 +65,119 @@ const HomePage = () => {
   const [showSignUpDropdown, setShowSignUpDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [visibleCards, setVisibleCards] = useState(new Set());
+  const [currentSection, setCurrentSection] = useState(0);
+  const formContainerRef = React.useRef(null);
+
+  // Function to validate current section before moving to next
+  const validateCurrentSection = async () => {
+    const formValues = watch();
+    
+    switch (currentSection) {
+      case 0: // Personal Information
+        const personalFields = ['fullName', 'email', 'phone', 'rank', 'nationality', 'currentLocation', 'dateOfBirth', 'availabilityDate'];
+        // Check if all fields have values first
+        const hasAllPersonalValues = personalFields.every(field => {
+          const value = formValues[field];
+          return value !== undefined && value !== null && value !== '';
+        });
+        
+        if (!hasAllPersonalValues) {
+          await trigger(personalFields);
+          toast.error('Please fill all required fields in Personal Information');
+          return false;
+        }
+        
+        // Validate format if values exist
+        const personalValid = await trigger(personalFields);
+        if (!personalValid) {
+          toast.error('Please correct the errors in Personal Information');
+          return false;
+        }
+        return true;
+        
+      case 1: // Professional Information - Part 1 (All optional, no validation needed)
+        return true;
+        
+      case 2: // Next of Kin Details
+        const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinAddress', 'nextOfKinCity', 'nextOfKinCountry'];
+        // Check if all fields have values first
+        const hasAllNextOfKinValues = nextOfKinFields.every(field => {
+          const value = formValues[field];
+          return value !== undefined && value !== null && value !== '';
+        });
+        
+        if (!hasAllNextOfKinValues) {
+          await trigger(nextOfKinFields);
+          toast.error('Please fill all required fields in Next of Kin Details');
+          return false;
+        }
+        
+        // Validate format if values exist
+        const nextOfKinValid = await trigger(nextOfKinFields);
+        if (!nextOfKinValid) {
+          toast.error('Please correct the errors in Next of Kin Details');
+          return false;
+        }
+        return true;
+        
+      case 3: // Professional Information - Part 2
+        const seaTimeSummary = formValues.seaTimeSummary;
+        if (!seaTimeSummary || seaTimeSummary.trim() === '') {
+          await trigger('seaTimeSummary');
+          toast.error('Sea Time Summary is required');
+          return false;
+        }
+        if (seaTimeSummary.length < 250 || seaTimeSummary.length > 300) {
+          await trigger('seaTimeSummary');
+          toast.error('Sea Time Summary must be between 250-300 characters');
+          return false;
+        }
+        const professional2Valid = await trigger(['seaTimeSummary']);
+        if (!professional2Valid) {
+          toast.error('Please correct the errors in Sea Time Summary');
+          return false;
+        }
+        return true;
+        
+      case 4: // Documents - Part 1 (Required Documents)
+        const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
+        const missingDocs = requiredDocs.filter(doc => !uploadedFiles[doc]);
+        if (missingDocs.length > 0) {
+          const docNames = {
+            cv: 'CV',
+            passport: 'Passport',
+            stcw: 'STCW Certificates',
+            seamanBook: 'Seaman Book'
+          };
+          toast.error(`Please upload required documents: ${missingDocs.map(doc => docNames[doc]).join(', ')}`);
+          return false;
+        }
+        return true;
+        
+      case 5: // Documents - Part 2 (All optional, no validation needed)
+        return true;
+        
+      default:
+        return true;
+    }
+  };
+
+  // Function to scroll to next section
+  const scrollToNextSection = async () => {
+    if (currentSection < 5) {
+      const isValid = await validateCurrentSection();
+      if (isValid) {
+        setCurrentSection(currentSection + 1);
+      }
+    }
+  };
+
+  // Function to scroll to previous section
+  const scrollToPreviousSection = () => {
+    if (currentSection > 0) {
+      setCurrentSection(currentSection - 1);
+    }
+  };
 
   // Scroll to form if coming from /register route
   useEffect(() => {
@@ -237,8 +350,37 @@ const HomePage = () => {
     maxSize: 10 * 1024 * 1024
   });
 
-  const renderDropzone = (dropzone, fieldName, required = false) => {
+  const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
+    if (compact) {
+      return (
+        <div
+          {...getRootProps()}
+          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${
+            isDragActive
+              ? 'border-blue-400 bg-blue-50'
+              : uploadedFiles[fieldName]
+              ? 'border-green-500 bg-green-50'
+              : 'border-gray-300 hover:border-gray-400'
+          }`}
+        >
+          <input {...getInputProps()} />
+          <Upload className="mx-auto h-4 w-4 text-gray-400 mb-0.5" />
+          {uploadedFiles[fieldName] ? (
+            <div className="text-green-600">
+              <FileCheck className="mx-auto h-3 w-3 mb-0.5" />
+              <p className="text-[10px] font-medium truncate">{uploadedFiles[fieldName].name}</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-gray-600">
+                {isDragActive ? 'Drop' : 'Upload'}
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <div
         {...getRootProps()}
@@ -289,7 +431,16 @@ const HomePage = () => {
       const formData = new FormData();
       Object.keys(data).forEach(key => {
         if (data[key] !== undefined && data[key] !== '') {
-          formData.append(key, data[key]);
+          // Validate preferredVesselType - only send if it's a valid enum value
+          if (key === 'preferredVesselType') {
+            const validValues = ['Tanker', 'AHTS', 'Yacht', 'Barge', 'Container', 'Bulk Carrier', 'Offshore', 'Other'];
+            if (validValues.includes(data[key])) {
+              formData.append(key, data[key]);
+            }
+            // Skip invalid values silently
+          } else {
+            formData.append(key, data[key]);
+          }
         }
       });
 
@@ -310,12 +461,37 @@ const HomePage = () => {
       
       console.log('API call successful:', response.data);
       toast.success('Registration successful! We will review your application soon.');
-      navigate('/');
+      
+      // Reset form and go back to first section
+      reset();
+      setUploadedFiles({});
+      setCurrentSection(0);
+      
+      // Scroll to top of form
+      if (formContainerRef.current) {
+        formContainerRef.current.scrollTop = 0;
+      }
     } catch (error) {
       console.error('Registration error:', error);
       console.error('Error response:', error.response?.data);
       console.error('Error status:', error.response?.status);
-      toast.error(error.response?.data?.message || 'Registration failed. Please try again.');
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
+      
+      // Handle different types of errors
+      let errorMessage = 'Registration failed. Please try again.';
+      
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        errorMessage = 'Cannot connect to server. Please check if the backend server is running on http://localhost:5000';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -567,9 +743,9 @@ const HomePage = () => {
       }}>
         <div className="absolute inset-0 bg-[#e7eaee]"></div>
         <div className="relative px-4 sm:px-6 lg:px-8 py-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-end">
             {/* Left Side - Crew Registration Form */}
-            <div className="lg:col-span-2 bg-white rounded-xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+            <div className="lg:col-span-2 bg-white rounded-xl shadow-2xl overflow-hidden h-[85vh] flex flex-col">
               {/* Header Section */}
               <div className="bg-gradient-to-r from-blue-00 via-blue-00 to-indigo-00 text-white px-6 py-6 flex-shrink-0">
                 <div className="flex items-center justify-between">
@@ -593,11 +769,20 @@ const HomePage = () => {
                 </div>
               </div>
               
-              {/* Form Content - Scrollable */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-6 bg-gradient-to-br from-gray-50 to-blue-50">
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                {/* Personal Information */}
-                <div className="space-y-3">
+              {/* Form Content - Horizontal Scrollable */}
+              <div className="flex-1 overflow-hidden relative bg-gradient-to-br from-gray-50 to-blue-50">
+                <div 
+                  ref={formContainerRef}
+                  className="relative h-full overflow-hidden"
+                >
+                  <form onSubmit={handleSubmit(onSubmit)} className="h-full">
+                    <div 
+                      className="flex h-full transition-transform duration-500 ease-in-out"
+                      style={{ transform: `translateX(-${currentSection * 100}%)` }}
+                    >
+                      {/* Section 1: Personal Information */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3">
                   <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 -mt-4">
                     <User className="h-5 w-5 mr-2 text-blue-600" />
                     Personal Information
@@ -619,7 +804,10 @@ const HomePage = () => {
                       <label className="block text-xs font-medium text-gray-700 mb-1">Email *</label>
                       <input
                         type="email"
-                        {...register('email', { required: 'Required', pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' } })}
+                        {...register('email', { 
+                          required: 'Required', 
+                          pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' }
+                        })}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
                         placeholder="Email"
                       />
@@ -692,51 +880,50 @@ const HomePage = () => {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
                       />
                       {errors.availabilityDate && <p className="text-red-500 text-xs mt-1">{errors.availabilityDate.message}</p>}
+                      </div>
                     </div>
-                  </div>
-                </div>
+                      
+                    {/* Next Button for Personal Information */}
+                    <div className="mt-6 flex justify-end flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={scrollToNextSection}
+                        className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                      >
+                        Next
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                      </button>
+                    </div>
+                      </div>
+                    </div>
 
-                {/* Professional Information - Collapsible */}
-                <div className="space-y-3">
-                  <h2 
-                    onClick={() => {
-                      setIsProfessionalInfoOpen(!isProfessionalInfoOpen);
-                      if (!isProfessionalInfoOpen) setShowMoreFields(true);
-                    }}
-                    className="text-lg font-semibold text-gray-800 flex items-center justify-between border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 cursor-pointer hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="flex items-center">
-                    <img 
-                      src="/Crewdex.png?v=1" 
-                      alt="CFM Logo" 
-                      className="h-10 "
-                    />
-                      Professional Information
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      {isProfessionalInfoOpen ? (
-                        <ChevronUp className="h-5 w-5 text-blue-600 transition-all duration-300" />
-                      ) : (
-                        <ChevronDown className="h-5 w-5 text-blue-600 transition-all duration-300" />
-                      )}
-                    </div>
-                    </h2>
-                    
-                    <div className={`overflow-hidden transition-all duration-300 ${isProfessionalInfoOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Section 2: Professional Information - Part 1 (Vessel Types) */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <img 
+                              src="/Crewdex.png?v=1" 
+                              alt="CFM Logo" 
+                              className="h-10"
+                            />
+                            Professional Information - Part 1
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs font-medium text-gray-700 mb-1">Preferred Vessel Type</label>
                           <select {...register('preferredVesselType')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700" defaultValue="">
                             <option value="" disabled className="text-gray-500">Select type</option>
-                            {VESSEL_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Offshore & Support Vessels</label>
-                          <select {...register('offshoreSupportVessels')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700" defaultValue="">
-                            <option value="" disabled className="text-gray-500">Select type</option>
-                            {OFFSHORE_SUPPORT_VESSELS.map(type => <option key={type} value={type}>{type}</option>)}
+                            <option value="Tanker">Tanker</option>
+                            <option value="AHTS">AHTS</option>
+                            <option value="Yacht">Yacht</option>
+                            <option value="Barge">Barge</option>
+                            <option value="Container">Container</option>
+                            <option value="Bulk Carrier">Bulk Carrier</option>
+                            <option value="Offshore">Offshore</option>
+                            <option value="Other">Other</option>
                           </select>
                         </div>
 
@@ -771,153 +958,345 @@ const HomePage = () => {
                             {PASSENGER_SERVICE_VESSELS.map(type => <option key={type} value={type}>{type}</option>)}
                           </select>
                         </div>
+                      </div>
+                      </div>
+                      
+                      {/* Navigation Buttons for Professional Information Part 1 */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={scrollToNextSection}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
 
+                      {/* Section 3: Next of Kin Details */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <Users className="h-5 w-5 mr-2 text-blue-600" />
+                            Next of Kin Details
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
+                            <input
+                              type="text"
+                              {...register('nextOfKinFullName', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Full name"
+                            />
+                            {errors.nextOfKinFullName && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinFullName.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Relationship to Crew Member *</label>
+                            <input
+                              type="text"
+                              {...register('nextOfKinRelationship', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="e.g., Spouse, Parent, Sibling"
+                            />
+                            {errors.nextOfKinRelationship && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinRelationship.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number *</label>
+                            <input
+                              type="tel"
+                              {...register('nextOfKinPhone', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Phone number"
+                            />
+                            {errors.nextOfKinPhone && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinPhone.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Email Address (Optional)</label>
+                            <input
+                              type="email"
+                              {...register('nextOfKinEmail')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Email address"
+                            />
+                            {errors.nextOfKinEmail && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinEmail.message}</p>}
+                          </div>
+
+                          <div className="md:col-span-2">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Address *</label>
+                            <input
+                              type="text"
+                              {...register('nextOfKinAddress', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Street address"
+                            />
+                            {errors.nextOfKinAddress && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinAddress.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">City *</label>
+                            <input
+                              type="text"
+                              {...register('nextOfKinCity', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="City"
+                            />
+                            {errors.nextOfKinCity && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinCity.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Country *</label>
+                            <select
+                              {...register('nextOfKinCountry', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                              defaultValue=""
+                            >
+                              <option value="" disabled className="text-gray-500">Select country</option>
+                              {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
+                            </select>
+                            {errors.nextOfKinCountry && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinCountry.message}</p>}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Navigation Buttons for Next of Kin */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={scrollToNextSection}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+
+                      {/* Section 4: Professional Information - Part 2 (Additional Info) */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-hidden p-6 flex flex-col">
+                      <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar min-h-0">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <img 
+                              src="/Crewdex.png?v=1" 
+                              alt="CFM Logo" 
+                              className="h-10"
+                            />
+                            Professional Information - Part 2
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Sea Time Summary</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">Sea Time Summary *</label>
                           <textarea
-                            {...register('seaTimeSummary')}
-                            rows={3}
+                            {...register('seaTimeSummary', { 
+                              required: 'Sea Time Summary is required',
+                              minLength: {
+                                value: 250,
+                                message: 'Sea Time Summary must be at least 250 characters'
+                              },
+                              maxLength: {
+                                value: 300,
+                                message: 'Sea Time Summary must not exceed 300 characters'
+                              }
+                            })}
+                            rows={5}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            placeholder="Describe your sea time experience"
+                            placeholder="Describe your sea time experience (250-300 characters required)"
                           />
+                          {errors.seaTimeSummary && <p className="text-red-500 text-xs mt-1">{errors.seaTimeSummary.message}</p>}
+                          {watch('seaTimeSummary') && (
+                            <p className={`text-xs mt-1 ${
+                              watch('seaTimeSummary').length >= 250 && watch('seaTimeSummary').length <= 300 
+                                ? 'text-green-600' 
+                                : 'text-gray-500'
+                            }`}>
+                              {watch('seaTimeSummary').length}/300 characters
+                            </p>
+                          )}
                         </div>
 
                         <div className="md:col-span-2">
                           <label className="block text-xs font-medium text-gray-700 mb-1">Additional Notes</label>
                           <textarea
                             {...register('additionalNotes')}
-                            rows={2}
+                            rows={4}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            placeholder="Additional information"
+                            placeholder="Passport details and additional information"
                           />
                         </div>
                       </div>
+                      </div>
+                      
+                      {/* Navigation Buttons for Professional Information Part 2 */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={scrollToNextSection}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                {/* Document Upload */}
-                <div className="space-y-3">
-                  <h2 
-                    onClick={() => setIsDocumentsOpen(!isDocumentsOpen)}
-                    className="text-lg font-semibold text-gray-800 flex items-center justify-between border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 cursor-pointer hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="flex items-center">
-                      <FileText className="h-5 w-5 mr-2 text-blue-600" />
-                      Documents
+                      {/* Section 4: Documents - Part 1 (Required Documents) */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                            Documents - Part 1 (Required)
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">CV *</label>
+                            {renderDropzone(cvDropzone, 'cv', true)}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport *</label>
+                            {renderDropzone(passportDropzone, 'passport', true)}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW *</label>
+                            {renderDropzone(stcwDropzone, 'stcw', true)}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Seaman Book *</label>
+                            {renderDropzone(seamanBookDropzone, 'seamanBook', true)}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Navigation Buttons for Documents Part 1 */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={scrollToNextSection}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      {isDocumentsOpen ? (
-                        <ChevronUp className="h-5 w-5 text-blue-600 transition-all duration-300" />
-                      ) : (
-                        <ChevronDown className="h-5 w-5 text-blue-600 transition-all duration-300" />
-                      )}
-                    </div>
-                  </h2>
-                  
-                  <div className={`overflow-hidden transition-all duration-300 ${isDocumentsOpen ? 'max-h-[5000px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">CV *</label>
-                      {renderDropzone(cvDropzone, 'cv', true)}
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Passport *</label>
-                      {renderDropzone(passportDropzone, 'passport', true)}
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">STCW *</label>
-                      {renderDropzone(stcwDropzone, 'stcw', true)}
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Seaman Book *</label>
-                      {renderDropzone(seamanBookDropzone, 'seamanBook', true)}
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Visa *</label>
-                      {renderDropzone(visaDropzone, 'visa', true)}
-                    </div>
-                    
-                  </div>
 
-                  {/* Additional Optional Documents (for all ranks) */}
-                  <div className="mt-4">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-3">Additional Optional Documents</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          ARAMCO Approve Letter (Optional)
-                        </label>
-                        {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false)}
+                      {/* Section 6: Documents - Part 2 (All Optional Documents - Compact) */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                            Additional Documents (Optional)
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                          <div>
+                            {renderDropzone(visaDropzone, 'visa', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(additionalVisasDropzone, 'additionalVisas', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(neboshDropzone, 'nebosh', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(poshSafetyDropzone, 'poshSafety', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(cocDropzone, 'coc', false, true)}
+                          </div>
+                          <div>
+                            {renderDropzone(photoDropzone, 'photo', false, true)}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Last Appraisals (Optional)
-                        </label>
-                        {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Additional Visas (Optional)
-                        </label>
-                        {renderDropzone(additionalVisasDropzone, 'additionalVisas', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          ADNOC Approve Letter (Optional)
-                        </label>
-                        {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Marlins Latest Score Card (Optional)
-                        </label>
-                        {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          NEBOSH (Optional)
-                        </label>
-                        {renderDropzone(neboshDropzone, 'nebosh', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          POSH Safety (Optional)
-                        </label>
-                        {renderDropzone(poshSafetyDropzone, 'poshSafety', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          COC (Optional)
-                        </label>
-                        {renderDropzone(cocDropzone, 'coc', false)}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Photo (Optional)
-                        </label>
-                        {renderDropzone(photoDropzone, 'photo', false)}
+                      
+                      {/* Navigation Buttons for Documents Part 2 */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
+                        >
+                          {isSubmitting ? 'Submitting...' : 'Submit Registration'}
+                        </button>
                       </div>
                     </div>
-                  </div>
-                  </div>
+                    </div>
+                  </form>
                 </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
-                >
-                  {isSubmitting ? 'Submitting...' : 'Submit Registration'}
-                </button>
-              </form>
               </div>
             </div>
             
             {/* Right Side - Logo Badge - Full Height */}
-            <div className="lg:col-span-1 flex items-center justify-center lg:justify-end h-full">
-              <div className="relative w-full lg:w-auto">
-                <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-10 lg:p-12 rounded-2xl border-2 border-blue-300 shadow-2xl min-h-[85vh] flex flex-col items-center justify-center backdrop-blur-sm" style={{
+            <div className="lg:col-span-1 flex items-end justify-center lg:justify-end h-[85vh]">
+              <div className="relative w-full lg:w-auto h-full">
+                <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-10 lg:p-12 rounded-2xl border-2 border-blue-300 shadow-2xl h-full flex flex-col items-center justify-center backdrop-blur-sm" style={{
                   background: 'linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #4f46e5 100%)',
                   boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3), inset 0 0 100px rgba(59, 130, 246, 0.1)'
                 }}>
@@ -1426,19 +1805,14 @@ const HomePage = () => {
 
       {/* Custom Scrollbar Styles & VFX Animations */}
       <style>{`
+        .custom-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
         .custom-scrollbar::-webkit-scrollbar {
-          width: 8px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f1f5f9;
-          border-radius: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: linear-gradient(to bottom, #3b82f6, #1d4ed8);
-          border-radius: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(to bottom, #2563eb, #1e40af);
+          display: none;
+          width: 0;
+          height: 0;
         }
         select {
           background-color: white !important;

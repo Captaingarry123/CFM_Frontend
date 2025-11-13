@@ -16,7 +16,8 @@ import {
   Menu,
   TrendingUp,
   AlertTriangle,
-  Anchor
+  Anchor,
+  Plane
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -31,11 +32,26 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     // Notifications context not available
   }
 
+  // Check if user has permission to view flight requests
+  const hasFlightPermission = () => {
+    // Super Admin has all permissions
+    if (user?.role === 'super_admin') {
+      return true;
+    }
+    // If permissions object doesn't exist or flightView is not explicitly false, show it
+    if (!user?.permissions || user.permissions.flightView === undefined) {
+      return true;
+    }
+    // Only hide if explicitly set to false
+    return user.permissions.flightView !== false;
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
+    { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'fleet-vessel', label: 'Fleet & Vessel Setup', icon: Anchor, path: '/admin/fleet-vessel' },
     { id: 'assignments', label: 'Crew Assignments', icon: Users, path: '/admin/assignments' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
@@ -46,6 +62,15 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
+
+  // Filter menu items based on permissions
+  const filteredMenuItems = menuItems.filter(item => {
+    // Filter out items that require permissions the user doesn't have
+    if (item.requiresPermission === 'flightView') {
+      return hasFlightPermission();
+    }
+    return true;
+  });
 
   const isActive = useCallback((path) => {
     if (path.includes('?tab=')) {
@@ -133,7 +158,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
 
       {/* Sidebar Navigation */}
       <nav className="flex-1 p-4 space-y-2 overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           
