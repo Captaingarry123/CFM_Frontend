@@ -912,7 +912,8 @@ const HomePage = () => {
                         </h2>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
+                        {/* Preferred Vessel Type - Hidden as per requirement */}
+                        {/* <div>
                           <label className="block text-xs font-medium text-gray-700 mb-1">Preferred Vessel Type</label>
                           <select {...register('preferredVesselType')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700" defaultValue="">
                             <option value="" disabled className="text-gray-500">Select type</option>
@@ -924,6 +925,14 @@ const HomePage = () => {
                             <option value="Bulk Carrier">Bulk Carrier</option>
                             <option value="Offshore">Offshore</option>
                             <option value="Other">Other</option>
+                          </select>
+                        </div> */}
+
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">Offshore & Support Vessels</label>
+                          <select {...register('offshoreSupportVessels')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700" defaultValue="">
+                            <option value="" disabled className="text-gray-500">Select type</option>
+                            {VESSEL_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
                           </select>
                         </div>
 

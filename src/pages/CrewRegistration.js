@@ -566,7 +566,8 @@ const CrewRegistration = () => {
                   />
                 </div> */}
 
-                <div>
+                {/* Preferred Vessel Type - Hidden as per requirement */}
+                {/* <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Preferred Vessel Type
                   </label>
@@ -579,7 +580,7 @@ const CrewRegistration = () => {
                       <option key={type} value={type}>{type}</option>
                     ))}
                   </select>
-                </div>
+                </div> */}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -589,7 +590,7 @@ const CrewRegistration = () => {
                     {...register('offshoreSupportVessels')}
                     className="input-field"
                   >
-                    <option value="">Select  Offshore & Support type</option>
+                    <option value="">Select Offshore & Support type</option>
                     {OFFSHORE_SUPPORT_VESSELS.map(type => (
                       <option key={type} value={type}>{type}</option>
                     ))}

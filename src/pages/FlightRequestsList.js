@@ -556,7 +556,7 @@ const FlightRequestsList = () => {
                                 <Eye className="h-4 w-4" />
                               </button>
                               {/* Edit button for clients (only for their own requests with pending/approved status) */}
-                              {!isAdmin && request.requestedBy && request.requestedBy.toString() === user?._id?.toString() && ['pending', 'approved'].includes(request.status) && (
+                              {!isAdmin && ['pending', 'approved'].includes(request.status) && (
                                 <button
                                   onClick={() => handleEdit(request)}
                                   className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
