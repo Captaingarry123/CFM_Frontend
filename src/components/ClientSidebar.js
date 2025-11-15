@@ -42,6 +42,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
+    { id: 'my-fleet', label: 'My Fleet', icon: Ship, path: '/client/my-fleet' },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount }
