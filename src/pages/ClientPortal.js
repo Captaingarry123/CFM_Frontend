@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../utils/api';
-import NotificationService from '../services/notificationService';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import '../components/PageLayout.css';
+import styles from './ClientPortal.module.css';
 import { 
   Ship, 
   LogOut, 
@@ -195,13 +195,14 @@ const ClientPortal = () => {
       console.log('Vessels response:', response.data);
       const vesselsData = response.data?.vessels || [];
       setVessels(vesselsData);
+      // Don't show error on initial load - only show when user tries to use vessel functionality
       if (vesselsData.length === 0) {
         console.warn('No vessels found for this client');
-        toast.error('No vessels available. Please contact admin to create vessels for your account.');
+        // Removed toast.error - will show message only when user tries to assign/swap vessel
       }
     } catch (error) {
       console.error('Error fetching vessels:', error);
-      toast.error('Failed to load vessels. Please try again.');
+      // Don't show error on initial load
       setVessels([]);
     }
   };
@@ -348,6 +349,10 @@ const ClientPortal = () => {
   const handleViewDetails = async (crewId) => {
     try {
       console.log('Fetching crew details for:', crewId);
+      console.log('API base URL:', process.env.REACT_APP_API_URL || 'http://localhost:5000/api');
+      console.log('Full URL:', `${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/client/crew/${crewId}`);
+      console.log('Token present:', !!localStorage.getItem('token'));
+      
       const response = await api.get(`/client/crew/${crewId}`);
       console.log('Crew details response:', response.data);
       console.log('Approved for clients:', response.data.approvedForClients);
@@ -361,7 +366,25 @@ const ClientPortal = () => {
       setShowRequestModal(false);
     } catch (error) {
       console.error('Error fetching crew details:', error);
-      alert('Error fetching crew details: ' + (error.response?.data?.message || error.message));
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        response: error.response?.data,
+        status: error.response?.status,
+        config: error.config
+      });
+      
+      let errorMessage = 'Error fetching crew details: ';
+      if (error.code === 'ERR_NETWORK') {
+        errorMessage += 'Network error - Please check if backend server is running on http://localhost:5000';
+      } else if (error.response?.data?.message) {
+        errorMessage += error.response.data.message;
+      } else {
+        errorMessage += error.message;
+      }
+      
+      toast.error(errorMessage);
+      console.error('Full error object:', error);
     }
   };
 
@@ -376,12 +399,17 @@ const ClientPortal = () => {
         await api.post('/client/shortlist', { crewId });
         toast.success('Added to shortlist');
       }
-      // Refresh both lists
-      fetchShortlistedCrew();
-      fetchApprovedCrew();
+      // Refresh both lists immediately
+      await Promise.all([
+        fetchShortlistedCrew(),
+        fetchApprovedCrew()
+      ]);
     } catch (error) {
       console.error('Error shortlisting crew:', error);
       toast.error(error.response?.data?.message || 'Failed to update shortlist');
+      // Still refresh to ensure UI is in sync
+      fetchShortlistedCrew();
+      fetchApprovedCrew();
     }
   };
 
@@ -404,44 +432,44 @@ const ClientPortal = () => {
         urgency: requestForm.urgency
       });
 
-      // Send notification to admin about new client request
-      try {
-        await NotificationService.notifyClientRequest({
-          client: user,
-          crew: selectedCrew,
-          requestType: requestForm.requestType,
-          message: requestForm.message,
-          urgency: requestForm.urgency
-        });
-      } catch (notificationError) {
-        console.error('Request notification failed:', notificationError);
-        // Don't fail the request if notification fails
-      }
+      // Backend already handles notifications automatically
+      // No need to call frontend notification service
 
+      toast.success('Request submitted successfully!');
       setShowRequestModal(false);
       // Close View Details modal as well
       setShowDetailModal(false);
       fetchRequestHistory();
     } catch (error) {
       console.error('Error submitting request:', error);
+      toast.error(error.response?.data?.message || 'Failed to submit request. Please try again.');
     }
   };
 
   const handleDownloadCV = async (crewId) => {
     try {
-      const response = await api.get(`/client/crew/${crewId}/cv`, {
-        responseType: 'blob'
-      });
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Authentication required. Please login again.');
+        return;
+      }
       
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const url = `${apiBaseUrl}/client/crew/${crewId}/cv?token=${token}&download=true`;
+      
+      // Create a temporary link to download the file
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `CV_${selectedCrew.fullName.replace(/\s+/g, '_')}.rtf`);
+      link.setAttribute('download', selectedCrew?.documents?.cv?.name || `CV_${selectedCrew?.fullName?.replace(/\s+/g, '_') || 'crew'}.pdf`);
+      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       link.remove();
+      
+      toast.success('CV download started');
     } catch (error) {
       console.error('Error downloading CV:', error);
+      toast.error('Error downloading CV. Please try again.');
     }
   };
 
@@ -463,14 +491,8 @@ const ClientPortal = () => {
 
   const handleViewCertificate = async (crewId, docType) => {
     try {
-      // First check if crew is approved for clients
-      if (!selectedCrew || !selectedCrew.approvedForClients) {
-        toast.error('This crew member is not approved for client view yet. Please contact admin.');
-        return;
-      }
-      
       // Check if document exists
-      if (!selectedCrew.documents || !selectedCrew.documents[docType]) {
+      if (!selectedCrew || !selectedCrew.documents || !selectedCrew.documents[docType]) {
         toast.error('Document not available');
         return;
       }
@@ -497,7 +519,11 @@ const ClientPortal = () => {
         return;
       }
       
-      const url = `${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}${endpoint}?token=${token}`;
+      // Build URL with token for iframe access
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const url = `${apiBaseUrl}${endpoint}?token=${token}`;
+      
+      console.log('[DEBUG] Viewing document:', { crewId, docType, endpoint, url });
       
       // Set document URL and show modal (view-only, no download)
       setDocumentUrl(url);
@@ -707,7 +733,7 @@ const ClientPortal = () => {
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                   }`}
                 >
-                  All Crew ({crews.length})
+                  All Crew ({total})
                 </button>
                 <button
                   onClick={() => {
@@ -1195,7 +1221,12 @@ const ClientPortal = () => {
                       const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
                       return allowedDocs.includes(docType) || additionalAllowedDocs.includes(docType);
                     })
-                    .map(([docType, doc]) => (
+                    .map(([docType, doc]) => {
+                      // Required documents: cv, passport, stcw, seamanBook
+                      const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
+                      const isRequired = requiredDocs.includes(docType);
+                      
+                      return (
                     <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
@@ -1208,20 +1239,25 @@ const ClientPortal = () => {
                               )}
                             </div>
                             <div>
-                              <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
-                              <p className="text-xs text-gray-600">
-                                {doc ? 'Available' : 'Not Available'}
-                              </p>
+                              {isRequired ? (
+                                <>
+                                  <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
+                                  <p className="text-xs text-gray-600">
+                                    {doc ? 'Available' : 'Not Available'}
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <p className="text-sm font-semibold text-gray-900 break-all">{doc ? doc.name : 'Not Available'}</p>
+                                  <p className="text-xs text-gray-600">
+                                    {doc ? 'Optional Document' : 'Not Available'}
+                                  </p>
+                                </>
+                              )}
                             </div>
                           </div>
                           
-                          {doc ? (
-                            <div className="ml-11">
-                              <p className="text-xs text-gray-600 bg-white/50 px-2 py-1 rounded-md inline-block">
-                                📄 {doc.name}
-                              </p>
-                            </div>
-                          ) : (
+                          {!doc && (
                             <div className="ml-11">
                               <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
                                 Missing Document
@@ -1233,14 +1269,35 @@ const ClientPortal = () => {
                         <div className="flex flex-col items-end space-y-2">
                           {docType === 'cv' ? (
                             doc ? (
-                              <button
-                                onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
-                                title="View CV (Watermarked)"
-                              >
-                                <Eye className="h-3 w-3" />
-                                <span>View CV</span>
-                              </button>
+                              <div className="flex flex-col space-y-2">
+                                <button
+                                  onClick={() => handleViewCertificate(selectedCrew._id, docType)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                  title="View CV (Watermarked)"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                  <span>View CV</span>
+                                </button>
+                                {selectedCrew?.approvedForClients && selectedCrew?.priority && selectedCrew?.documents?.cv?.canDownload !== false ? (
+                                  <button
+                                    onClick={() => handleDownloadCV(selectedCrew._id)}
+                                    className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                    title="Download CV (Watermarked)"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>Download CV</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    disabled
+                                    className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
+                                    title="CV download requires 'Approve for Client View' and 'Mark as Priority' to be enabled by admin"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>Download CV</span>
+                                  </button>
+                                )}
+                              </div>
                             ) : (
                               <div className="text-center">
                                 <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
@@ -1269,7 +1326,8 @@ const ClientPortal = () => {
                         </div>
                       </div>
                     </div>
-                  ))}
+                      );
+                    })}
                 </div>
                 
                 {/* Document Access Notice */}
@@ -1415,43 +1473,47 @@ const ClientPortal = () => {
 
       {/* Assign Vessel Modal */}
       {showAssignModal && selectedCrew && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <div className="flex items-center gap-2">
+        <div className={styles.modalOverlay} onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setShowAssignModal(false);
+          }
+        }}>
+          <div className={styles.modalContainer}>
+            <div className={styles.modalContent}>
+              <div className={styles.modalHeader}>
+                <div className={styles.modalHeaderTitle}>
                   <Anchor className="h-5 w-5 text-primary-600" />
-                  <h3 className="text-lg font-medium text-gray-900">Assign Vessel</h3>
+                  <h3 className={styles.modalTitle}>Assign Vessel</h3>
                 </div>
                 <button
                   onClick={() => setShowAssignModal(false)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                  className={styles.modalCloseButton}
                 >
                   <X className="h-6 w-6" />
                 </button>
               </div>
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold text-gray-900">Crew:</span> {selectedCrew.fullName}
+              <div className={styles.crewInfoBox}>
+                <p className={styles.crewInfoText}>
+                  <span className={styles.crewInfoLabel}>Crew:</span> {selectedCrew.fullName}
                 </p>
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold text-gray-900">Rank:</span> {selectedCrew.rank}
+                <p className={styles.crewInfoText}>
+                  <span className={styles.crewInfoLabel}>Rank:</span> {selectedCrew.rank}
                 </p>
               </div>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Vessel Name <span className="text-red-500">*</span>
+              <div className={styles.formFields}>
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
+                    Vessel Name <span className={styles.requiredStar}>*</span>
                   </label>
                   {vessels.length === 0 ? (
-                    <div className="w-full px-4 py-3 border-2 border-yellow-300 rounded-lg bg-yellow-50">
-                      <div className="flex items-start gap-2">
+                    <div className={styles.warningBox}>
+                      <div className={styles.warningContent}>
                         <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                        <div>
-                          <p className="text-sm font-medium text-yellow-800 mb-1">
+                        <div className={styles.warningText}>
+                          <p className={styles.warningTitle}>
                             No Vessels Available
                           </p>
-                          <p className="text-xs text-yellow-700">
+                          <p className={styles.warningMessage}>
                             Please contact admin to create and assign vessels to your account. Vessels must be created by admin first.
                           </p>
                         </div>
@@ -1462,108 +1524,97 @@ const ClientPortal = () => {
                       <select
                         value={assignForm.vesselId}
                         onChange={(e) => setAssignForm({ ...assignForm, vesselId: e.target.value })}
-                        className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-900 cursor-pointer hover:border-gray-400 transition-colors appearance-none"
-                        style={{ 
-                          minHeight: '44px', 
-                          fontSize: '14px',
-                          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E")`,
-                          backgroundRepeat: 'no-repeat',
-                          backgroundPosition: 'right 12px center',
-                          paddingRight: '40px'
-                        }}
+                        className={styles.formSelect}
                       >
-                        <option value="" disabled className="text-gray-500">
-                          -- Select Vessel --
-                        </option>
+                        <option value="" disabled>-- Select Vessel --</option>
                         {vessels.map(vessel => (
-                          <option key={vessel._id} value={vessel._id} className="text-gray-900 py-2">
+                          <option key={vessel._id} value={vessel._id}>
                             {vessel.name} {vessel.fleet?.name ? `(${vessel.fleet.name})` : ''} {vessel.vesselId ? `- ${vessel.vesselId}` : ''}
                           </option>
                         ))}
                       </select>
-                      <p className="mt-2 text-xs text-gray-500 flex items-center gap-1">
+                      <p className={styles.vesselInfo}>
                         <Ship className="h-3 w-3" />
                         <span>{vessels.length} active vessel(s) available for assignment</span>
                       </p>
                     </>
                   )}
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Joining Date <span className="text-red-500">*</span>
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
+                    Joining Date <span className={styles.requiredStar}>*</span>
                   </label>
                   <input
                     type="date"
                     value={assignForm.joiningDate}
                     onChange={(e) => setAssignForm({ ...assignForm, joiningDate: e.target.value })}
-                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white cursor-pointer"
-                    style={{ minHeight: '44px' }}
+                    className={styles.formInput}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
                     Joining Port
-                    <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                    <span className={styles.optionalText}>(optional)</span>
                   </label>
                   <input
                     type="text"
                     value={assignForm.joiningPort}
                     onChange={(e) => setAssignForm({ ...assignForm, joiningPort: e.target.value })}
                     placeholder="Enter port name"
-                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    className={styles.formInput}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
                     Joining Location
-                    <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                    <span className={styles.optionalText}>(optional)</span>
                   </label>
                   <input
                     type="text"
                     value={assignForm.joiningLocation}
                     onChange={(e) => setAssignForm({ ...assignForm, joiningLocation: e.target.value })}
                     placeholder="Enter location/city"
-                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    className={styles.formInput}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
                     Joining Time
-                    <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                    <span className={styles.optionalText}>(optional)</span>
                   </label>
                   <input
                     type="text"
                     value={assignForm.joiningTime}
                     onChange={(e) => setAssignForm({ ...assignForm, joiningTime: e.target.value })}
                     placeholder="e.g., 10:00 AM"
-                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    className={styles.formInput}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
                     Notes
-                    <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                    <span className={styles.optionalText}>(optional)</span>
                   </label>
                   <textarea
                     value={assignForm.joiningNotes}
                     onChange={(e) => setAssignForm({ ...assignForm, joiningNotes: e.target.value })}
                     placeholder="Additional notes or instructions"
                     rows="3"
-                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                    className={styles.formTextarea}
                   />
                 </div>
               </div>
-              <div className="flex justify-end space-x-3 mt-6">
+              <div className={styles.modalActions}>
                 <button
                   onClick={() => setShowAssignModal(false)}
-                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                  className={`${styles.actionButton} ${styles.cancelButton}`}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSubmitAssign}
                   disabled={vessels.length === 0}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  className={`${styles.actionButton} ${styles.submitButton}`}
                 >
                   <Anchor className="h-4 w-4" />
                   Assign Vessel

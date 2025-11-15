@@ -28,6 +28,7 @@ import {
   ChevronRight,
   RefreshCw,
   Plus,
+  Upload,
   MoreVertical,
   Printer,
   CheckCircle,
@@ -375,6 +376,10 @@ const CrewManagementContent = () => {
       const response = await api.get(`/crew/${crewId}`, {
         timeout: 10000 // 10 seconds timeout
       });
+      console.log('[FRONTEND] Crew details received:', response.data);
+      console.log('[FRONTEND] Documents in response:', Object.keys(response.data.documents || {}));
+      console.log('[FRONTEND] Total documents:', Object.keys(response.data.documents || {}).length);
+      console.log('[FRONTEND] Document details:', response.data.documents);
       setSelectedCrew(response.data);
       setShowDetailModal(true);
       // Hide sidebar when modal opens
@@ -1790,7 +1795,12 @@ const CrewManagementContent = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries(selectedCrew.documents || {})
                     .filter(([docType, doc]) => doc !== null && doc !== undefined) // Only show uploaded documents
-                    .map(([docType, doc]) => (
+                    .map(([docType, doc]) => {
+                      // Required documents: cv, passport, stcw, seamanBook
+                      const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
+                      const isRequired = requiredDocs.includes(docType);
+                      
+                      return (
                     <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
@@ -1803,20 +1813,25 @@ const CrewManagementContent = () => {
                               )}
                             </div>
                             <div>
-                              <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
-                              <p className="text-xs text-gray-600">
-                                {doc ? 'Available' : 'Not Available'}
-                              </p>
+                              {isRequired ? (
+                                <>
+                                  <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
+                                  <p className="text-xs text-gray-600">
+                                    {doc ? 'Available' : 'Not Available'}
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <p className="text-sm font-semibold text-gray-900 break-all">{doc ? doc.name : 'Not Available'}</p>
+                                  <p className="text-xs text-gray-600">
+                                    {doc ? 'Optional Document' : 'Not Available'}
+                                  </p>
+                                </>
+                              )}
                             </div>
                           </div>
                           
-                          {doc ? (
-                            <div className="ml-11">
-                              <p className="text-xs text-gray-600 bg-white/50 px-2 py-1 rounded-md inline-block">
-                                📄 {doc.name}
-                              </p>
-                            </div>
-                          ) : (
+                          {!doc && (
                             <div className="ml-11">
                               <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
                                 Missing Document
@@ -1829,14 +1844,25 @@ const CrewManagementContent = () => {
                           {docType === 'cv' ? (
                             doc ? (
                               <div className="flex flex-col space-y-2">
-                                <button
-                                  onClick={() => handleDownloadCV(selectedCrew._id)}
-                                  className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                  title="Download CV (Word)"
-                                >
-                                  <Download className="h-3 w-3" />
-                                  <span>Download</span>
-                                </button>
+                                {selectedCrew?.approvedForClients && selectedCrew?.priority ? (
+                                  <button
+                                    onClick={() => handleDownloadCV(selectedCrew._id)}
+                                    className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                    title="Download CV (Word)"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>Download</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    disabled
+                                    className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
+                                    title="CV download requires 'Approve for Client View' and 'Mark as Priority' to be enabled"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>Download</span>
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => handleDownloadRawCV(selectedCrew._id)}
                                   className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
@@ -1852,6 +1878,14 @@ const CrewManagementContent = () => {
                                 >
                                   <FileText className="h-3 w-3" />
                                   <span>Format</span>
+                                </button>
+                                <button
+                                  onClick={() => setShowCVReuploadModal(true)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-xs font-medium"
+                                  title="Reupload CV"
+                                >
+                                  <Upload className="h-3 w-3" />
+                                  <span>Reupload</span>
                                 </button>
                               </div>
                             ) : (
@@ -1884,7 +1918,8 @@ const CrewManagementContent = () => {
                         </div>
                       </div>
                     </div>
-                  ))}
+                      );
+                    })}
                 </div>
               </div>
 

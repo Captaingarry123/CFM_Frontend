@@ -1,0 +1,335 @@
+/* Modal Overlay */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+/* Hide scrollbar for modal overlay */
+.modalOverlay::-webkit-scrollbar {
+  display: none;
+}
+
+.modalOverlay {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Modal Container */
+.modalContainer {
+  position: relative;
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  width: 100%;
+  max-width: 28rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  border-radius: 0.75rem;
+  background-color: white;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hide scrollbar for modal container but keep scrolling */
+.modalContainer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modalContainer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modalContainer::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 3px;
+}
+
+.modalContainer::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.5);
+}
+
+/* Modal Content */
+.modalContent {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Modal Header */
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.modalHeaderTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modalTitle {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.modalCloseButton {
+  color: #9ca3af;
+  transition: color 0.2s;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+}
+
+.modalCloseButton:hover {
+  color: #4b5563;
+  background-color: #f3f4f6;
+}
+
+/* Crew Info Box */
+.crewInfoBox {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.5rem;
+}
+
+.crewInfoText {
+  font-size: 0.875rem;
+  color: #374151;
+  margin-bottom: 0.25rem;
+}
+
+.crewInfoText:last-child {
+  margin-bottom: 0;
+}
+
+.crewInfoLabel {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Form Fields Container */
+.formFields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+/* Hide scrollbar for form fields */
+.formFields::-webkit-scrollbar {
+  width: 4px;
+}
+
+.formFields::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.formFields::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.2);
+  border-radius: 2px;
+}
+
+/* Form Field */
+.formField {
+  display: flex;
+  flex-direction: column;
+}
+
+.formLabel {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.requiredStar {
+  color: #ef4444;
+}
+
+.optionalText {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: normal;
+  margin-left: 0.25rem;
+}
+
+/* Input Fields */
+.formInput,
+.formSelect,
+.formTextarea {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 2px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  background-color: white;
+}
+
+.formInput:focus,
+.formSelect:focus,
+.formTextarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.formInput::placeholder,
+.formTextarea::placeholder {
+  color: #9ca3af;
+}
+
+.formSelect {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 2.5rem;
+  min-height: 44px;
+}
+
+.formTextarea {
+  resize: none;
+  min-height: 80px;
+}
+
+/* Warning Box */
+.warningBox {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 2px solid #fbbf24;
+  border-radius: 0.5rem;
+  background-color: #fef3c7;
+}
+
+.warningContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.warningIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #d97706;
+}
+
+.warningText {
+  flex: 1;
+}
+
+.warningTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #92400e;
+  margin-bottom: 0.25rem;
+}
+
+.warningMessage {
+  font-size: 0.75rem;
+  color: #78350f;
+  line-height: 1.4;
+}
+
+/* Vessel Info Text */
+.vesselInfo {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Action Buttons */
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.actionButton {
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+}
+
+.cancelButton {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.cancelButton:hover {
+  background-color: #d1d5db;
+}
+
+.submitButton {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.submitButton:hover:not(:disabled) {
+  background-color: #2563eb;
+}
+
+.submitButton:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Date Input Styling */
+.formInput[type="date"] {
+  cursor: pointer;
+  min-height: 44px;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .modalContainer {
+    max-width: 95%;
+    padding: 1rem;
+  }
+
+  .modalTitle {
+    font-size: 1rem;
+  }
+
+  .formInput,
+  .formSelect,
+  .formTextarea {
+    font-size: 0.8125rem;
+  }
+}
+
