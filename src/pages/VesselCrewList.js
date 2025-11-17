@@ -5,7 +5,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const VesselCrewList = () => {
@@ -17,8 +17,12 @@ const VesselCrewList = () => {
   const [crew, setCrew] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showRelieverModal, setShowRelieverModal] = useState(false);
+  const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
+  const [showSignOffModal, setShowSignOffModal] = useState(false);
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [relieverName, setRelieverName] = useState('');
+  const [workExtendedDate, setWorkExtendedDate] = useState('');
+  const [signOffDate, setSignOffDate] = useState('');
 
   useEffect(() => {
     console.log('VesselCrewList mounted, vesselId:', vesselId);
@@ -197,24 +201,88 @@ const VesselCrewList = () => {
     }
   };
 
-  const handleRelieverName = (crewMember) => {
+  const handleActionClick = (crewMember, action) => {
     setSelectedCrew(crewMember);
-    setRelieverName('');
-    setShowRelieverModal(true);
+    
+    if (action === 'relieverName') {
+      setRelieverName(crewMember.relieverName || '');
+      setShowRelieverModal(true);
+    } else if (action === 'workExtended') {
+      setWorkExtendedDate(crewMember.workExtendedDate ? new Date(crewMember.workExtendedDate).toISOString().split('T')[0] : '');
+      setShowWorkExtendedModal(true);
+    } else if (action === 'signOff') {
+      setSignOffDate(crewMember.signOffDate ? new Date(crewMember.signOffDate).toISOString().split('T')[0] : '');
+      setShowSignOffModal(true);
+    }
   };
 
-  const handleSaveReliever = () => {
+  const handleSaveReliever = async () => {
     if (!relieverName.trim()) {
       toast.error('Please enter reliever name');
       return;
     }
     
-    // Here you can add API call to save reliever name if needed
-    // For now, just show success message
-    toast.success(`Reliever name "${relieverName}" saved for ${selectedCrew.crewName}`);
-    setShowRelieverModal(false);
-    setRelieverName('');
-    setSelectedCrew(null);
+    try {
+      const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
+        action: 'relieverName',
+        relieverName: relieverName.trim()
+      });
+      
+      toast.success(`Reliever name "${relieverName}" saved for ${selectedCrew.crewName}`);
+      setShowRelieverModal(false);
+      setRelieverName('');
+      setSelectedCrew(null);
+      fetchCrewList(); // Refresh the list
+    } catch (error) {
+      console.error('Error saving reliever name:', error);
+      toast.error(error.response?.data?.message || 'Failed to save reliever name');
+    }
+  };
+
+  const handleSaveWorkExtended = async () => {
+    if (!workExtendedDate) {
+      toast.error('Please select work extended date');
+      return;
+    }
+    
+    try {
+      const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
+        action: 'workExtended',
+        workExtendedDate: workExtendedDate
+      });
+      
+      toast.success(`Work extended date saved for ${selectedCrew.crewName}`);
+      setShowWorkExtendedModal(false);
+      setWorkExtendedDate('');
+      setSelectedCrew(null);
+      fetchCrewList(); // Refresh the list
+    } catch (error) {
+      console.error('Error saving work extended:', error);
+      toast.error(error.response?.data?.message || 'Failed to save work extended date');
+    }
+  };
+
+  const handleSaveSignOff = async () => {
+    if (!signOffDate) {
+      toast.error('Please select sign off date');
+      return;
+    }
+    
+    try {
+      const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
+        action: 'signOff',
+        signOffDate: signOffDate
+      });
+      
+      toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
+      setShowSignOffModal(false);
+      setSignOffDate('');
+      setSelectedCrew(null);
+      fetchCrewList(); // Refresh the list
+    } catch (error) {
+      console.error('Error saving sign off:', error);
+      toast.error(error.response?.data?.message || 'Failed to save sign off date');
+    }
   };
 
   const formatDate = (date) => {
@@ -224,6 +292,80 @@ const VesselCrewList = () => {
       month: 'short',
       day: 'numeric'
     });
+  };
+
+  const calculateWorkExtendedDays = (workExtendedDate) => {
+    if (!workExtendedDate) return null;
+    const extendedDate = new Date(workExtendedDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    extendedDate.setHours(0, 0, 0, 0);
+    const diffTime = today - extendedDate;
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  // Calculate expiry status with color coding
+  const getExpiryStatus = (expiryDate, isPassport = false) => {
+    if (!expiryDate) return { status: 'unknown', color: 'gray', days: null };
+    
+    const expiry = new Date(expiryDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    expiry.setHours(0, 0, 0, 0);
+    const diffTime = expiry - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (isPassport) {
+      // Passport: Red if < 6 months (180 days) - all cases before 6 months should be red
+      const sixMonthsInDays = 180;
+      if (diffDays < 0) {
+        return { status: 'expired', color: 'red', days: diffDays };
+      } else if (diffDays < sixMonthsInDays) {
+        // All passports expiring before 6 months should be red
+        return { status: 'expiring', color: 'red', days: diffDays };
+      } else {
+        return { status: 'valid', color: 'green', days: diffDays };
+      }
+    } else {
+      // Other certifications: Green if > 45 days, Yellow if 10-45 days, Red if < 10 days
+      if (diffDays < 0) {
+        return { status: 'expired', color: 'red', days: diffDays };
+      } else if (diffDays < 10) {
+        return { status: 'expiring', color: 'red', days: diffDays };
+      } else if (diffDays < 45) {
+        return { status: 'warning', color: 'yellow', days: diffDays };
+      } else {
+        return { status: 'valid', color: 'green', days: diffDays };
+      }
+    }
+  };
+
+  // Get certification details with expiry status
+  const getCertificationDetails = (member) => {
+    if (!member || !member.certifications) return [];
+    
+    const certs = [];
+    const certTypes = [
+      { key: 'cdc', label: 'CDC', isPassport: false },
+      { key: 'coc', label: 'COC', isPassport: false },
+      { key: 'huet', label: 'HUET', isPassport: false },
+      { key: 'h2s', label: 'H2S', isPassport: false },
+      { key: 'stcw', label: 'STCW', isPassport: false },
+      { key: 'medicalCertificate', label: 'Medical', isPassport: false },
+      { key: 'gmdss', label: 'GMDSS', isPassport: false },
+      { key: 'passport', label: 'Passport', isPassport: true }
+    ];
+
+    certTypes.forEach(({ key, label, isPassport }) => {
+      const cert = member.certifications[key];
+      if (cert && cert.expiryDate) {
+        const status = getExpiryStatus(cert.expiryDate, isPassport);
+        certs.push({ label, status, expiryDate: cert.expiryDate });
+      }
+    });
+
+    return certs;
   };
 
   return (
@@ -314,7 +456,8 @@ const VesselCrewList = () => {
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Nationality</th>
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Joining Date</th>
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Sign-Off Date</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Remarks</th>
+                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Status</th>
+                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[200px]">Certification Details</th>
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Action</th>
                       </tr>
                     </thead>
@@ -323,6 +466,11 @@ const VesselCrewList = () => {
                         <tr key={member._id} className="hover:bg-gray-50">
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                             <div className="text-xs sm:text-sm font-medium text-gray-900">{member.crewName}</div>
+                            {member.relieverName && (
+                              <div className="text-xs text-gray-600 mt-1">
+                                Reliever: {member.relieverName}
+                              </div>
+                            )}
                           </td>
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-900">{member.rank}</div>
@@ -336,19 +484,67 @@ const VesselCrewList = () => {
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-900">{formatDate(member.signOffDate)}</div>
                           </td>
+                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                            <div className="flex flex-col gap-1">
+                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${
+                                member.status === 'Active' 
+                                  ? 'bg-green-100 text-green-800'
+                                  : member.status === 'Pending Joining'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : member.status === 'Completed'
+                                  ? 'bg-gray-100 text-gray-800'
+                                  : 'bg-blue-100 text-blue-800'
+                              }`}>
+                                {member.status}
+                              </span>
+                              {member.workExtended && member.workExtendedDate && (
+                                <div className="text-xs text-gray-600">
+                                  Work Extended: {calculateWorkExtendedDays(member.workExtendedDate)} days
+                                </div>
+                              )}
+                            </div>
+                          </td>
                           <td className="px-3 sm:px-4 lg:px-6 py-4">
-                            <div className="text-xs sm:text-sm text-gray-900 max-w-xs truncate" title={member.remarks}>
-                              {member.remarks || 'N/A'}
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {getCertificationDetails(member).length > 0 ? (
+                                getCertificationDetails(member).map((cert, idx) => {
+                                  const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
+                                                  cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
+                                                  'bg-green-400 text-green-800 border-green-200';
+                                  return (
+                                    <span
+                                      key={idx}
+                                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
+                                      title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
+                                    >
+                                      {cert.label}
+                                    </span>
+                                  );
+                                })
+                              ) : (
+                                <span className="text-xs text-gray-400">No certifications</span>
+                              )}
                             </div>
                           </td>
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <button
-                              onClick={() => handleRelieverName(member)}
-                              className="text-primary-600 hover:text-primary-900 flex items-center gap-1"
-                            >
-                              <UserPlus className="h-4 w-4" />
-                              <span className="hidden sm:inline">Reliever Name</span>
-                            </button>
+                            <div className="relative inline-block">
+                              <select
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    handleActionClick(member, e.target.value);
+                                    e.target.value = ''; // Reset after selection
+                                  }
+                                }}
+                                className="text-primary-600 hover:text-primary-900 px-3 py-1 border border-primary-300 rounded-lg hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer appearance-none bg-white pr-8"
+                                defaultValue=""
+                              >
+                                <option value="" disabled hidden>Select Action</option>
+                                <option value="relieverName">Reliever Name</option>
+                                <option value="workExtended">Work Extended</option>
+                                <option value="signOff">Sign Off</option>
+                              </select>
+                              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-600 pointer-events-none" />
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -412,6 +608,124 @@ const VesselCrewList = () => {
               </button>
               <button
                 onClick={handleSaveReliever}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Work Extended Modal */}
+      {showWorkExtendedModal && selectedCrew && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-4 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Work Extended</h2>
+              <button 
+                onClick={() => {
+                  setShowWorkExtendedModal(false);
+                  setWorkExtendedDate('');
+                  setSelectedCrew(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">
+                  <span className="font-medium">Crew Member:</span> {selectedCrew.crewName}
+                </p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Rank:</span> {selectedCrew.rank}
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Work Extended Date *</label>
+                <input
+                  type="date"
+                  value={workExtendedDate}
+                  onChange={(e) => setWorkExtendedDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  autoFocus
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowWorkExtendedModal(false);
+                  setWorkExtendedDate('');
+                  setSelectedCrew(null);
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveWorkExtended}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sign Off Modal */}
+      {showSignOffModal && selectedCrew && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-4 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Sign Off</h2>
+              <button 
+                onClick={() => {
+                  setShowSignOffModal(false);
+                  setSignOffDate('');
+                  setSelectedCrew(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">
+                  <span className="font-medium">Crew Member:</span> {selectedCrew.crewName}
+                </p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Rank:</span> {selectedCrew.rank}
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Sign Off Date *</label>
+                <input
+                  type="date"
+                  value={signOffDate}
+                  onChange={(e) => setSignOffDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  autoFocus
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowSignOffModal(false);
+                  setSignOffDate('');
+                  setSelectedCrew(null);
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveSignOff}
                 className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 Save

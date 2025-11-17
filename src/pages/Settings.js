@@ -255,7 +255,7 @@ const SettingsContent = () => {
       </head>
       <body>
         <div class="header">
-          <h1>Captain Cary - Crew Profile</h1>
+          <h1>CFM Group - Crew Profile</h1>
           <h2>${selectedCrew.fullName}</h2>
         </div>
         

@@ -139,7 +139,33 @@ const HomePage = () => {
         }
         return true;
         
-      case 4: // Documents - Part 1 (Required Documents)
+      case 4: // Certification Details
+        const requiredCertFields = [
+          'cdcIssueDate', 'cdcExpiryDate',
+          'h2sIssueDate', 'h2sExpiryDate',
+          'stcwIssueDate', 'stcwExpiryDate',
+          'medicalCertificateIssueDate', 'medicalCertificateExpiryDate',
+          'passportIssueDate', 'passportExpiryDate'
+        ];
+        const hasAllCertValues = requiredCertFields.every(field => {
+          const value = formValues[field];
+          return value !== undefined && value !== null && value !== '';
+        });
+        
+        if (!hasAllCertValues) {
+          await trigger(requiredCertFields);
+          toast.error('Please fill all required certification fields (CDC, H2S, STCW, Medical Certificate, Passport)');
+          return false;
+        }
+        
+        const certValid = await trigger(requiredCertFields);
+        if (!certValid) {
+          toast.error('Please correct the errors in Certification Details');
+          return false;
+        }
+        return true;
+        
+      case 5: // Documents - Part 1 (Required Documents)
         const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
         const missingDocs = requiredDocs.filter(doc => !uploadedFiles[doc]);
         if (missingDocs.length > 0) {
@@ -154,7 +180,7 @@ const HomePage = () => {
         }
         return true;
         
-      case 5: // Documents - Part 2 (All optional, no validation needed)
+      case 6: // Documents - Part 2 (All optional, no validation needed)
         return true;
         
       default:
@@ -164,7 +190,7 @@ const HomePage = () => {
 
   // Function to scroll to next section
   const scrollToNextSection = async () => {
-    if (currentSection < 5) {
+    if (currentSection < 6) {
       const isValid = await validateCurrentSection();
       if (isValid) {
         setCurrentSection(currentSection + 1);
@@ -1160,7 +1186,6 @@ const HomePage = () => {
                         </div>
                       </div>
                       </div>
-                      
                       {/* Navigation Buttons for Professional Information Part 2 */}
                       <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
                         <button
@@ -1182,7 +1207,196 @@ const HomePage = () => {
                       </div>
                     </div>
 
-                      {/* Section 4: Documents - Part 1 (Required Documents) */}
+                      {/* Section 4: Certification Details */}
+                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <Award className="h-5 w-5 mr-2 text-blue-600" />
+                            Certification Details
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {/* Passport - Required */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport Issue Date *</label>
+                            <input
+                              type="date"
+                              {...register('passportIssueDate', { required: 'Passport Issue Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.passportIssueDate && <p className="text-red-500 text-xs mt-1">{errors.passportIssueDate.message}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport Expiry Date *</label>
+                            <input
+                              type="date"
+                              {...register('passportExpiryDate', { required: 'Passport Expiry Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.passportExpiryDate && <p className="text-red-500 text-xs mt-1">{errors.passportExpiryDate.message}</p>}
+                          </div>
+                          {/* CDC - Required */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">CDC Issue Date *</label>
+                            <input
+                              type="date"
+                              {...register('cdcIssueDate', { required: 'CDC Issue Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.cdcIssueDate && <p className="text-red-500 text-xs mt-1">{errors.cdcIssueDate.message}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">CDC Expiry Date *</label>
+                            <input
+                              type="date"
+                              {...register('cdcExpiryDate', { required: 'CDC Expiry Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.cdcExpiryDate && <p className="text-red-500 text-xs mt-1">{errors.cdcExpiryDate.message}</p>}
+                          </div>
+
+                          {/* COC - Optional */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">COC Issue Date</label>
+                            <input
+                              type="date"
+                              {...register('cocIssueDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">COC Expiry Date</label>
+                            <input
+                              type="date"
+                              {...register('cocExpiryDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+
+                          {/* HUET - Optional */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">HUET Issue Date</label>
+                            <input
+                              type="date"
+                              {...register('huetIssueDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">HUET Expiry Date</label>
+                            <input
+                              type="date"
+                              {...register('huetExpiryDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+
+                          {/* H2S - Required */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">H2S Issue Date *</label>
+                            <input
+                              type="date"
+                              {...register('h2sIssueDate', { required: 'H2S Issue Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.h2sIssueDate && <p className="text-red-500 text-xs mt-1">{errors.h2sIssueDate.message}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">H2S Expiry Date *</label>
+                            <input
+                              type="date"
+                              {...register('h2sExpiryDate', { required: 'H2S Expiry Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.h2sExpiryDate && <p className="text-red-500 text-xs mt-1">{errors.h2sExpiryDate.message}</p>}
+                          </div>
+
+                          {/* STCW - Required */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW Issue Date *</label>
+                            <input
+                              type="date"
+                              {...register('stcwIssueDate', { required: 'STCW Issue Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.stcwIssueDate && <p className="text-red-500 text-xs mt-1">{errors.stcwIssueDate.message}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW Expiry Date *</label>
+                            <input
+                              type="date"
+                              {...register('stcwExpiryDate', { required: 'STCW Expiry Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.stcwExpiryDate && <p className="text-red-500 text-xs mt-1">{errors.stcwExpiryDate.message}</p>}
+                          </div>
+
+                          {/* Medical Certificate - Required */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Issue Date *</label>
+                            <input
+                              type="date"
+                              {...register('medicalCertificateIssueDate', { required: 'Medical Certificate Issue Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.medicalCertificateIssueDate && <p className="text-red-500 text-xs mt-1">{errors.medicalCertificateIssueDate.message}</p>}
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Expiry Date *</label>
+                            <input
+                              type="date"
+                              {...register('medicalCertificateExpiryDate', { required: 'Medical Certificate Expiry Date is required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                            {errors.medicalCertificateExpiryDate && <p className="text-red-500 text-xs mt-1">{errors.medicalCertificateExpiryDate.message}</p>}
+                          </div>
+
+                          {/* GMDSS - Optional */}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Issue Date</label>
+                            <input
+                              type="date"
+                              {...register('gmdssIssueDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Expiry Date</label>
+                            <input
+                              type="date"
+                              {...register('gmdssExpiryDate')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            />
+                          </div>
+
+                          
+                        </div>
+                      </div>
+                      
+                      {/* Navigation Buttons for Certification Details */}
+                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={scrollToPreviousSection}
+                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={scrollToNextSection}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+
+                      {/* Section 5: Documents - Part 1 (Required Documents) */}
                       <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">

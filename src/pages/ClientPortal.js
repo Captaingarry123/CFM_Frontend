@@ -259,22 +259,45 @@ const ClientPortal = () => {
         return;
       }
 
-      const response = await api.post(`/client/crew/${selectedCrew._id}/assign-vessel`, {
+      if (!selectedCrew || !selectedCrew._id) {
+        console.error('Selected crew is missing or has no ID:', selectedCrew);
+        toast.error('Crew information is missing. Please try again.');
+        return;
+      }
+
+      const url = `/client/crew/${selectedCrew._id}/assign-vessel`;
+      const payload = {
         vesselId: assignForm.vesselId,
         joiningDate: new Date(assignForm.joiningDate).toISOString(),
         joiningPort: assignForm.joiningPort,
         joiningLocation: assignForm.joiningLocation,
         joiningTime: assignForm.joiningTime,
         joiningNotes: assignForm.joiningNotes
+      };
+
+      console.log('[ASSIGN VESSEL] Making request:', {
+        url,
+        crewId: selectedCrew._id,
+        payload
       });
 
+      const response = await api.post(url, payload);
+
+      console.log('[ASSIGN VESSEL] Success:', response.data);
       toast.success('Crew assigned to vessel successfully!');
       setShowAssignModal(false);
       fetchApprovedCrew();
       fetchAssignments();
     } catch (error) {
       console.error('Error assigning vessel:', error);
-      toast.error(error.response?.data?.message || 'Failed to assign vessel');
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url,
+        method: error.config?.method
+      });
+      toast.error(error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to assign vessel');
     }
   };
 
@@ -538,6 +561,7 @@ const ClientPortal = () => {
   };
 
   const formatDate = (date) => {
+    if (!date) return 'N/A';
     return new Date(date).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',

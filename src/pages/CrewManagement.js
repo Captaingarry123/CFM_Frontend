@@ -109,7 +109,7 @@ const CrewManagementContent = () => {
     { 
       id: 'cfm-branded', 
       name: 'CFM Branded Template', 
-      description: 'Professional template with Captain Cary branding, watermarks, and company details',
+      description: 'Professional template with CFM Group branding, watermarks, and company details',
       features: ['Company branding', 'Watermark protection', 'Professional layout', 'Contact information'],
       color: '#3B82F6',
       category: 'professional'
@@ -1002,7 +1002,7 @@ const CrewManagementContent = () => {
 
               {/* Action Buttons */}
               <div className="flex space-x-2">
-                <button
+                {/* <button
                   onClick={debouncedRefresh}
                   disabled={isApiCallInProgress}
                   className={`refresh-button flex items-center px-3 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 text-sm ${
@@ -1011,7 +1011,7 @@ const CrewManagementContent = () => {
                 >
                   <RefreshCw className={`h-4 w-4 mr-1 ${isApiCallInProgress ? 'refresh-spin' : ''}`} />
                   {isApiCallInProgress ? 'Refreshing...' : 'Refresh'}
-                </button>
+                </button> */}
                 <button
                   onClick={handleExport}
                   className="flex items-center px-3 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors duration-200 text-sm"
@@ -2287,7 +2287,7 @@ const CrewManagementContent = () => {
                           className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                         />
                         <label htmlFor="includeLogo" className="ml-2 block text-sm text-gray-700">
-                          Include Captain Cary Logo
+                          Include CFM Group Logo
                         </label>
                       </div>
 
