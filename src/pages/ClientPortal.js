@@ -34,7 +34,8 @@ import {
   X,
   Anchor,
   ArrowRightLeft,
-  Plus
+  Plus,
+  Upload
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -65,7 +66,6 @@ const ClientPortal = () => {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [searchParams, setSearchParams] = useSearchParams();
   const [crews, setCrews] = useState([]);
-  console.log(crews,"")
   const [loading, setLoading] = useState(true);
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -76,6 +76,10 @@ const ClientPortal = () => {
   const [assignments, setAssignments] = useState([]);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showSwapModal, setShowSwapModal] = useState(false);
+  const [uploadingContract, setUploadingContract] = useState({});
+  const [contractFileInputs, setContractFileInputs] = useState({});
+  const [highlightedCrewId, setHighlightedCrewId] = useState(null);
+  const [pendingContractUploads, setPendingContractUploads] = useState({});
   
   // Active tab from URL
   const activeTab = searchParams.get('tab') || 'all';
@@ -133,7 +137,142 @@ const ClientPortal = () => {
     fetchRequestHistory();
     fetchVessels();
     fetchAssignments();
+    fetchPendingContractUploads();
   }, [currentPage, filters]);
+
+  const fetchPendingContractUploads = async () => {
+    try {
+      const response = await api.get('/client/pending-contract-uploads');
+      setPendingContractUploads(response.data.pendingUploads || {});
+    } catch (error) {
+      console.error('Error fetching pending contract uploads:', error);
+    }
+  };
+
+  // Handle notification redirect - highlight specific crew row
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromNotification = urlParams.get('fromNotification');
+    const crewId = urlParams.get('crewId');
+    
+    console.log('[NOTIFICATION REDIRECT] Checking URL params:', { fromNotification, crewId });
+    console.log('[NOTIFICATION REDIRECT] Current tab:', activeTab);
+    console.log('[NOTIFICATION REDIRECT] Shortlisted crews:', shortlistedCrew.length);
+    console.log('[NOTIFICATION REDIRECT] All crews:', crews.length);
+    
+    if (fromNotification === 'contract_upload' && crewId) {
+      console.log('[NOTIFICATION REDIRECT] Processing notification redirect for crewId:', crewId);
+      
+      // Ensure we're on shortlisted tab
+      if (activeTab !== 'shortlisted') {
+        console.log('[NOTIFICATION REDIRECT] Switching to shortlisted tab');
+        setSearchParams({ tab: 'shortlisted', fromNotification: 'contract_upload', crewId });
+        return;
+      }
+      
+      // Set highlighted crew ID
+      setHighlightedCrewId(crewId);
+      console.log('[NOTIFICATION REDIRECT] Highlighted crew ID set:', crewId);
+      
+      // Show toast message
+      toast.success(`Please upload the contract document for the highlighted crew member (${crewId})`, {
+        duration: 5000,
+        icon: '📄'
+      });
+      
+      // Function to scroll and highlight
+      const scrollToRow = () => {
+        console.log('[NOTIFICATION REDIRECT] Attempting to scroll to row:', `crew-row-${crewId}`);
+        const rowElement = document.getElementById(`crew-row-${crewId}`);
+        console.log('[NOTIFICATION REDIRECT] Row element found:', !!rowElement);
+        
+        if (rowElement) {
+          console.log('[NOTIFICATION REDIRECT] Scrolling to row');
+          rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          
+          // Add a flash effect
+          rowElement.style.transition = 'all 0.3s';
+          setTimeout(() => {
+            rowElement.style.transform = 'scale(1.02)';
+            setTimeout(() => {
+              rowElement.style.transform = 'scale(1)';
+            }, 300);
+          }, 100);
+          
+          // Remove highlight after 15 seconds
+          setTimeout(() => {
+            console.log('[NOTIFICATION REDIRECT] Removing highlight');
+            setHighlightedCrewId(null);
+            // Clean URL
+            const newParams = new URLSearchParams(window.location.search);
+            newParams.delete('fromNotification');
+            newParams.delete('crewId');
+            const newUrl = `${window.location.pathname}${newParams.toString() ? '?' + newParams.toString() : ''}`;
+            window.history.replaceState({}, '', newUrl);
+            console.log('[NOTIFICATION REDIRECT] URL cleaned');
+          }, 15000);
+        } else {
+          console.log('[NOTIFICATION REDIRECT] Row not found, will retry');
+        }
+      };
+      
+      // Wait for crews to load
+      const displayedCrews = getDisplayedCrews();
+      console.log('[NOTIFICATION REDIRECT] Displayed crews:', displayedCrews.length);
+      console.log('[NOTIFICATION REDIRECT] Crew IDs:', displayedCrews.map(c => String(c._id)));
+      console.log('[NOTIFICATION REDIRECT] Looking for crewId:', crewId);
+      
+      if (displayedCrews.length > 0) {
+        // Check if crew exists in displayed list
+        const crewExists = displayedCrews.some(c => String(c._id) === String(crewId));
+        console.log('[NOTIFICATION REDIRECT] Crew exists in list:', crewExists);
+        
+        if (crewExists) {
+          // Wait a bit for DOM to render
+          setTimeout(scrollToRow, 300);
+        } else {
+          // Retry after a delay
+          setTimeout(() => {
+            const retryCrews = getDisplayedCrews();
+            if (retryCrews.some(c => String(c._id) === String(crewId))) {
+              scrollToRow();
+            } else {
+              console.log('[NOTIFICATION REDIRECT] Crew not found in list after retry');
+              toast.error('Crew member not found in shortlisted list');
+            }
+          }, 2000);
+        }
+      } else {
+        // Wait for crews to load
+        setTimeout(() => {
+          const retryCrews = getDisplayedCrews();
+          if (retryCrews.length > 0) {
+            scrollToRow();
+          }
+        }, 1000);
+      }
+    }
+  }, [activeTab, shortlistedCrew, crews, searchParams, setSearchParams]);
+
+  // Debug: Log crews state changes
+  useEffect(() => {
+    console.log('Crews state updated:', crews.length, 'crews');
+    crews.forEach(crew => {
+      if (crew.documents?.contract) {
+        console.log(`Crew ${crew.fullName} (${crew._id}) has contract:`, crew.documents.contract);
+      }
+    });
+  }, [crews]);
+  
+  // Debug: Log shortlistedCrew state changes
+  useEffect(() => {
+    console.log('ShortlistedCrew state updated:', shortlistedCrew.length, 'crews');
+    shortlistedCrew.forEach(crew => {
+      if (crew.documents?.contract) {
+        console.log(`Shortlisted Crew ${crew.fullName} (${crew._id}) has contract:`, crew.documents.contract);
+      }
+    });
+  }, [shortlistedCrew]);
 
   // Debug: Log vessels when they change
   useEffect(() => {
@@ -160,7 +299,35 @@ const ClientPortal = () => {
       });
       
       const response = await api.get(`/client/crew?${params}`);
-      setCrews(response.data.crews);
+      
+      // Preserve contract documents from existing state before updating
+      setCrews(prevCrews => {
+        const contractMap = new Map();
+        prevCrews.forEach(crew => {
+          if (crew.documents?.contract) {
+            contractMap.set(String(crew._id), crew.documents.contract);
+          }
+        });
+        
+        // Merge contract documents into new data
+        const updatedCrews = response.data.crews.map(crew => {
+          const existingContract = contractMap.get(String(crew._id));
+          if (existingContract && (!crew.documents || !crew.documents.contract)) {
+            return {
+              ...crew,
+              documents: {
+                ...crew.documents,
+                contract: existingContract
+              }
+            };
+          }
+          return crew;
+        });
+        
+        console.log('FetchApprovedCrew: Preserved contracts for', contractMap.size, 'crews');
+        return updatedCrews;
+      });
+      
       setTotalPages(response.data.totalPages);
       setTotal(response.data.total);
     } catch (error) {
@@ -173,7 +340,34 @@ const ClientPortal = () => {
   const fetchShortlistedCrew = async () => {
     try {
       const response = await api.get('/client/shortlisted');
-      setShortlistedCrew(response.data || []);
+      
+      // Preserve contract documents from existing state before updating
+      setShortlistedCrew(prevShortlisted => {
+        const contractMap = new Map();
+        prevShortlisted.forEach(crew => {
+          if (crew.documents?.contract) {
+            contractMap.set(String(crew._id), crew.documents.contract);
+          }
+        });
+        
+        // Merge contract documents into new data
+        const updatedCrews = (response.data || []).map(crew => {
+          const existingContract = contractMap.get(String(crew._id));
+          if (existingContract) {
+            return {
+              ...crew,
+              documents: {
+                ...crew.documents,
+                contract: existingContract
+              }
+            };
+          }
+          return crew;
+        });
+        
+        console.log('FetchShortlistedCrew: Preserved contracts for', contractMap.size, 'crews');
+        return updatedCrews;
+      });
     } catch (error) {
       console.error('Error fetching shortlisted crew:', error);
     }
@@ -218,14 +412,18 @@ const ClientPortal = () => {
   };
 
   const isCrewAssigned = (crewId) => {
+    if (!crewId || !assignments || assignments.length === 0) return false;
     return assignments.some(assignment => 
+      assignment.crew && 
       assignment.crew._id === crewId && 
       (assignment.status === 'Active' || assignment.status === 'Pending Joining')
     );
   };
 
   const getCrewAssignment = (crewId) => {
+    if (!crewId || !assignments || assignments.length === 0) return null;
     return assignments.find(assignment => 
+      assignment.crew && 
       assignment.crew._id === crewId && 
       (assignment.status === 'Active' || assignment.status === 'Pending Joining')
     );
@@ -466,6 +664,142 @@ const ClientPortal = () => {
     } catch (error) {
       console.error('Error submitting request:', error);
       toast.error(error.response?.data?.message || 'Failed to submit request. Please try again.');
+    }
+  };
+
+  const handleContractFileChange = (crewId, event) => {
+    const file = event.target.files[0];
+    if (file) {
+      setContractFileInputs(prev => ({ ...prev, [crewId]: file }));
+    }
+  };
+
+  const handleUploadContract = async (crewId) => {
+    const file = contractFileInputs[crewId];
+    if (!file) {
+      toast.error('Please select a file to upload');
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Only PDF, JPEG, JPG, and PNG files are allowed');
+      return;
+    }
+
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File size must be less than 10MB');
+      return;
+    }
+
+    try {
+      setUploadingContract(prev => ({ ...prev, [crewId]: true }));
+      
+      const formData = new FormData();
+      formData.append('contract', file);
+
+      const response = await api.post(`/client/crew/${crewId}/upload-contract`, formData);
+      
+      console.log('Upload response:', response.data);
+      console.log('CrewId from upload:', crewId);
+      console.log('Document from response:', response.data?.document);
+
+      toast.success('Contract document uploaded successfully!');
+      
+      // Refresh pending uploads
+      await fetchPendingContractUploads();
+      
+      // Clear file input
+      setContractFileInputs(prev => {
+        const newState = { ...prev };
+        delete newState[crewId];
+        return newState;
+      });
+      
+      // Reset file input element
+      const fileInput = document.getElementById(`contract-upload-${crewId}`);
+      if (fileInput) {
+        fileInput.value = '';
+      }
+      
+      // Update state immediately with the uploaded document
+      if (response.data?.document) {
+        console.log('Updating state with document:', response.data.document);
+        
+        // Update crews state
+        setCrews(prevCrews => {
+          console.log('Current crews before update:', prevCrews.length);
+          const updated = prevCrews.map(crew => {
+            const crewIdStr = String(crew._id);
+            const targetIdStr = String(crewId);
+            if (crewIdStr === targetIdStr) {
+              console.log('Found matching crew in crews:', crew.fullName, crewIdStr);
+              const updatedCrew = { 
+                ...crew, 
+                documents: { 
+                  ...crew.documents, 
+                  contract: response.data.document 
+                } 
+              };
+              console.log('Updated crew documents:', updatedCrew.documents);
+              return updatedCrew;
+            }
+            return crew;
+          });
+          console.log('Crews after update:', updated.length);
+          return updated;
+        });
+        
+        // Update shortlistedCrew state
+        setShortlistedCrew(prevShortlisted => {
+          console.log('Current shortlisted before update:', prevShortlisted.length);
+          const updated = prevShortlisted.map(crew => {
+            const crewIdStr = String(crew._id);
+            const targetIdStr = String(crewId);
+            if (crewIdStr === targetIdStr) {
+              console.log('Found matching crew in shortlisted:', crew.fullName, crewIdStr);
+              const updatedCrew = { 
+                ...crew, 
+                documents: { 
+                  ...crew.documents, 
+                  contract: response.data.document 
+                } 
+              };
+              console.log('Updated shortlisted crew documents:', updatedCrew.documents);
+              return updatedCrew;
+            }
+            return crew;
+          });
+          console.log('Shortlisted after update:', updated.length);
+          return updated;
+        });
+      } else {
+        console.error('No document in response!', response.data);
+      }
+      
+      // Don't refresh immediately - state is already updated
+      // Only refresh if needed after a longer delay to sync with backend
+      // This prevents overwriting the just-uploaded contract document
+      setTimeout(async () => {
+        console.log('Syncing crew lists with backend (preserving uploaded contracts)...');
+        await Promise.all([
+          fetchApprovedCrew(),
+          fetchShortlistedCrew()
+        ]);
+        console.log('Crew lists synced');
+      }, 2000);
+    } catch (error) {
+      console.error('Error uploading contract:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      toast.error(error.response?.data?.message || 'Failed to upload contract document');
+    } finally {
+      setUploadingContract(prev => ({ ...prev, [crewId]: false }));
     }
   };
 
@@ -829,6 +1163,9 @@ const ClientPortal = () => {
                         <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">
                           Status
                         </th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[150px]">
+                          Contract Document
+                        </th>
                         <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[140px]">
                           Assign Vessel
                         </th>
@@ -841,8 +1178,39 @@ const ClientPortal = () => {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {getDisplayedCrews().map((crew) => (
-                        <tr key={crew._id} className="hover:bg-gray-50 transition-colors">
+                      {getDisplayedCrews().map((crew) => {
+                        const crewIdStr = String(crew._id);
+                        const highlightIdStr = highlightedCrewId ? String(highlightedCrewId) : null;
+                        const isHighlighted = highlightIdStr === crewIdStr;
+                        
+                        console.log(`[ROW RENDER] Crew ${crew.fullName}:`, {
+                          crewId: crewIdStr,
+                          highlightId: highlightIdStr,
+                          isHighlighted
+                        });
+                        
+                        return (
+                        <tr 
+                          key={crew._id} 
+                          id={`crew-row-${crew._id}`}
+                          data-crew-id={crew._id}
+                          className={`transition-all duration-500 ${
+                            isHighlighted 
+                              ? 'bg-yellow-200 border-l-4 border-yellow-600 shadow-xl' 
+                              : pendingContractUploads[crew._id]
+                              ? 'bg-red-50 border-l-4 border-red-500 hover:bg-red-100'
+                              : 'hover:bg-gray-50'
+                          }`}
+                          style={isHighlighted ? {
+                            animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                            backgroundColor: '#fef3c7',
+                            borderLeft: '6px solid #f59e0b',
+                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                            transform: 'scale(1.01)',
+                            zIndex: 10,
+                            position: 'relative'
+                          } : {}}
+                        >
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
                               <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center shadow-lg mr-4">
@@ -851,8 +1219,20 @@ const ClientPortal = () => {
                                 </span>
                               </div>
                               <div>
-                                <div className="text-sm font-medium text-gray-900">{crew.fullName}</div>
+                                <div className="flex items-center gap-2">
+                                  <div className="text-sm font-medium text-gray-900">{crew.fullName}</div>
+                                  {pendingContractUploads[crew._id] && (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white border border-red-700 animate-pulse" title="Contract document and flight booking request required">
+                                      ⚠️ URGENT
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="text-sm text-gray-500">{crew.currentLocation}</div>
+                                {pendingContractUploads[crew._id] && (
+                                  <div className="text-xs text-red-600 font-semibold mt-1">
+                                    📄 Contract & Flight Booking Required
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -900,16 +1280,124 @@ const ClientPortal = () => {
                             </div>
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap text-center">
+                            <div className="flex flex-col items-center justify-center gap-2">
+                              {(() => {
+                                const hasContract = crew.documents?.contract;
+                                const crewIdStr = String(crew._id);
+                                const highlightIdStr = highlightedCrewId ? String(highlightedCrewId) : null;
+                                const isHighlighted = highlightIdStr === crewIdStr;
+                                
+                                if (isHighlighted) {
+                                  console.log(`[CONTRACT COLUMN] HIGHLIGHTED Crew ${crew.fullName}:`, {
+                                    crewId: crewIdStr,
+                                    highlightId: highlightIdStr,
+                                    hasContract
+                                  });
+                                }
+                                
+                                if (isHighlighted && !hasContract) {
+                                  return (
+                                    <div className="flex flex-col items-center gap-2">
+                                      <div className="px-3 py-1.5 bg-yellow-500 text-white rounded-lg text-xs font-bold animate-pulse">
+                                        ⚠️ Contract Upload Required
+                                      </div>
+                                      <div className="flex flex-col items-center gap-1">
+                                        <label
+                                          htmlFor={`contract-upload-${crew._id}`}
+                                          className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
+                                        >
+                                          <Upload className="h-3 w-3 mr-1" />
+                                          Upload Contract
+                                        </label>
+                                        <input
+                                          id={`contract-upload-${crew._id}`}
+                                          type="file"
+                                          accept=".pdf,.jpg,.jpeg,.png"
+                                          onChange={(e) => handleContractFileChange(crew._id, e)}
+                                          className="hidden"
+                                        />
+                                        {contractFileInputs[crew._id] && (
+                                          <div className="flex flex-col items-center gap-1">
+                                            <span className="text-xs text-gray-600 truncate max-w-[120px]">
+                                              {contractFileInputs[crew._id].name}
+                                            </span>
+                                            <button
+                                              onClick={() => handleUploadContract(crew._id)}
+                                              disabled={uploadingContract[crew._id]}
+                                              className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                              {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                
+                                return hasContract ? (
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    Available
+                                  </span>
+                                ) : (
+                                  <div className="flex flex-col items-center gap-2">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <label
+                                        htmlFor={`contract-upload-${crew._id}`}
+                                        className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
+                                      >
+                                        <Upload className="h-3 w-3 mr-1" />
+                                        Upload
+                                      </label>
+                                      <input
+                                        id={`contract-upload-${crew._id}`}
+                                        type="file"
+                                        accept=".pdf,.jpg,.jpeg,.png"
+                                        onChange={(e) => handleContractFileChange(crew._id, e)}
+                                        className="hidden"
+                                      />
+                                      {contractFileInputs[crew._id] && (
+                                        <div className="flex flex-col items-center gap-1">
+                                          <span className="text-xs text-gray-600 truncate max-w-[120px]">
+                                            {contractFileInputs[crew._id].name}
+                                          </span>
+                                          <button
+                                            onClick={() => handleUploadContract(crew._id)}
+                                            disabled={uploadingContract[crew._id]}
+                                            className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                                          >
+                                            {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 whitespace-nowrap text-center">
                             <div className="flex items-center justify-center">
-                              {!isCrewAssigned(crew._id) && (
-                                <button
-                                  onClick={() => handleAssignVessel(crew)}
-                                  className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
-                                >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Assign Vessel
-                                </button>
-                              )}
+                              {!isCrewAssigned(crew._id) && (() => {
+                                const hasContract = crew.documents?.contract;
+                                console.log(`Rendering Assign Vessel button for ${crew.fullName} (${crew._id}):`, hasContract ? 'ENABLED' : 'DISABLED');
+                                return (
+                                  <button
+                                    onClick={() => handleAssignVessel(crew)}
+                                    disabled={!hasContract}
+                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${
+                                      hasContract
+                                        ? 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
+                                        : 'text-gray-400 bg-gray-300 cursor-not-allowed'
+                                    }`}
+                                    title={!hasContract ? 'Contract document is required to assign vessel' : 'Assign vessel to crew'}
+                                  >
+                                    <Plus className="h-3 w-3 mr-1" />
+                                    Assign Vessel
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap text-center">
@@ -948,7 +1436,8 @@ const ClientPortal = () => {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

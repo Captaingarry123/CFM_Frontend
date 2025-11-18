@@ -30,7 +30,6 @@ import CrewFlightRequest from './pages/CrewFlightRequest';
 import FlightRequestsList from './pages/FlightRequestsList';
 import MyFleet from './pages/MyFleet';
 import VesselCrewList from './pages/VesselCrewList';
-import SubClientManagement from './pages/SubClientManagement';
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -65,7 +64,6 @@ const ClientRoutes = () => {
       <Route path="/requests" element={<ClientRequests />} />
       <Route path="/flight-requests" element={<FlightRequestsList />} />
       <Route path="/flight-request" element={<CrewFlightRequest />} />
-      <Route path="/sub-clients" element={<SubClientManagement />} />
       <Route path="/notifications" element={<ClientNotifications />} />
       <Route path="*" element={<Navigate to="/client/portal" />} />
     </Routes>

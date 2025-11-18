@@ -16,7 +16,8 @@ import {
   CheckCircle,
   AlertTriangle,
   Clock,
-  Filter
+  Filter,
+  FileText
 } from 'lucide-react';
 
 const ClientNotificationsContent = () => {
@@ -71,17 +72,30 @@ const ClientNotificationsContent = () => {
   };
 
   const handleNotificationClick = (notification) => {
+    console.log('[NOTIFICATION CLICK] Notification clicked:', notification);
+    console.log('[NOTIFICATION CLICK] Action URL:', notification.actionUrl);
+    console.log('[NOTIFICATION CLICK] Metadata:', notification.metadata);
+    
     if (!notification.isRead) {
       markAsRead(notification._id);
     }
+    
     if (notification.actionUrl) {
-      navigate(notification.actionUrl);
+      // If metadata has crewId, ensure it's in the URL
+      let finalUrl = notification.actionUrl;
+      if (notification.metadata?.crewId && !finalUrl.includes('crewId=')) {
+        const separator = finalUrl.includes('?') ? '&' : '?';
+        finalUrl = `${finalUrl}${separator}crewId=${notification.metadata.crewId}`;
+      }
+      console.log('[NOTIFICATION CLICK] Navigating to:', finalUrl);
+      navigate(finalUrl);
     }
   };
 
   const getNotificationIcon = (type, priority) => {
-    if (priority === 'urgent') return <AlertTriangle className="h-5 w-5 text-red-500" />;
+    if (priority === 'urgent' || priority === 'high') return <AlertTriangle className="h-5 w-5 text-red-500" />;
     if (type === 'crew_assigned' || type === 'crew_swapped') return <CheckCircle className="h-5 w-5 text-green-500" />;
+    if (type === 'contract_upload_request') return <FileText className="h-5 w-5 text-blue-500" />;
     return <Bell className="h-5 w-5 text-gray-500" />;
   };
 

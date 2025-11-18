@@ -5,6 +5,7 @@ import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import '../components/PageLayout.css';
+import toast from 'react-hot-toast';
 import { 
   Ship, 
   LogOut, 
@@ -23,7 +24,11 @@ import {
   Clock,
   AlertCircle,
   Edit,
-  Send
+  Send,
+  Upload,
+  FileText,
+  Download,
+  CheckCircle
 } from 'lucide-react';
 
 const AdminRequests = () => {
@@ -107,7 +112,12 @@ const AdminRequests = () => {
         clientData: response.data.requests?.[0]?.client
       });
       
-      setRequests(response.data.requests || []);
+      const requestsData = response.data.requests || [];
+      console.log('[ADMIN REQUESTS] Fetched requests:', requestsData.length);
+      console.log('[ADMIN REQUESTS] First request crew data:', requestsData[0]?.crew);
+      console.log('[ADMIN REQUESTS] First request contract:', requestsData[0]?.crew?.documents?.contract);
+      
+      setRequests(requestsData);
       setTotalPages(response.data.totalPages || 1);
       setTotal(response.data.total || 0);
     } catch (error) {
@@ -159,6 +169,137 @@ const AdminRequests = () => {
       fetchRequests();
     } catch (error) {
       console.error('Error responding to request:', error);
+    }
+  };
+
+  const handleRequestContractUpload = async (requestId) => {
+    try {
+      const response = await api.post(`/admin/requests/${requestId}/request-contract-upload`);
+      toast.success(`Contract upload request sent to ${response.data.client} for ${response.data.crew}`);
+      fetchRequests();
+    } catch (error) {
+      console.error('Error requesting contract upload:', error);
+      toast.error(error.response?.data?.message || 'Failed to send contract upload request');
+    }
+  };
+
+  const handleDownloadContract = async (requestId, crewId, contractName, crewName, useRequestSpecific = false) => {
+    try {
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const token = localStorage.getItem('token');
+      
+      // Use request-specific endpoint if available, otherwise use crew endpoint
+      const endpoint = useRequestSpecific && requestId 
+        ? `${apiBaseUrl}/admin/requests/${requestId}/contract?download=true`
+        : `${apiBaseUrl}/admin/crew/${crewId}/contract?download=true`;
+      
+      if (!useRequestSpecific && !crewId) {
+        toast.error('Crew ID is missing');
+        return;
+      }
+      if (useRequestSpecific && !requestId) {
+        toast.error('Request ID is missing');
+        return;
+      }
+      
+      // Use fetch to download with authentication
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Download failed' }));
+        throw new Error(errorData.message || 'Download failed');
+      }
+      
+      // Get blob from response
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      const fileName = contractName || `Contract_${crewName?.replace(/\s+/g, '_') || 'crew'}.pdf`;
+      link.setAttribute('download', fileName);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      toast.success('Contract document downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading contract:', error);
+      toast.error(error.message || 'Error downloading contract. Please try again.');
+    }
+  };
+
+  const handleViewContract = async (requestId, crewId, useRequestSpecific = false) => {
+    try {
+      if (!useRequestSpecific && !crewId) {
+        toast.error('Crew ID is missing');
+        return;
+      }
+      if (useRequestSpecific && !requestId) {
+        toast.error('Request ID is missing');
+        return;
+      }
+      
+      // Use request-specific endpoint if available, otherwise use crew endpoint
+      const endpoint = useRequestSpecific && requestId
+        ? `/admin/requests/${requestId}/contract`
+        : `/admin/crew/${crewId}/contract`;
+      
+      // Show loading toast
+      toast.loading('Loading contract document...', { id: 'view-contract' });
+      
+      // Fetch the file as blob using the API service (which includes auth headers)
+      const response = await api.get(endpoint, {
+        responseType: 'blob'
+      });
+      
+      // Get content type from response headers
+      const contentType = response.headers['content-type'] || 'application/pdf';
+      
+      // Create a blob URL and open it in a new tab
+      const blob = new Blob([response.data], { type: contentType });
+      const url = window.URL.createObjectURL(blob);
+      const newWindow = window.open(url, '_blank');
+      
+      // Dismiss loading toast
+      toast.dismiss('view-contract');
+      
+      // Clean up the URL after the window is closed or after a delay
+      if (newWindow) {
+        // Clean up after a delay to ensure the file is loaded
+        setTimeout(() => {
+          window.URL.revokeObjectURL(url);
+        }, 5000); // Give more time for the file to load
+      } else {
+        // If popup was blocked, clean up immediately
+        window.URL.revokeObjectURL(url);
+        toast.error('Please allow popups to view the contract document');
+      }
+    } catch (error) {
+      console.error('Error viewing contract:', error);
+      // Dismiss loading toast if it's still showing
+      toast.dismiss('view-contract');
+      
+      // Try to extract error message from blob response if available
+      let errorMessage = 'Error viewing contract. Please try again.';
+      if (error.response?.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          const json = JSON.parse(text);
+          errorMessage = json.message || errorMessage;
+        } catch (e) {
+          // If parsing fails, use default message
+        }
+      } else {
+        errorMessage = error.response?.data?.message || error.message || errorMessage;
+      }
+      
+      toast.error(errorMessage);
     }
   };
 
@@ -404,6 +545,9 @@ const AdminRequests = () => {
                       <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Date
                       </th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Contract Document
+                      </th>
                       <th className="px-3 sm:px-4 lg:px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Actions
                       </th>
@@ -412,13 +556,37 @@ const AdminRequests = () => {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {requests.length === 0 ? (
                       <tr>
-                        <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-8 text-center">
+                        <td colSpan="8" className="px-3 sm:px-4 lg:px-6 py-8 text-center">
                           <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-gray-400 mx-auto mb-2" />
                           <p className="text-xs sm:text-sm text-gray-500">No requests found</p>
                         </td>
                       </tr>
                     ) : (
-                      requests.slice(0, 3).map((request) => (
+                      requests.map((request) => {
+                        // Get contract for THIS specific request
+                        // Priority: 1. request.contractDocument (request-specific), 2. request.crew?.documents?.contract (crew-level)
+                        const crewId = request.crew?._id;
+                        const requestSpecificContract = request.contractDocument;
+                        const crewDocuments = request.crew?.documents;
+                        const crewLevelContract = crewDocuments?.contract;
+                        
+                        // Use request-specific contract if available, otherwise fall back to crew-level contract
+                        const hasContract = requestSpecificContract || crewLevelContract;
+                        const contractData = requestSpecificContract || crewLevelContract;
+                        const useRequestSpecific = !!requestSpecificContract;
+                        
+                        console.log(`[ROW RENDER] Request ${request._id}:`, {
+                          requestId: request._id,
+                          crewId: crewId,
+                          crewName: request.crew?.fullName,
+                          hasRequestSpecificContract: !!requestSpecificContract,
+                          hasCrewLevelContract: !!crewLevelContract,
+                          useRequestSpecific: useRequestSpecific,
+                          contractData: contractData,
+                          contractName: contractData?.name
+                        });
+                        
+                        return (
                         <tr key={request._id} className="hover:bg-gray-50 transition-colors">
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
@@ -449,18 +617,74 @@ const AdminRequests = () => {
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-900">{formatDate(request.requestedAt)}</div>
                           </td>
+                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                            {crewId && hasContract ? (
+                              <div className="flex flex-col items-start gap-1">
+                                <div className="flex items-center gap-1.5">
+                                  <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
+                                  <span className="text-xs text-gray-700 truncate max-w-[120px]" title={contractData.name || 'Contract'}>
+                                    {contractData.name || 'Contract'}
+                                  </span>
+                                  {useRequestSpecific && (
+                                    <span className="text-xs text-blue-600 font-medium" title="Request-specific document">(Request)</span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 mt-1">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      console.log(`[DOWNLOAD] Request ${request._id}, Crew ${crewId}, UseRequestSpecific: ${useRequestSpecific}, Contract:`, contractData);
+                                      handleDownloadContract(request._id, crewId, contractData.name, request.crew?.fullName, useRequestSpecific);
+                                    }}
+                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                    title={`Download Contract for ${request.crew?.fullName || 'Crew'}`}
+                                  >
+                                    <Download className="h-3 w-3 mr-0.5" />
+                                    Download
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      console.log(`[VIEW] Request ${request._id}, Crew ${crewId}, UseRequestSpecific: ${useRequestSpecific}, Contract:`, contractData);
+                                      handleViewContract(request._id, crewId, useRequestSpecific);
+                                    }}
+                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700 transition-colors"
+                                    title={`View Contract for ${request.crew?.fullName || 'Crew'}`}
+                                  >
+                                    <Eye className="h-3 w-3 mr-0.5" />
+                                    View
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1 text-xs text-gray-500">
+                                <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-yellow-600" />
+                                <span>Not uploaded</span>
+                              </div>
+                            )}
+                          </td>
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-center">
-                            <div className="flex items-center justify-center space-x-2">
+                            <div className="flex items-center justify-center space-x-2 flex-wrap gap-1">
                               <button
                                 onClick={() => handleViewDetails(request._id)}
-                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                                className="inline-flex items-center px-2 sm:px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
                               >
                                 <Eye className="h-3 w-3 mr-1" />
                                 View
                               </button>
+                              {request.requestType === 'Interview Request' && (
+                                <button
+                                  onClick={() => handleRequestContractUpload(request._id)}
+                                  className="inline-flex items-center px-2 sm:px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors"
+                                  title="Request client to upload contract document"
+                                >
+                                  <FileText className="h-3 w-3 mr-1" />
+                                  Request Contract
+                                </button>
+                              )}
                               <button
                                 onClick={() => handleRespond(request)}
-                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                                className="inline-flex items-center px-2 sm:px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
                               >
                                 <Edit className="h-3 w-3 mr-1" />
                                 Respond
@@ -468,7 +692,8 @@ const AdminRequests = () => {
                             </div>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -640,6 +865,65 @@ const AdminRequests = () => {
                       <span className="text-gray-900">{selectedRequest.crew?.nationality || 'N/A'}</span>
                     </div>
                   </div>
+                  
+                  {/* Contract Document Section */}
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                      <FileText className="h-4 w-4 mr-2 text-blue-600" />
+                      Contract Document
+                    </h5>
+                    {(() => {
+                      // Priority: request-specific contract first, then crew-level contract
+                      const requestContract = selectedRequest.contractDocument;
+                      const crewContract = selectedRequest.crew?.documents?.contract;
+                      const contract = requestContract || crewContract;
+                      const useRequestSpecific = !!requestContract;
+                      
+                      return contract ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <CheckCircle className="h-4 w-4 text-green-600" />
+                              <span className="text-sm text-gray-700">
+                                {contract.name || 'Contract Document'}
+                              </span>
+                              {useRequestSpecific && (
+                                <span className="text-xs text-blue-600 font-medium">(Request-specific)</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-gray-500">
+                                {contract.uploadedAt 
+                                  ? new Date(contract.uploadedAt).toLocaleDateString()
+                                  : 'N/A'}
+                              </span>
+                              <button
+                                onClick={() => handleDownloadContract(selectedRequest._id, selectedRequest.crew?._id, contract.name, selectedRequest.crew?.fullName, useRequestSpecific)}
+                                className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded hover:bg-blue-700 transition-colors"
+                                title="Download Contract Document"
+                              >
+                                <Download className="h-3 w-3 mr-1" />
+                                Download
+                              </button>
+                              <button
+                                onClick={() => handleViewContract(selectedRequest._id, selectedRequest.crew?._id, useRequestSpecific)}
+                                className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 transition-colors"
+                                title="View Contract Document"
+                              >
+                                <Eye className="h-3 w-3 mr-1" />
+                                View
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <AlertCircle className="h-4 w-4 text-yellow-600" />
+                          <span>Contract document not uploaded yet</span>
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 {/* Request Details */}
@@ -678,10 +962,22 @@ const AdminRequests = () => {
                 </div>
               </div>
 
-              <div className="mt-4 flex justify-end space-x-2">
+              <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
+                {selectedRequest.requestType === 'Interview Request' && (
+                  <button
+                    onClick={() => {
+                      handleRequestContractUpload(selectedRequest._id);
+                      setShowDetailModal(false);
+                    }}
+                    className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                  >
+                    <Upload className="h-3 w-3 inline mr-1" />
+                    Request Contract Upload
+                  </button>
+                )}
                 <button
                   onClick={() => handleRespond(selectedRequest)}
-                  className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
+                  className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
                 >
                   <Edit className="h-3 w-3 inline mr-1" />
                   Respond

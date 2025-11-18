@@ -21,7 +21,10 @@ export const NotificationProvider = ({ children }) => {
 
   // Fetch notifications
   const fetchNotifications = useCallback(async (unreadOnly = false) => {
-    if (!user || !userType) return;
+    if (!user || !userType) {
+      console.log('[NOTIFICATION FETCH] Skipping - no user or userType:', { user: !!user, userType });
+      return;
+    }
 
     try {
       setLoading(true);
@@ -31,11 +34,29 @@ export const NotificationProvider = ({ children }) => {
         unreadOnly: unreadOnly.toString()
       });
       
+      console.log('[NOTIFICATION FETCH] Fetching notifications for:', { userType, userId: user._id, unreadOnly });
       const response = await api.get(`/notifications?${params}`);
+      console.log('[NOTIFICATION FETCH] Response:', {
+        notificationsCount: response.data.notifications?.length || 0,
+        unreadCount: response.data.unreadCount || 0,
+        total: response.data.total || 0
+      });
+      console.log('[NOTIFICATION FETCH] Notifications:', response.data.notifications?.map(n => ({
+        id: n._id,
+        type: n.type,
+        title: n.title,
+        isRead: n.isRead
+      })));
+      
       setNotifications(response.data.notifications || []);
       setUnreadCount(response.data.unreadCount || 0);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      console.error('[NOTIFICATION FETCH] Error fetching notifications:', error);
+      console.error('[NOTIFICATION FETCH] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
     } finally {
       setLoading(false);
     }

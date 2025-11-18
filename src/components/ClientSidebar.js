@@ -18,8 +18,7 @@ import {
   Filter,
   Calendar,
   MessageSquare,
-  Plane,
-  Building2
+  Plane
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -46,15 +45,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'my-fleet', label: 'My Fleet', icon: Ship, path: '/client/my-fleet' },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
-    { id: 'sub-clients', label: 'Sub Clients', icon: Building2, path: '/client/sub-clients', requiresSuperClient: true },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount }
-  ].filter(item => {
-    // Filter out sub-clients menu if user is not a super client
-    if (item.requiresSuperClient && !user?.isSuperClient) {
-      return false;
-    }
-    return true;
-  });
+  ];
 
   const isActive = (path) => {
     if (path.includes('?tab=')) {

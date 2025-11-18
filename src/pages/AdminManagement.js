@@ -926,7 +926,7 @@ const AdminManagementContent = () => {
                       />
                       <span className="ml-2 text-sm text-gray-700">View Clients</span>
                     </label>
-                    <label className="flex items-center">
+                    <label className="flex items-center"> 
                       <input
                         type="checkbox"
                         checked={permissions.clientCreate || false}
