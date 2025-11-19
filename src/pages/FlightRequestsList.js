@@ -26,7 +26,9 @@ import {
   FileText,
   CheckCircle,
   Edit,
-  Building
+  Building,
+  Upload,
+  Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -43,7 +45,10 @@ const FlightRequestsList = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showUploadTicketModal, setShowUploadTicketModal] = useState(false);
+  const [ticketFile, setTicketFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingTicket, setIsUploadingTicket] = useState(false);
   const [editingRequest, setEditingRequest] = useState(null);
   const [statusForm, setStatusForm] = useState({
     status: '',
@@ -84,6 +89,7 @@ const FlightRequestsList = () => {
     { value: 'pending', label: 'Pending', color: 'yellow' },
     { value: 'approved', label: 'Approved', color: 'green' },
     { value: 'rejected', label: 'Rejected', color: 'red' },
+    { value: 'booking_under_processing', label: 'Booking Under Processing', color: 'orange' },
     { value: 'booked', label: 'Booked', color: 'blue' },
     { value: 'completed', label: 'Completed', color: 'gray' }
   ];
@@ -92,21 +98,65 @@ const FlightRequestsList = () => {
     fetchRequests();
   }, [currentPage, filters]);
 
-  // Reset form when create modal opens
+  // Reset form when create modal opens or pre-fill from sessionStorage
   useEffect(() => {
     if (showCreateModal) {
-      reset({
-        crewName: '',
-        passportNumber: '',
-        passportExpiryDate: '',
-        departureFrom: '',
-        destinationTo: '',
-        departureDate: '',
-        fareType: 'seafarer',
-        additionalNotes: ''
-      });
+      // Check if there's crew data from sign-off
+      const crewDataStr = sessionStorage.getItem('flightRequestCrewData');
+      if (crewDataStr) {
+        try {
+          const crewData = JSON.parse(crewDataStr);
+          reset({
+            crewName: crewData.crewName || '',
+            passportNumber: crewData.passportNumber || '',
+            passportExpiryDate: crewData.passportExpiryDate ? new Date(crewData.passportExpiryDate).toISOString().split('T')[0] : '',
+            departureFrom: '',
+            destinationTo: '',
+            departureDate: '',
+            fareType: 'seafarer',
+            additionalNotes: '',
+            crewId: crewData.crewId || '',
+            crewAssignment: crewData.crewAssignment || ''
+          });
+          // Clear sessionStorage after using it
+          sessionStorage.removeItem('flightRequestCrewData');
+        } catch (error) {
+          console.error('Error parsing crew data:', error);
+          reset({
+            crewName: '',
+            passportNumber: '',
+            passportExpiryDate: '',
+            departureFrom: '',
+            destinationTo: '',
+            departureDate: '',
+            fareType: 'seafarer',
+            additionalNotes: ''
+          });
+        }
+      } else {
+        reset({
+          crewName: '',
+          passportNumber: '',
+          passportExpiryDate: '',
+          departureFrom: '',
+          destinationTo: '',
+          departureDate: '',
+          fareType: 'seafarer',
+          additionalNotes: ''
+        });
+      }
     }
   }, [showCreateModal, reset]);
+
+  // Check URL params for create action
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('action') === 'create') {
+      setShowCreateModal(true);
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   const fetchRequests = async () => {
     try {
@@ -186,6 +236,76 @@ const FlightRequestsList = () => {
     }
   };
 
+  const handleUploadTicket = (request) => {
+    setSelectedRequest(request);
+    setTicketFile(null);
+    setShowUploadTicketModal(true);
+  };
+
+  const handleSubmitTicketUpload = async () => {
+    if (!ticketFile) {
+      toast.error('Please select a ticket file');
+      return;
+    }
+
+    try {
+      setIsUploadingTicket(true);
+      const formData = new FormData();
+      formData.append('ticket', ticketFile);
+
+      await api.post(`/flight-requests/${selectedRequest._id}/upload-ticket`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      toast.success('Ticket uploaded successfully');
+      setShowUploadTicketModal(false);
+      setTicketFile(null);
+      setShowDetailModal(false);
+      fetchRequests();
+    } catch (error) {
+      console.error('Upload ticket error:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload ticket');
+    } finally {
+      setIsUploadingTicket(false);
+    }
+  };
+
+  const handleViewTicket = async (requestId) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Authentication required. Please login again.');
+        return;
+      }
+      
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}`;
+      window.open(url, '_blank');
+    } catch (error) {
+      console.error('Error viewing ticket:', error);
+      toast.error('Failed to open ticket');
+    }
+  };
+
+  const handleDownloadTicket = async (requestId, ticketName) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Authentication required. Please login again.');
+        return;
+      }
+      
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}&download=true`;
+      window.open(url, '_blank');
+    } catch (error) {
+      console.error('Error downloading ticket:', error);
+      toast.error('Failed to download ticket');
+    }
+  };
+
   const handleEdit = (request) => {
     setEditingRequest(request);
     // Pre-fill form with existing data
@@ -225,6 +345,7 @@ const FlightRequestsList = () => {
       yellow: 'bg-yellow-100 text-yellow-800',
       green: 'bg-green-100 text-green-800',
       red: 'bg-red-100 text-red-800',
+      orange: 'bg-orange-100 text-orange-800',
       blue: 'bg-blue-100 text-blue-800',
       gray: 'bg-gray-100 text-gray-800'
     };
@@ -249,7 +370,13 @@ const FlightRequestsList = () => {
   const onSubmitFlightRequest = async (data) => {
     try {
       setIsSubmitting(true);
-      const response = await api.post('/flight-requests', data);
+      // Include crewId and crewAssignment if available
+      const requestData = {
+        ...data,
+        crewId: data.crewId || undefined,
+        crewAssignment: data.crewAssignment || undefined
+      };
+      const response = await api.post('/flight-requests', requestData);
       toast.success('Flight request submitted successfully!');
       setShowCreateModal(false);
       // Reset form with default values
@@ -261,7 +388,9 @@ const FlightRequestsList = () => {
         destinationTo: '',
         departureDate: '',
         fareType: 'seafarer',
-        additionalNotes: ''
+        additionalNotes: '',
+        crewId: '',
+        crewAssignment: ''
       });
       fetchRequests();
     } catch (error) {
@@ -323,7 +452,7 @@ const FlightRequestsList = () => {
         <div className="flex-1 py-4">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Stats Bar */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
               <div className="bg-white rounded-lg shadow p-3">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
@@ -343,6 +472,7 @@ const FlightRequestsList = () => {
                   yellow: 'bg-yellow-100 text-yellow-600',
                   green: 'bg-green-100 text-green-600',
                   red: 'bg-red-100 text-red-600',
+                  orange: 'bg-orange-100 text-orange-600',
                   blue: 'bg-blue-100 text-blue-600',
                   gray: 'bg-gray-100 text-gray-600'
                 };
@@ -353,6 +483,7 @@ const FlightRequestsList = () => {
                         {status.value === 'pending' && <Clock className="h-4 w-4" />}
                         {status.value === 'approved' && <Check className="h-4 w-4" />}
                         {status.value === 'rejected' && <X className="h-4 w-4" />}
+                        {status.value === 'booking_under_processing' && <Clock className="h-4 w-4" />}
                         {status.value === 'booked' && <Plane className="h-4 w-4" />}
                         {status.value === 'completed' && <Check className="h-4 w-4" />}
                       </div>
@@ -575,6 +706,35 @@ const FlightRequestsList = () => {
                                   <CheckCircle className="h-4 w-4" />
                                 </button>
                               )}
+                              {/* Upload ticket button for admin (when status is approved or booking_under_processing) */}
+                              {isAdmin && ['approved', 'booking_under_processing'].includes(request.status) && !request.ticket?.url && (
+                                <button
+                                  onClick={() => handleUploadTicket(request)}
+                                  className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+                                  title="Upload Ticket"
+                                >
+                                  <Upload className="h-4 w-4" />
+                                </button>
+                              )}
+                              {/* View/Download ticket buttons (for admin when ticket exists, or for client) */}
+                              {request.ticket?.url && (
+                                <>
+                                  <button
+                                    onClick={() => handleViewTicket(request._id)}
+                                    className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                                    title="View Ticket"
+                                  >
+                                    <FileText className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDownloadTicket(request._id, request.ticket.name)}
+                                    className="text-teal-600 hover:text-teal-900 p-1 rounded hover:bg-teal-50"
+                                    title="Download Ticket"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -675,8 +835,59 @@ const FlightRequestsList = () => {
                   <p className="text-sm text-gray-900 mt-1">{selectedRequest.adminNotes}</p>
                 </div>
               )}
+              {/* Ticket Information */}
+              {selectedRequest.ticket?.url ? (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-xs font-medium text-green-700">Ticket Uploaded</label>
+                      <p className="text-sm text-green-900 mt-1">{selectedRequest.ticket.name}</p>
+                      <p className="text-xs text-green-600 mt-1">
+                        Uploaded: {selectedRequest.ticket.uploadedAt ? formatDate(selectedRequest.ticket.uploadedAt) : 'N/A'}
+                      </p>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => handleViewTicket(selectedRequest._id)}
+                        className="flex items-center space-x-1 px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-lg hover:bg-indigo-700"
+                      >
+                        <FileText className="h-3 w-3" />
+                        <span>View</span>
+                      </button>
+                      <button
+                        onClick={() => handleDownloadTicket(selectedRequest._id, selectedRequest.ticket.name)}
+                        className="flex items-center space-x-1 px-3 py-1.5 bg-teal-600 text-white text-xs rounded-lg hover:bg-teal-700"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Download</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                isAdmin && ['approved', 'booking_under_processing'].includes(selectedRequest.status) && (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <p className="text-sm text-yellow-800">No ticket uploaded yet</p>
+                  </div>
+                )
+              )}
             </div>
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-end">
+            <div className="px-6 py-4 border-t border-gray-200 flex justify-between items-center">
+              <div className="flex space-x-2">
+                {/* Upload ticket button for admin */}
+                {isAdmin && ['approved', 'booking_under_processing'].includes(selectedRequest.status) && !selectedRequest.ticket?.url && (
+                  <button
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      handleUploadTicket(selectedRequest);
+                    }}
+                    className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+                  >
+                    <Upload className="h-4 w-4" />
+                    <span>Upload Ticket</span>
+                  </button>
+                )}
+              </div>
               <button
                 onClick={() => setShowDetailModal(false)}
                 className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
@@ -1155,6 +1366,79 @@ const FlightRequestsList = () => {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Upload Ticket Modal (Admin Only) */}
+      {showUploadTicketModal && selectedRequest && isAdmin && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Upload Flight Ticket</h3>
+              <button
+                onClick={() => {
+                  setShowUploadTicketModal(false);
+                  setTicketFile(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="px-6 py-4 space-y-4">
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs font-medium text-gray-500 mb-1">Request Details:</p>
+                <p className="text-sm text-gray-700">Crew: {selectedRequest.crewName}</p>
+                <p className="text-sm text-gray-700">Route: {selectedRequest.departureFrom} → {selectedRequest.destinationTo}</p>
+                <p className="text-sm text-gray-700">Departure: {formatDate(selectedRequest.departureDate)}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Select Ticket File *</label>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => setTicketFile(e.target.files[0])}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">Accepted formats: PDF, JPG, JPEG, PNG (Max 10MB)</p>
+                {ticketFile && (
+                  <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
+                    <p className="text-sm text-green-800">Selected: {ticketFile.name}</p>
+                    <p className="text-xs text-green-600">Size: {(ticketFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowUploadTicketModal(false);
+                  setTicketFile(null);
+                }}
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
+                disabled={isUploadingTicket}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSubmitTicketUpload}
+                disabled={!ticketFile || isUploadingTicket}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isUploadingTicket ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Uploading...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4" />
+                    <span>Upload Ticket</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -5,7 +5,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const VesselCrewList = () => {
@@ -277,12 +277,33 @@ const VesselCrewList = () => {
       toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
       setShowSignOffModal(false);
       setSignOffDate('');
+      const savedCrew = selectedCrew;
       setSelectedCrew(null);
       fetchCrewList(); // Refresh the list
+      
+      // Show option to create flight request
+      if (window.confirm('Would you like to create a flight request for this crew member?')) {
+        handleCreateFlightRequest(savedCrew);
+      }
     } catch (error) {
       console.error('Error saving sign off:', error);
       toast.error(error.response?.data?.message || 'Failed to save sign off date');
     }
+  };
+
+  const handleCreateFlightRequest = (crewMember) => {
+    // Navigate to flight request form with crew data
+    const crewData = {
+      crewName: crewMember.crewName || crewMember.crew?.fullName || '',
+      passportNumber: crewMember.crew?.documents?.passport?.name || '',
+      passportExpiryDate: crewMember.crew?.documents?.passport?.expiryDate || '',
+      crewId: crewMember.crew?._id || crewMember.crewId || '',
+      crewAssignment: crewMember._id || ''
+    };
+    
+    // Store crew data in sessionStorage to pre-fill form
+    sessionStorage.setItem('flightRequestCrewData', JSON.stringify(crewData));
+    navigate('/client/flight-requests?action=create');
   };
 
   const formatDate = (date) => {
@@ -457,7 +478,10 @@ const VesselCrewList = () => {
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Joining Date</th>
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Sign-Off Date</th>
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Status</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[200px]">Certification Details</th>
+                        {/* Only show Certification Details header if at least one crew member is not signed off */}
+                        {crew.some(m => !m.signOffDate) && (
+                          <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[200px]">Certification Details</th>
+                        )}
                         <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Action</th>
                       </tr>
                     </thead>
@@ -504,47 +528,65 @@ const VesselCrewList = () => {
                               )}
                             </div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4">
-                            <div className="flex flex-wrap gap-1 max-w-xs">
-                              {getCertificationDetails(member).length > 0 ? (
-                                getCertificationDetails(member).map((cert, idx) => {
-                                  const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
-                                                  cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
-                                                  'bg-green-400 text-green-800 border-green-200';
-                                  return (
-                                    <span
-                                      key={idx}
-                                      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
-                                      title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
-                                    >
-                                      {cert.label}
-                                    </span>
-                                  );
-                                })
-                              ) : (
-                                <span className="text-xs text-gray-400">No certifications</span>
-                              )}
-                            </div>
-                          </td>
+                          {/* Certification Details - Only show if NOT signed off */}
+                          {!member.signOffDate && (
+                            <td className="px-3 sm:px-4 lg:px-6 py-4">
+                              <div className="flex flex-wrap gap-1 max-w-xs">
+                                {getCertificationDetails(member).length > 0 ? (
+                                  getCertificationDetails(member).map((cert, idx) => {
+                                    const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
+                                                    cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
+                                                    'bg-green-400 text-green-800 border-green-200';
+                                    return (
+                                      <span
+                                        key={idx}
+                                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
+                                        title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
+                                      >
+                                        {cert.label}
+                                      </span>
+                                    );
+                                  })
+                                ) : (
+                                  <span className="text-xs text-gray-400">No certifications</span>
+                                )}
+                              </div>
+                            </td>
+                          )}
                           <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <div className="relative inline-block">
-                              <select
-                                onChange={(e) => {
-                                  if (e.target.value) {
-                                    handleActionClick(member, e.target.value);
-                                    e.target.value = ''; // Reset after selection
-                                  }
-                                }}
-                                className="text-primary-600 hover:text-primary-900 px-3 py-1 border border-primary-300 rounded-lg hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer appearance-none bg-white pr-8"
-                                defaultValue=""
+                            {member.signOffDate ? (
+                              // If signed off: Only show Flight Request button
+                              <button
+                                onClick={() => handleCreateFlightRequest(member)}
+                                className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
+                                title="Create Flight Request"
                               >
-                                <option value="" disabled hidden>Select Action</option>
-                                <option value="relieverName">Reliever Name</option>
-                                <option value="workExtended">Work Extended</option>
-                                <option value="signOff">Sign Off</option>
-                              </select>
-                              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-600 pointer-events-none" />
-                            </div>
+                                <Plane className="h-3 w-3" />
+                                <span>Flight Request</span>
+                              </button>
+                            ) : (
+                              // If NOT signed off: Show action dropdown
+                              <div className="flex flex-col gap-2">
+                                <div className="relative inline-block">
+                                  <select
+                                    onChange={(e) => {
+                                      if (e.target.value) {
+                                        handleActionClick(member, e.target.value);
+                                        e.target.value = ''; // Reset after selection
+                                      }
+                                    }}
+                                    className="text-primary-600 hover:text-primary-900 px-3 py-1 border border-primary-300 rounded-lg hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer appearance-none bg-white pr-8 text-xs"
+                                    defaultValue=""
+                                  >
+                                    <option value="" disabled hidden>Select Action</option>
+                                    <option value="relieverName">Reliever Name</option>
+                                    <option value="workExtended">Work Extended</option>
+                                    <option value="signOff">Sign Off</option>
+                                  </select>
+                                  <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-600 pointer-events-none" />
+                                </div>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}
