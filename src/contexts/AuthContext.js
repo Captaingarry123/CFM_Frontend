@@ -114,7 +114,6 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error('Auth check failed:', error.response?.data?.message || error.message);
       
-      // Only clear token for specific auth errors
       const authErrorMessages = [
         'Token has expired',
         'Invalid token', 
