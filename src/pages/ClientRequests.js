@@ -21,8 +21,15 @@ import {
   RefreshCw,
   Filter,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Upload,
+  FileText,
+  CheckCircle,
+  ExternalLink,
+  Plane,
+  Download
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const ClientRequestsContent = () => {
   const { user, logout } = useAuth();
@@ -36,6 +43,17 @@ const ClientRequestsContent = () => {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showFollowUpModal, setShowFollowUpModal] = useState(false);
+  const [showContractUploadModal, setShowContractUploadModal] = useState(false);
+  const [contractFile, setContractFile] = useState(null);
+  const [uploadingContract, setUploadingContract] = useState(false);
+  const [showAssignVesselModal, setShowAssignVesselModal] = useState(false);
+  const [vessels, setVessels] = useState([]);
+  const [assignVesselForm, setAssignVesselForm] = useState({
+    vesselId: '',
+    joiningDate: new Date().toISOString().split('T')[0],
+    joiningPort: '',
+    joiningLocation: ''
+  });
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -66,6 +84,13 @@ const ClientRequestsContent = () => {
   const STATUS_OPTIONS = [
     { value: 'pending', label: 'Pending', color: 'yellow' },
     { value: 'approved', label: 'Approved', color: 'green' },
+    { value: 'approved_to_view', label: 'Approved to View', color: 'blue' },
+    { value: 'hold', label: 'On Hold', color: 'orange' },
+    { value: 'interview_scheduled', label: 'Interview Scheduled', color: 'purple' },
+    { value: 'hired', label: 'Hired', color: 'green' },
+    { value: 'contract_requested', label: 'Contract Requested', color: 'yellow' },
+    { value: 'contract_uploaded', label: 'Contract Uploaded', color: 'blue' },
+    { value: 'onboarded', label: 'Onboarded', color: 'green' },
     { value: 'rejected', label: 'Rejected', color: 'red' },
     { value: 'completed', label: 'Completed', color: 'blue' }
   ];
@@ -73,7 +98,18 @@ const ClientRequestsContent = () => {
   useEffect(() => {
     console.log('ClientRequests useEffect triggered:', { currentPage, filters, user });
     fetchRequests();
+    fetchVessels();
   }, [currentPage, filters]);
+
+  const fetchVessels = async () => {
+    try {
+      const response = await api.get('/client/vessels');
+      setVessels(response.data?.vessels || []);
+    } catch (error) {
+      console.error('Error fetching vessels:', error);
+      setVessels([]);
+    }
+  };
 
   const fetchRequests = async () => {
     try {
@@ -163,6 +199,7 @@ const ClientRequestsContent = () => {
   const handleSubmitFollowUp = async () => {
     try {
       await api.patch(`/client/requests/${selectedRequest._id}/follow-up`, followUpForm);
+      toast.success('Follow-up message sent successfully!');
       setShowFollowUpModal(false);
       setShowDetailModal(false);
       // Restore sidebar when modal closes
@@ -170,22 +207,196 @@ const ClientRequestsContent = () => {
       fetchRequests();
     } catch (error) {
       console.error('Error adding follow-up:', error);
+      toast.error(error.response?.data?.message || 'Failed to send follow-up');
+    }
+  };
+
+  const handleMarkAsHired = async (requestId) => {
+    try {
+      const response = await api.patch(`/client/requests/${requestId}/hired`, {
+        message: 'Candidate passed the interview and is marked as hired'
+      });
+      toast.success('Candidate marked as hired successfully! Admin will request contract documents.');
+      fetchRequests();
+      if (showDetailModal) {
+        setShowDetailModal(false);
+        setSidebarOpen(true);
+      }
+    } catch (error) {
+      console.error('Error marking as hired:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Extract error message from different possible formats
+      let errorMessage = 'Failed to mark as hired';
+      if (error.response?.data) {
+        if (error.response.data.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.response.data.errors && Array.isArray(error.response.data.errors)) {
+          errorMessage = error.response.data.errors.map(e => e.msg || e.message).join(', ');
+        } else if (typeof error.response.data === 'string') {
+          errorMessage = error.response.data;
+        }
+      }
+      
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleMarkAsRejected = async (requestId) => {
+    if (!window.confirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      const response = await api.patch(`/client/requests/${requestId}/reject`, {
+        message: 'Candidate did not pass the interview and is marked as rejected'
+      });
+      toast.success('Candidate marked as rejected successfully.');
+      fetchRequests();
+      if (showDetailModal) {
+        setShowDetailModal(false);
+        setSidebarOpen(true);
+      }
+    } catch (error) {
+      console.error('Error marking as rejected:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Extract error message from different possible formats
+      let errorMessage = 'Failed to mark as rejected';
+      if (error.response?.data) {
+        if (error.response.data.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.response.data.errors && Array.isArray(error.response.data.errors)) {
+          errorMessage = error.response.data.errors.map(e => e.msg || e.message).join(', ');
+        } else if (typeof error.response.data === 'string') {
+          errorMessage = error.response.data;
+        }
+      }
+      
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleContractUpload = (request) => {
+    setSelectedRequest(request);
+    setContractFile(null);
+    setShowContractUploadModal(true);
+  };
+
+  const handleHoldCandidate = async (requestId) => {
+    try {
+      await api.patch(`/client/requests/${requestId}/hold`, {
+        message: 'Client wants to hold this candidate'
+      });
+      toast.success('Candidate put on hold successfully!');
+      fetchRequests();
+      if (showDetailModal) {
+        setShowDetailModal(false);
+        setSidebarOpen(true);
+      }
+    } catch (error) {
+      console.error('Error holding candidate:', error);
+      toast.error(error.response?.data?.message || 'Failed to hold candidate');
+    }
+  };
+
+  const handleScheduleInterview = async (requestId) => {
+    try {
+      await api.patch(`/client/requests/${requestId}/schedule-interview`, {
+        message: 'Client wants to schedule an interview with this candidate'
+      });
+      toast.success('Interview request submitted successfully! Admin will schedule the meeting.');
+      fetchRequests();
+      if (showDetailModal) {
+        setShowDetailModal(false);
+        setSidebarOpen(true);
+      }
+    } catch (error) {
+      console.error('Error scheduling interview:', error);
+      toast.error(error.response?.data?.message || 'Failed to schedule interview request');
+    }
+  };
+
+  const handleSubmitContractUpload = async () => {
+    if (!contractFile) {
+      toast.error('Please select a contract file');
+      return;
+    }
+
+    try {
+      setUploadingContract(true);
+      const formData = new FormData();
+      formData.append('contract', contractFile);
+      formData.append('requestId', selectedRequest._id);
+
+      await api.post(`/client/crew/${selectedRequest.crew._id}/upload-contract`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      toast.success('Contract document uploaded successfully! You can now create flight request if needed.');
+      setShowContractUploadModal(false);
+      setContractFile(null);
+      setShowDetailModal(false);
+      setSidebarOpen(true);
+      fetchRequests();
+      
+      // Option to navigate to flight request page
+      if (window.confirm('Contract uploaded successfully! Would you like to create a flight request now?')) {
+        navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`);
+      }
+    } catch (error) {
+      console.error('Error uploading contract:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload contract');
+    } finally {
+      setUploadingContract(false);
+    }
+  };
+
+  const handleAssignVessel = async () => {
+    if (!assignVesselForm.vesselId) {
+      toast.error('Please select a vessel');
+      return;
+    }
+    if (!assignVesselForm.joiningDate) {
+      toast.error('Please select joining date');
+      return;
+    }
+
+    try {
+      await api.post(`/client/requests/${selectedRequest._id}/assign-vessel`, assignVesselForm);
+      toast.success('Crew assigned to vessel successfully!');
+      setShowAssignVesselModal(false);
+      setShowDetailModal(false);
+      setSidebarOpen(true);
+      fetchRequests();
+    } catch (error) {
+      console.error('Error assigning vessel:', error);
+      toast.error(error.response?.data?.message || 'Failed to assign vessel');
     }
   };
 
   const getStatusBadge = (status) => {
     const statusConfig = STATUS_OPTIONS.find(s => s.value === status);
-    if (!statusConfig) return null;
+    if (!statusConfig) {
+      return (
+        <span className="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">
+          {status || 'Unknown'}
+        </span>
+      );
+    }
     
     const colorClasses = {
       yellow: 'bg-yellow-100 text-yellow-800',
       green: 'bg-green-100 text-green-800',
       red: 'bg-red-100 text-red-800',
-      blue: 'bg-blue-100 text-blue-800'
+      blue: 'bg-blue-100 text-blue-800',
+      orange: 'bg-orange-100 text-orange-800',
+      purple: 'bg-purple-100 text-purple-800'
     };
     
     return (
-      <span className={`px-2 py-1 text-xs rounded-full ${colorClasses[statusConfig.color]}`}>
+      <span className={`px-2 py-1 text-xs rounded-full ${colorClasses[statusConfig.color] || 'bg-gray-100 text-gray-800'}`}>
         {statusConfig.label}
       </span>
     );
@@ -392,56 +603,193 @@ const ClientRequestsContent = () => {
                       </div>
                     </td>
                   </tr>
-                ) : (
-                  requests?.map((request) => (
-                    <tr key={request._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10">
-                            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                              <Building className="h-5 w-5 text-blue-600" />
+                ) : (() => {
+                  // Group requests by crew member
+                  const groupedByCrew = requests.reduce((acc, request) => {
+                    const crewId = request.crew?._id || request.crew || 'unknown';
+                    if (!acc[crewId]) {
+                      acc[crewId] = {
+                        crewId,
+                        crew: request.crew,
+                        requests: []
+                      };
+                    }
+                    acc[crewId].requests.push(request);
+                    return acc;
+                  }, {});
+
+                  return Object.values(groupedByCrew).map((crewGroup) => {
+                    const primaryRequest = crewGroup.requests[0]; // Use first request for main display
+                    const allRequestTypes = crewGroup.requests.map(r => r.requestType);
+                    const allStatuses = crewGroup.requests.map(r => r.status);
+                    const latestDate = crewGroup.requests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))[0]?.requestedAt;
+                    
+                    return (
+                      <tr key={crewGroup.crewId} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="flex-shrink-0 h-10 w-10">
+                              <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                <Building className="h-5 w-5 text-blue-600" />
+                              </div>
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-gray-900">{user?.companyName || 'N/A'}</div>
+                              <div className="text-sm text-gray-500">{user?.contactPerson || 'N/A'}</div>
                             </div>
                           </div>
-                          <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">{user?.companyName || 'N/A'}</div>
-                            <div className="text-sm text-gray-500">{user?.contactPerson || 'N/A'}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900">{primaryRequest.crew?.fullName || 'N/A'}</div>
+                          <div className="text-sm text-gray-500">{primaryRequest.crew?.rank || 'N/A'}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-wrap gap-1">
+                            {allRequestTypes.map((type, idx) => (
+                              <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                {type}
+                              </span>
+                            ))}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{request.crew?.fullName || 'N/A'}</div>
-                        <div className="text-sm text-gray-500">{request.crew?.rank || 'N/A'}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{request.requestType || 'N/A'}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {getStatusBadge(request.status)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {request.requestedAt ? formatDate(request.requestedAt) : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex justify-end space-x-2">
-                          <button
-                            onClick={() => handleViewDetails(request._id)}
-                            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                            title="View Details"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleAddFollowUp(request)}
-                            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                            title="Add Follow-up"
-                          >
-                            <MessageSquare className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-wrap gap-1">
+                            {allStatuses.map((status, idx) => (
+                              <span key={idx}>
+                                {getStatusBadge(status)}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {latestDate ? formatDate(latestDate) : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex justify-end space-x-2 flex-wrap gap-1">
+                            {/* Show actions for all requests in the group */}
+                            {crewGroup.requests.map((request) => (
+                              <div key={request._id} className="flex flex-col gap-1 items-center">
+                                {/* Request Type Badge */}
+                                <span className="text-xs text-gray-600 font-medium">{request.requestType}</span>
+                                
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    onClick={() => handleViewDetails(request._id)}
+                                    className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                                    title={`View ${request.requestType} Details`}
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </button>
+                                  {request.status === 'approved_to_view' && (
+                                    <>
+                                      <button
+                                        onClick={() => handleHoldCandidate(request._id)}
+                                        className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
+                                        title="Hold Candidate"
+                                      >
+                                        <Clock className="h-4 w-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => handleScheduleInterview(request._id)}
+                                        className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+                                        title="Schedule Interview Request"
+                                      >
+                                        <Calendar className="h-4 w-4" />
+                                      </button>
+                                    </>
+                                  )}
+                                  {request.status === 'interview_scheduled' && (
+                                    <>
+                                      <button
+                                        onClick={() => handleMarkAsHired(request._id)}
+                                        className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                                        title="Mark as Hired"
+                                      >
+                                        <CheckCircle className="h-4 w-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => handleMarkAsRejected(request._id)}
+                                        className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                                        title="Mark as Rejected"
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </button>
+                                    </>
+                                  )}
+                                  {request.status === 'contract_requested' && (
+                                    <button
+                                      onClick={() => handleContractUpload(request)}
+                                      className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+                                      title="Upload Contract"
+                                    >
+                                      <Upload className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                  {request.status === 'contract_uploaded' && (
+                                    <button
+                                      onClick={() => navigate(`/client/flight-request?crewId=${request.crew._id}&crewName=${encodeURIComponent(request.crew.fullName)}`)}
+                                      className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                                      title="Create Flight Request"
+                                    >
+                                      <Plane className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                  {/* Assign Vessel - For contract_uploaded and onboarded status */}
+                                  {(request.status === 'contract_uploaded' || request.status === 'onboarded') && !request.vesselAssigned && (
+                                    <button
+                                      onClick={() => {
+                                        setSelectedRequest(request);
+                                        setAssignVesselForm({
+                                          vesselId: '',
+                                          joiningDate: new Date().toISOString().split('T')[0],
+                                          joiningPort: '',
+                                          joiningLocation: ''
+                                        });
+                                        setShowAssignVesselModal(true);
+                                      }}
+                                      className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                                      title="Assign Vessel"
+                                    >
+                                      <Ship className="h-4 w-4" />
+                                    </button>
+                                  )}
+
+                                  {/* Download Ticket - For onboarded status only */}
+                                  {request.status === 'onboarded' && (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (request.flightTicket && request.flightTicket.documentUrl) {
+                                          window.open(request.flightTicket.documentUrl, '_blank');
+                                        } else {
+                                          handleViewDetails(request._id);
+                                          setTimeout(() => {
+                                            toast.info('Flight ticket details are available. Please check the request details for ticket information.');
+                                          }, 500);
+                                        }
+                                      }}
+                                      className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                                      title={request.flightTicket && request.flightTicket.documentUrl ? "Download Flight Ticket" : "View Flight Ticket Details"}
+                                    >
+                                      <Download className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => handleAddFollowUp(request)}
+                                    className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                                    title="Add Follow-up"
+                                  >
+                                    <MessageSquare className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  });
+                })()}
                   </tbody>
                 </table>
               </div>
@@ -620,10 +968,241 @@ const ClientRequestsContent = () => {
                 </div>
               </div>
 
+              {/* Meeting Information */}
+              {selectedRequest.interviewScheduled && selectedRequest.meetingLink && (
+                <div className="mt-4 p-3 bg-purple-50 rounded-lg border border-purple-200">
+                  <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                    <Calendar className="h-4 w-4 mr-2 text-purple-600" />
+                    Interview Meeting Scheduled
+                  </h5>
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-24">Platform:</span>
+                      <span className="text-gray-900">{selectedRequest.meetingPlatform || 'N/A'}</span>
+                    </div>
+                    {selectedRequest.interviewDate && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-24">Date:</span>
+                        <span className="text-gray-900">{new Date(selectedRequest.interviewDate).toLocaleDateString()}</span>
+                      </div>
+                    )}
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-24">Link:</span>
+                      <a 
+                        href={selectedRequest.meetingLink} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 underline break-all flex items-center"
+                      >
+                        {selectedRequest.meetingLink}
+                        <ExternalLink className="h-3 w-3 ml-1" />
+                      </a>
+                    </div>
+                    {selectedRequest.meetingNotes && (
+                      <div>
+                        <span className="font-medium text-gray-700 block mb-1">Notes:</span>
+                        <p className="text-gray-900">{selectedRequest.meetingNotes}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Flight Ticket Information */}
+              {selectedRequest.flightTicket && selectedRequest.flightTicket.ticketNumber && (
+                <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+                  <div className="flex justify-between items-center mb-2">
+                    <h5 className="text-xs font-semibold text-gray-900 flex items-center">
+                      <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                      Flight Ticket Details
+                    </h5>
+                    {selectedRequest.flightTicket.documentUrl ? (
+                      <a
+                        href={selectedRequest.flightTicket.documentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 transition-colors"
+                        title="Download Flight Ticket"
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Download Ticket
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-500 italic">Ticket document not available</span>
+                    )}
+                  </div>
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-28">Ticket #:</span>
+                      <span className="text-gray-900">{selectedRequest.flightTicket.ticketNumber}</span>
+                    </div>
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-28">Airline:</span>
+                      <span className="text-gray-900">{selectedRequest.flightTicket.airline || 'N/A'}</span>
+                    </div>
+                    {selectedRequest.flightTicket.departureDate && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-28">Departure:</span>
+                        <span className="text-gray-900">
+                          {new Date(selectedRequest.flightTicket.departureDate).toLocaleDateString()} 
+                          {selectedRequest.flightTicket.departureTime && ` at ${selectedRequest.flightTicket.departureTime}`}
+                        </span>
+                      </div>
+                    )}
+                    {selectedRequest.flightTicket.arrivalDate && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-28">Arrival:</span>
+                        <span className="text-gray-900">
+                          {new Date(selectedRequest.flightTicket.arrivalDate).toLocaleDateString()} 
+                          {selectedRequest.flightTicket.arrivalTime && ` at ${selectedRequest.flightTicket.arrivalTime}`}
+                        </span>
+                      </div>
+                    )}
+                    {selectedRequest.flightTicket.departureAirport && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-28">From:</span>
+                        <span className="text-gray-900">{selectedRequest.flightTicket.departureAirport}</span>
+                      </div>
+                    )}
+                    {selectedRequest.flightTicket.arrivalAirport && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-28">To:</span>
+                        <span className="text-gray-900">{selectedRequest.flightTicket.arrivalAirport}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Contract Document Section */}
+              {selectedRequest.contractDocument && (
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                    <FileText className="h-4 w-4 mr-2 text-blue-600" />
+                    Contract Document
+                  </h5>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <span className="text-sm text-gray-700">
+                        {selectedRequest.contractDocument.name || 'Contract Document'}
+                      </span>
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      {selectedRequest.contractDocument.uploadedAt 
+                        ? new Date(selectedRequest.contractDocument.uploadedAt).toLocaleDateString()
+                        : 'N/A'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Action Buttons */}
-              <div className="mt-4 flex justify-end space-x-2">
+              <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
+                {/* Hold Candidate and Schedule Interview - For approved_to_view status */}
+                {selectedRequest.status === 'approved_to_view' && (
+                  <>
+                    <button
+                      onClick={() => handleHoldCandidate(selectedRequest._id)}
+                      className="px-3 py-1.5 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center"
+                    >
+                      <Clock className="h-3 w-3 mr-1" />
+                      Hold Candidate
+                    </button>
+                    <button
+                      onClick={() => handleScheduleInterview(selectedRequest._id)}
+                      className="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"
+                    >
+                      <Calendar className="h-3 w-3 mr-1" />
+                      Schedule Interview Request
+                    </button>
+                  </>
+                )}
+                
+                {/* Mark as Hired or Rejected - For interview_scheduled status */}
+                {selectedRequest.status === 'interview_scheduled' && (
+                  <>
+                    <button
+                      onClick={() => handleMarkAsHired(selectedRequest._id)}
+                      className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                    >
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      Mark as Hired
+                    </button>
+                    <button
+                      onClick={() => handleMarkAsRejected(selectedRequest._id)}
+                      className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center"
+                    >
+                      <X className="h-3 w-3 mr-1" />
+                      Mark as Rejected
+                    </button>
+                  </>
+                )}
+                
+                {/* Upload Contract - For contract_requested status */}
+                {selectedRequest.status === 'contract_requested' && (
+                  <button
+                    onClick={() => handleContractUpload(selectedRequest)}
+                    className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                  >
+                    <Upload className="h-3 w-3 mr-1" />
+                    Upload Contract
+                  </button>
+                )}
+                
+                {/* Create Flight Request - For contract_uploaded status */}
+                {selectedRequest.status === 'contract_uploaded' && (
+                  <button
+                    onClick={() => navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`)}
+                    className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                  >
+                    <Plane className="h-3 w-3 mr-1" />
+                    Create Flight Request
+                  </button>
+                )}
+
+                {/* Assign Vessel - For contract_uploaded and onboarded status */}
+                {(selectedRequest.status === 'contract_uploaded' || selectedRequest.status === 'onboarded') && !selectedRequest.vesselAssigned && (
+                  <button
+                    onClick={() => {
+                      setAssignVesselForm({
+                        vesselId: '',
+                        joiningDate: new Date().toISOString().split('T')[0],
+                        joiningPort: '',
+                        joiningLocation: ''
+                      });
+                      setShowAssignVesselModal(true);
+                    }}
+                    className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                  >
+                    <Ship className="h-3 w-3 mr-1" />
+                    Assign Vessel
+                  </button>
+                )}
+
+                {/* Download Ticket - For onboarded status only */}
+                {selectedRequest.status === 'onboarded' && (
+                  <button
+                    onClick={() => {
+                      if (selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl) {
+                        window.open(selectedRequest.flightTicket.documentUrl, '_blank');
+                      } else {
+                        toast.info('Flight ticket details are available above. Document URL may not be set by admin.');
+                      }
+                    }}
+                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                    title={selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl ? "Download Flight Ticket" : "View Flight Ticket Details"}
+                  >
+                    <Download className="h-3 w-3 mr-1" />
+                    {selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl ? 'Download Ticket' : 'View Ticket Details'}
+                  </button>
+                )}
+                
                 <button
-                  onClick={() => setShowDetailModal(false)}
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    setSidebarOpen(true);
+                  }}
                   className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Close
@@ -634,6 +1213,179 @@ const ClientRequestsContent = () => {
         </div>
       )}
 
+
+      {/* Assign Vessel Modal */}
+      {showAssignVesselModal && selectedRequest && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Assign Vessel</h3>
+                <button
+                  onClick={() => {
+                    setShowAssignVesselModal(false);
+                    setSidebarOpen(true);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Select Vessel <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={assignVesselForm.vesselId}
+                    onChange={(e) => setAssignVesselForm({ ...assignVesselForm, vesselId: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  >
+                    <option value="">Select a vessel</option>
+                    {vessels.map((vessel) => (
+                      <option key={vessel._id} value={vessel._id}>
+                        {vessel.name} {vessel.vesselId ? `(${vessel.vesselId})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Joining Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={assignVesselForm.joiningDate}
+                    onChange={(e) => setAssignVesselForm({ ...assignVesselForm, joiningDate: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Joining Port (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={assignVesselForm.joiningPort}
+                    onChange={(e) => setAssignVesselForm({ ...assignVesselForm, joiningPort: e.target.value })}
+                    placeholder="Enter joining port"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Joining Location (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={assignVesselForm.joiningLocation}
+                    onChange={(e) => setAssignVesselForm({ ...assignVesselForm, joiningLocation: e.target.value })}
+                    placeholder="Enter joining location"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  />
+                </div>
+                <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
+                  <strong>Note:</strong> After assigning vessel, CFM admin will receive a notification.
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-end space-x-2">
+                <button
+                  onClick={() => {
+                    setShowAssignVesselModal(false);
+                    setSidebarOpen(true);
+                  }}
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAssignVessel}
+                  className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Assign Vessel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contract Upload Modal */}
+      {showContractUploadModal && selectedRequest && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Upload Contract Document</h3>
+                <button
+                  onClick={() => {
+                    setShowContractUploadModal(false);
+                    setContractFile(null);
+                    setSidebarOpen(true);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Contract Document (PDF)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    onChange={(e) => setContractFile(e.target.files[0])}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  />
+                  {contractFile && (
+                    <p className="mt-1 text-xs text-gray-600">
+                      Selected: {contractFile.name}
+                    </p>
+                  )}
+                </div>
+                <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
+                  <strong>Note:</strong> Please upload the signed contract document and ensure flight request form is also submitted.
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-end space-x-2">
+                <button
+                  onClick={() => {
+                    setShowContractUploadModal(false);
+                    setContractFile(null);
+                    setSidebarOpen(true);
+                  }}
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmitContractUpload}
+                  disabled={!contractFile || uploadingContract}
+                  className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {uploadingContract ? (
+                    <>
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-2"></div>
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-3 w-3 mr-1" />
+                      Upload
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Follow-up Modal */}
       {showFollowUpModal && selectedRequest && (

@@ -104,6 +104,9 @@ const ClientPortal = () => {
     if (activeTab === 'shortlisted') {
       return shortlistedCrew;
     }
+    if (activeTab === 'requests') {
+      return []; // Requests tab shows request history, not crew list
+    }
     return crews;
   };
   
@@ -609,6 +612,32 @@ const ClientPortal = () => {
     }
   };
 
+  // Helper function to check if a request already exists for a crew
+  const hasExistingRequest = (crewId, requestType) => {
+    if (!Array.isArray(requestHistory) || requestHistory.length === 0) {
+      return null;
+    }
+    
+    const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+    
+    return requestHistory.find(request => {
+      const crewMatch = request.crew?._id === crewId || request.crew === crewId;
+      const typeMatch = request.requestType === requestType;
+      const statusMatch = activeStatuses.includes(request.status);
+      return crewMatch && typeMatch && statusMatch;
+    });
+  };
+
+  // Check if booking request exists
+  const hasBookingRequest = (crewId) => {
+    return hasExistingRequest(crewId, 'Booking Request');
+  };
+
+  // Check if interview request exists
+  const hasInterviewRequest = (crewId) => {
+    return hasExistingRequest(crewId, 'Interview Request');
+  };
+
   const handleShortlist = async (crewId) => {
     try {
       if (isShortlisted(crewId)) {
@@ -634,6 +663,34 @@ const ClientPortal = () => {
     }
   };
 
+  const handleBooking = async (crewId) => {
+    // Check if booking request already exists
+    const existingRequest = hasBookingRequest(crewId);
+    if (existingRequest) {
+      toast.error(`You have already sent a booking request for this crew member. Current status: ${existingRequest.status}. Please check your requests.`);
+      return;
+    }
+
+    try {
+      const response = await api.post('/client/booking', { 
+        crewId,
+        message: 'Client wants to book this candidate',
+        urgency: 'normal'
+      });
+      toast.success('Booking request submitted successfully! Admin will review and respond soon.');
+      // Refresh request history
+      await fetchRequestHistory();
+      // Refresh crew lists to update button states
+      await Promise.all([
+        fetchShortlistedCrew(),
+        fetchApprovedCrew()
+      ]);
+    } catch (error) {
+      console.error('Error booking crew:', error);
+      toast.error(error.response?.data?.message || 'Failed to submit booking request. Please try again.');
+    }
+  };
+
   const handleRequest = (crew) => {
     setSelectedCrew(crew);
     setRequestForm({
@@ -645,6 +702,15 @@ const ClientPortal = () => {
   };
 
   const handleSubmitRequest = async () => {
+    if (!selectedCrew) return;
+
+    // Check if request of this type already exists
+    const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+    if (existingRequest) {
+      toast.error(`You have already sent a ${requestForm.requestType} request for this crew member. Current status: ${existingRequest.status}. Please check your requests.`);
+      return;
+    }
+
     try {
       const response = await api.post('/client/requests', {
         crewId: selectedCrew._id,
@@ -660,10 +726,70 @@ const ClientPortal = () => {
       setShowRequestModal(false);
       // Close View Details modal as well
       setShowDetailModal(false);
-      fetchRequestHistory();
+      await fetchRequestHistory();
+      // Refresh crew lists to update button states
+      await Promise.all([
+        fetchShortlistedCrew(),
+        fetchApprovedCrew()
+      ]);
     } catch (error) {
       console.error('Error submitting request:', error);
       toast.error(error.response?.data?.message || 'Failed to submit request. Please try again.');
+    }
+  };
+
+  const handleHoldCandidate = async (requestId) => {
+    try {
+      await api.patch(`/client/requests/${requestId}/hold`, {
+        message: 'Candidate put on hold'
+      });
+      toast.success('Candidate put on hold successfully');
+      fetchRequestHistory();
+    } catch (error) {
+      console.error('Error holding candidate:', error);
+      toast.error(error.response?.data?.message || 'Failed to hold candidate');
+    }
+  };
+
+  const handleScheduleInterview = async (requestId) => {
+    try {
+      await api.patch(`/client/requests/${requestId}/schedule-interview`, {
+        message: 'Requesting to schedule an interview'
+      });
+      toast.success('Interview request submitted successfully! Admin will schedule the meeting.');
+      fetchRequestHistory();
+    } catch (error) {
+      console.error('Error scheduling interview:', error);
+      toast.error(error.response?.data?.message || 'Failed to request interview');
+    }
+  };
+
+  const handleMarkHired = async (requestId) => {
+    try {
+      await api.patch(`/client/requests/${requestId}/hired`, {
+        message: 'Candidate has been hired after successful interview'
+      });
+      toast.success('Candidate marked as hired! Admin will request contract documents.');
+      fetchRequestHistory();
+    } catch (error) {
+      console.error('Error marking as hired:', error);
+      toast.error(error.response?.data?.message || 'Failed to mark as hired');
+    }
+  };
+
+  const handleMarkRejected = async (requestId) => {
+    if (!window.confirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      await api.patch(`/client/requests/${requestId}/reject`, {
+        message: 'Candidate did not pass the interview and is marked as rejected'
+      });
+      toast.success('Candidate marked as rejected successfully.');
+      fetchRequestHistory();
+    } catch (error) {
+      console.error('Error marking as rejected:', error);
+      toast.error(error.response?.data?.message || 'Failed to mark as rejected');
     }
   };
 
@@ -1106,6 +1232,19 @@ const ClientPortal = () => {
                 >
                   Shortlisted ({shortlistedCrew.length})
                 </button>
+                <button
+                  onClick={() => {
+                    setSearchParams({ tab: 'requests' });
+                    setCurrentPage(1);
+                  }}
+                  className={`py-2 px-4 text-xs font-medium border-b-2 transition-colors ${
+                    activeTab === 'requests'
+                      ? 'border-primary-500 text-primary-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  My Requests ({requestHistory.length})
+                </button>
               </nav>
             </div>
           </div>
@@ -1123,7 +1262,7 @@ const ClientPortal = () => {
                   </div>
                 </div>
               </div>
-            ) : getDisplayedCrews().length === 0 ? (
+            ) : activeTab === 'requests' ? null : getDisplayedCrews().length === 0 ? (
               <div className="bg-white rounded-lg shadow">
                 <div className="text-center py-12">
                   <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -1433,11 +1572,159 @@ const ClientPortal = () => {
                                 <Heart className={`h-3 w-3 mr-1 ${isShortlisted(crew._id) ? 'fill-current' : ''}`} />
                                 {isShortlisted(crew._id) ? 'Remove' : 'Shortlist'}
                               </button>
+                              {(() => {
+                                const existingBooking = hasBookingRequest(crew._id);
+                                return (
+                                  <button
+                                    onClick={() => handleBooking(crew._id)}
+                                    disabled={!!existingBooking}
+                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${
+                                      existingBooking
+                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                        : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
+                                    }`}
+                                    title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
+                                  >
+                                    <Calendar className="h-3 w-3 mr-1" />
+                                    {existingBooking ? 'Booking Sent' : 'Booking'}
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </td>
                         </tr>
                         );
                       })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Requests Tab View */}
+            {activeTab === 'requests' && (
+              <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="px-4 py-2 border-b border-gray-200">
+                  <h3 className="text-sm font-medium text-gray-900">My Requests</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Crew Member</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Request Type</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Meeting Link</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {Array.isArray(requestHistory) && requestHistory.length > 0 ? (
+                        requestHistory.map((request) => (
+                          <tr key={request._id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="text-sm font-medium text-gray-900">
+                                {request.crew?.fullName || request.crewName || 'N/A'}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {request.crew?.rank || 'N/A'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">{request.requestType || 'N/A'}</div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className={`text-xs px-2 py-1 rounded inline-block ${
+                                request.status === 'approved' || request.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
+                                request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                request.status === 'hold' ? 'bg-orange-100 text-orange-800' :
+                                request.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
+                                request.status === 'hired' ? 'bg-blue-100 text-blue-800' :
+                                request.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
+                                request.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
+                                request.status === 'onboarded' ? 'bg-green-100 text-green-800' :
+                                'bg-red-100 text-red-800'
+                              }`}>
+                                {request.status === 'approved_to_view' ? 'Approved to View' :
+                                 request.status === 'interview_scheduled' ? 'Interview Scheduled' :
+                                 request.status === 'contract_requested' ? 'Contract Requested' :
+                                 request.status === 'contract_uploaded' ? 'Contract Uploaded' :
+                                 request.status === 'onboarded' ? 'Successfully Onboarded' :
+                                 request.status || 'Unknown'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {formatDate(request.requestedAt || request.createdAt)}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {request.meetingLink ? (
+                                <a
+                                  href={request.meetingLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sm text-blue-600 hover:text-blue-800 underline flex items-center"
+                                >
+                                  <Calendar className="h-3 w-3 mr-1" />
+                                  Join Meeting
+                                </a>
+                              ) : (
+                                <span className="text-sm text-gray-400">-</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-center">
+                              <div className="flex items-center justify-center gap-2 flex-wrap">
+                                {request.status === 'approved_to_view' && (
+                                  <>
+                                    <button
+                                      onClick={() => handleHoldCandidate(request._id)}
+                                      className="px-2 py-1 text-xs bg-orange-600 text-white rounded hover:bg-orange-700"
+                                    >
+                                      Hold
+                                    </button>
+                                    <button
+                                      onClick={() => handleScheduleInterview(request._id)}
+                                      className="px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700"
+                                    >
+                                      Schedule Interview
+                                    </button>
+                                  </>
+                                )}
+                                {request.status === 'interview_scheduled' && (
+                                  <>
+                                    <button
+                                      onClick={() => handleMarkHired(request._id)}
+                                      className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700"
+                                    >
+                                      Mark as Hired
+                                    </button>
+                                    <button
+                                      onClick={() => handleMarkRejected(request._id)}
+                                      className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700"
+                                    >
+                                      Mark as Rejected
+                                    </button>
+                                  </>
+                                )}
+                                {request.status === 'contract_requested' && (
+                                  <span className="text-xs text-yellow-600 font-medium">
+                                    Upload Contract Required
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="6" className="px-4 py-8 text-center">
+                            <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">No requests found</p>
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1542,13 +1829,33 @@ const ClientPortal = () => {
                     <div key={request._id} className="text-xs text-gray-600 border-b border-gray-200 pb-1.5">
                       <div className="font-medium text-gray-900">{request.crewName}</div>
                       <div className="text-gray-500">{request.requestType} • {formatDate(request.createdAt)}</div>
-                      <div className={`text-xs px-1 py-0.5 rounded ${
-                        request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                      <div className={`text-xs px-1 py-0.5 rounded inline-block ${
+                        request.status === 'approved' || request.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
                         request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        request.status === 'hold' ? 'bg-orange-100 text-orange-800' :
+                        request.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
+                        request.status === 'hired' ? 'bg-blue-100 text-blue-800' :
+                        request.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
+                        request.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
+                        request.status === 'onboarded' ? 'bg-green-100 text-green-800' :
                         'bg-red-100 text-red-800'
                       }`}>
-                        {request.status}
+                        {request.status === 'approved_to_view' ? 'Approved to View' :
+                         request.status === 'interview_scheduled' ? 'Interview Scheduled' :
+                         request.status === 'contract_requested' ? 'Contract Requested' :
+                         request.status === 'contract_uploaded' ? 'Contract Uploaded' :
+                         request.status || 'Unknown'}
                       </div>
+                      {request.meetingLink && (
+                        <a 
+                          href={request.meetingLink} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-600 hover:text-blue-800 underline ml-1"
+                        >
+                          Join Meeting
+                        </a>
+                      )}
                     </div>
                   )) : null}
                   {(!Array.isArray(requestHistory) || requestHistory.length === 0) && (
@@ -1862,7 +2169,7 @@ const ClientPortal = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="mt-6 flex justify-end space-x-3">
+              <div className="mt-6 flex justify-end space-x-3 flex-wrap gap-2">
                 <button
                   onClick={() => handleShortlist(selectedCrew._id)}
                   className={`px-4 py-2 rounded-lg ${
@@ -1874,6 +2181,24 @@ const ClientPortal = () => {
                   <Heart className={`h-4 w-4 inline mr-2 ${isShortlisted(selectedCrew._id) ? 'fill-current' : ''}`} />
                   {isShortlisted(selectedCrew._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
                 </button>
+                {(() => {
+                  const existingBooking = hasBookingRequest(selectedCrew._id);
+                  return (
+                    <button
+                      onClick={() => handleBooking(selectedCrew._id)}
+                      disabled={!!existingBooking}
+                      className={`px-4 py-2 rounded-lg transition-colors ${
+                        existingBooking
+                          ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                          : 'bg-green-600 text-white hover:bg-green-700'
+                      }`}
+                      title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
+                    >
+                      <Calendar className="h-4 w-4 inline mr-2" />
+                      {existingBooking ? 'Booking Sent' : 'Booking'}
+                    </button>
+                  );
+                })()}
                 <button
                   onClick={() => handleRequest(selectedCrew)}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
@@ -1930,10 +2255,25 @@ const ClientPortal = () => {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                   >
                     <option value="">Select request type</option>
-                    {REQUEST_TYPES.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
+                    {REQUEST_TYPES.map(type => {
+                      const existingRequest = hasExistingRequest(selectedCrew._id, type);
+                      return (
+                        <option 
+                          key={type} 
+                          value={type}
+                          disabled={!!existingRequest}
+                          className={existingRequest ? 'bg-gray-100 text-gray-500' : ''}
+                        >
+                          {type}{existingRequest ? ` (Already sent - ${existingRequest.status})` : ''}
+                        </option>
+                      );
+                    })}
                   </select>
+                  {requestForm.requestType && hasExistingRequest(selectedCrew._id, requestForm.requestType) && (
+                    <p className="mt-1 text-xs text-red-600">
+                      You have already sent a {requestForm.requestType} request for this crew member. Please select a different request type.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -1974,7 +2314,12 @@ const ClientPortal = () => {
                 </button>
                 <button
                   onClick={handleSubmitRequest}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  disabled={!requestForm.requestType || hasExistingRequest(selectedCrew._id, requestForm.requestType)}
+                  className={`px-4 py-2 rounded-lg transition-colors ${
+                    !requestForm.requestType || hasExistingRequest(selectedCrew._id, requestForm.requestType)
+                      ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                  }`}
                 >
                   Send Request
                 </button>

@@ -27,7 +27,8 @@ import {
   ChevronUp,
   EyeOff,
   Shield,
-  Plane
+  Plane,
+  ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -83,6 +84,44 @@ const ClientManagementContent = () => {
     address: '',
     industry: ''
   });
+  
+  // Client Fleets and Vessels
+  const [clientFleets, setClientFleets] = useState({});
+  const [showFleetModal, setShowFleetModal] = useState(false);
+  const [showVesselModal, setShowVesselModal] = useState(false);
+  const [selectedFleetClient, setSelectedFleetClient] = useState(null);
+  const [selectedFleetForVessel, setSelectedFleetForVessel] = useState(null);
+  const [countries, setCountries] = useState([]);
+  const [countrySearch, setCountrySearch] = useState('');
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [fleetForm, setFleetForm] = useState({
+    country: ''
+  });
+  const [vesselForm, setVesselForm] = useState({
+    name: '',
+    mmsi: '',
+    imo: '',
+    vesselType: '',
+    status: 'Active'
+  });    
+
+  // All vessel types from crew registration form
+  const ALL_VESSEL_TYPES = [
+    // Offshore Support Vessels
+    'AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG',
+    // Tankers & Energy Transport Vessels
+    'VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO',
+    // Cargo, Container & Bulk Vessels
+    'BC', 'OBC', 'GBC', 'GCV', 'MPP', 'CON', 'RORO', 'ROPAX', 'LOLO', 'HC', 'HLCV', 'PC', 'LASH', 'FEEDER', 'PCC', 'PCTC', 'REEFER',
+    // Special Purpose & Research Vessels
+    'RV', 'SV', 'SSV', 'DSRV', 'ASV', 'USV', 'DPV', 'PLSV', 'SRV', 'HYV', 'POLV', 'T-ATF', 'T-ARS',
+    // Passenger & Service Vessels
+    'FERRY', 'CRS', 'HSC', 'CAT', 'YACHT', 'MEV'
+  ];
+  const [editingFleet, setEditingFleet] = useState(null);
+  const [editingVessel, setEditingVessel] = useState(null);
+  const [transferringVessel, setTransferringVessel] = useState(null);
+  const [transferFleetId, setTransferFleetId] = useState('');
 
   // Reset search when modal opens/closes
   useEffect(() => {
@@ -90,6 +129,58 @@ const ClientManagementContent = () => {
       setFilters(prev => ({ ...prev, search: '' }));
     }
   }, [showCreateModal]);
+
+  // Fetch countries on component mount
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try {
+        const response = await api.get('/admin/countries');
+        setCountries(response.data.countries || []);
+      } catch (error) {
+        console.error('Error fetching countries:', error);
+        // Fallback to hardcoded list if API fails
+        const fallbackCountries = [
+          'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia',
+          'Australia', 'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium',
+          'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria',
+          'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad',
+          'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus', 'Czech Republic',
+          'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea',
+          'Eritrea', 'Estonia', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana',
+          'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland',
+          'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan',
+          'Kenya', 'Kiribati', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya',
+          'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta',
+          'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia',
+          'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand',
+          'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau',
+          'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Qatar',
+          'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines',
+          'Samoa', 'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone',
+          'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan',
+          'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania',
+          'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu',
+          'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu',
+          'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
+        ];
+        setCountries(fallbackCountries);
+      }
+    };
+    fetchCountries();
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showCountryDropdown && !event.target.closest('.country-dropdown-container')) {
+        setShowCountryDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showCountryDropdown]);
 
   const fetchClients = useCallback(async () => {
     try {
@@ -253,6 +344,10 @@ const ClientManagementContent = () => {
       if (!clientStaff[clientId]) {
         await fetchClientStaff(clientId);
       }
+      // Fetch fleets when expanding
+      if (!clientFleets[clientId]) {
+        await fetchClientFleets(clientId);
+      }
     }
     setExpandedClients(newExpanded);
   };
@@ -267,6 +362,35 @@ const ClientManagementContent = () => {
     } catch (error) {
       console.error('Error fetching staff:', error);
       toast.error('Failed to fetch staff');
+    }
+  };
+
+  const fetchClientFleets = async (clientId) => {
+    try {
+      const response = await api.get(`/admin/fleets?clientId=${clientId}`);
+      const fleets = response.data.fleets || [];
+      // For each fleet, fetch its vessels
+      const fleetsWithVessels = await Promise.all(
+        fleets.map(async (fleet) => {
+          try {
+            const vesselsResponse = await api.get(`/admin/vessels?fleetId=${fleet._id}`);
+            return {
+              ...fleet,
+              vessels: vesselsResponse.data.vessels || []
+            };
+          } catch (error) {
+            console.error(`Error fetching vessels for fleet ${fleet._id}:`, error);
+            return { ...fleet, vessels: [] };
+          }
+        })
+      );
+      setClientFleets(prev => ({
+        ...prev,
+        [clientId]: fleetsWithVessels
+      }));
+    } catch (error) {
+      console.error('Error fetching fleets:', error);
+      toast.error('Failed to fetch fleets');
     }
   };
 
@@ -396,7 +520,157 @@ const ClientManagementContent = () => {
       await fetchClientStaff(clientId);
     } catch (error) {
       console.error('Error updating permissions:', error);
-      toast.error(error.response?.data?.message || 'Failed to update permissions');
+      toast.error('Failed to update permissions');
+    }
+  };
+
+  // Fleet & Vessel Handlers
+  const handleOpenFleetModal = (client) => {
+    setSelectedFleetClient(client);
+    setEditingFleet(null);
+    setFleetForm({ country: '' });
+    setCountrySearch('');
+    setShowCountryDropdown(false);
+    setShowFleetModal(true);
+  };
+
+  const handleEditFleet = (fleet, client) => {
+    setSelectedFleetClient(client);
+    setEditingFleet(fleet);
+    setFleetForm({ country: fleet.country || '' });
+    setCountrySearch(fleet.country || '');
+    setShowCountryDropdown(false);
+    setShowFleetModal(true);
+  };
+
+  const handleCreateFleet = async (e) => {
+    e.preventDefault();
+    try {
+      if (!fleetForm.country.trim()) {
+        toast.error('Please select a country');
+        return;
+      }
+      
+      if (editingFleet) {
+        await api.patch(`/admin/fleets/${editingFleet._id}`, fleetForm);
+        toast.success('Fleet updated successfully');
+      } else {
+        await api.post('/admin/fleets', {
+          ...fleetForm,
+          clientId: selectedFleetClient._id
+        });
+        toast.success('Fleet created successfully');
+      }
+      setShowFleetModal(false);
+      await fetchClientFleets(selectedFleetClient._id);
+      setFleetForm({ country: '' });
+      setCountrySearch('');
+      setShowCountryDropdown(false);
+      setEditingFleet(null);
+    } catch (error) {
+      console.error('Error saving fleet:', error);
+      toast.error(error.response?.data?.message || 'Failed to save fleet');
+    }
+  };
+
+  const handleDeleteFleet = async (fleetId, clientId) => {
+    if (!window.confirm('Are you sure you want to delete this fleet? All vessels in this fleet will also be deleted.')) {
+      return;
+    }
+    try {
+      await api.delete(`/admin/fleets/${fleetId}`);
+      toast.success('Fleet deleted successfully');
+      await fetchClientFleets(clientId);
+    } catch (error) {
+      console.error('Error deleting fleet:', error);
+      toast.error('Failed to delete fleet');
+    }
+  };
+
+  const handleOpenVesselModal = (fleet, client) => {
+    setSelectedFleetForVessel(fleet);
+    setSelectedFleetClient(client);
+    setEditingVessel(null);
+    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+    setShowVesselModal(true);
+  };
+
+  const handleEditVessel = (vessel, fleet, client) => {
+    setSelectedFleetForVessel(fleet);
+    setSelectedFleetClient(client);
+    setEditingVessel(vessel);
+    setVesselForm({
+      name: vessel.name,
+      mmsi: vessel.mmsi || '',
+      imo: vessel.imo || '',
+      vesselType: vessel.vesselType || '',
+      status: vessel.status || 'Active'
+    });
+    setShowVesselModal(true);
+  };
+
+  const handleCreateVessel = async (e) => {
+    e.preventDefault();
+    try {
+      if (!vesselForm.name.trim()) {
+        toast.error('Please enter vessel name');
+        return;
+      }
+      
+      if (editingVessel) {
+        await api.patch(`/admin/vessels/${editingVessel._id}`, vesselForm);
+        toast.success('Vessel updated successfully');
+      } else {
+        await api.post('/admin/vessels', {
+          ...vesselForm,
+          fleetId: selectedFleetForVessel._id
+        });
+        toast.success('Vessel created successfully');
+      }
+      setShowVesselModal(false);
+      await fetchClientFleets(selectedFleetClient._id);
+      setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+      setEditingVessel(null);
+    } catch (error) {
+      console.error('Error saving vessel:', error);
+      toast.error(error.response?.data?.message || 'Failed to save vessel');
+    }
+  };
+
+  const handleDeleteVessel = async (vesselId, clientId) => {
+    if (!window.confirm('Are you sure you want to delete this vessel?')) {
+      return;
+    }
+    try {
+      await api.delete(`/admin/vessels/${vesselId}`);
+      toast.success('Vessel deleted successfully');
+      await fetchClientFleets(clientId);
+    } catch (error) {
+      console.error('Error deleting vessel:', error);
+      toast.error('Failed to delete vessel');
+    }
+  };
+
+  const handleTransferVessel = async (vessel, currentFleet, client) => {
+    if (!transferFleetId) {
+      toast.error('Please select a fleet to transfer to');
+      return;
+    }
+    if (transferFleetId === currentFleet._id) {
+      toast.error('Vessel is already in this fleet');
+      return;
+    }
+    try {
+      await api.patch(`/admin/vessels/${vessel._id}`, {
+        fleetId: transferFleetId
+      });
+      toast.success('Vessel transferred successfully');
+      setTransferringVessel(null);
+      setTransferFleetId('');
+      await fetchClientFleets(client._id);
+    } catch (error) {
+      console.error('Error transferring vessel:', error);
+      toast.error(error.response?.data?.message || 'Failed to transfer vessel');
     }
   };
 
@@ -782,7 +1056,215 @@ const ClientManagementContent = () => {
                                   No staff members found. Click "Add Staff" to create one.
                                 </div>
                               )}
+
+                            {/* Fleet & Vessel Section */}
+                            <div className="mt-6 pt-4 border-t border-gray-300">
+                              <div className="flex items-center justify-between mb-3">
+                                <h4 className="text-sm font-semibold text-gray-900 flex items-center">
+                                  <Ship className="h-4 w-4 mr-2" />
+                                  Fleet & Vessel ({clientFleets[client._id]?.length || 0})
+                                </h4>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenFleetModal(client);
+                                  }}
+                                  className="flex items-center px-3 py-1.5 bg-primary-600 text-white text-xs rounded-lg hover:bg-primary-700 transition-colors"
+                                >
+                                  <Plus className="h-3 w-3 mr-1" />
+                                  Add Fleet
+                                </button>
+                              </div>
+                              {clientFleets[client._id] && clientFleets[client._id].length > 0 ? (
+                                <div className="space-y-4">
+                                  {clientFleets[client._id].map((fleet) => (
+                                    <div key={fleet._id} className="border border-gray-200 rounded-lg p-3 bg-white">
+                                      <div className="flex items-start justify-between mb-2">
+                                        <div className="flex-1">
+                                          <h5 className="font-semibold text-sm text-gray-900">{fleet.country}</h5>
+                                          <p className="text-xs text-gray-400 mt-1">
+                                            {fleet.vessels?.length || 0} vessel{fleet.vessels?.length !== 1 ? 's' : ''}
+                                          </p>
+                                        </div>
+                                        <div className="flex items-center space-x-2">
+                                          <button
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleOpenVesselModal(fleet, client);
+                                            }}
+                                            className="flex items-center px-2 py-1 bg-primary-500 text-white text-xs rounded hover:bg-primary-600"
+                                            title="Add Vessel"
+                                          >
+                                            <Plus className="h-3 w-3 mr-1" />
+                                            Vessel
+                                          </button>
+                                          <button
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleEditFleet(fleet, client);
+                                            }}
+                                            className="text-blue-600 hover:text-blue-900"
+                                            title="Edit Fleet"
+                                          >
+                                            <Edit className="h-3 w-3" />
+                                          </button>
+                                          <button
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleDeleteFleet(fleet._id, client._id);
+                                            }}
+                                            className="text-red-600 hover:text-red-900"
+                                            title="Delete Fleet"
+                                          >
+                                            <Trash2 className="h-3 w-3" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                      
+                                      {/* Vessels List */}
+                                      {fleet.vessels && fleet.vessels.length > 0 && (
+                                        <div className="mt-3 pt-3 border-t border-gray-100">
+                                          <div className="overflow-x-auto">
+                                            <table className="min-w-full divide-y divide-gray-200">
+                                              <thead className="bg-gray-50">
+                                                <tr>
+                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Vessel Name</th>
+                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Vessel Type</th>
+                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">MMSI</th>
+                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">IMO</th>
+                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Status</th>
+                                                  <th className="px-2 py-1.5 text-right text-xs font-medium text-gray-700 uppercase">Actions</th>
+                                                </tr>
+                                              </thead>
+                                              <tbody className="bg-white divide-y divide-gray-200">
+                                                {fleet.vessels.map((vessel) => (
+                                                  <tr key={vessel._id} className="hover:bg-gray-50">
+                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.name}</td>
+                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.vesselType || 'N/A'}</td>
+                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.mmsi || 'N/A'}</td>
+                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.imo || 'N/A'}</td>
+                                                    <td className="px-2 py-1.5 text-xs">
+                                                      <span className={`px-2 py-0.5 rounded-full text-xs ${
+                                                        vessel.status === 'Active' 
+                                                          ? 'bg-green-100 text-green-800' 
+                                                          : vessel.status === 'In Maintenance'
+                                                          ? 'bg-yellow-100 text-yellow-800'
+                                                          : 'bg-gray-100 text-gray-800'
+                                                      }`}>
+                                                        {vessel.status}
+                                                      </span>
+                                                    </td>
+                                                    <td className="px-2 py-1.5 text-right text-xs font-medium">
+                                                      <div className="flex justify-end space-x-2">
+                                                        {transferringVessel?._id === vessel._id ? (
+                                                          <div className="flex items-center space-x-2">
+                                                            <select
+                                                              value={transferFleetId}
+                                                              onChange={(e) => setTransferFleetId(e.target.value)}
+                                                              onClick={(e) => e.stopPropagation()}
+                                                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 bg-white"
+                                                              autoFocus
+                                                            >
+                                                              <option value="">Select Fleet</option>
+                                                              {(() => {
+                                                                const allFleets = clientFleets[client._id] || [];
+                                                                const currentFleetId = fleet._id?.toString() || String(fleet._id);
+                                                                const otherFleets = allFleets.filter(f => {
+                                                                  if (!f || !f._id) return false;
+                                                                  const fId = f._id?.toString() || String(f._id);
+                                                                  return fId && fId !== currentFleetId;
+                                                                });
+                                                                
+                                                                if (otherFleets.length === 0) {
+                                                                  return <option value="" disabled>No other fleets available</option>;
+                                                                }
+                                                                
+                                                                return otherFleets.map((f) => (
+                                                                  <option key={f._id} value={f._id}>
+                                                                    {f.country}
+                                                                  </option>
+                                                                ));
+                                                              })()}
+                                                            </select>
+                                                            <button
+                                                              onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleTransferVessel(vessel, fleet, client);
+                                                              }}
+                                                              className="text-green-600 hover:text-green-900"
+                                                              title="Confirm Transfer"
+                                                              disabled={!transferFleetId}
+                                                            >
+                                                              <ArrowRight className="h-3 w-3" />
+                                                            </button>
+                                                            <button
+                                                              onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setTransferringVessel(null);
+                                                                setTransferFleetId('');
+                                                              }}
+                                                              className="text-gray-600 hover:text-gray-900"
+                                                              title="Cancel"
+                                                            >
+                                                              <X className="h-3 w-3" />
+                                                            </button>
+                                                          </div>
+                                                        ) : (
+                                                          <>
+                                                            <button
+                                                              onClick={async (e) => {
+                                                                e.stopPropagation();
+                                                                // Always refresh fleets to ensure we have latest data
+                                                                await fetchClientFleets(client._id);
+                                                                setTransferringVessel(vessel);
+                                                                setTransferFleetId('');
+                                                              }}
+                                                              className="text-purple-600 hover:text-purple-900"
+                                                              title="Transfer Vessel"
+                                                            >
+                                                              <ArrowRight className="h-3 w-3" />
+                                                            </button>
+                                                            <button
+                                                              onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleEditVessel(vessel, fleet, client);
+                                                              }}
+                                                              className="text-blue-600 hover:text-blue-900"
+                                                              title="Edit"
+                                                            >
+                                                              <Edit className="h-3 w-3" />
+                                                            </button>
+                                                            <button
+                                                              onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDeleteVessel(vessel._id, client._id);
+                                                              }}
+                                                              className="text-red-600 hover:text-red-900"
+                                                              title="Delete"
+                                                            >
+                                                              <Trash2 className="h-3 w-3" />
+                                                            </button>
+                                                          </>
+                                                        )}
+                                                      </div>
+                                                    </td>
+                                                  </tr>
+                                                ))}
+                                              </tbody>
+                                            </table>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="text-center py-4 text-sm text-gray-500">
+                                  No fleets found. Click "Add Fleet" to create one.
+                                </div>
+                              )}
                             </div>
+                          </div>
                           </td>
                         </tr>
                       )}
@@ -1499,6 +1981,243 @@ const ClientManagementContent = () => {
                 </div>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fleet Modal */}
+      {showFleetModal && selectedFleetClient && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl">
+            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
+              <div className="flex items-center space-x-3">
+                <Ship className="h-6 w-6" />
+                <h3 className="text-xl font-bold">
+                  {editingFleet ? 'Edit Fleet' : 'Add Fleet'}
+                </h3>
+              </div>
+              <button
+                  onClick={() => {
+                    setShowFleetModal(false);
+                    setSelectedFleetClient(null);
+                    setEditingFleet(null);
+                    setFleetForm({ country: '' });
+                    setCountrySearch('');
+                    setShowCountryDropdown(false);
+                  }}
+                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateFleet} className="p-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Country *</label>
+                  <div className="relative country-dropdown-container">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <input
+                        type="text"
+                        required
+                        value={showCountryDropdown ? countrySearch : fleetForm.country}
+                        onChange={(e) => {
+                          setCountrySearch(e.target.value);
+                          setShowCountryDropdown(true);
+                        }}
+                        onFocus={() => {
+                          setCountrySearch(fleetForm.country);
+                          setShowCountryDropdown(true);
+                        }}
+                        className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                        placeholder="Search and select country"
+                      />
+                    </div>
+                    {showCountryDropdown && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        <div className="py-1">
+                          {countries
+                            .filter(country => 
+                              country.toLowerCase().includes(countrySearch.toLowerCase())
+                            )
+                            .map((country) => (
+                              <div
+                                key={country}
+                                onClick={() => {
+                                  setFleetForm(prev => ({ ...prev, country }));
+                                  setCountrySearch('');
+                                  setShowCountryDropdown(false);
+                                }}
+                                className={`px-4 py-2 cursor-pointer hover:bg-primary-50 transition-colors ${
+                                  fleetForm.country === country ? 'bg-primary-100 font-medium' : ''
+                                }`}
+                              >
+                                {country}
+                              </div>
+                            ))}
+                          {countries.filter(country => 
+                            country.toLowerCase().includes(countrySearch.toLowerCase())
+                          ).length === 0 && (
+                            <div className="px-4 py-2 text-gray-500 text-sm text-center">
+                              No country found
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFleetModal(false);
+                    setSelectedFleetClient(null);
+                    setEditingFleet(null);
+                    setFleetForm({ country: '' });
+                    setCountrySearch('');
+                    setShowCountryDropdown(false);
+                  }}
+                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
+                >
+                  {editingFleet ? 'Update Fleet' : 'Create Fleet'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Vessel Modal */}
+      {showVesselModal && selectedFleetForVessel && selectedFleetClient && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl">
+            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
+              <div className="flex items-center space-x-3">
+                <Ship className="h-6 w-6" />
+                <h3 className="text-xl font-bold">
+                  {editingVessel ? 'Edit Vessel' : 'Add Vessel'}
+                </h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowVesselModal(false);
+                  setSelectedFleetForVessel(null);
+                  setSelectedFleetClient(null);
+                  setEditingVessel(null);
+                  setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+                }}
+                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateVessel} className="p-6">
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold">Fleet:</span> {selectedFleetForVessel.country}
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={vesselForm.name}
+                    onChange={(e) => setVesselForm(prev => ({ ...prev, name: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    placeholder="Enter vessel name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
+                  <select
+                    value={vesselForm.vesselType}
+                    onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  >
+                    <option value="">Select Vessel Type</option>
+                    {ALL_VESSEL_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">MMSI</label>
+                    <input
+                      type="text"
+                      value={vesselForm.mmsi}
+                      onChange={(e) => setVesselForm(prev => ({ ...prev, mmsi: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter MMSI (optional)"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">IMO</label>
+                    <input
+                      type="text"
+                      value={vesselForm.imo}
+                      onChange={(e) => setVesselForm(prev => ({ ...prev, imo: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter IMO (optional)"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                  <select
+                    value={vesselForm.status}
+                    onChange={(e) => setVesselForm(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="In Maintenance">In Maintenance</option>
+                    <option value="Archived">Archived</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowVesselModal(false);
+                    setSelectedFleetForVessel(null);
+                    setSelectedFleetClient(null);
+                    setEditingVessel(null);
+                    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+                  }}
+                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
+                >
+                  {editingVessel ? 'Update Vessel' : 'Create Vessel'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

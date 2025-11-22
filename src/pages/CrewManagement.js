@@ -5,6 +5,7 @@ import { api } from '../utils/api';
 import NotificationService from '../services/notificationService';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import toast from 'react-hot-toast';
 import '../components/PageLayout.css';
 import { 
   Ship, 
@@ -1897,16 +1898,56 @@ const CrewManagementContent = () => {
                               </div>
                             )
                           ) : doc ? (
-                            <a
-                              href={`http://localhost:5000${doc.url}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const token = localStorage.getItem('token');
+                                  if (!token) {
+                                    toast.error('Authentication required');
+                                    return;
+                                  }
+                                  
+                                  // Use API endpoint to serve document from database
+                                  const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+                                  const endpoint = `/crew/${selectedCrew._id}/document/${docType}`;
+                                  const url = `${apiBaseUrl}${endpoint}`;
+                                  
+                                  // Fetch document as blob
+                                  const response = await fetch(url, {
+                                    headers: {
+                                      'Authorization': `Bearer ${token}`
+                                    }
+                                  });
+                                  
+                                  if (!response.ok) {
+                                    throw new Error('Failed to load document');
+                                  }
+                                  
+                                  const blob = await response.blob();
+                                  const blobUrl = window.URL.createObjectURL(blob);
+                                  
+                                  // Open in new window
+                                  const newWindow = window.open(blobUrl, '_blank');
+                                  
+                                  // Clean up blob URL after a delay
+                                  setTimeout(() => {
+                                    window.URL.revokeObjectURL(blobUrl);
+                                  }, 1000);
+                                  
+                                  if (!newWindow) {
+                                    toast.error('Please allow popups to view documents');
+                                  }
+                                } catch (error) {
+                                  console.error('Error viewing document:', error);
+                                  toast.error('Error viewing document: ' + (error.message || 'Unknown error'));
+                                }
+                              }}
                               className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
                               title="View Document"
                             >
                               <Eye className="h-3 w-3" />
                               <span>View</span>
-                            </a>
+                            </button>
                           ) : (
                             <div className="text-center">
                               <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
