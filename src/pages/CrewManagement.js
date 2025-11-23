@@ -1845,25 +1845,14 @@ const CrewManagementContent = () => {
                           {docType === 'cv' ? (
                             doc ? (
                               <div className="flex flex-col space-y-2">
-                                {selectedCrew?.approvedForClients && selectedCrew?.priority ? (
-                                  <button
-                                    onClick={() => handleDownloadCV(selectedCrew._id)}
-                                    className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                    title="Download CV (Word)"
-                                  >
-                                    <Download className="h-3 w-3" />
-                                    <span>Download</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    disabled
-                                    className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
-                                    title="CV download requires 'Approve for Client View' and 'Mark as Priority' to be enabled"
-                                  >
-                                    <Download className="h-3 w-3" />
-                                    <span>Download</span>
-                                  </button>
-                                )}
+                                <button
+                                  onClick={() => handleDownloadCV(selectedCrew._id)}
+                                  className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                  title="Download CV (Word)"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  <span>Download</span>
+                                </button>
                                 <button
                                   onClick={() => handleDownloadRawCV(selectedCrew._id)}
                                   className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
@@ -1908,22 +1897,19 @@ const CrewManagementContent = () => {
                                   }
                                   
                                   // Use API endpoint to serve document from database
-                                  const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+                                  // Use api utility which handles CORS and authentication properly
                                   const endpoint = `/crew/${selectedCrew._id}/document/${docType}`;
-                                  const url = `${apiBaseUrl}${endpoint}`;
                                   
-                                  // Fetch document as blob
-                                  const response = await fetch(url, {
-                                    headers: {
-                                      'Authorization': `Bearer ${token}`
-                                    }
+                                  // Fetch document as blob using api utility
+                                  const response = await api.get(endpoint, {
+                                    responseType: 'blob'
                                   });
                                   
-                                  if (!response.ok) {
-                                    throw new Error('Failed to load document');
-                                  }
+                                  // Get content type from response headers
+                                  const contentType = response.headers['content-type'] || 'application/pdf';
                                   
-                                  const blob = await response.blob();
+                                  // Create blob from response data
+                                  const blob = new Blob([response.data], { type: contentType });
                                   const blobUrl = window.URL.createObjectURL(blob);
                                   
                                   // Open in new window
@@ -1939,7 +1925,16 @@ const CrewManagementContent = () => {
                                   }
                                 } catch (error) {
                                   console.error('Error viewing document:', error);
-                                  toast.error('Error viewing document: ' + (error.message || 'Unknown error'));
+                                  console.error('Error details:', {
+                                    message: error.message,
+                                    response: error.response?.data,
+                                    status: error.response?.status,
+                                    url: error.config?.url,
+                                    baseURL: error.config?.baseURL,
+                                    fullURL: error.config?.baseURL + error.config?.url
+                                  });
+                                  const errorMsg = error.response?.data?.message || error.message || 'Unknown error';
+                                  toast.error(`Error viewing document: ${errorMsg}`);
                                 }
                               }}
                               className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"

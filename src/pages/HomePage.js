@@ -278,7 +278,13 @@ const HomePage = () => {
 
   const cvDropzone = useDropzone({
     onDrop: (files) => onDrop(files, 'cv'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 
+      'application/pdf': ['.pdf'],
+      'application/msword': ['.doc'],
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+      'image/jpeg': ['.jpg', '.jpeg'], 
+      'image/png': ['.png'] 
+    },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
@@ -378,6 +384,12 @@ const HomePage = () => {
 
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
+    
+    // Different accepted formats text for CV field
+    const acceptedFormats = fieldName === 'cv' 
+      ? 'PDF, DOC, DOCX, JPG, PNG'
+      : 'PDF, JPG, PNG';
+    
     if (compact) {
       return (
         <div
@@ -431,7 +443,7 @@ const HomePage = () => {
               {isDragActive ? 'Drop file here' : 'Click or drag'}
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              PDF, JPG, PNG {required && '*'}
+              {acceptedFormats} {required && '*'}
             </p>
           </div>
         )}

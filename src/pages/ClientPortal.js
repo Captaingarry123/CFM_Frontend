@@ -1694,12 +1694,12 @@ const ClientPortal = () => {
                                 )}
                                 {request.status === 'interview_scheduled' && (
                                   <>
-                                    <button
-                                      onClick={() => handleMarkHired(request._id)}
-                                      className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700"
-                                    >
-                                      Mark as Hired
-                                    </button>
+                                  <button
+                                    onClick={() => handleMarkHired(request._id)}
+                                    className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700"
+                                  >
+                                    Mark as Hired
+                                  </button>
                                     <button
                                       onClick={() => handleMarkRejected(request._id)}
                                       className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700"

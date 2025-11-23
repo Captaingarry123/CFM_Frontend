@@ -546,8 +546,13 @@ const ClientManagementContent = () => {
   const handleCreateFleet = async (e) => {
     e.preventDefault();
     try {
-      if (!fleetForm.country.trim()) {
+      if (!fleetForm.country || !fleetForm.country.trim()) {
         toast.error('Please select a country');
+        return;
+      }
+      
+      if (!selectedFleetClient || !selectedFleetClient._id) {
+        toast.error('Please select a client');
         return;
       }
       
@@ -555,10 +560,14 @@ const ClientManagementContent = () => {
         await api.patch(`/admin/fleets/${editingFleet._id}`, fleetForm);
         toast.success('Fleet updated successfully');
       } else {
-        await api.post('/admin/fleets', {
-          ...fleetForm,
+        const payload = {
+          country: fleetForm.country.trim(),
           clientId: selectedFleetClient._id
-        });
+        };
+        
+        console.log('Creating fleet with payload:', payload);
+        
+        const response = await api.post('/admin/fleets', payload);
         toast.success('Fleet created successfully');
       }
       setShowFleetModal(false);
@@ -569,7 +578,28 @@ const ClientManagementContent = () => {
       setEditingFleet(null);
     } catch (error) {
       console.error('Error saving fleet:', error);
-      toast.error(error.response?.data?.message || 'Failed to save fleet');
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        errors: error.response?.data?.errors
+      });
+      
+      // Log full error response for debugging
+      if (error.response?.data) {
+        console.error('Full error response:', JSON.stringify(error.response.data, null, 2));
+      }
+      
+      // Show detailed error message
+      if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+        const errorMessages = error.response.data.errors.map(err => {
+          console.error('Validation error item:', err);
+          return err.msg || err.message || JSON.stringify(err);
+        }).join(', ');
+        toast.error(`Validation error: ${errorMessages}`);
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to save fleet');
+      }
     }
   };
 

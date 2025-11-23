@@ -700,13 +700,13 @@ const ClientRequestsContent = () => {
                                   )}
                                   {request.status === 'interview_scheduled' && (
                                     <>
-                                      <button
-                                        onClick={() => handleMarkAsHired(request._id)}
-                                        className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                                        title="Mark as Hired"
-                                      >
-                                        <CheckCircle className="h-4 w-4" />
-                                      </button>
+                                    <button
+                                      onClick={() => handleMarkAsHired(request._id)}
+                                      className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                                      title="Mark as Hired"
+                                    >
+                                      <CheckCircle className="h-4 w-4" />
+                                    </button>
                                       <button
                                         onClick={() => handleMarkAsRejected(request._id)}
                                         className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
@@ -1013,9 +1013,9 @@ const ClientRequestsContent = () => {
                 <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
                   <div className="flex justify-between items-center mb-2">
                     <h5 className="text-xs font-semibold text-gray-900 flex items-center">
-                      <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
-                      Flight Ticket Details
-                    </h5>
+                    <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                    Flight Ticket Details
+                  </h5>
                     {selectedRequest.flightTicket.documentUrl ? (
                       <a
                         href={selectedRequest.flightTicket.documentUrl}
@@ -1122,13 +1122,13 @@ const ClientRequestsContent = () => {
                 {/* Mark as Hired or Rejected - For interview_scheduled status */}
                 {selectedRequest.status === 'interview_scheduled' && (
                   <>
-                    <button
-                      onClick={() => handleMarkAsHired(selectedRequest._id)}
-                      className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                    >
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Mark as Hired
-                    </button>
+                  <button
+                    onClick={() => handleMarkAsHired(selectedRequest._id)}
+                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                  >
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                    Mark as Hired
+                  </button>
                     <button
                       onClick={() => handleMarkAsRejected(selectedRequest._id)}
                       className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center"

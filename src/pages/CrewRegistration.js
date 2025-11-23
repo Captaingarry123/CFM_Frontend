@@ -87,6 +87,8 @@ const CrewRegistration = () => {
     onDrop: (files) => onDrop(files, 'cv'),
     accept: {
       'application/pdf': ['.pdf'],
+      'application/msword': ['.doc'],
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
       'image/jpeg': ['.jpg', '.jpeg'],
       'image/png': ['.png']
     },
@@ -242,6 +244,11 @@ const CrewRegistration = () => {
   const renderDropzone = (dropzone, fieldName, required = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
     
+    // Different accepted formats text for CV field
+    const acceptedFormats = fieldName === 'cv' 
+      ? 'PDF, DOC, DOCX, JPG, PNG up to 10MB'
+      : 'PDF, JPG, PNG up to 10MB';
+    
     return (
       <div
         {...getRootProps()}
@@ -266,7 +273,7 @@ const CrewRegistration = () => {
               {isDragActive ? 'Drop file here' : 'Click or drag file here'}
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              PDF, JPG, PNG up to 10MB {required && '*'}
+              {acceptedFormats} {required && '*'}
             </p>
           </div>
         )}
@@ -699,7 +706,7 @@ const CrewRegistration = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        CV (PDF) *
+                        CV *
                       </label>
                       {renderDropzone(cvDropzone, 'cv', true)}
                     </div>

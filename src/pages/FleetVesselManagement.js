@@ -48,9 +48,8 @@ const FleetVesselManagementContent = () => {
   
   // Forms
   const [fleetForm, setFleetForm] = useState({
-    name: '',
-    clientId: '',
-    description: ''
+    country: '',
+    clientId: ''
   });
   
   const [vesselForm, setVesselForm] = useState({
@@ -112,7 +111,7 @@ const FleetVesselManagementContent = () => {
       // Apply search filter
       if (fleetFilters.search) {
         fleetsData = fleetsData.filter(fleet => 
-          fleet.name.toLowerCase().includes(fleetFilters.search.toLowerCase()) ||
+          fleet.country.toLowerCase().includes(fleetFilters.search.toLowerCase()) ||
           fleet.client?.companyName?.toLowerCase().includes(fleetFilters.search.toLowerCase())
         );
       }
@@ -157,8 +156,8 @@ const FleetVesselManagementContent = () => {
 
   const handleCreateFleet = async () => {
     try {
-      if (!fleetForm.name.trim()) {
-        toast.error('Please enter fleet name');
+      if (!fleetForm.country || !fleetForm.country.trim()) {
+        toast.error('Please select a country');
         return;
       }
       if (!fleetForm.clientId) {
@@ -166,10 +165,15 @@ const FleetVesselManagementContent = () => {
         return;
       }
 
-      await api.post('/admin/fleets', fleetForm);
+      const payload = {
+        country: fleetForm.country.trim(),
+        clientId: fleetForm.clientId
+      };
+
+      await api.post('/admin/fleets', payload);
       toast.success('Fleet created successfully!');
       setShowFleetModal(false);
-      setFleetForm({ name: '', clientId: '', description: '' });
+      setFleetForm({ country: '', clientId: '' });
       fetchFleets();
     } catch (error) {
       console.error('Error creating fleet:', error);
@@ -201,16 +205,20 @@ const FleetVesselManagementContent = () => {
 
   const handleEditFleet = async () => {
     try {
-      if (!fleetForm.name.trim()) {
-        toast.error('Please enter fleet name');
+      if (!fleetForm.country || !fleetForm.country.trim()) {
+        toast.error('Please select a country');
         return;
       }
 
-      await api.patch(`/admin/fleets/${selectedFleet._id}`, fleetForm);
+      const payload = {
+        country: fleetForm.country.trim()
+      };
+
+      await api.patch(`/admin/fleets/${selectedFleet._id}`, payload);
       toast.success('Fleet updated successfully!');
       setShowEditFleetModal(false);
       setSelectedFleet(null);
-      setFleetForm({ name: '', clientId: '', description: '' });
+      setFleetForm({ country: '', clientId: '' });
       fetchFleets();
     } catch (error) {
       console.error('Error updating fleet:', error);
@@ -270,9 +278,8 @@ const FleetVesselManagementContent = () => {
   const openEditFleetModal = (fleet) => {
     setSelectedFleet(fleet);
     setFleetForm({
-      name: fleet.name,
-      clientId: fleet.client._id,
-      description: fleet.description || ''
+      country: fleet.country || '',
+      clientId: fleet.client._id
     });
     setShowEditFleetModal(true);
   };
@@ -376,7 +383,7 @@ const FleetVesselManagementContent = () => {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Search fleets by name or client..."
+                      placeholder="Search fleets by country or client..."
                       value={fleetFilters.search}
                       onChange={(e) => setFleetFilters({ ...fleetFilters, search: e.target.value })}
                       className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -417,9 +424,8 @@ const FleetVesselManagementContent = () => {
                     <table className="min-w-full divide-y divide-gray-200">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fleet Name</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Country</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                         </tr>
@@ -428,13 +434,10 @@ const FleetVesselManagementContent = () => {
                         {fleets.map((fleet) => (
                           <tr key={fleet._id} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">{fleet.name}</div>
+                              <div className="text-sm font-medium text-gray-900">{fleet.country}</div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="text-sm text-gray-900">{fleet.client?.companyName || 'N/A'}</div>
-                            </td>
-                            <td className="px-6 py-4">
-                              <div className="text-sm text-gray-500">{fleet.description || '-'}</div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -488,7 +491,7 @@ const FleetVesselManagementContent = () => {
                   >
                     <option value="">All Fleets</option>
                     {fleets.map(fleet => (
-                      <option key={fleet._id} value={fleet._id}>{fleet.name}</option>
+                      <option key={fleet._id} value={fleet._id}>{fleet.country}</option>
                     ))}
                   </select>
                   <select
@@ -541,7 +544,7 @@ const FleetVesselManagementContent = () => {
                               <div className="text-sm font-medium text-gray-900">{vessel.name}</div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{vessel.fleet?.name || 'N/A'}</div>
+                              <div className="text-sm text-gray-900">{vessel.fleet?.country || 'N/A'}</div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="text-sm text-gray-500">{vessel.vesselId || '-'}</div>
@@ -592,13 +595,13 @@ const FleetVesselManagementContent = () => {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Fleet Name *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Country *</label>
                 <input
                   type="text"
-                  value={fleetForm.name}
-                  onChange={(e) => setFleetForm({ ...fleetForm, name: e.target.value })}
+                  value={fleetForm.country}
+                  onChange={(e) => setFleetForm({ ...fleetForm, country: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  placeholder="Enter fleet name"
+                  placeholder="Enter country name"
                 />
               </div>
               <div>
@@ -613,16 +616,6 @@ const FleetVesselManagementContent = () => {
                     <option key={client._id} value={client._id}>{client.companyName}</option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea
-                  value={fleetForm.description}
-                  onChange={(e) => setFleetForm({ ...fleetForm, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  rows="3"
-                  placeholder="Enter description (optional)"
-                />
               </div>
               <div className="flex gap-2">
                 <button
@@ -666,16 +659,16 @@ const FleetVesselManagementContent = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Fleet *</label>
-                <select
-                  value={vesselForm.fleetId}
-                  onChange={(e) => setVesselForm({ ...vesselForm, fleetId: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                >
-                  <option value="">Select Fleet</option>
-                  {fleets.map(fleet => (
-                    <option key={fleet._id} value={fleet._id}>{fleet.name}</option>
-                  ))}
-                </select>
+                  <select
+                    value={vesselForm.fleetId}
+                    onChange={(e) => setVesselForm({ ...vesselForm, fleetId: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  >
+                    <option value="">Select Fleet</option>
+                    {fleets.map(fleet => (
+                      <option key={fleet._id} value={fleet._id}>{fleet.country}</option>
+                    ))}
+                  </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Vessel ID</label>
@@ -740,21 +733,12 @@ const FleetVesselManagementContent = () => {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Fleet Name *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Country *</label>
                 <input
                   type="text"
-                  value={fleetForm.name}
-                  onChange={(e) => setFleetForm({ ...fleetForm, name: e.target.value })}
+                  value={fleetForm.country}
+                  onChange={(e) => setFleetForm({ ...fleetForm, country: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea
-                  value={fleetForm.description}
-                  onChange={(e) => setFleetForm({ ...fleetForm, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  rows="3"
                 />
               </div>
               <div className="flex gap-2">

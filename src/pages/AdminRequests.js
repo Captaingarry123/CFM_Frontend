@@ -78,23 +78,11 @@ const AdminRequests = () => {
   const [barToRespondRequests, setBarToRespondRequests] = useState([]);
   const [disabledButtons, setDisabledButtons] = useState({}); // Track disabled buttons by requestId
   const [showMeetingModal, setShowMeetingModal] = useState(false);
-  const [showOnboardModal, setShowOnboardModal] = useState(false);
   const [meetingForm, setMeetingForm] = useState({
     meetingLink: '',
     meetingPlatform: 'Google Meet',
     interviewDate: '',
     meetingNotes: ''
-  });
-  const [flightTicketForm, setFlightTicketForm] = useState({
-    ticketNumber: '',
-    airline: '',
-    departureDate: '',
-    departureTime: '',
-    arrivalDate: '',
-    arrivalTime: '',
-    departureAirport: '',
-    arrivalAirport: '',
-    documentUrl: ''
   });
 
   useEffect(() => {
@@ -319,68 +307,15 @@ const AdminRequests = () => {
     }
   };
 
-  const handleOnboard = async (requestId) => {
+  const handleRequestVesselAssignment = async (requestId) => {
     try {
-      await api.patch(`/admin/requests/${requestId}/onboard`, flightTicketForm);
-      toast.success('Candidate successfully onboarded!');
-      setShowOnboardModal(false);
-      setShowDetailModal(false);
-      setFlightTicketForm({
-        ticketNumber: '',
-        airline: '',
-        departureDate: '',
-        departureTime: '',
-        arrivalDate: '',
-        arrivalTime: '',
-        departureAirport: '',
-        arrivalAirport: '',
-        documentUrl: ''
-      });
+      await api.post(`/admin/requests/${requestId}/request-vessel-assignment`);
+      toast.success('Vessel assignment request sent to client successfully!');
       fetchRequests();
       fetchBarToRespond();
     } catch (error) {
-      console.error('Error onboarding:', error);
-      toast.error(error.response?.data?.message || 'Failed to onboard candidate');
-      // Re-enable button on error
-      setDisabledButtons(prev => ({ ...prev, [`onboard_${requestId}`]: false }));
-    }
-  };
-
-  const handleOpenOnboardModal = (request) => {
-    // Disable button immediately
-    setDisabledButtons(prev => ({ ...prev, [`onboard_${request._id}`]: true }));
-    
-    setSelectedRequest(request);
-    setFlightTicketForm({
-      ticketNumber: '',
-      airline: '',
-      departureDate: '',
-      departureTime: '',
-      arrivalDate: '',
-      arrivalTime: '',
-      departureAirport: '',
-      arrivalAirport: '',
-      documentUrl: ''
-    });
-    setShowOnboardModal(true);
-  };
-
-  const handleRequestVesselAssignment = async (requestId) => {
-    try {
-      setDisabledButtons(prev => ({ ...prev, [`vessel_assign_${requestId}`]: true }));
-      const response = await api.post(`/admin/requests/${requestId}/request-vessel-assignment`);
-      toast.success(`Vessel assignment request sent to ${response.data.client} for ${response.data.crew}`);
-      fetchRequests();
-    } catch (error) {
       console.error('Error requesting vessel assignment:', error);
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to send vessel assignment request';
-      console.error('Error details:', {
-        status: error.response?.status,
-        data: error.response?.data,
-        message: errorMessage
-      });
-      toast.error(errorMessage);
-      setDisabledButtons(prev => ({ ...prev, [`vessel_assign_${requestId}`]: false }));
+      toast.error(error.response?.data?.message || 'Failed to request vessel assignment');
     }
   };
 
@@ -996,11 +931,13 @@ const AdminRequests = () => {
                                         </button>
                                       )}
 
-                                      {/* Request Vessel Assignment - For contract_uploaded status */}
-                                      {request.status === 'contract_uploaded' && !request.vesselAssignmentRequested && !disabledButtons[`vessel_assign_${request._id}`] && (
+                                      {/* Assign Vessel - For contract_uploaded status and needs response */}
+                                      {needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && (
                                         <button
-                                          onClick={() => handleRequestVesselAssignment(request._id)}
-                                          className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors text-white bg-blue-600 hover:bg-blue-700"
+                                          onClick={() => {
+                                            handleRequestVesselAssignment(request._id);
+                                          }}
+                                          className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
                                           title="Request Client to Assign Vessel"
                                         >
                                           <Ship className="h-3 w-3 mr-1" />
@@ -1464,8 +1401,8 @@ const AdminRequests = () => {
                   </button>
                 )}
 
-                {/* Request Vessel Assignment - For contract_uploaded status */}
-                {selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssignmentRequested && (
+                {/* Assign Vessel - For contract_uploaded status */}
+                {selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && (
                   <button
                     onClick={() => {
                       handleRequestVesselAssignment(selectedRequest._id);
@@ -1578,156 +1515,6 @@ const AdminRequests = () => {
                 >
                   <Calendar className="h-3 w-3 inline mr-1" />
                   Schedule Meeting
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Onboard Modal with Flight Ticket Form */}
-      {showOnboardModal && selectedRequest && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative mx-auto p-4 border w-full max-w-2xl shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto">
-            <div className="mt-2">
-              <div className="flex justify-between items-center mb-3">
-                <h3 className="text-base font-medium text-gray-900">Successfully Onboard Candidate</h3>
-                <button
-                  onClick={() => setShowOnboardModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-3">
-                <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                  <p className="text-sm text-green-800">
-                    <strong>Candidate:</strong> {selectedRequest.crew?.fullName || 'N/A'} ({selectedRequest.crew?.rank || 'N/A'})
-                  </p>
-                  <p className="text-sm text-green-800 mt-1">
-                    <strong>Client:</strong> {selectedRequest.client?.companyName || 'N/A'}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Ticket Number *</label>
-                    <input
-                      type="text"
-                      value={flightTicketForm.ticketNumber}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, ticketNumber: e.target.value }))}
-                      placeholder="e.g., ABC123456"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Airline *</label>
-                    <input
-                      type="text"
-                      value={flightTicketForm.airline}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, airline: e.target.value }))}
-                      placeholder="e.g., Emirates, Qatar Airways"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Departure Date</label>
-                    <input
-                      type="date"
-                      value={flightTicketForm.departureDate}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, departureDate: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Departure Time</label>
-                    <input
-                      type="time"
-                      value={flightTicketForm.departureTime}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, departureTime: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Arrival Date</label>
-                    <input
-                      type="date"
-                      value={flightTicketForm.arrivalDate}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, arrivalDate: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Arrival Time</label>
-                    <input
-                      type="time"
-                      value={flightTicketForm.arrivalTime}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, arrivalTime: e.target.value }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Departure Airport</label>
-                    <input
-                      type="text"
-                      value={flightTicketForm.departureAirport}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, departureAirport: e.target.value }))}
-                      placeholder="e.g., DXB, JFK"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Arrival Airport</label>
-                    <input
-                      type="text"
-                      value={flightTicketForm.arrivalAirport}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, arrivalAirport: e.target.value }))}
-                      placeholder="e.g., LHR, SIN"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Flight Ticket Document URL (Optional)</label>
-                    <input
-                      type="url"
-                      value={flightTicketForm.documentUrl}
-                      onChange={(e) => setFlightTicketForm(prev => ({ ...prev, documentUrl: e.target.value }))}
-                      placeholder="https://example.com/ticket.pdf"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
-                  <p className="text-xs text-yellow-800">
-                    <strong>Note:</strong> After submitting, the candidate will be marked as "Successfully Onboarded" and the client will receive a notification with flight ticket details.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 flex justify-end space-x-2">
-                <button
-                  onClick={() => setShowOnboardModal(false)}
-                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => handleOnboard(selectedRequest._id)}
-                  disabled={!flightTicketForm.ticketNumber || !flightTicketForm.airline}
-                  className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-                >
-                  <CheckCircle className="h-3 w-3 inline mr-1" />
-                  Successfully Onboard
                 </button>
               </div>
             </div>

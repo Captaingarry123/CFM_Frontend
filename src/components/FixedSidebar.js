@@ -16,7 +16,6 @@ import {
   Menu,
   TrendingUp,
   AlertTriangle,
-  Anchor,
   Plane
 } from 'lucide-react';
 
@@ -52,7 +51,6 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
-    { id: 'fleet-vessel', label: 'Fleet & Vessel Setup', icon: Anchor, path: '/admin/fleet-vessel' },
     { id: 'assignments', label: 'Crew Assignments', icon: Users, path: '/admin/assignments' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: unreadCount },

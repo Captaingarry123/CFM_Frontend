@@ -1,9 +1,21 @@
 import axios from 'axios';
 
-// Use relative path in production, absolute in development
-const baseUrl = process.env.NODE_ENV === 'production' 
-  ? ''  // Empty string for relative paths in production
-  : 'http://localhost:5000';
+// Use REACT_APP_API_URL if set, otherwise use relative/absolute based on environment
+const getBaseUrl = () => {
+  // If REACT_APP_API_URL is explicitly set, use it
+  if (process.env.REACT_APP_API_URL) {
+    const apiUrl = process.env.REACT_APP_API_URL;
+    // Remove trailing /api if present (we'll add it)
+    return apiUrl.replace(/\/api\/?$/, '');
+  }
+  
+  // Otherwise use relative path in production, absolute in development
+  return process.env.NODE_ENV === 'production' 
+    ? ''  // Empty string for relative paths in production
+    : 'http://localhost:5000';
+};
+
+const baseUrl = getBaseUrl();
 
 // Ensure API_BASE_URL ends with /api
 const API_BASE_URL = `${baseUrl}/api`;
