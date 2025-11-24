@@ -54,6 +54,7 @@ const ClientRequestsContent = () => {
     joiningPort: '',
     joiningLocation: ''
   });
+  const [flightRequestsMap, setFlightRequestsMap] = useState({}); // Map crewId/clientId to flight request
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -99,7 +100,28 @@ const ClientRequestsContent = () => {
     console.log('ClientRequests useEffect triggered:', { currentPage, filters, user });
     fetchRequests();
     fetchVessels();
+    fetchFlightRequests();
   }, [currentPage, filters]);
+
+  const fetchFlightRequests = async () => {
+    try {
+      const response = await api.get('/flight-requests/my-requests?limit=1000');
+      const requests = response.data.requests || [];
+      
+      // Create a map: crewId -> flight request
+      const map = {};
+      requests.forEach(req => {
+        if (req.crewId) {
+          map[req.crewId] = req;
+        }
+      });
+      
+      setFlightRequestsMap(map);
+    } catch (error) {
+      console.error('Error fetching flight requests:', error);
+      // Don't show toast - this is background fetch
+    }
+  };
 
   const fetchVessels = async () => {
     try {
@@ -754,26 +776,60 @@ const ClientRequestsContent = () => {
                                     </button>
                                   )}
 
-                                  {/* Download Ticket - For onboarded status only */}
-                                  {request.status === 'onboarded' && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (request.flightTicket && request.flightTicket.documentUrl) {
-                                          window.open(request.flightTicket.documentUrl, '_blank');
-                                        } else {
-                                          handleViewDetails(request._id);
-                                          setTimeout(() => {
-                                            toast.info('Flight ticket details are available. Please check the request details for ticket information.');
-                                          }, 500);
-                                        }
-                                      }}
-                                      className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                                      title={request.flightTicket && request.flightTicket.documentUrl ? "Download Flight Ticket" : "View Flight Ticket Details"}
-                                    >
-                                      <Download className="h-4 w-4" />
-                                    </button>
-                                  )}
+                                  {/* Download Ticket - Check flight request status */}
+                                  {(() => {
+                                    const crewId = request.crew?._id || request.crew;
+                                    const flightRequest = flightRequestsMap[crewId];
+                                    
+                                    // Show download button if:
+                                    // 1. Request is onboarded and has flightTicket, OR
+                                    // 2. Flight request exists and has ticket (and status is not booking_under_processing)
+                                    const hasTicket = (request.status === 'onboarded' && request.flightTicket?.documentUrl) ||
+                                                     (flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                    const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
+                                    const canDownload = hasTicket && !isBookingProcess;
+                                    
+                                    if (hasTicket || (request.status === 'onboarded' && flightRequest)) {
+                                      return (
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (isBookingProcess) {
+                                              toast.info('Ticket download is disabled while booking is under processing.');
+                                              return;
+                                            }
+                                            
+                                            // Try flight request ticket first, then request flightTicket
+                                            if (flightRequest && flightRequest.ticket && flightRequest.ticket.url) {
+                                              const token = localStorage.getItem('token');
+                                              const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+                                              const url = `${apiBaseUrl}/flight-requests/${flightRequest._id}/ticket?token=${token}&download=true`;
+                                              window.open(url, '_blank');
+                                            } else if (request.flightTicket && request.flightTicket.documentUrl) {
+                                              window.open(request.flightTicket.documentUrl, '_blank');
+                                            } else {
+                                              handleViewDetails(request._id);
+                                              setTimeout(() => {
+                                                toast.info('Flight ticket details are available. Please check the request details for ticket information.');
+                                              }, 500);
+                                            }
+                                          }}
+                                          disabled={isBookingProcess}
+                                          className={`p-1 rounded transition-colors ${
+                                            isBookingProcess
+                                              ? 'text-gray-400 cursor-not-allowed opacity-50'
+                                              : 'text-green-600 hover:text-green-900 hover:bg-green-50'
+                                          }`}
+                                          title={isBookingProcess 
+                                            ? "Ticket download disabled - Booking under process" 
+                                            : (hasTicket ? "Download Flight Ticket" : "View Flight Ticket Details")}
+                                        >
+                                          <Download className="h-4 w-4" />
+                                        </button>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
                                   <button
                                     onClick={() => handleAddFollowUp(request)}
                                     className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"

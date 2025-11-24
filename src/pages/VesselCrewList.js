@@ -19,21 +19,38 @@ const VesselCrewList = () => {
   const [showRelieverModal, setShowRelieverModal] = useState(false);
   const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
   const [showSignOffModal, setShowSignOffModal] = useState(false);
+  const [showSwapModal, setShowSwapModal] = useState(false);
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [relieverName, setRelieverName] = useState('');
   const [workExtendedDate, setWorkExtendedDate] = useState('');
   const [signOffDate, setSignOffDate] = useState('');
+  const [vessels, setVessels] = useState([]);
+  const [swapForm, setSwapForm] = useState({
+    newVesselId: '',
+    swapReason: '',
+    effectiveDate: new Date().toISOString().split('T')[0]
+  });
 
   useEffect(() => {
     console.log('VesselCrewList mounted, vesselId:', vesselId);
     if (vesselId) {
       fetchCrewList();
+      fetchVessels();
     } else {
       console.error('Vessel ID is missing in URL params');
       toast.error('Vessel ID is missing');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vesselId]);
+
+  const fetchVessels = async () => {
+    try {
+      const response = await api.get('/client/vessels');
+      setVessels(response.data?.vessels || []);
+    } catch (error) {
+      console.error('Error fetching vessels:', error);
+    }
+  };
 
   const fetchCrewList = async () => {
     try {
@@ -213,6 +230,18 @@ const VesselCrewList = () => {
     } else if (action === 'signOff') {
       setSignOffDate(crewMember.signOffDate ? new Date(crewMember.signOffDate).toISOString().split('T')[0] : '');
       setShowSignOffModal(true);
+    } else if (action === 'swap') {
+      const availableVessels = vessels.filter(v => v._id !== vesselId);
+      if (availableVessels.length === 0) {
+        toast.error('No other vessels available for swap');
+        return;
+      }
+      setSwapForm({
+        newVesselId: '',
+        swapReason: '',
+        effectiveDate: new Date().toISOString().split('T')[0]
+      });
+      setShowSwapModal(true);
     }
   };
 
@@ -304,6 +333,45 @@ const VesselCrewList = () => {
     // Store crew data in sessionStorage to pre-fill form
     sessionStorage.setItem('flightRequestCrewData', JSON.stringify(crewData));
     navigate('/client/flight-requests?action=create');
+  };
+
+  const handleSaveSwap = async () => {
+    if (!swapForm.newVesselId) {
+      toast.error('Please select a vessel');
+      return;
+    }
+    
+    const crewId = selectedCrew?.crewId || selectedCrew?.crew?._id || selectedCrew?.crew;
+    if (!crewId) {
+      toast.error('Crew information is missing');
+      return;
+    }
+    
+    try {
+      const response = await api.post(`/client/crew/${crewId}/swap-vessel`, {
+        newVesselId: swapForm.newVesselId,
+        swapReason: swapForm.swapReason || undefined,
+        effectiveDate: swapForm.effectiveDate || undefined
+      });
+      
+      toast.success(`Crew swapped successfully`);
+      setShowSwapModal(false);
+      setSwapForm({
+        newVesselId: '',
+        swapReason: '',
+        effectiveDate: new Date().toISOString().split('T')[0]
+      });
+      setSelectedCrew(null);
+      
+      if (response.data.assignment?.vessel?._id && response.data.assignment.vessel._id !== vesselId) {
+        navigate(`/client/my-fleet/vessel/${response.data.assignment.vessel._id}`);
+      } else {
+        fetchCrewList();
+      }
+    } catch (error) {
+      console.error('Error swapping crew:', error);
+      toast.error(error.response?.data?.message || 'Failed to swap crew');
+    }
   };
 
   const formatDate = (date) => {
@@ -581,6 +649,7 @@ const VesselCrewList = () => {
                                     <option value="" disabled hidden>Select Action</option>
                                     <option value="relieverName">Reliever Name</option>
                                     <option value="workExtended">Work Extended</option>
+                                    <option value="swap">Swap</option>
                                     <option value="signOff">Sign Off</option>
                                   </select>
                                   <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-600 pointer-events-none" />
@@ -771,6 +840,103 @@ const VesselCrewList = () => {
                 className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Swap Modal */}
+      {showSwapModal && selectedCrew && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-4 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Swap Crew</h2>
+              <button 
+                onClick={() => {
+                  setShowSwapModal(false);
+                  setSwapForm({
+                    newVesselId: '',
+                    swapReason: '',
+                    effectiveDate: new Date().toISOString().split('T')[0]
+                  });
+                  setSelectedCrew(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">
+                  <span className="font-medium">Crew Member:</span> {selectedCrew.crewName}
+                </p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Rank:</span> {selectedCrew.rank}
+                </p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Current Vessel:</span> {vessel?.name || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">New Vessel *</label>
+                <select
+                  value={swapForm.newVesselId}
+                  onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  autoFocus
+                >
+                  <option value="">Select vessel</option>
+                  {vessels
+                    .filter(v => v._id !== vesselId)
+                    .map(v => (
+                      <option key={v._id} value={v._id}>
+                        {v.name} {v.vesselId ? `(${v.vesselId})` : ''}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Effective Date *</label>
+                <input
+                  type="date"
+                  value={swapForm.effectiveDate}
+                  onChange={(e) => setSwapForm({ ...swapForm, effectiveDate: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Swap Reason (Optional)</label>
+                <textarea
+                  value={swapForm.swapReason}
+                  onChange={(e) => setSwapForm({ ...swapForm, swapReason: e.target.value })}
+                  placeholder="Enter reason for swap"
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowSwapModal(false);
+                  setSwapForm({
+                    newVesselId: '',
+                    swapReason: '',
+                    effectiveDate: new Date().toISOString().split('T')[0]
+                  });
+                  setSelectedCrew(null);
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveSwap}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                Swap
               </button>
             </div>
           </div>

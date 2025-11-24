@@ -266,66 +266,87 @@ const HomePage = () => {
     };
   }, []);
 
-  const onDrop = useCallback((acceptedFiles, fieldName) => {
-    if (acceptedFiles.length > 0) {
+  const onDrop = useCallback((acceptedFiles, fileRejections, fieldName) => {
+    if (acceptedFiles && acceptedFiles.length > 0) {
       const file = acceptedFiles[0];
+      // Validate file type for CV field - Word format only
+      if (fieldName === 'cv') {
+        const validExtensions = ['.doc', '.docx'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (!validExtensions.includes(fileExtension)) {
+          toast.error(`CV file must be Word format (DOC or DOCX) only.`);
+          return;
+        }
+      }
       setUploadedFiles(prev => ({
         ...prev,
         [fieldName]: file
       }));
     }
+    if (fileRejections && fileRejections.length > 0) {
+      const rejection = fileRejections[0];
+      if (rejection.errors.some(e => e.code === 'file-invalid-type')) {
+        if (fieldName === 'cv') {
+          toast.error(`CV file must be Word format (DOC or DOCX) only.`);
+        } else {
+          toast.error(`File type not supported. Please upload a valid file format.`);
+        }
+      } else if (rejection.errors.some(e => e.code === 'file-too-large')) {
+        toast.error(`File is too large. Maximum size is 10MB.`);
+      } else {
+        toast.error(`File rejected. Please check the file format and size.`);
+      }
+    }
   }, []);
 
   const cvDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'cv'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'cv'),
     accept: { 
-      'application/pdf': ['.pdf'],
       'application/msword': ['.doc'],
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
-      'image/jpeg': ['.jpg', '.jpeg'], 
-      'image/png': ['.png'] 
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 10 * 1024 * 1024,
+    multiple: false
   });
 
   const passportDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'passport'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'passport'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const stcwDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'stcw'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'stcw'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const cocDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'coc'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'coc'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const seamanBookDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'seamanBook'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'seamanBook'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const visaDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'visa'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'visa'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const photoDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'photo'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'photo'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -333,35 +354,35 @@ const HomePage = () => {
 
   // Additional optional documents dropzones
   const aramcoApproveLetterDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'aramcoApproveLetter'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'aramcoApproveLetter'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const lastAppraisalsDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'lastAppraisals'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'lastAppraisals'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const additionalVisasDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'additionalVisas'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'additionalVisas'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const adnocApproveLetterDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'adnocApproveLetter'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'adnocApproveLetter'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const marlinsScoreCardDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'marlinsScoreCard'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'marlinsScoreCard'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -369,14 +390,14 @@ const HomePage = () => {
 
   // Safety Officer additional documents dropzones
   const neboshDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'nebosh'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'nebosh'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const poshSafetyDropzone = useDropzone({
-    onDrop: (files) => onDrop(files, 'poshSafety'),
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'poshSafety'),
     accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -385,9 +406,9 @@ const HomePage = () => {
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
     
-    // Different accepted formats text for CV field
+    // Different accepted formats text for CV field - Word format only
     const acceptedFormats = fieldName === 'cv' 
-      ? 'PDF, DOC, DOCX, JPG, PNG'
+      ? 'DOC, DOCX'
       : 'PDF, JPG, PNG';
     
     if (compact) {
@@ -483,7 +504,8 @@ const HomePage = () => {
       });
 
       Object.keys(uploadedFiles).forEach(fieldName => {
-        if (uploadedFiles[fieldName]) {
+        // Skip undefined or null field names
+        if (fieldName && fieldName !== 'undefined' && uploadedFiles[fieldName]) {
           formData.append(fieldName, uploadedFiles[fieldName]);
         }
       });
@@ -2033,7 +2055,7 @@ const HomePage = () => {
           </div>
           
           <div className="border-t border-primary-800 mt-12 pt-8 text-center text-primary-300">
-            <p>&copy; 2025 Charter Fleet Marine. All Rights Reserved. Design and Developed with ♥ by ColourMoon.</p>
+            <p>&copy; 2025 Charter Fleet Marine. All Rights Reserved. Design and Developed with ♥ by Charter Fleet Marine.</p>
           </div>
         </div>
       </footer>

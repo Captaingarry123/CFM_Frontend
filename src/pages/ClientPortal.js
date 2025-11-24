@@ -124,7 +124,8 @@ const ClientPortal = () => {
     joiningPort: '',
     joiningLocation: '',
     joiningTime: '',
-    joiningNotes: ''
+    joiningNotes: '',
+    requestId: null // For assigning vessel from request
   });
 
   // Swap Crew form
@@ -440,7 +441,8 @@ const ClientPortal = () => {
       joiningPort: '',
       joiningLocation: '',
       joiningTime: '',
-      joiningNotes: ''
+      joiningNotes: '',
+      requestId: null
     });
     
     // Refresh vessels before opening modal
@@ -460,6 +462,26 @@ const ClientPortal = () => {
         return;
       }
 
+      // Check if this is from a request (onboarded status)
+      if (assignForm.requestId) {
+        const url = `/client/requests/${assignForm.requestId}/assign-vessel`;
+        const payload = {
+          vesselId: assignForm.vesselId,
+          joiningDate: new Date(assignForm.joiningDate).toISOString(),
+          joiningPort: assignForm.joiningPort,
+          joiningLocation: assignForm.joiningLocation
+        };
+
+        const response = await api.post(url, payload);
+        toast.success('Crew assigned to vessel successfully!');
+        setShowAssignModal(false);
+        setAssignForm({ ...assignForm, requestId: null }); // Clear requestId
+        fetchRequestHistory();
+        fetchAssignments();
+        return;
+      }
+
+      // Regular vessel assignment from crew list
       if (!selectedCrew || !selectedCrew._id) {
         console.error('Selected crew is missing or has no ID:', selectedCrew);
         toast.error('Crew information is missing. Please try again.');
@@ -638,6 +660,22 @@ const ClientPortal = () => {
     return hasExistingRequest(crewId, 'Interview Request');
   };
 
+  // Check if crew has an approved request (enables CV download)
+  const hasApprovedRequest = (crewId) => {
+    if (!Array.isArray(requestHistory) || requestHistory.length === 0) {
+      return false;
+    }
+    
+    // Statuses that allow CV download
+    const approvedStatuses = ['approved', 'approved_to_view', 'onboarded', 'hired', 'contract_requested', 'contract_uploaded', 'interview_scheduled'];
+    
+    return requestHistory.some(request => {
+      const crewMatch = request.crew?._id === crewId || request.crew === crewId;
+      const statusMatch = approvedStatuses.includes(request.status);
+      return crewMatch && statusMatch;
+    });
+  };
+
   const handleShortlist = async (crewId) => {
     try {
       if (isShortlisted(crewId)) {
@@ -793,6 +831,51 @@ const ClientPortal = () => {
     }
   };
 
+  const handleAssignVesselFromRequest = async (requestId) => {
+    try {
+      // Find the request to get crew info
+      const request = requestHistory.find(r => r._id === requestId);
+      if (!request) {
+        toast.error('Request not found');
+        return;
+      }
+
+      // Set selected crew and open assign modal
+      const crew = request.crew;
+      if (crew) {
+        setSelectedCrew({ _id: crew._id || crew, fullName: crew.fullName || 'Crew Member' });
+        setShowAssignModal(true);
+        // Store requestId for later use
+        setAssignForm({ ...assignForm, requestId });
+      } else {
+        toast.error('Crew information not available');
+      }
+    } catch (error) {
+      console.error('Error preparing vessel assignment:', error);
+      toast.error('Failed to prepare vessel assignment');
+    }
+  };
+
+  const handleDownloadFlightTicket = async (requestId) => {
+    try {
+      const request = requestHistory.find(r => r._id === requestId);
+      if (!request || !request.flightTicket) {
+        toast.error('Flight ticket not available');
+        return;
+      }
+
+      if (request.flightTicket.documentUrl) {
+        // Open ticket URL
+        window.open(request.flightTicket.documentUrl, '_blank');
+      } else {
+        toast.info('Flight ticket document URL not available. Please contact admin.');
+      }
+    } catch (error) {
+      console.error('Error downloading flight ticket:', error);
+      toast.error('Failed to download flight ticket');
+    }
+  };
+
   const handleContractFileChange = (crewId, event) => {
     const file = event.target.files[0];
     if (file) {
@@ -931,28 +1014,50 @@ const ClientPortal = () => {
 
   const handleDownloadCV = async (crewId) => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        toast.error('Authentication required. Please login again.');
-        return;
+      toast.loading('Preparing CV download...', { id: 'download-cv' });
+      
+      // Use api utility with blob response type (same approach as admin section)
+      const response = await api.get(`/client/crew/${crewId}/cv?download=true`, {
+        responseType: 'blob'
+      });
+      
+      // Get content type and filename from response headers
+      const contentType = response.headers['content-type'] || 'application/pdf';
+      const contentDisposition = response.headers['content-disposition'] || '';
+      
+      // Extract filename from Content-Disposition header or use default
+      let filename = selectedCrew?.documents?.cv?.name || `CV_${selectedCrew?.fullName?.replace(/\s+/g, '_') || 'crew'}.pdf`;
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
       }
       
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-      const url = `${apiBaseUrl}/client/crew/${crewId}/cv?token=${token}&download=true`;
+      // Create blob from response data
+      const blob = new Blob([response.data], { type: contentType });
+      const blobUrl = window.URL.createObjectURL(blob);
       
-      // Create a temporary link to download the file
+      // Create download link
       const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', selectedCrew?.documents?.cv?.name || `CV_${selectedCrew?.fullName?.replace(/\s+/g, '_') || 'crew'}.pdf`);
-      link.target = '_blank';
+      link.href = blobUrl;
+      link.setAttribute('download', filename);
       document.body.appendChild(link);
       link.click();
       link.remove();
       
-      toast.success('CV download started');
+      // Clean up blob URL after a delay
+      setTimeout(() => {
+        window.URL.revokeObjectURL(blobUrl);
+      }, 100);
+      
+      toast.dismiss('download-cv');
+      toast.success('CV downloaded successfully');
     } catch (error) {
       console.error('Error downloading CV:', error);
-      toast.error('Error downloading CV. Please try again.');
+      toast.dismiss('download-cv');
+      const errorMsg = error.response?.data?.message || error.message || 'Unknown error';
+      toast.error(`Failed to download CV: ${errorMsg}`);
     }
   };
 
@@ -971,6 +1076,15 @@ const ClientPortal = () => {
       return () => clearTimeout(timeout);
     }
   }, [showDocumentModal, documentLoading]);
+
+  // Cleanup blob URL on unmount or modal close
+  useEffect(() => {
+    return () => {
+      if (documentUrl && documentUrl.startsWith('blob:')) {
+        window.URL.revokeObjectURL(documentUrl);
+      }
+    };
+  }, [documentUrl]);
 
   const handleViewCertificate = async (crewId, docType) => {
     try {
@@ -995,28 +1109,38 @@ const ClientPortal = () => {
         ? `/client/crew/${crewId}/cv`
         : `/client/crew/${crewId}/certificate/${docType}`;
       
-      // Use the API endpoint with authentication token
-      const token = localStorage.getItem('token');
-      if (!token) {
-        toast.error('Authentication required. Please login again.');
-        return;
-      }
+      // Show loading toast
+      toast.loading('Loading document...', { id: 'view-document' });
       
-      // Build URL with token for iframe access
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-      const url = `${apiBaseUrl}${endpoint}?token=${token}`;
+      // Fetch document as blob using api utility (same approach as admin)
+      const response = await api.get(endpoint, {
+        responseType: 'blob'
+      });
       
-      console.log('[DEBUG] Viewing document:', { crewId, docType, endpoint, url });
+      // Get content type from response headers
+      const contentType = response.headers['content-type'] || 'application/pdf';
       
-      // Set document URL and show modal (view-only, no download)
-      setDocumentUrl(url);
+      // Create blob from response data
+      const blob = new Blob([response.data], { type: contentType });
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Dismiss loading toast
+      toast.dismiss('view-document');
+      
+      // Set document URL (blob URL) and show modal (view-only, no download)
+      setDocumentUrl(blobUrl);
       setDocumentType(docType);
-      setDocumentLoading(true);
+      setDocumentLoading(false);
       setDocumentError(false);
       setShowDocumentModal(true);
+      
+      console.log('[DEBUG] Viewing document:', { crewId, docType, endpoint, contentType });
     } catch (error) {
       console.error('Error viewing certificate:', error);
+      toast.dismiss('view-document');
       toast.error('Error viewing document: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+      setDocumentError(true);
+      setDocumentLoading(false);
     }
   };
 
@@ -1616,6 +1740,7 @@ const ClientPortal = () => {
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Meeting Link</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Flight Ticket</th>
                         <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
                       </tr>
                     </thead>
@@ -1674,6 +1799,25 @@ const ClientPortal = () => {
                                 <span className="text-sm text-gray-400">-</span>
                               )}
                             </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {request.status === 'onboarded' && request.flightTicket ? (
+                                <div className="text-sm">
+                                  {request.flightTicket.documentUrl ? (
+                                    <button
+                                      onClick={() => handleDownloadFlightTicket(request._id)}
+                                      className="text-green-600 hover:text-green-800 underline flex items-center"
+                                    >
+                                      <Download className="h-3 w-3 mr-1" />
+                                      Download
+                                    </button>
+                                  ) : (
+                                    <span className="text-gray-400 text-xs">Available</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-sm text-gray-400">-</span>
+                              )}
+                            </td>
                             <td className="px-4 py-3 whitespace-nowrap text-center">
                               <div className="flex items-center justify-center gap-2 flex-wrap">
                                 {request.status === 'approved_to_view' && (
@@ -1713,13 +1857,41 @@ const ClientPortal = () => {
                                     Upload Contract Required
                                   </span>
                                 )}
+                                {request.status === 'onboarded' && (
+                                  <>
+                                    {request.flightTicket && request.flightTicket.documentUrl && (
+                                      <button
+                                        onClick={() => handleDownloadFlightTicket(request._id)}
+                                        className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 flex items-center gap-1"
+                                        title="Download Flight Ticket"
+                                      >
+                                        <Download className="h-3 w-3" />
+                                        Download Ticket
+                                      </button>
+                                    )}
+                                    {(request.vesselAssignmentRequested || !request.vesselAssigned) && (
+                                      <button
+                                        onClick={() => handleAssignVesselFromRequest(request._id)}
+                                        className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+                                        title="Assign Vessel"
+                                      >
+                                        Assign Vessel
+                                      </button>
+                                    )}
+                                    {request.vesselAssigned && (
+                                      <span className="text-xs text-green-600 font-medium">
+                                        ✓ Vessel Assigned
+                                      </span>
+                                    )}
+                                  </>
+                                )}
                               </div>
                             </td>
                           </tr>
                         ))
                       ) : (
                         <tr>
-                          <td colSpan="6" className="px-4 py-8 text-center">
+                          <td colSpan="7" className="px-4 py-8 text-center">
                             <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                             <p className="text-sm text-gray-500">No requests found</p>
                           </td>
@@ -2098,7 +2270,7 @@ const ClientPortal = () => {
                                   <Eye className="h-3 w-3" />
                                   <span>View CV</span>
                                 </button>
-                                {selectedCrew?.approvedForClients && selectedCrew?.priority && selectedCrew?.documents?.cv?.canDownload !== false ? (
+                                {(hasApprovedRequest(selectedCrew._id) || (selectedCrew?.approvedForClients && selectedCrew?.priority)) && selectedCrew?.documents?.cv?.canDownload !== false ? (
                                   <button
                                     onClick={() => handleDownloadCV(selectedCrew._id)}
                                     className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
@@ -2111,7 +2283,7 @@ const ClientPortal = () => {
                                   <button
                                     disabled
                                     className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
-                                    title="CV download requires 'Approve for Client View' and 'Mark as Priority' to be enabled by admin"
+                                    title={hasApprovedRequest(selectedCrew._id) ? "CV download available after admin approval" : "CV download requires admin approval of your request or 'Approve for Client View' and 'Mark as Priority' to be enabled by admin"}
                                   >
                                     <Download className="h-3 w-3" />
                                     <span>Download CV</span>
@@ -2602,7 +2774,14 @@ const ClientPortal = () => {
                 <h3 className="text-base font-bold capitalize">{documentType} Document - View Only</h3>
               </div>
               <button
-                onClick={() => setShowDocumentModal(false)}
+                onClick={() => {
+                  // Clean up blob URL when closing modal
+                  if (documentUrl && documentUrl.startsWith('blob:')) {
+                    window.URL.revokeObjectURL(documentUrl);
+                  }
+                  setShowDocumentModal(false);
+                  setDocumentUrl('');
+                }}
                 className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
               >
                 <X className="h-5 w-5" />
@@ -2610,10 +2789,10 @@ const ClientPortal = () => {
             </div>
 
             {/* View Only Notice */}
-            <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-2 flex items-center justify-between">
+            <div className="border-b border-yellow-200 px-4 py-2 flex items-center justify-between">
               <div className="flex items-center space-x-2 text-xs text-yellow-800">
                 <AlertCircle className="h-4 w-4" />
-                <span className="font-medium">View Only - Download and Print are disabled for security</span>
+                <span className="font-medium"></span>
               </div>
             </div>
 
@@ -2711,7 +2890,14 @@ const ClientPortal = () => {
                 </div>
               </div>
               <button
-                onClick={() => setShowDocumentModal(false)}
+                onClick={() => {
+                  // Clean up blob URL when closing modal
+                  if (documentUrl && documentUrl.startsWith('blob:')) {
+                    window.URL.revokeObjectURL(documentUrl);
+                  }
+                  setShowDocumentModal(false);
+                  setDocumentUrl('');
+                }}
                 className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
               >
                 Close Viewer

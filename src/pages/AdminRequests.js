@@ -29,7 +29,8 @@ import {
   Upload,
   FileText,
   Download,
-  CheckCircle
+  CheckCircle,
+  Plane
 } from 'lucide-react';
 
 const AdminRequests = () => {
@@ -84,12 +85,47 @@ const AdminRequests = () => {
     interviewDate: '',
     meetingNotes: ''
   });
+  const [flightRequestsMap, setFlightRequestsMap] = useState({}); // Map crewId/clientId to flight request
+  const [selectedFlightRequest, setSelectedFlightRequest] = useState(null); // Selected flight request for modal
+  const [showTicketUploadModal, setShowTicketUploadModal] = useState(false);
+  const [ticketFile, setTicketFile] = useState(null);
+  const [isUploadingTicket, setIsUploadingTicket] = useState(false);
 
   useEffect(() => {
     console.log('AdminRequests useEffect triggered:', { currentPage, filters, user });
     fetchRequests();
     fetchBarToRespond();
+    fetchFlightRequests();
   }, [currentPage, filters]);
+
+  const fetchFlightRequests = async () => {
+    try {
+      const response = await api.get('/flight-requests?limit=1000'); // Get all flight requests
+      const requests = response.data.requests || [];
+      
+      // Create a map: crewId -> flight request
+      const map = {};
+      requests.forEach(req => {
+        if (req.crewId) {
+          map[req.crewId] = req;
+        }
+        // Also map by client ID if available
+        if (req.requestedBy && req.requestedByModel === 'Client') {
+          if (!map[`client_${req.requestedBy}`]) {
+            map[`client_${req.requestedBy}`] = [];
+          }
+          if (Array.isArray(map[`client_${req.requestedBy}`])) {
+            map[`client_${req.requestedBy}`].push(req);
+          }
+        }
+      });
+      
+      setFlightRequestsMap(map);
+    } catch (error) {
+      console.error('Error fetching flight requests:', error);
+      // Don't show toast - this is background fetch
+    }
+  };
 
   const fetchBarToRespond = async () => {
     try {
@@ -182,6 +218,27 @@ const AdminRequests = () => {
       const response = await api.get(`/admin/requests/${requestId}`);
       setSelectedRequest(response.data);
       setShowDetailModal(true);
+      
+      // Also fetch flight request if exists for this request
+      const request = response.data;
+      const crewId = request.crew?._id || request.crew;
+      const clientId = request.client?._id || request.client;
+      const flightRequest = flightRequestsMap[crewId] || 
+                           (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`]) 
+                            ? flightRequestsMap[`client_${clientId}`][0] 
+                            : null);
+      
+      if (flightRequest) {
+        try {
+          const flightResponse = await api.get(`/flight-requests/${flightRequest._id}`);
+          setSelectedFlightRequest(flightResponse.data);
+        } catch (flightError) {
+          console.error('Error fetching flight request details:', flightError);
+          setSelectedFlightRequest(null);
+        }
+      } else {
+        setSelectedFlightRequest(null);
+      }
     } catch (error) {
       console.error('Error fetching request details:', error);
     }
@@ -304,6 +361,83 @@ const AdminRequests = () => {
       toast.error(error.response?.data?.message || 'Failed to request contract');
       // Re-enable button on error
       setDisabledButtons(prev => ({ ...prev, [`contract_${requestId}`]: false }));
+    }
+  };
+
+  const handleApproveFlightRequest = async (flightRequestId) => {
+    // Disable button immediately
+    setDisabledButtons(prev => ({ ...prev, [`flight_approve_${flightRequestId}`]: true }));
+    
+    try {
+      await api.patch(`/flight-requests/${flightRequestId}/status`, {
+        status: 'approved',
+        adminNotes: 'Flight request approved from admin requests page'
+      });
+      toast.success('Flight request approved successfully!');
+      
+      // Fetch the approved flight request and show ticket upload modal
+      const flightResponse = await api.get(`/flight-requests/${flightRequestId}`);
+      setSelectedFlightRequest(flightResponse.data);
+      setShowTicketUploadModal(true);
+      
+      fetchFlightRequests(); // Refresh flight requests to update status
+      fetchRequests(); // Refresh main requests
+    } catch (error) {
+      console.error('Error approving flight request:', error);
+      toast.error(error.response?.data?.message || 'Failed to approve flight request');
+      // Re-enable button on error
+      setDisabledButtons(prev => ({ ...prev, [`flight_approve_${flightRequestId}`]: false }));
+    }
+  };
+
+  const handleBookingUnderProcess = async (flightRequestId) => {
+    // Disable button immediately
+    setDisabledButtons(prev => ({ ...prev, [`flight_booking_${flightRequestId}`]: true }));
+    
+    try {
+      await api.patch(`/flight-requests/${flightRequestId}/status`, {
+        status: 'booking_under_processing',
+        adminNotes: 'Flight booking is under processing'
+      });
+      toast.success('Flight request status updated to booking under processing!');
+      fetchFlightRequests(); // Refresh flight requests to update status
+      fetchRequests(); // Refresh main requests
+    } catch (error) {
+      console.error('Error updating flight request status:', error);
+      toast.error(error.response?.data?.message || 'Failed to update status');
+      // Re-enable button on error
+      setDisabledButtons(prev => ({ ...prev, [`flight_booking_${flightRequestId}`]: false }));
+    }
+  };
+
+  const handleSubmitTicketUpload = async () => {
+    if (!ticketFile || !selectedFlightRequest) {
+      toast.error('Please select a ticket file');
+      return;
+    }
+
+    try {
+      setIsUploadingTicket(true);
+      const formData = new FormData();
+      formData.append('ticket', ticketFile);
+
+      await api.post(`/flight-requests/${selectedFlightRequest._id}/upload-ticket`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      toast.success('Ticket uploaded successfully!');
+      setShowTicketUploadModal(false);
+      setTicketFile(null);
+      setSelectedFlightRequest(null);
+      fetchFlightRequests();
+      fetchRequests();
+    } catch (error) {
+      console.error('Upload ticket error:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload ticket');
+    } finally {
+      setIsUploadingTicket(false);
     }
   };
 
@@ -870,18 +1004,13 @@ const AdminRequests = () => {
                                     <span className="text-xs text-gray-600 font-medium">{request.requestType}</span>
                                     
                                     <div className="flex items-center gap-1 flex-wrap">
-                                      {/* View Details - Always visible */}
-                                      <button
-                                        onClick={() => handleViewDetails(request._id)}
-                                        className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                                        title={`View ${request.requestType} Details`}
-                                      >
-                                        <Eye className="h-3 w-3 mr-1" />
-                                        View
-                                      </button>
-
-                                      {/* Approve to View - Only for pending status and needs response */}
-                                      {needsResponse && request.status === 'pending' && (
+                                      {/* Determine which button to show based on status and needsResponse */}
+                                      {(() => {
+                                        // Priority order: Show only the most relevant/required button
+                                        
+                                        // 1. If pending and needs response → Show Approve button
+                                        if (needsResponse && request.status === 'pending') {
+                                          return (
                                         <button
                                           onClick={() => handleApproveToView(request._id)}
                                           disabled={approveDisabled}
@@ -895,10 +1024,12 @@ const AdminRequests = () => {
                                           <CheckCircle className="h-3 w-3 mr-1" />
                                           Approve
                                         </button>
-                                      )}
+                                          );
+                                        }
 
-                                      {/* Schedule Meeting - For approved_to_view, hold, or pending and needs response */}
-                                      {needsResponse && ['approved_to_view', 'hold', 'pending'].includes(request.status) && (
+                                        // 2. If approved_to_view or hold and needs response → Show Meeting button
+                                        if (needsResponse && ['approved_to_view', 'hold'].includes(request.status)) {
+                                          return (
                                         <button
                                           onClick={() => handleScheduleMeeting(request)}
                                           disabled={meetingDisabled}
@@ -912,10 +1043,12 @@ const AdminRequests = () => {
                                           <Calendar className="h-3 w-3 mr-1" />
                                           Meeting
                                         </button>
-                                      )}
+                                          );
+                                        }
 
-                                      {/* Request Contract - For hired status (always show, not just needsResponse) */}
-                                      {request.status === 'hired' && (
+                                        // 3. If hired → Show Contract button
+                                        if (request.status === 'hired') {
+                                          return (
                                         <button
                                           onClick={() => handleRequestContract(request._id)}
                                           disabled={contractDisabled}
@@ -929,24 +1062,70 @@ const AdminRequests = () => {
                                           <Upload className="h-3 w-3 mr-1" />
                                           Contract
                                         </button>
-                                      )}
+                                          );
+                                        }
 
-                                      {/* Assign Vessel - For contract_uploaded status and needs response */}
-                                      {needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && (
+                                        // 4. If contract_uploaded and needs response → Show Assign Vessel button
+                                        if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned) {
+                                          return (
                                         <button
-                                          onClick={() => {
-                                            handleRequestVesselAssignment(request._id);
-                                          }}
+                                              onClick={() => handleRequestVesselAssignment(request._id)}
                                           className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
                                           title="Request Client to Assign Vessel"
                                         >
                                           <Ship className="h-3 w-3 mr-1" />
                                           Assign Vessel
                                         </button>
-                                      )}
-
-                                      {/* Respond - Hide if already responded (has adminResponse) */}
-                                      {!request.adminResponse && (
+                                          );
+                                        }
+                                        
+                                        // 5. Check for flight request - Show buttons if exists
+                                        const crewId = request.crew?._id || request.crew;
+                                        const clientId = request.client?._id || request.client;
+                                        const flightRequest = flightRequestsMap[crewId] || 
+                                                             (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`]) 
+                                                              ? flightRequestsMap[`client_${clientId}`][0] 
+                                                              : null);
+                                        
+                                        if (flightRequest && flightRequest.status === 'pending') {
+                                          const approveDisabled = disabledButtons[`flight_approve_${flightRequest._id}`];
+                                          const bookingDisabled = disabledButtons[`flight_booking_${flightRequest._id}`];
+                                          
+                                          return (
+                                            <>
+                                              <button
+                                                onClick={() => handleApproveFlightRequest(flightRequest._id)}
+                                                disabled={approveDisabled}
+                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                                                  approveDisabled
+                                                    ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                    : 'text-white bg-green-600 hover:bg-green-700'
+                                                }`}
+                                                title="Approve Flight Request"
+                                              >
+                                                <CheckCircle className="h-3 w-3 mr-1" />
+                                                Approve
+                                              </button>
+                                              <button
+                                                onClick={() => handleBookingUnderProcess(flightRequest._id)}
+                                                disabled={bookingDisabled}
+                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                                                  bookingDisabled
+                                                    ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                    : 'text-white bg-orange-600 hover:bg-orange-700'
+                                                }`}
+                                                title="Mark as Booking Under Process"
+                                              >
+                                                <Clock className="h-3 w-3 mr-1" />
+                                                Booking Process
+                                              </button>
+                                            </>
+                                          );
+                                        }
+                                        
+                                        // 6. If no adminResponse and no other action needed → Show Respond button
+                                        if (!request.adminResponse) {
+                                          return (
                                         <button
                                           onClick={() => handleRespond(request)}
                                           className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors"
@@ -955,7 +1134,21 @@ const AdminRequests = () => {
                                           <Edit className="h-3 w-3 mr-1" />
                                           Respond
                                         </button>
-                                      )}
+                                          );
+                                        }
+                                        
+                                        // 7. Default: Show View button if no other action is needed
+                                        return (
+                                          <button
+                                            onClick={() => handleViewDetails(request._id)}
+                                            className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                            title={`View ${request.requestType} Details`}
+                                          >
+                                            <Eye className="h-3 w-3 mr-1" />
+                                            View
+                                          </button>
+                                        );
+                                      })()}
                                     </div>
                                   </div>
                                 );
@@ -1092,7 +1285,10 @@ const AdminRequests = () => {
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-base font-medium text-gray-900">Request Details</h3>
                 <button
-                  onClick={() => setShowDetailModal(false)}
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    setSelectedFlightRequest(null);
+                  }}
                   className="text-gray-400 hover:text-gray-600"
                 >
                   <X className="h-6 w-6" />
@@ -1354,6 +1550,89 @@ const AdminRequests = () => {
                         </div>
                       </div>
                     )}
+
+                    {/* Flight Request Details */}
+                    {selectedFlightRequest && (
+                      <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                        <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                          <Plane className="h-4 w-4 mr-2 text-indigo-600" />
+                          Flight Request Details
+                        </h5>
+                        <div className="space-y-1.5 text-sm">
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Crew Name:</span>
+                            <span className="text-gray-900">{selectedFlightRequest.crewName || 'N/A'}</span>
+                  </div>
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Passport Number:</span>
+                            <span className="text-gray-900">{selectedFlightRequest.passportNumber || 'N/A'}</span>
+                          </div>
+                          {selectedFlightRequest.passportExpiryDate && (
+                            <div className="flex">
+                              <span className="font-medium text-gray-700 w-28">Passport Expiry:</span>
+                              <span className="text-gray-900">{new Date(selectedFlightRequest.passportExpiryDate).toLocaleDateString()}</span>
+                            </div>
+                          )}
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Departure From:</span>
+                            <span className="text-gray-900">{selectedFlightRequest.departureFrom || 'N/A'}</span>
+                          </div>
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Destination To:</span>
+                            <span className="text-gray-900">{selectedFlightRequest.destinationTo || 'N/A'}</span>
+                          </div>
+                          {selectedFlightRequest.departureDate && (
+                            <div className="flex">
+                              <span className="font-medium text-gray-700 w-28">Departure Date:</span>
+                              <span className="text-gray-900">{new Date(selectedFlightRequest.departureDate).toLocaleDateString()}</span>
+                            </div>
+                          )}
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Fare Type:</span>
+                            <span className="text-gray-900 capitalize">{selectedFlightRequest.fareType || 'N/A'}</span>
+                          </div>
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-28">Status:</span>
+                            <span className={`px-2 py-0.5 rounded text-xs font-medium ${
+                              selectedFlightRequest.status === 'approved' ? 'bg-green-100 text-green-800' :
+                              selectedFlightRequest.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              selectedFlightRequest.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                              selectedFlightRequest.status === 'booked' ? 'bg-blue-100 text-blue-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {selectedFlightRequest.status || 'N/A'}
+                            </span>
+                          </div>
+                          {selectedFlightRequest.additionalNotes && (
+                            <div>
+                              <span className="font-medium text-gray-700 block mb-1">Additional Notes:</span>
+                              <p className="text-gray-900 bg-white p-2 rounded border">{selectedFlightRequest.additionalNotes}</p>
+                            </div>
+                          )}
+                          {selectedFlightRequest.adminNotes && (
+                            <div>
+                              <span className="font-medium text-gray-700 block mb-1">Admin Notes:</span>
+                              <p className="text-gray-900 bg-white p-2 rounded border">{selectedFlightRequest.adminNotes}</p>
+                            </div>
+                          )}
+                          {selectedFlightRequest.ticket && selectedFlightRequest.ticket.url && (
+                            <div className="mt-2 pt-2 border-t border-indigo-200">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-gray-700">Ticket:</span>
+                                <a
+                                  href={`/flight-requests/${selectedFlightRequest._id}/ticket`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 hover:text-blue-800 underline text-sm"
+                                >
+                                  View Ticket
+                                </a>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1427,10 +1706,93 @@ const AdminRequests = () => {
                 )}
 
                 <button
-                  onClick={() => setShowDetailModal(false)}
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    setSelectedFlightRequest(null);
+                  }}
                   className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >
                   Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ticket Upload Modal */}
+      {showTicketUploadModal && selectedFlightRequest && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative mx-auto p-4 border w-full max-w-md shadow-2xl rounded-xl bg-white">
+            <div className="mt-2">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-base font-medium text-gray-900">Upload Flight Ticket</h3>
+                <button
+                  onClick={() => {
+                    setShowTicketUploadModal(false);
+                    setTicketFile(null);
+                    setSelectedFlightRequest(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                  <p className="text-xs text-gray-700 mb-2">
+                    <span className="font-medium">Crew:</span> {selectedFlightRequest.crewName}
+                  </p>
+                  <p className="text-xs text-gray-700">
+                    <span className="font-medium">Route:</span> {selectedFlightRequest.departureFrom} → {selectedFlightRequest.destinationTo}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">Select Ticket File *</label>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => setTicketFile(e.target.files[0])}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    required
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Allowed formats: PDF, JPG, JPEG, PNG (Max 10MB)</p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-end space-x-2">
+                <button
+                  onClick={() => {
+                    setShowTicketUploadModal(false);
+                    setTicketFile(null);
+                    setSelectedFlightRequest(null);
+                  }}
+                  className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmitTicketUpload}
+                  disabled={!ticketFile || isUploadingTicket}
+                  className={`px-3 py-1.5 text-sm text-white rounded-lg flex items-center ${
+                    !ticketFile || isUploadingTicket
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-green-600 hover:bg-green-700'
+                  }`}
+                >
+                  {isUploadingTicket ? (
+                    <>
+                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload Ticket
+                    </>
+                  )}
                 </button>
               </div>
             </div>
