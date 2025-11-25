@@ -57,7 +57,7 @@ const AdminRoutes = () => {
 const ClientRoutes = () => {
   return (
     <Routes>
-              <TestCICD />
+              
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/my-fleet" element={<MyFleet />} />
