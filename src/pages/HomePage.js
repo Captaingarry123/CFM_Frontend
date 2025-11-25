@@ -542,7 +542,7 @@ const HomePage = () => {
       let errorMessage = 'Registration failed. Please try again.';
       
       if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = 'Cannot connect to server. Please check if the backend server is running on http://localhost:5000';
+        errorMessage = 'Cannot connect to server. Please check if the backend server is running on http://https://crewdex.com.au';
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.response?.data?.error) {

@@ -280,7 +280,7 @@ const FlightRequestsList = () => {
         return;
       }
       
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
       const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}`;
       window.open(url, '_blank');
     } catch (error) {
@@ -297,7 +297,7 @@ const FlightRequestsList = () => {
         return;
       }
       
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
       const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}&download=true`;
       window.open(url, '_blank');
     } catch (error) {
