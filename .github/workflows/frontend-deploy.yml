@@ -7,29 +7,29 @@ on:
       - "frontend/**"
 
 jobs:
-  build-deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Code
         uses: actions/checkout@v3
 
-      - name: Install Node
+      - name: Setup Node
         uses: actions/setup-node@v3
         with:
           node-version: 18
 
-      - name: Install deps
+      - name: Install Dependencies
         run: |
           cd frontend
           npm install
 
-      - name: Build
+      - name: Build Project
         run: |
           cd frontend
           npm run build
 
-      - name: Upload to VPS
+      - name: Upload Build to VPS
         run: |
           rsync -avz --delete \
             -e "ssh -o StrictHostKeyChecking=no" \
