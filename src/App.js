@@ -8,7 +8,7 @@ import { NotificationProvider } from './contexts/NotificationContext';
 
 // Pages
 import HomePage from './pages/HomePage';
-import CrewRegistration from './pages/CrewRegistration';
+// import CrewRegistration from './pages/CrewRegistration';
 import AdminLogin from './pages/AdminLogin';
 import ClientLogin from './pages/ClientLogin';
 import AdminDashboard from './pages/AdminDashboard';
