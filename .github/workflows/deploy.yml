@@ -3,7 +3,7 @@
   with:
     host: ${{ secrets.HOSTNAME }}
     username: ${{ secrets.USERNAME }}
-    password: ${{ secrets.SSH_PASSWORD }}  # Add this secret
+    key: ${{ secrets.SSH_PRIVATE_KEY }}  # Use key instead of password
     script: |
       echo "🚀 Deploying Frontend..."
       cd /var/www/crewdex/frontend
