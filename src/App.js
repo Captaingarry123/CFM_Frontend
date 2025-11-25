@@ -34,7 +34,6 @@ import VesselCrewList from './pages/VesselCrewList';
 // Admin Routes Component
 const AdminRoutes = () => {
   return (
-        <TestCICD />
     <Routes>
       <Route path="/dashboard" element={<AdminDashboard />} />
       <Route path="/crew" element={<CrewManagement />} />
@@ -57,8 +56,8 @@ const AdminRoutes = () => {
 // Client Routes Component
 const ClientRoutes = () => {
   return (
-        <TestCICD />
     <Routes>
+              <TestCICD />
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/my-fleet" element={<MyFleet />} />
@@ -79,7 +78,7 @@ const ProtectedRoute = ({ children, userType }) => {
   // Show loading spinner while checking authentication
   if (loading) {
     return (
-        <TestCICD />
+
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
@@ -106,7 +105,6 @@ const ProtectedRoute = ({ children, userType }) => {
 
 function App() {
   return (
-        <TestCICD />
     <AuthProvider>
       <Router
         future={{
@@ -173,24 +171,4 @@ function App() {
 }
 
 export default App;
-// CI/CD test Tue Nov 25 08:53:48 UTC 2025
-// CI/CD TEST - Pipeline Verification - Tue Nov 25 09:35:01 UTC 2025
 
-// CI/CD TEST COMPONENT - REMOVE AFTER VERIFICATION
-export function TestCICD() {
-  return (
-        <TestCICD />
-    <div style={{
-      position: 'fixed',
-      top: '10px',
-      right: '10px',
-      background: 'green',
-      color: 'white',
-      padding: '10px',
-      borderRadius: '5px',
-      zIndex: 9999
-    }}>
-      ✅ CI/CD Working!<br/>{new Date().toLocaleString()}
-    </div>
-  );
-}
