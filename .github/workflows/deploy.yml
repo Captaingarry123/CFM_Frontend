@@ -1,43 +1,13 @@
-name: Deploy to Production
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
-      
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '18'
-        cache: 'npm'
-        
-    - name: Install dependencies
-      run: npm install
-      
-    - name: Run tests
-      run: npm test -- --watchAll=false
-      
-    - name: Build project
-      run: npm run build
-      
-    - name: Deploy to server
-      uses: appleboy/ssh-action@v0.1.7
-      with:
-        host: ${{ secrets.SERVER_IP }}
-        username: ${{ secrets.SSH_USERNAME }}
-        key: ${{ secrets.SSH_PRIVATE_KEY }}
-        script: |
-          cd /var/www/crewdex/frontend
-          git pull origin main
-          npm install
-          npm run build
-          echo "✅ Frontend deployed successfully!"
+- name: Deploy to VPS
+  uses: appleboy/ssh-action@v1.0.3
+  with:
+    host: ${{ secrets.HOSTNAME }}
+    username: ${{ secrets.USERNAME }}
+    password: ${{ secrets.SSH_PASSWORD }}  # Add this secret
+    script: |
+      echo "🚀 Deploying Frontend..."
+      cd /var/www/crewdex/frontend
+      git pull origin main
+      npm install
+      npm run build
+      echo "✅ Frontend deployed successfully!"
