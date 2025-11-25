@@ -3,8 +3,6 @@ name: Deploy Frontend to VPS
 on:
   push:
     branches: ["main"]
-    # paths:
-    #   - "frontend/**"
 
 jobs:
   build-and-deploy:
@@ -21,17 +19,14 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          cd frontend
           npm install
 
       - name: Build Project
         run: |
-          cd frontend
           npm run build
 
       - name: Upload Build to VPS
         run: |
           rsync -avz --delete \
             -e "ssh -o StrictHostKeyChecking=no" \
-            ./frontend/build/ \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/frontend/
+            ./build/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/frontend/
