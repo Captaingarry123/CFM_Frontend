@@ -25,6 +25,7 @@ const ClientDashboardContent = () => {
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [dashboardData, setDashboardData] = useState({
+    availableCrewCount: 0,
     shortlistedCount: 0,
     requestsCount: 0,
     approvedRequestsCount: 0,
@@ -40,13 +41,40 @@ const ClientDashboardContent = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      console.log('Fetching dashboard data...');
-      const response = await api.get('/client/dashboard');
-      console.log('Dashboard API response:', response.data);
-      setDashboardData(response.data);
+      console.log('[CLIENT DASHBOARD] Fetching dashboard data...');
+      
+      // Add timeout to prevent hanging
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Request timeout')), 10000)
+      );
+      
+      const response = await Promise.race([
+        api.get('/client/dashboard'),
+        timeoutPromise
+      ]);
+      
+      console.log('[CLIENT DASHBOARD] Dashboard API response:', response.data);
+      
+      // Ensure all required fields are present
+      setDashboardData({
+        availableCrewCount: response.data?.availableCrewCount || 0,
+        shortlistedCount: response.data?.shortlistedCount || 0,
+        requestsCount: response.data?.requestsCount || 0,
+        approvedRequestsCount: response.data?.approvedRequestsCount || 0,
+        recentRequests: response.data?.recentRequests || []
+      });
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-      console.error('Error details:', error.response?.data);
+      console.error('[CLIENT DASHBOARD] Error fetching dashboard data:', error);
+      console.error('[CLIENT DASHBOARD] Error details:', error.response?.data);
+      
+      // Set default values on error
+      setDashboardData({
+        availableCrewCount: 0,
+        shortlistedCount: 0,
+        requestsCount: 0,
+        approvedRequestsCount: 0,
+        recentRequests: []
+      });
     } finally {
       setLoading(false);
     }
