@@ -234,7 +234,7 @@ const AdminDashboardContent = () => {
                 className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
               />
             </div>
-              <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">CFM Group Admin</h1>
+              <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">CFM Group Adminsssssssssssssssssssssssssssssss</h1>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
               {/* Refresh Button */}
