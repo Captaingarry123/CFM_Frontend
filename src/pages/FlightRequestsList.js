@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -280,8 +280,7 @@ const FlightRequestsList = () => {
         return;
       }
       
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
-      const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}`;
+      const url = `${getFullApiUrl(`/flight-requests/${requestId}/ticket`)}?token=${token}`;
       window.open(url, '_blank');
     } catch (error) {
       console.error('Error viewing ticket:', error);
@@ -297,8 +296,7 @@ const FlightRequestsList = () => {
         return;
       }
       
-      const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
-      const url = `${apiBaseUrl}/flight-requests/${requestId}/ticket?token=${token}&download=true`;
+      const url = `${getFullApiUrl(`/flight-requests/${requestId}/ticket`)}?token=${token}&download=true`;
       window.open(url, '_blank');
     } catch (error) {
       console.error('Error downloading ticket:', error);

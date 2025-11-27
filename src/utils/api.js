@@ -1,28 +1,28 @@
 import axios from 'axios';
 
-// Use REACT_APP_API_URL if set, otherwise use relative/absolute based on environment
+const trimTrailingSlash = (value = '') => value.replace(/\/+$/, '');
+const stripApiSuffix = (value = '') => value.replace(/\/api\/?$/, '');
+
 const getBaseUrl = () => {
-    // If REACT_APP_API_URL is explicitly set, use it
     if (process.env.REACT_APP_API_URL) {
-        const apiUrl = process.env.REACT_APP_API_URL;
-        // Remove trailing /api if present (we'll add it)
-        return apiUrl.replace(/\/api\/?$/, '');
+        const envUrl = trimTrailingSlash(process.env.REACT_APP_API_URL);
+        return stripApiSuffix(envUrl);
     }
 
-    // Otherwise use relative path in production, absolute in development
     return process.env.NODE_ENV === 'production'
-        ? ''  // Empty string for relative paths in production
-        : 'http://https://crewdex.com.au';
+        ? ''
+        : 'https://crewdex.com.au';
 };
 
-const baseUrl = getBaseUrl();
-
-// Ensure API_BASE_URL ends with /api
-const API_BASE_URL = `${baseUrl}/api`;
+const backendBaseUrl = getBaseUrl();
+const sanitizedBackendHost = trimTrailingSlash(backendBaseUrl);
+export const API_BASE_URL = sanitizedBackendHost ? `${sanitizedBackendHost}/api` : '/api';
+export const BACKEND_HOST_URL = sanitizedBackendHost || 'relative host (same origin)';
 
 console.log('API Configuration:', {
     NODE_ENV: process.env.NODE_ENV,
-    baseUrl,
+    REACT_APP_API_URL: process.env.REACT_APP_API_URL,
+    backendHost: sanitizedBackendHost || '(relative path)',
     API_BASE_URL
 });
 
@@ -33,6 +33,16 @@ export const api = axios.create({
         'Content-Type': 'application/json',
     },
 });
+
+export const getFullApiUrl = (path = '') => {
+    if (!path) {
+        return API_BASE_URL;
+    }
+
+    const normalizedBase = API_BASE_URL.replace(/\/+$/, '');
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    return `${normalizedBase}${normalizedPath}`;
+};
 
 // Request interceptor to add auth token
 api.interceptors.request.use(

@@ -28,7 +28,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api } from '../utils/api';
+import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
 import styles from './ClientPortal.module.css';
 
 const RANKS = [
@@ -587,9 +587,15 @@ const ClientPortal = () => {
     const handleViewDetails = async (crewId) => {
         try {
             console.log('Fetching crew details for:', crewId);
-            console.log('API base URL:', process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api');
-            console.log('Full URL:', `${process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api'}/client/crew/${crewId}`);
+            console.log('API base URL:', API_BASE_URL);
+            console.log('Full URL:', getFullApiUrl(`/client/crew/${crewId}`));
             console.log('Token present:', !!localStorage.getItem('token'));
+
+            // Show modal immediately with loader
+            setSelectedCrew(null);
+            setShowDetailModal(true);
+            setSidebarOpen(false);
+            setShowRequestModal(false);
 
             const response = await api.get(`/client/crew/${crewId}`);
             console.log('Crew details response:', response.data);
@@ -597,11 +603,6 @@ const ClientPortal = () => {
             console.log('Documents available:', response.data.documents);
 
             setSelectedCrew(response.data);
-            setShowDetailModal(true);
-            // Hide sidebar when modal opens
-            setSidebarOpen(false);
-            // Close Send Request modal if it's open
-            setShowRequestModal(false);
         } catch (error) {
             console.error('Error fetching crew details:', error);
             console.error('Error details:', {
@@ -614,7 +615,7 @@ const ClientPortal = () => {
 
             let errorMessage = 'Error fetching crew details: ';
             if (error.code === 'ERR_NETWORK') {
-                errorMessage += 'Network error - Please check if backend server is running on http://https://crewdex.com.au';
+                errorMessage += `Network error - Please check if backend server is reachable at ${BACKEND_HOST_URL}`;
             } else if (error.response?.data?.message) {
                 errorMessage += error.response.data.message;
             } else {
@@ -623,6 +624,8 @@ const ClientPortal = () => {
 
             toast.error(errorMessage);
             console.error('Full error object:', error);
+            setShowDetailModal(false);
+            setSidebarOpen(true);
         }
     };
 
@@ -2059,7 +2062,7 @@ const ClientPortal = () => {
             </div>
 
             {/* Crew Detail Modal */}
-            {showDetailModal && selectedCrew && (
+            {showDetailModal && (
                 <div
                     className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4"
                     onClick={(e) => {
@@ -2087,7 +2090,17 @@ const ClientPortal = () => {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-5">
+                            {!selectedCrew ? (
+                                <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
+                                    <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                    </svg>
+                                    <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-5">
                                 {/* Personal Information */}
                                 <div>
                                     <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
@@ -2367,6 +2380,8 @@ const ClientPortal = () => {
                                     Close
                                 </button>
                             </div>
+                        </>
+                    )}
                         </div>
                     </div>
                 </div>

@@ -4,7 +4,7 @@ import { useDropzone } from 'react-dropzone';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Ship, Users, Shield, FileText, ArrowRight, CheckCircle, Globe, Award, Rocket, TrendingUp, Bell, MapPin, Brain, CreditCard, UserCheck, Mail, Instagram, Upload, User, FileCheck, Plus, ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
-import { api } from '../utils/api';
+import { api, BACKEND_HOST_URL } from '../utils/api';
 
 const RANKS = [
   'Master / Captain', 'Chief Officer', '2nd Officer', '3rd Officer',
@@ -542,7 +542,7 @@ const HomePage = () => {
       let errorMessage = 'Registration failed. Please try again.';
       
       if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-        errorMessage = 'Cannot connect to server. Please check if the backend server is running on http://https://crewdex.com.au';
+        errorMessage = `Cannot connect to server. Please check if the backend server is reachable at ${BACKEND_HOST_URL}`;
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.response?.data?.error) {

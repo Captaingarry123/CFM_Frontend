@@ -71,6 +71,7 @@ const CrewManagementContent = () => {
   const fetchCrewsRef = useRef(false);
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
   const [showCVReuploadModal, setShowCVReuploadModal] = useState(false);
@@ -374,6 +375,11 @@ const CrewManagementContent = () => {
 
   const handleViewDetails = async (crewId) => {
     try {
+      setDetailLoading(true);
+      setSelectedCrew(null);
+      setShowDetailModal(true);
+      setSidebarOpen(false);
+
       const response = await api.get(`/crew/${crewId}`, {
         timeout: 10000 // 10 seconds timeout
       });
@@ -382,11 +388,12 @@ const CrewManagementContent = () => {
       console.log('[FRONTEND] Total documents:', Object.keys(response.data.documents || {}).length);
       console.log('[FRONTEND] Document details:', response.data.documents);
       setSelectedCrew(response.data);
-      setShowDetailModal(true);
-      // Hide sidebar when modal opens
-      setSidebarOpen(false);
     } catch (error) {
       console.error('Error fetching crew details:', error);
+      setShowDetailModal(false);
+      setSidebarOpen(true);
+    } finally {
+      setDetailLoading(false);
     }
   };
 
@@ -1666,7 +1673,7 @@ const CrewManagementContent = () => {
       </div>
 
       {/* Crew Detail Modal */}
-      {showDetailModal && selectedCrew && (
+      {showDetailModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-10 mx-auto p-0 border w-11/12 max-w-5xl shadow-lg rounded-md bg-white flex flex-col max-h-[90vh]">
             {/* Modal Header - Fixed */}
@@ -1686,7 +1693,17 @@ const CrewManagementContent = () => {
             
             {/* Modal Content - Scrollable */}
             <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {detailLoading || !selectedCrew ? (
+                <div className="flex flex-col items-center justify-center gap-3 py-10 min-h-[320px] text-center">
+                  <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                  </svg>
+                  <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Personal Information */}
                 <div>
                   <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
@@ -1963,7 +1980,8 @@ const CrewManagementContent = () => {
                   </div>
                 </div>
               )}
-
+                </>
+              )}
             </div>
             
             {/* Modal Footer - Fixed at Bottom */}

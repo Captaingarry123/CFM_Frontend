@@ -26,7 +26,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();
@@ -798,9 +798,8 @@ const ClientRequestsContent = () => {
                                                                                                 // Try flight request ticket first, then request flightTicket
                                                                                                 if (flightRequest && flightRequest.ticket && flightRequest.ticket.url) {
                                                                                                     const token = localStorage.getItem('token');
-                                                                                                    const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
-                                                                                                    const url = `${apiBaseUrl}/flight-requests/${flightRequest._id}/ticket?token=${token}&download=true`;
-                                                                                                    window.open(url, '_blank');
+                                                                                                    const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                                                                    window.open(ticketUrl, '_blank');
                                                                                                 } else if (request.flightTicket && request.flightTicket.documentUrl) {
                                                                                                     window.open(request.flightTicket.documentUrl, '_blank');
                                                                                                 } else {

@@ -27,7 +27,7 @@ import FixedSidebar from '../components/FixedSidebar';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 
 const AdminRequests = () => {
     const { user, logout } = useAuth();
@@ -462,13 +462,11 @@ const AdminRequests = () => {
 
     const handleDownloadContract = async (requestId, crewId, contractName, crewName, useRequestSpecific = false) => {
         try {
-            const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://https://crewdex.com.au/api';
-            const token = localStorage.getItem('token');
-
-            // Use request-specific endpoint if available, otherwise use crew endpoint
-            const endpoint = useRequestSpecific && requestId
-                ? `${apiBaseUrl}/admin/requests/${requestId}/contract?download=true`
-                : `${apiBaseUrl}/admin/crew/${crewId}/contract?download=true`;
+        const token = localStorage.getItem('token');
+        const endpointPath = useRequestSpecific && requestId
+            ? `/admin/requests/${requestId}/contract`
+            : `/admin/crew/${crewId}/contract`;
+        const endpoint = `${getFullApiUrl(endpointPath)}?download=true`;
 
             if (!useRequestSpecific && !crewId) {
                 toast.error('Crew ID is missing');
