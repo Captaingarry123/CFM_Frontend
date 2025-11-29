@@ -93,13 +93,24 @@ const ClientPortal = () => {
 
     // Get displayed crews based on active tab
     const getDisplayedCrews = () => {
+        let result = [];
         if (activeTab === 'shortlisted') {
-            return shortlistedCrew;
+            result = shortlistedCrew;
+        } else if (activeTab === 'requests') {
+            result = []; // Requests tab shows request history, not crew list
+        } else {
+            result = crews; // 'all' tab or default
         }
-        if (activeTab === 'requests') {
-            return []; // Requests tab shows request history, not crew list
-        }
-        return crews;
+        
+        console.log('[GET DISPLAYED CREWS]', {
+            activeTab,
+            crewsLength: crews.length,
+            shortlistedLength: shortlistedCrew.length,
+            resultLength: result.length,
+            result: result.slice(0, 3).map(c => ({ id: c._id, name: c.fullName })) // Log first 3 for debugging
+        });
+        
+        return result;
     };
 
     // Request form
@@ -134,7 +145,7 @@ const ClientPortal = () => {
         fetchVessels();
         fetchAssignments();
         fetchPendingContractUploads();
-    }, [currentPage, filters]);
+    }, [currentPage, filters, activeTab]); // Add activeTab to refetch when tab changes
 
     const fetchPendingContractUploads = async () => {
         try {
@@ -287,17 +298,48 @@ const ClientPortal = () => {
     const fetchApprovedCrew = async () => {
         try {
             setLoading(true);
-            const params = new URLSearchParams({
+            
+            // Build params - for 'all' tab, don't filter by status (show all available crew)
+            // For other tabs or if status is in filters, use that status
+            const paramsObj = {
                 page: currentPage,
                 limit: limit,
-                status: 'approved',
                 ...filters
+            };
+            
+            // Only add status filter if:
+            // 1. Not on 'all' tab AND status not already in filters, OR
+            // 2. Status is explicitly in filters (user filtered)
+            if (activeTab !== 'all' && !paramsObj.status) {
+                paramsObj.status = 'approved';
+            }
+            // If on 'all' tab and status is in filters, remove it to show all crew
+            if (activeTab === 'all' && paramsObj.status) {
+                delete paramsObj.status;
+            }
+            
+            const params = new URLSearchParams(paramsObj);
+
+            // Add timeout to prevent hanging (30 seconds max)
+            const response = await api.get(`/client/crew?${params}`, {
+                timeout: 30000 // 30 second timeout
             });
 
-            const response = await api.get(`/client/crew?${params}`);
+            // Log API response for debugging
+            console.log('[FETCH APPROVED CREW] API Response:', {
+                crewsCount: response.data?.crews?.length || 0,
+                total: response.data?.total || 0,
+                totalPages: response.data?.totalPages || 0,
+                activeTab: activeTab,
+                params: paramsObj
+            });
 
-            // Preserve contract documents from existing state before updating
+            // Merge contract documents into new data (defensive: ensure array)
+            const incomingCrews = Array.isArray(response.data?.crews) ? response.data.crews : [];
+            
+            // Use functional update to access current crews state for contract preservation
             setCrews(prevCrews => {
+                // Preserve contract documents from previous state
                 const contractMap = new Map();
                 prevCrews.forEach(crew => {
                     if (crew.documents?.contract) {
@@ -305,8 +347,7 @@ const ClientPortal = () => {
                     }
                 });
 
-                // Merge contract documents into new data
-                const updatedCrews = response.data.crews.map(crew => {
+                const updatedCrews = incomingCrews.map(crew => {
                     const existingContract = contractMap.get(String(crew._id));
                     if (existingContract && (!crew.documents || !crew.documents.contract)) {
                         return {
@@ -320,14 +361,28 @@ const ClientPortal = () => {
                     return crew;
                 });
 
-                console.log('FetchApprovedCrew: Preserved contracts for', contractMap.size, 'crews');
+                console.log('[FETCH APPROVED CREW] Setting crews state:', {
+                    incomingCount: incomingCrews.length,
+                    updatedCount: updatedCrews.length,
+                    preservedContracts: contractMap.size,
+                    prevCrewsCount: prevCrews.length
+                });
+
                 return updatedCrews;
             });
 
-            setTotalPages(response.data.totalPages);
-            setTotal(response.data.total);
+            setTotalPages(response.data?.totalPages || 1);
+            setTotal(response.data?.total || 0);
         } catch (error) {
             console.error('Error fetching approved crew:', error);
+            // Show user-friendly error message
+            if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+                toast.error('Request timed out. Please try again or refresh the page.');
+            } else {
+                toast.error('Failed to load crew data. Please try again.');
+            }
+            // Keep existing data on error instead of clearing
+            setCrews(prevCrews => prevCrews.length > 0 ? prevCrews : []);
         } finally {
             setLoading(false);
         }
@@ -1072,7 +1127,7 @@ const ClientPortal = () => {
         }
     }, [showDocumentModal, documentLoading]);
 
-    // Cleanup blob URL on unmount or modal close
+    // Cleanup blob URL on unmount or modal close (if using blob URLs)
     useEffect(() => {
         return () => {
             if (documentUrl && documentUrl.startsWith('blob:')) {
@@ -1099,7 +1154,7 @@ const ClientPortal = () => {
                 return;
             }
 
-            // For CV, use different endpoint
+            // For CV, use different endpoint - ensure no download parameter for viewing
             const endpoint = docType === 'cv'
                 ? `/client/crew/${crewId}/cv`
                 : `/client/crew/${crewId}/certificate/${docType}`;
@@ -1107,33 +1162,103 @@ const ClientPortal = () => {
             // Show loading toast
             toast.loading('Loading document...', { id: 'view-document' });
 
-            // Fetch document as blob using api utility (same approach as admin)
+            // Fetch document as blob - IMPORTANT: Do NOT add download=true parameter
+            // Increased timeout for large PDFs
             const response = await api.get(endpoint, {
-                responseType: 'blob'
+                responseType: 'blob',
+                timeout: 60000 // 60 second timeout for large files
             });
 
             // Get content type from response headers
             const contentType = response.headers['content-type'] || 'application/pdf';
+            
+            // Quick validation - check if it's JSON error (fast check)
+            if (contentType.includes('application/json')) {
+                try {
+                    const clonedBlob = response.data.slice(0, 500); // Only check first 500 bytes
+                    const text = await clonedBlob.text();
+                    const errorData = JSON.parse(text);
+                    throw new Error(errorData.message || 'Failed to load document');
+                } catch (parseError) {
+                    if (parseError.name !== 'SyntaxError' && parseError.message) {
+                        throw parseError;
+                    }
+                    // If parsing fails, might not be JSON - continue
+                }
+            }
+            
+            // Validate that we have actual blob data
+            if (!response.data || !(response.data instanceof Blob)) {
+                throw new Error('Invalid document data received');
+            }
 
-            // Create blob from response data
-            const blob = new Blob([response.data], { type: contentType });
+            // Quick size check
+            if (response.data.size === 0) {
+                throw new Error('Document is empty or corrupted');
+            }
+
+            // Create blob with proper MIME type for inline viewing (fast operation)
+            const blobType = contentType.includes('pdf') 
+                ? 'application/pdf' 
+                : contentType.includes('image') 
+                    ? contentType 
+                    : 'application/pdf';
+            
+            const blob = new Blob([response.data], { type: blobType });
+            
+            // Create blob URL immediately (very fast operation)
             const blobUrl = window.URL.createObjectURL(blob);
-
+            
             // Dismiss loading toast
             toast.dismiss('view-document');
 
-            // Set document URL (blob URL) and show modal (view-only, no download)
+            // Set document URL and show modal immediately (no delays)
             setDocumentUrl(blobUrl);
             setDocumentType(docType);
             setDocumentLoading(false);
             setDocumentError(false);
             setShowDocumentModal(true);
+            
+            console.log('[DEBUG] PDF loaded:', { 
+                size: blob.size, 
+                type: blob.type,
+                time: new Date().toISOString()
+            });
 
-            console.log('[DEBUG] Viewing document:', { crewId, docType, endpoint, contentType });
+            console.log('[DEBUG] Viewing document:', { 
+                crewId, 
+                docType, 
+                endpoint, 
+                contentType, 
+                blobSize: blob.size,
+                blobUrl: blobUrl.substring(0, 50) + '...'
+            });
         } catch (error) {
-            console.error('Error viewing certificate:', error);
+            console.error('[ERROR] Error viewing certificate:', error);
+            console.error('[ERROR] Error details:', {
+                message: error.message,
+                response: error.response?.data,
+                status: error.response?.status,
+                headers: error.response?.headers
+            });
+            
             toast.dismiss('view-document');
-            toast.error('Error viewing document: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+            
+            // Try to extract error message from blob if it's a JSON error
+            let errorMessage = error.message || 'Unknown error';
+            if (error.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const errorData = JSON.parse(text);
+                    errorMessage = errorData.message || errorMessage;
+                } catch (e) {
+                    // Not JSON, use default message
+                }
+            } else if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+            }
+            
+            toast.error('Error viewing document: ' + errorMessage);
             setDocumentError(true);
             setDocumentLoading(false);
         }
@@ -1368,27 +1493,50 @@ const ClientPortal = () => {
                             <div className="w-full">
                                 {loading ? (
                                     <div className="bg-white rounded-lg shadow">
-                                        <div className="p-6">
-                                            <div className="animate-pulse">
-                                                <div className="h-4 bg-gray-200 rounded mb-4"></div>
-                                                <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                                                <div className="h-4 bg-gray-200 rounded mb-4"></div>
-                                                <div className="h-8 bg-gray-200 rounded"></div>
+                                        <div className="p-12 text-center">
+                                            <div className="flex flex-col items-center justify-center">
+                                                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
+                                                <p className="text-gray-600 font-medium">Loading crew data...</p>
+                                                <p className="text-sm text-gray-500 mt-2">Please wait, this may take a few seconds</p>
                                             </div>
                                         </div>
                                     </div>
-                                ) : activeTab === 'requests' ? null : getDisplayedCrews().length === 0 ? (
-                                    <div className="bg-white rounded-lg shadow">
-                                        <div className="text-center py-12">
-                                            <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                                            <p className="text-gray-500">
-                                                {activeTab === 'shortlisted'
-                                                    ? 'No shortlisted crew members found'
-                                                    : 'No approved crew members found'}
-                                            </p>
+                                ) : activeTab === 'requests' ? null : (() => {
+                                    const displayedCrews = getDisplayedCrews();
+                                    console.log('[RENDER CHECK]', {
+                                        activeTab,
+                                        loading,
+                                        displayedCrewsLength: displayedCrews.length,
+                                        crewsLength: crews.length,
+                                        total,
+                                        willShowEmpty: displayedCrews.length === 0
+                                    });
+                                    
+                                    return displayedCrews.length === 0 ? (
+                                        <div className="bg-white rounded-lg shadow">
+                                            <div className="text-center py-12">
+                                                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                                                <p className="text-gray-500">
+                                                    {activeTab === 'shortlisted'
+                                                        ? 'No shortlisted crew members found'
+                                                        : total > 0 
+                                                            ? `Found ${total} crew members, but data is loading. Please refresh.`
+                                                            : 'No crew found. Try adjusting filters or refresh.'}
+                                                </p>
+                                                {total > 0 && displayedCrews.length === 0 && (
+                                                    <button
+                                                        onClick={() => {
+                                                            console.log('[MANUAL REFRESH] Triggering fetch...');
+                                                            fetchApprovedCrew();
+                                                        }}
+                                                        className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                                                    >
+                                                        Refresh Data
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ) : (
+                                    ) : (
                                     <div className="bg-white rounded-lg shadow overflow-hidden">
                                         <div className="px-4 py-2 border-b border-gray-200">
                                             <h3 className="text-sm font-medium text-gray-900">
@@ -1710,7 +1858,8 @@ const ClientPortal = () => {
                                             </table>
                                         </div>
                                     </div>
-                                )}
+                                    );
+                                })()}
 
                                 {/* Requests Tab View */}
                                 {activeTab === 'requests' && (
@@ -1772,15 +1921,23 @@ const ClientPortal = () => {
                                                                 </td>
                                                                 <td className="px-4 py-3 whitespace-nowrap">
                                                                     {request.meetingLink ? (
-                                                                        <a
-                                                                            href={request.meetingLink}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                            className="text-sm text-blue-600 hover:text-blue-800 underline flex items-center"
-                                                                        >
-                                                                            <Calendar className="h-3 w-3 mr-1" />
-                                                                            Join Meeting
-                                                                        </a>
+                                                                        <div className="flex flex-col gap-1">
+                                                                            <a
+                                                                                href={request.meetingLink}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="text-sm text-blue-600 hover:text-blue-800 underline flex items-center"
+                                                                            >
+                                                                                <Calendar className="h-3 w-3 mr-1" />
+                                                                                Join Meeting
+                                                                            </a>
+                                                                            {request.meetingNotes && (
+                                                                                <div className="text-xs text-gray-600 mt-1" title={request.meetingNotes}>
+                                                                                    <span className="font-medium">Notes: </span>
+                                                                                    <span className="truncate max-w-[200px] block">{request.meetingNotes}</span>
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
                                                                     ) : (
                                                                         <span className="text-sm text-gray-400">-</span>
                                                                     )}
@@ -2842,23 +2999,49 @@ const ClientPortal = () => {
                                                 />
                                             </div>
                                         ) : (
-                                            <iframe
-                                                key={documentUrl}
-                                                src={`${documentUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                                                className="w-full h-full border-0"
-                                                title="Document Viewer"
-                                                style={{ minHeight: '600px' }}
-                                                allow="fullscreen"
-                                                onLoad={() => {
-                                                    setDocumentLoading(false);
-                                                    setDocumentError(false);
-                                                }}
-                                                onError={() => {
-                                                    console.error('Iframe load error');
-                                                    setDocumentLoading(false);
-                                                    setDocumentError(true);
-                                                }}
-                                            />
+                                            // Use iframe directly for PDF viewing (simplest and most reliable)
+                                            <div className="w-full h-full relative">
+                                                <iframe
+                                                    key={documentUrl}
+                                                    src={documentUrl}
+                                                    className="w-full h-full border-none"
+                                                    style={{ minHeight: '600px' }}
+                                                    title={`${documentType} document viewer`}
+                                                    onLoad={() => {
+                                                        console.log('[PDF VIEWER] Iframe loaded successfully');
+                                                        setDocumentLoading(false);
+                                                        setDocumentError(false);
+                                                    }}
+                                                    onError={() => {
+                                                        console.error('[PDF VIEWER] Iframe load error');
+                                                        setDocumentLoading(false);
+                                                        setDocumentError(true);
+                                                    }}
+                                                />
+                                                {/* Fallback: If iframe fails, show option to open in new window */}
+                                                {documentError && (
+                                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                        <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
+                                                        <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load PDF</p>
+                                                        <p className="text-sm text-gray-600 mb-4 text-center">
+                                                            The PDF could not be displayed in the viewer. Click below to open it in a new window.
+                                                        </p>
+                                                        <button
+                                                            onClick={() => {
+                                                                const newWindow = window.open(documentUrl, '_blank');
+                                                                if (!newWindow) {
+                                                                    toast.error('Please allow popups to view document');
+                                                                } else {
+                                                                    toast.success('Opening PDF in new window...');
+                                                                }
+                                                            }}
+                                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                        >
+                                                            Open PDF in New Window
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         )}
                                     </>
                                 )}

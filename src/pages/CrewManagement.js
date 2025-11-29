@@ -299,6 +299,7 @@ const CrewManagementContent = () => {
     filters.search,
     currentPage
   ]);
+  const [documentLoading, setDocumentLoading] = useState(null); // tracks which document is being viewed
 
   // Debug crews state changes (commented out to prevent performance issues)
   // useEffect(() => {
@@ -454,7 +455,8 @@ const CrewManagementContent = () => {
   const handleDownloadCV = async (crewId) => {
     try {
       const response = await api.get(`/crew/${crewId}/cv`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        timeout: 120000 // 2 minute timeout for large CV files
       });
       
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -464,6 +466,7 @@ const CrewManagementContent = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading CV:', error);
     }
@@ -472,7 +475,8 @@ const CrewManagementContent = () => {
   const handleDownloadRawCV = async (crewId) => {
     try {
       const response = await api.get(`/crew/${crewId}/cv/raw`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        timeout: 120000
       });
       
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -482,6 +486,7 @@ const CrewManagementContent = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading raw CV:', error);
     }
@@ -1890,59 +1895,61 @@ const CrewManagementContent = () => {
                           ) : doc ? (
                             <button
                               onClick={async () => {
+                                const toastId = `view-${docType}`;
+                                const newWindow = window.open('', '_blank');
+                                if (!newWindow) {
+                                  toast.error('Please allow popups to view documents');
+                                  return;
+                                }
+
                                 try {
-                                  const token = localStorage.getItem('token');
-                                  if (!token) {
-                                    toast.error('Authentication required');
-                                    return;
-                                  }
+                                  setDocumentLoading(docType);
+                                  toast.loading('Loading document...', { id: toastId });
                                   
-                                  // Use API endpoint to serve document from database
-                                  // Use api utility which handles CORS and authentication properly
                                   const endpoint = `/crew/${selectedCrew._id}/document/${docType}`;
-                                  
-                                  // Fetch document as blob using api utility
                                   const response = await api.get(endpoint, {
-                                    responseType: 'blob'
+                                    responseType: 'blob',
+                                    timeout: 120000 // 2 minute timeout for large docs
                                   });
                                   
-                                  // Get content type from response headers
-                                  const contentType = response.headers['content-type'] || 'application/pdf';
+                                  toast.dismiss(toastId);
                                   
-                                  // Create blob from response data
+                                  const contentType = response.headers['content-type'] || 'application/pdf';
                                   const blob = new Blob([response.data], { type: contentType });
                                   const blobUrl = window.URL.createObjectURL(blob);
                                   
-                                  // Open in new window
-                                  const newWindow = window.open(blobUrl, '_blank');
+                                  newWindow.location = blobUrl;
                                   
-                                  // Clean up blob URL after a delay
                                   setTimeout(() => {
                                     window.URL.revokeObjectURL(blobUrl);
-                                  }, 1000);
-                                  
-                                  if (!newWindow) {
-                                    toast.error('Please allow popups to view documents');
-                                  }
+                                  }, 30000);
                                 } catch (error) {
                                   console.error('Error viewing document:', error);
-                                  console.error('Error details:', {
-                                    message: error.message,
-                                    response: error.response?.data,
-                                    status: error.response?.status,
-                                    url: error.config?.url,
-                                    baseURL: error.config?.baseURL,
-                                    fullURL: error.config?.baseURL + error.config?.url
-                                  });
+                                  toast.dismiss(toastId);
                                   const errorMsg = error.response?.data?.message || error.message || 'Unknown error';
                                   toast.error(`Error viewing document: ${errorMsg}`);
+                                  try {
+                                    newWindow.close();
+                                  } catch (_) {}
+                                } finally {
+                                  setDocumentLoading(null);
                                 }
                               }}
-                              className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                              disabled={documentLoading === docType}
+                              className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                               title="View Document"
                             >
-                              <Eye className="h-3 w-3" />
-                              <span>View</span>
+                              {documentLoading === docType ? (
+                                <>
+                                  <span className="inline-block h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                  <span>Loading...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-3 w-3" />
+                                  <span>View</span>
+                                </>
+                              )}
                             </button>
                           ) : (
                             <div className="text-center">

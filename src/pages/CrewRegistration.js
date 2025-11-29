@@ -75,10 +75,17 @@ const CrewRegistration = () => {
   const onDrop = useCallback((acceptedFiles, fieldName) => {
     if (acceptedFiles.length > 0) {
       const file = acceptedFiles[0];
-      setUploadedFiles(prev => ({
-        ...prev,
-        [fieldName]: file
-      }));
+      // OPTIMIZED: Direct state update without unnecessary processing
+      setUploadedFiles(prev => {
+        // Only update if file actually changed (optimization)
+        if (prev[fieldName] === file) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [fieldName]: file
+        };
+      });
     }
   }, []);
 
@@ -284,14 +291,11 @@ const CrewRegistration = () => {
   const onSubmit = async (data) => {
     try {
       setIsSubmitting(true);
-      console.log('Form data:', data);
-      console.log('Uploaded files:', uploadedFiles);
-      console.log('Uploaded files keys:', Object.keys(uploadedFiles));
-      console.log('Uploaded files values:', Object.values(uploadedFiles));
-
-      // Check required documents
+      
+      // Check required documents first (fast validation)
       const missingDocs = REQUIRED_DOCUMENTS.filter(doc => !uploadedFiles[doc]);
       if (missingDocs.length > 0) {
+        setIsSubmitting(false);
         const docNames = missingDocs.map(doc => {
           switch(doc) {
             case 'cv': return 'CV';
@@ -307,49 +311,51 @@ const CrewRegistration = () => {
         return;
       }
 
-      // Create FormData for file upload
+      // OPTIMIZED: Create FormData efficiently
       const formData = new FormData();
       
-      // Add form fields
-      Object.keys(data).forEach(key => {
-        if (data[key] !== undefined && data[key] !== '') {
-          formData.append(key, data[key]);
-        }
-      });
-
-      // Add files
-      Object.keys(uploadedFiles).forEach(fieldName => {
-        if (uploadedFiles[fieldName]) {
-          formData.append(fieldName, uploadedFiles[fieldName]);
-        }
-      });
-
-      console.log('Sending FormData with fields:', Array.from(formData.keys()));
-      
-      // Debug: Check what files are being sent
-      for (let [key, value] of formData.entries()) {
-        if (value instanceof File) {
-          console.log(`File ${key}:`, value.name, value.size, value.type);
-        } else {
-          console.log(`Field ${key}:`, value);
+      // Add form fields (only non-empty values)
+      for (const key in data) {
+        const value = data[key];
+        if (value !== undefined && value !== null && value !== '') {
+          formData.append(key, value);
         }
       }
 
-      const response = await api.post('/crew/register', formData, {
-        timeout: 180000 // 3 minutes timeout for crew registration with large files
-      });
+      // OPTIMIZED: Add files efficiently (only existing files)
+      // Process required documents first, then optional documents
+      const allDocumentFields = [
+        ...REQUIRED_DOCUMENTS,
+        ...OPTIONAL_DOCUMENTS,
+        'aramcoApproveLetter',
+        'lastAppraisals',
+        'additionalVisas',
+        'adnocApproveLetter',
+        'marlinsScoreCard',
+        'nebosh',
+        'poshSafety'
+      ];
 
-      // Notifications and reminders are now handled automatically by the backend
+      for (const fieldName of allDocumentFields) {
+        const file = uploadedFiles[fieldName];
+        if (file && file instanceof File) {
+          formData.append(fieldName, file);
+        }
+      }
+
+      // Make API call with optimized timeout
+      // Backend responds quickly (<1s) as documents are saved asynchronously
+      const response = await api.post('/crew/register', formData, {
+        timeout: 60000 // 1 minute timeout (backend responds in <1s, documents saved async)
+      });
 
       toast.success('Registration successful! We will review your application soon.');
       navigate('/');
     } catch (error) {
       console.error('Registration error:', error);
-      console.error('Error response:', error.response?.data);
       
       // Show detailed error message
       if (error.response?.data?.errors) {
-        console.log('Detailed validation errors:', error.response.data.errors);
         const errorMessages = error.response.data.errors.map(err => `${err.path}: ${err.msg}`).join(', ');
         toast.error(`Validation failed: ${errorMessages}`);
       } else {
