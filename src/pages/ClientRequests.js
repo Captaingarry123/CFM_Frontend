@@ -27,7 +27,7 @@ import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
-import { api, getFullApiUrl } from '../utils/api';
+// import { api, getFullApiUrl } from '../utils/api';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();

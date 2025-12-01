@@ -98,7 +98,7 @@ const CrewManagementContent = () => {
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailLoading, setDetailLoading] = useState(false);
+  // const [detailLoading, setDetailLoading] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
   const [showCVReuploadModal, setShowCVReuploadModal] = useState(false);

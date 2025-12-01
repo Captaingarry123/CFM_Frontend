@@ -29,7 +29,7 @@ import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
-import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
+// import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
 import styles from './ClientPortal.module.css';
 
 const RANKS = [
