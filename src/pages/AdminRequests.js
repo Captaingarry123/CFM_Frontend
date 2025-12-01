@@ -86,6 +86,11 @@ const AdminRequests = () => {
     const [showTicketUploadModal, setShowTicketUploadModal] = useState(false);
     const [ticketFile, setTicketFile] = useState(null);
     const [isUploadingTicket, setIsUploadingTicket] = useState(false);
+    const [showTicketModal, setShowTicketModal] = useState(false);
+    const [ticketUrl, setTicketUrl] = useState('');
+    const [ticketLoading, setTicketLoading] = useState(false);
+    const [ticketError, setTicketError] = useState(false);
+    const [ticketContentType, setTicketContentType] = useState('');
 
     useEffect(() => {
         console.log('AdminRequests useEffect triggered:', { currentPage, filters, user });
@@ -93,6 +98,15 @@ const AdminRequests = () => {
         fetchBarToRespond();
         fetchFlightRequests();
     }, [currentPage, filters]);
+
+    // Cleanup blob URLs when component unmounts or modal closes
+    useEffect(() => {
+        return () => {
+            if (ticketUrl && ticketUrl.startsWith('blob:')) {
+                window.URL.revokeObjectURL(ticketUrl);
+            }
+        };
+    }, [ticketUrl]);
 
     const fetchFlightRequests = async () => {
         try {
@@ -182,7 +196,8 @@ const AdminRequests = () => {
             const requestsData = response.data.requests || [];
             console.log('[ADMIN REQUESTS] Fetched requests:', requestsData.length);
             console.log('[ADMIN REQUESTS] First request crew data:', requestsData[0]?.crew);
-            console.log('[ADMIN REQUESTS] First request contract:', requestsData[0]?.crew?.documents?.contract);
+            console.log('[ADMIN REQUESTS] First request contractDocument:', requestsData[0]?.contractDocument);
+            console.log('[ADMIN REQUESTS] First request crew contract:', requestsData[0]?.crew?.documents?.contract);
 
             setRequests(requestsData);
             setTotalPages(response.data.totalPages || 1);
@@ -219,20 +234,28 @@ const AdminRequests = () => {
             const request = response.data;
             const crewId = request.crew?._id || request.crew;
             const clientId = request.client?._id || request.client;
-            const flightRequest = flightRequestsMap[crewId] ||
-                (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+            
+            console.log('[ADMIN REQUESTS] Looking for flight request:', { crewId, clientId, flightRequestsMapKeys: Object.keys(flightRequestsMap) });
+            
+            const flightRequest = crewId && flightRequestsMap[crewId] 
+                ? flightRequestsMap[crewId]
+                : (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
                     ? flightRequestsMap[`client_${clientId}`][0]
                     : null);
 
-            if (flightRequest) {
+            if (flightRequest && flightRequest._id) {
                 try {
+                    console.log('[ADMIN REQUESTS] Fetching flight request details for ID:', flightRequest._id);
                     const flightResponse = await api.get(`/flight-requests/${flightRequest._id}`);
+                    console.log('[ADMIN REQUESTS] Flight request fetched:', flightResponse.data);
                     setSelectedFlightRequest(flightResponse.data);
                 } catch (flightError) {
                     console.error('Error fetching flight request details:', flightError);
+                    console.error('Flight request ID was:', flightRequest._id);
                     setSelectedFlightRequest(null);
                 }
             } else {
+                console.log('[ADMIN REQUESTS] No flight request found for crew/client');
                 setSelectedFlightRequest(null);
             }
         } catch (error) {
@@ -1019,8 +1042,9 @@ const AdminRequests = () => {
                                                                                         );
                                                                                     }
 
-                                                                                    // 2. If approved_to_view or hold and needs response → Show Meeting button
-                                                                                    if (needsResponse && ['approved_to_view', 'hold'].includes(request.status)) {
+                                                                                    // 2. Show Meeting button only if there's an Interview Request type
+                                                                                    // Meeting button should only show when client has sent an interview schedule request
+                                                                                    if (needsResponse && request.requestType === 'Interview Request' && ['pending', 'approved_to_view', 'hold'].includes(request.status)) {
                                                                                         return (
                                                                                             <button
                                                                                                 onClick={() => handleScheduleMeeting(request)}
@@ -1055,21 +1079,8 @@ const AdminRequests = () => {
                                                                                         );
                                                                                     }
 
-                                                                                    // 4. If contract_uploaded and needs response → Show Assign Vessel button
-                                                                                    if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned) {
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleRequestVesselAssignment(request._id)}
-                                                                                                className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                                                                                                title="Request Client to Assign Vessel"
-                                                                                            >
-                                                                                                <Ship className="h-3 w-3 mr-1" />
-                                                                                                Assign Vessel
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 5. Check for flight request - Show buttons if exists
+                                                                                    // 4. Check for flight request FIRST - Show buttons if exists and pending
+                                                                                    // Flight request should be handled BEFORE Assign Vessel
                                                                                     const crewId = request.crew?._id || request.crew;
                                                                                     const clientId = request.client?._id || request.client;
                                                                                     const flightRequest = flightRequestsMap[crewId] ||
@@ -1108,6 +1119,22 @@ const AdminRequests = () => {
                                                                                                     Booking Process
                                                                                                 </button>
                                                                                             </>
+                                                                                        );
+                                                                                    }
+
+                                                                                    // 5. If contract_uploaded and needs response AND flight request is NOT pending → Show Assign Vessel button
+                                                                                    // Assign Vessel should only show AFTER flight request is approved/booked
+                                                                                    const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
+                                                                                    if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && !hasPendingFlightRequest) {
+                                                                                        return (
+                                                                                            <button
+                                                                                                onClick={() => handleRequestVesselAssignment(request._id)}
+                                                                                                className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                                                                                title="Request Client to Assign Vessel"
+                                                                                            >
+                                                                                                <Ship className="h-3 w-3 mr-1" />
+                                                                                                Assign Vessel
+                                                                                            </button>
                                                                                         );
                                                                                     }
 
@@ -1605,14 +1632,74 @@ const AdminRequests = () => {
                                                         <div className="mt-2 pt-2 border-t border-indigo-200">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="font-medium text-gray-700">Ticket:</span>
-                                                                <a
-                                                                    href={`/flight-requests/${selectedFlightRequest._id}/ticket`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="text-blue-600 hover:text-blue-800 underline text-sm"
+                                                                <button
+                                                                    onClick={async () => {
+                                                                        try {
+                                                                            if (!selectedFlightRequest || !selectedFlightRequest._id) {
+                                                                                toast.error('Flight request not found. Please refresh and try again.');
+                                                                                return;
+                                                                            }
+                                                                            
+                                                                            console.log('[ADMIN REQUESTS] Viewing ticket for flight request:', selectedFlightRequest._id);
+                                                                            setTicketLoading(true);
+                                                                            setTicketError(false);
+                                                                            
+                                                                            const response = await api.get(`/flight-requests/${selectedFlightRequest._id}/ticket`, {
+                                                                                responseType: 'blob',
+                                                                                timeout: 60000
+                                                                            });
+
+                                                                            const contentType = response.headers['content-type'] || 'application/pdf';
+                                                                            
+                                                                            // Check if it's a JSON error
+                                                                            if (contentType.includes('application/json')) {
+                                                                                const clonedBlob = response.data.slice(0, 500);
+                                                                                const text = await clonedBlob.text();
+                                                                                try {
+                                                                                    const errorData = JSON.parse(text);
+                                                                                    throw new Error(errorData.message || 'Failed to load ticket');
+                                                                                } catch (parseError) {
+                                                                                    throw new Error('Server returned an error response');
+                                                                                }
+                                                                            }
+
+                                                                            if (!response.data || !(response.data instanceof Blob)) {
+                                                                                throw new Error('Invalid ticket data received');
+                                                                            }
+
+                                                                            if (response.data.size === 0) {
+                                                                                throw new Error('Ticket is empty or corrupted');
+                                                                            }
+
+                                                                            const blobType = contentType.includes('pdf')
+                                                                                ? 'application/pdf'
+                                                                                : contentType.includes('image')
+                                                                                    ? contentType
+                                                                                    : 'application/pdf';
+
+                                                                            const blob = new Blob([response.data], { type: blobType });
+                                                                            const blobUrl = window.URL.createObjectURL(blob);
+
+                                                                            if (!blobUrl || !blobUrl.startsWith('blob:')) {
+                                                                                throw new Error('Failed to create ticket URL');
+                                                                            }
+
+                                                                            setTicketUrl(blobUrl);
+                                                                            setTicketContentType(blobType);
+                                                                            setTicketLoading(false);
+                                                                            setTicketError(false);
+                                                                            setShowTicketModal(true);
+                                                                        } catch (error) {
+                                                                            console.error('Error viewing ticket:', error);
+                                                                            toast.error('Error viewing ticket: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+                                                                            setTicketError(true);
+                                                                            setTicketLoading(false);
+                                                                        }
+                                                                    }}
+                                                                    className="text-blue-600 hover:text-blue-800 underline text-sm cursor-pointer"
                                                                 >
                                                                     View Ticket
-                                                                </a>
+                                                                </button>
                                                             </div>
                                                         </div>
                                                     )}
@@ -1638,8 +1725,8 @@ const AdminRequests = () => {
                                     </button>
                                 )}
 
-                                {/* Schedule Meeting - For approved_to_view, hold, or pending */}
-                                {['approved_to_view', 'hold', 'pending'].includes(selectedRequest.status) && (
+                                {/* Schedule Meeting - Only show for Interview Request type */}
+                                {selectedRequest.requestType === 'Interview Request' && ['approved_to_view', 'hold', 'pending'].includes(selectedRequest.status) && (
                                     <button
                                         onClick={() => {
                                             handleScheduleMeeting(selectedRequest);
@@ -1666,19 +1753,67 @@ const AdminRequests = () => {
                                     </button>
                                 )}
 
-                                {/* Assign Vessel - For contract_uploaded status */}
-                                {selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && (
-                                    <button
-                                        onClick={() => {
-                                            handleRequestVesselAssignment(selectedRequest._id);
-                                            setShowDetailModal(false);
-                                        }}
-                                        className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
-                                    >
-                                        <Ship className="h-3 w-3 inline mr-1" />
-                                        Assign Vessel
-                                    </button>
-                                )}
+                                {/* Flight Request Buttons - Show BEFORE Assign Vessel */}
+                                {(() => {
+                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                    const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                    const flightRequest = flightRequestsMap[crewId] ||
+                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                            ? flightRequestsMap[`client_${clientId}`][0]
+                                            : null);
+
+                                    if (flightRequest && flightRequest.status === 'pending') {
+                                        return (
+                                            <>
+                                                <button
+                                                    onClick={() => {
+                                                        handleApproveFlightRequest(flightRequest._id);
+                                                        setShowDetailModal(false);
+                                                    }}
+                                                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                                                >
+                                                    <CheckCircle className="h-3 w-3 inline mr-1" />
+                                                    Approve Flight
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        handleBookingUnderProcess(flightRequest._id);
+                                                        setShowDetailModal(false);
+                                                    }}
+                                                    className="px-3 py-1.5 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center"
+                                                >
+                                                    <Clock className="h-3 w-3 inline mr-1" />
+                                                    Booking Process
+                                                </button>
+                                            </>
+                                        );
+                                    }
+                                    return null;
+                                })()}
+
+                                {/* Assign Vessel - Only show if contract_uploaded AND flight request is NOT pending */}
+                                {(() => {
+                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                    const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                    const flightRequest = flightRequestsMap[crewId] ||
+                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                            ? flightRequestsMap[`client_${clientId}`][0]
+                                            : null);
+                                    const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
+                                    
+                                    return selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !hasPendingFlightRequest ? (
+                                        <button
+                                            onClick={() => {
+                                                handleRequestVesselAssignment(selectedRequest._id);
+                                                setShowDetailModal(false);
+                                            }}
+                                            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                                        >
+                                            <Ship className="h-3 w-3 inline mr-1" />
+                                            Assign Vessel
+                                        </button>
+                                    ) : null;
+                                })()}
 
                                 {/* Respond - Only show if no adminResponse */}
                                 {!selectedRequest.adminResponse && (
@@ -1864,6 +1999,146 @@ const AdminRequests = () => {
                                     Schedule Meeting
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Ticket Viewing Modal */}
+            {showTicketModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => {
+                    if (ticketUrl && ticketUrl.startsWith('blob:')) {
+                        window.URL.revokeObjectURL(ticketUrl);
+                    }
+                    setShowTicketModal(false);
+                    setTicketUrl('');
+                    setTicketContentType('');
+                }}>
+                    <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                        {/* Header */}
+                        <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
+                            <div className="flex items-center space-x-2">
+                                <FileText className="h-5 w-5" />
+                                <h3 className="text-base font-bold">Flight Ticket - View Only</h3>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    if (ticketUrl && ticketUrl.startsWith('blob:')) {
+                                        window.URL.revokeObjectURL(ticketUrl);
+                                    }
+                                    setShowTicketModal(false);
+                                    setTicketUrl('');
+                                    setTicketContentType('');
+                                }}
+                                className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {/* Ticket Viewer */}
+                        <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
+                            <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
+                                {ticketLoading && !ticketError && (
+                                    <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
+                                        <div className="text-center">
+                                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                                            <p className="text-gray-600">Loading ticket...</p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {ticketError ? (
+                                    <div className="text-center p-8">
+                                        <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
+                                        <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Ticket</p>
+                                        <p className="text-sm text-gray-600 mb-4">
+                                            Unable to load the ticket. Please try again.
+                                        </p>
+                                        <button
+                                            onClick={() => {
+                                                setTicketError(false);
+                                                setTicketLoading(true);
+                                                const currentUrl = ticketUrl;
+                                                setTicketUrl('');
+                                                setTimeout(() => setTicketUrl(currentUrl), 100);
+                                            }}
+                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                        >
+                                            Retry
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {/* Check if ticket is an image or PDF */}
+                                        {ticketContentType.includes('image') ? (
+                                            <div className="w-full h-full flex items-center justify-center p-4">
+                                                <img
+                                                    src={ticketUrl}
+                                                    alt="Flight ticket"
+                                                    className="max-w-full max-h-full object-contain"
+                                                    onLoad={() => {
+                                                        setTicketLoading(false);
+                                                        setTicketError(false);
+                                                    }}
+                                                    onError={(e) => {
+                                                        console.error('[ERROR] Ticket image load error:', e);
+                                                        setTicketLoading(false);
+                                                        setTicketError(true);
+                                                    }}
+                                                />
+                                            </div>
+                                        ) : (
+                                            // Use iframe for PDF viewing
+                                            <div className="w-full h-full relative">
+                                                <iframe
+                                                    key={ticketUrl}
+                                                    src={ticketUrl}
+                                                    className="w-full h-full border-none"
+                                                    style={{ minHeight: '600px' }}
+                                                    title="Flight ticket viewer"
+                                                    onLoad={() => {
+                                                        setTicketLoading(false);
+                                                        setTicketError(false);
+                                                    }}
+                                                    onError={() => {
+                                                        console.error('[ERROR] Ticket PDF iframe load error');
+                                                        setTicketLoading(false);
+                                                        setTicketError(true);
+                                                    }}
+                                                />
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
+                            <div className="flex items-center space-x-4 text-xs text-gray-600">
+                                <div className="flex items-center space-x-1">
+                                    <CheckCircle className="h-3 w-3 text-green-600" />
+                                    <span>Verified & Approved</span>
+                                </div>
+                                <div className="flex items-center space-x-1">
+                                    <AlertCircle className="h-3 w-3 text-blue-600" />
+                                    <span>View Only</span>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    if (ticketUrl && ticketUrl.startsWith('blob:')) {
+                                        window.URL.revokeObjectURL(ticketUrl);
+                                    }
+                                    setShowTicketModal(false);
+                                    setTicketUrl('');
+                                    setTicketContentType('');
+                                }}
+                                className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
+                            >
+                                Close Viewer
+                            </button>
                         </div>
                     </div>
                 </div>

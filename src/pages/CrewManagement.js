@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 import NotificationService from '../services/notificationService';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -48,9 +48,34 @@ const RANKS = [
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending Review', color: 'yellow' },
-  { value: 'approved', label: 'Approved for Client View', color: 'green' },
+  { value: 'approved', label: 'Approved', color: 'green' },
   { value: 'rejected', label: 'Rejected', color: 'red' },
   { value: 'missing_docs', label: 'Missing Documents', color: 'orange' }
+];
+
+const COUNTRIES = [
+  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia',
+  'Australia', 'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium',
+  'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria',
+  'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad',
+  'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus', 'Czech Republic',
+  'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea',
+  'Eritrea', 'Estonia', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana',
+  'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland',
+  'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan',
+  'Kenya', 'Kiribati', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya',
+  'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta',
+  'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia',
+  'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand',
+  'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau',
+  'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Qatar',
+  'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines',
+  'Samoa', 'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone',
+  'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan',
+  'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania',
+  'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu',
+  'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu',
+  'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
 ];
 
 const PRIORITY_TAGS = [
@@ -69,8 +94,10 @@ const CrewManagementContent = () => {
   const [maxRetries] = useState(3);
   const [connectionStatus, setConnectionStatus] = useState('connected'); // 'connected', 'disconnected', 'retrying'
   const fetchCrewsRef = useRef(false);
+  const [approvedCount, setApprovedCount] = useState(0); // Total approved count from dashboard (includes all approved crew)
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
@@ -273,11 +300,44 @@ const CrewManagementContent = () => {
     }
   }, []);
 
+  // Fetch dashboard stats to get all approved crew count
+  const fetchDashboardStats = useCallback(async () => {
+    try {
+      const response = await api.get('/admin/dashboard', {
+        timeout: 10000
+      });
+      if (response.data?.crewStats?.approved !== undefined) {
+        setApprovedCount(response.data.crewStats.approved);
+        console.log('📊 Approved count from dashboard:', response.data.crewStats.approved);
+      }
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      // Fallback to counting from crews array
+      const fallbackCount = crews.filter(c => c.status === 'approved').length;
+      setApprovedCount(fallbackCount);
+    }
+  }, []);
+
   useEffect(() => {
     console.log('🚀 CrewManagement mounted, fetching crews...');
     fetchCrews();
     fetchClients();
+    fetchDashboardStats();
   }, []); // Only run on mount
+
+  // Update approved count periodically and when crews change
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchDashboardStats();
+    }, 30000); // Refresh every 30 seconds
+
+    // Also fetch when crews change (as fallback)
+    if (crews.length > 0) {
+      fetchDashboardStats();
+    }
+
+    return () => clearInterval(interval);
+  }, [crews.length, fetchDashboardStats]);
 
   // Combined effect for filters, search, and pagination to prevent multiple API calls
   useEffect(() => {
@@ -974,7 +1034,7 @@ const CrewManagementContent = () => {
               <div className="ml-3">
                 <p className="text-xs font-medium text-gray-600">Approved</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {crews.filter(c => c.status === 'approved').length}
+                  {approvedCount || crews.filter(c => c.status === 'approved').length}
                 </p>
               </div>
             </div>
@@ -1132,14 +1192,22 @@ const CrewManagementContent = () => {
                 </div>
               </div>
 
-              <div className="min-w-[120px]">
-                <input
-                  type="text"
-                  placeholder="Nationality"
+              <div className="relative min-w-[150px]">
+                <select
                   value={filters.nationality}
                   onChange={(e) => handleFilterChange('nationality', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 hover:border-gray-400 transition-colors duration-200 text-sm"
-                />
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
+                >
+                  <option value="">All Nationality</option>
+                  {COUNTRIES.map(country => (
+                    <option key={country} value={country}>{country}</option>
+                  ))}
+                </select>
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
               </div>
 
               <div className="relative min-w-[130px]">
@@ -1166,199 +1234,6 @@ const CrewManagementContent = () => {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Advanced Filters */}
-        <div className="bg-white rounded-lg shadow p-3 mb-3">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium text-gray-900">Advanced Filters</h3>
-            <button
-              onClick={() => setFilters({
-                search: '',
-                status: '',
-                rank: '',
-                nationality: '',
-                submissionDateFrom: '',
-                submissionDateTo: '',
-                vesselExperience: '',
-                visaAvailability: '',
-                priority: '',
-                tags: '',
-                hasVisa: '',
-                assignedClients: '',
-                sortBy: 'submittedAt',
-                sortOrder: 'desc'
-              })}
-              className="text-sm text-gray-600 hover:text-gray-800 flex items-center"
-            >
-              <RefreshCw className="h-4 w-4 mr-1" />
-              Clear All Filters
-            </button>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {/* Date Range Filters */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Submission Date From</label>
-              <input
-                type="date"
-                value={filters.submissionDateFrom}
-                onChange={(e) => handleFilterChange('submissionDateFrom', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Submission Date To</label>
-              <input
-                type="date"
-                value={filters.submissionDateTo}
-                onChange={(e) => handleFilterChange('submissionDateTo', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              />
-            </div>
-            
-            {/* Visa and Priority Filters */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Visa Status</label>
-              <select
-                value={filters.visaAvailability}
-                onChange={(e) => handleFilterChange('visaAvailability', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Visa Status</option>
-                <option value="yes">Has Visa</option>
-                <option value="no">No Visa</option>
-                <option value="expired">Visa Expired</option>
-                <option value="valid">Visa Valid</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Priority Level</label>
-              <select
-                value={filters.priority}
-                onChange={(e) => handleFilterChange('priority', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Priority</option>
-                <option value="true">High Priority</option>
-                <option value="false">Normal Priority</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-            
-            {/* Tags and Client Assignment */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Tags</label>
-              <select
-                value={filters.tags}
-                onChange={(e) => handleFilterChange('tags', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Tags</option>
-                {PRIORITY_TAGS.map(tag => (
-                  <option key={tag} value={tag}>{tag}</option>
-                ))}
-                <option value="untagged">Untagged</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Client Assignment</label>
-              <select
-                value={filters.assignedClients}
-                onChange={(e) => handleFilterChange('assignedClients', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Assignments</option>
-                <option value="assigned">Assigned to Clients</option>
-                <option value="unassigned">Not Assigned</option>
-                <option value="multiple">Multiple Clients</option>
-              </select>
-            </div>
-            
-            {/* Experience and Availability */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Experience Level</label>
-              <select
-                value={filters.vesselExperience}
-                onChange={(e) => handleFilterChange('vesselExperience', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Experience</option>
-                <option value="junior">Junior (0-2 years)</option>
-                <option value="mid">Mid-level (3-5 years)</option>
-                <option value="senior">Senior (5+ years)</option>
-                <option value="expert">Expert (10+ years)</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Availability</label>
-              <select
-                value={filters.hasVisa}
-                onChange={(e) => handleFilterChange('hasVisa', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-              >
-                <option value="">All Availability</option>
-                <option value="immediate">Immediate (0-7 days)</option>
-                <option value="short">Short term (1-4 weeks)</option>
-                <option value="medium">Medium term (1-3 months)</option>
-                <option value="long">Long term (3+ months)</option>
-              </select>
-            </div>
-          </div>
-          
-          {/* Active Filters Display */}
-          {Object.values(filters).some(value => value !== '' && value !== 'submittedAt' && value !== 'desc') && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700">Active Filters:</span>
-              <button
-                onClick={() => setFilters({
-                  search: '',
-                  status: '',
-                  rank: '',
-                  nationality: '',
-                  submissionDateFrom: '',
-                  submissionDateTo: '',
-                  vesselExperience: '',
-                  visaAvailability: '',
-                  priority: '',
-                  tags: '',
-                    hasVisa: '',
-                    assignedClients: '',
-                  sortBy: 'submittedAt',
-                  sortOrder: 'desc'
-                })}
-                  className="text-xs text-red-600 hover:text-red-800"
-              >
-                  Clear All
-              </button>
-            </div>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {Object.entries(filters).map(([key, value]) => {
-                  if (value && value !== '' && key !== 'sortBy' && key !== 'sortOrder') {
-                    return (
-                      <span
-                        key={key}
-                        className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
-                      >
-                        {key}: {value}
-                        <button
-                          onClick={() => handleFilterChange(key, '')}
-                          className="ml-1 text-blue-600 hover:text-blue-800"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    );
-                  }
-                  return null;
-                })}
-          </div>
-            </div>
-          )}
         </div>
 
         {/* Crew Table */}
@@ -1465,24 +1340,6 @@ const CrewManagementContent = () => {
                             title="View Details"
                           >
                             <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setSelectedCrew(crew);
-                              setStatusForm({
-                                status: crew.status,
-                                priority: crew.priority || false,
-                                approvedForClients: crew.approvedForClients || false,
-                                tags: crew.tags || [],
-                                internalComments: crew.internalComments || '',
-                                adminNotes: crew.adminNotes || ''
-                              });
-                              setShowStatusModal(true);
-                            }}
-                            className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100 transition-colors"
-                            title="Update Status"
-                          >
-                            <Edit className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -2720,6 +2577,181 @@ const CrewManagementContent = () => {
                   Assign {selectedCrewIds.length} Crew Members
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Document Viewer Modal */}
+      {showDocumentModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => {
+          if (documentUrl && documentUrl.startsWith('blob:')) {
+            window.URL.revokeObjectURL(documentUrl);
+          }
+          setShowDocumentModal(false);
+          setDocumentUrl('');
+        }}>
+          <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            {/* Header */}
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <FileText className="h-5 w-5" />
+                <h3 className="text-base font-bold capitalize">{documentType} Document</h3>
+              </div>
+              <button
+                onClick={() => {
+                  if (documentUrl && documentUrl.startsWith('blob:')) {
+                    window.URL.revokeObjectURL(documentUrl);
+                  }
+                  setShowDocumentModal(false);
+                  setDocumentUrl('');
+                }}
+                className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Document Viewer */}
+            <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
+              <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
+                {documentModalLoading && !documentError && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                      <p className="text-gray-600">Loading document...</p>
+                    </div>
+                  </div>
+                )}
+
+                {documentError ? (
+                  <div className="text-center p-8">
+                    <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
+                    <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Unable to load the document. Please try again.
+                    </p>
+                    <button
+                      onClick={() => {
+                        setDocumentError(false);
+                        setDocumentModalLoading(true);
+                        const currentUrl = documentUrl;
+                        setDocumentUrl('');
+                        setTimeout(() => setDocumentUrl(currentUrl), 100);
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Check if document is an image or PDF - try both with fallback */}
+                    {(() => {
+                      // Determine if it's an image based on content type
+                      const isImage = documentContentType.includes('image') || 
+                                     (documentType === 'passport' && !documentContentType.includes('pdf')) ||
+                                     (documentType === 'photo' && !documentContentType.includes('pdf'));
+                      
+                      console.log('[DEBUG] Rendering document:', {
+                        documentType,
+                        documentContentType,
+                        isImage,
+                        documentUrl: documentUrl.substring(0, 50)
+                      });
+                      
+                      if (isImage) {
+                        // Render as image
+                        return (
+                          <div className="w-full h-full flex items-center justify-center p-4">
+                            <img
+                              key={documentUrl}
+                              src={documentUrl}
+                              alt={`${documentType} document`}
+                              className="max-w-full max-h-full object-contain"
+                              onLoad={() => {
+                                console.log('[DEBUG] Image loaded successfully');
+                                setDocumentModalLoading(false);
+                                setDocumentError(false);
+                              }}
+                              onError={(e) => {
+                                console.error('[ERROR] Image load error:', e);
+                                console.error('[ERROR] Image details:', {
+                                  src: documentUrl.substring(0, 50),
+                                  documentType,
+                                  documentContentType
+                                });
+                                // If image fails and it's passport, try as PDF
+                                if (documentType === 'passport') {
+                                  console.log('[DEBUG] Passport image failed, trying as PDF');
+                                  setDocumentContentType('application/pdf');
+                                  setDocumentError(false);
+                                  setDocumentModalLoading(true);
+                                  // Force re-render
+                                  const currentUrl = documentUrl;
+                                  setDocumentUrl('');
+                                  setTimeout(() => {
+                                    setDocumentUrl(currentUrl);
+                                    setDocumentModalLoading(false);
+                                  }, 100);
+                                } else {
+                                  setDocumentModalLoading(false);
+                                  setDocumentError(true);
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      } else {
+                        // Render as PDF in iframe
+                        return (
+                          <div className="w-full h-full relative">
+                            <iframe
+                              key={documentUrl}
+                              src={documentUrl}
+                              className="w-full h-full border-none"
+                              style={{ minHeight: '600px' }}
+                              title={`${documentType} document viewer`}
+                              onLoad={() => {
+                                console.log('[DEBUG] PDF iframe loaded successfully');
+                                setDocumentModalLoading(false);
+                                setDocumentError(false);
+                              }}
+                              onError={() => {
+                                console.error('[ERROR] PDF iframe load error');
+                                setDocumentModalLoading(false);
+                                setDocumentError(true);
+                              }}
+                            />
+                          </div>
+                        );
+                      }
+                    })()}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
+              <div className="flex items-center space-x-4 text-xs text-gray-600">
+                <div className="flex items-center space-x-1">
+                  <Check className="h-3 w-3 text-green-600" />
+                  <span>Verified & Approved</span>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  if (documentUrl && documentUrl.startsWith('blob:')) {
+                    window.URL.revokeObjectURL(documentUrl);
+                  }
+                  setShowDocumentModal(false);
+                  setDocumentUrl('');
+                }}
+                className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                Close Viewer
+              </button>
             </div>
           </div>
         </div>

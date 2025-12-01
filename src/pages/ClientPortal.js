@@ -29,6 +29,7 @@ import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
+import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
 import styles from './ClientPortal.module.css';
 
 const RANKS = [
@@ -1697,6 +1698,7 @@ const ClientPortal = () => {
                                                                             }
 
                                                                             if (isHighlighted && !hasContract) {
+                                                                                const existingBooking = hasBookingRequest(crew._id);
                                                                                 return (
                                                                                     <div className="flex flex-col items-center gap-2">
                                                                                         <div className="px-3 py-1.5 bg-yellow-500 text-white rounded-lg text-xs font-bold animate-pulse">
@@ -1705,7 +1707,12 @@ const ClientPortal = () => {
                                                                                         <div className="flex flex-col items-center gap-1">
                                                                                             <label
                                                                                                 htmlFor={`contract-upload-${crew._id}`}
-                                                                                                className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
+                                                                                                className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
+                                                                                                    existingBooking
+                                                                                                        ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
+                                                                                                        : 'text-gray-400 bg-gray-300 cursor-not-allowed'
+                                                                                                }`}
+                                                                                                title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
                                                                                             >
                                                                                                 <Upload className="h-3 w-3 mr-1" />
                                                                                                 Upload Contract
@@ -1715,6 +1722,7 @@ const ClientPortal = () => {
                                                                                                 type="file"
                                                                                                 accept=".pdf,.jpg,.jpeg,.png"
                                                                                                 onChange={(e) => handleContractFileChange(crew._id, e)}
+                                                                                                disabled={!existingBooking}
                                                                                                 className="hidden"
                                                                                             />
                                                                                             {contractFileInputs[crew._id] && (
@@ -1724,7 +1732,7 @@ const ClientPortal = () => {
                                                                                                     </span>
                                                                                                     <button
                                                                                                         onClick={() => handleUploadContract(crew._id)}
-                                                                                                        disabled={uploadingContract[crew._id]}
+                                                                                                        disabled={uploadingContract[crew._id] || !existingBooking}
                                                                                                         className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
                                                                                                     >
                                                                                                         {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
@@ -1744,34 +1752,47 @@ const ClientPortal = () => {
                                                                             ) : (
                                                                                 <div className="flex flex-col items-center gap-2">
                                                                                     <div className="flex flex-col items-center gap-1">
-                                                                                        <label
-                                                                                            htmlFor={`contract-upload-${crew._id}`}
-                                                                                            className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
-                                                                                        >
-                                                                                            <Upload className="h-3 w-3 mr-1" />
-                                                                                            Upload
-                                                                                        </label>
-                                                                                        <input
-                                                                                            id={`contract-upload-${crew._id}`}
-                                                                                            type="file"
-                                                                                            accept=".pdf,.jpg,.jpeg,.png"
-                                                                                            onChange={(e) => handleContractFileChange(crew._id, e)}
-                                                                                            className="hidden"
-                                                                                        />
-                                                                                        {contractFileInputs[crew._id] && (
-                                                                                            <div className="flex flex-col items-center gap-1">
-                                                                                                <span className="text-xs text-gray-600 truncate max-w-[120px]">
-                                                                                                    {contractFileInputs[crew._id].name}
-                                                                                                </span>
-                                                                                                <button
-                                                                                                    onClick={() => handleUploadContract(crew._id)}
-                                                                                                    disabled={uploadingContract[crew._id]}
-                                                                                                    className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-                                                                                                >
-                                                                                                    {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
-                                                                                                </button>
-                                                                                            </div>
-                                                                                        )}
+                                                                                        {(() => {
+                                                                                            const existingBooking = hasBookingRequest(crew._id);
+                                                                                            return (
+                                                                                                <>
+                                                                                                    <label
+                                                                                                        htmlFor={`contract-upload-${crew._id}`}
+                                                                                                        className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
+                                                                                                            existingBooking
+                                                                                                                ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
+                                                                                                                : 'text-gray-400 bg-gray-300 cursor-not-allowed'
+                                                                                                        }`}
+                                                                                                        title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
+                                                                                                    >
+                                                                                                        <Upload className="h-3 w-3 mr-1" />
+                                                                                                        Upload
+                                                                                                    </label>
+                                                                                                    <input
+                                                                                                        id={`contract-upload-${crew._id}`}
+                                                                                                        type="file"
+                                                                                                        accept=".pdf,.jpg,.jpeg,.png"
+                                                                                                        onChange={(e) => handleContractFileChange(crew._id, e)}
+                                                                                                        disabled={!existingBooking}
+                                                                                                        className="hidden"
+                                                                                                    />
+                                                                                                    {contractFileInputs[crew._id] && (
+                                                                                                        <div className="flex flex-col items-center gap-1">
+                                                                                                            <span className="text-xs text-gray-600 truncate max-w-[120px]">
+                                                                                                                {contractFileInputs[crew._id].name}
+                                                                                                            </span>
+                                                                                                            <button
+                                                                                                                onClick={() => handleUploadContract(crew._id)}
+                                                                                                                disabled={uploadingContract[crew._id] || !existingBooking}
+                                                                                                                className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                                                                                                            >
+                                                                                                                {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
+                                                                                                            </button>
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                                </>
+                                                                                            );
+                                                                                        })()}
                                                                                     </div>
                                                                                 </div>
                                                                             );

@@ -27,6 +27,7 @@ import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();
@@ -105,14 +106,25 @@ const ClientRequestsContent = () => {
             const response = await api.get('/flight-requests/my-requests?limit=1000');
             const requests = response.data.requests || [];
 
-            // Create a map: crewId -> flight request
+            // Create a map: crewId -> flight request, also map by clientId
             const map = {};
             requests.forEach(req => {
                 if (req.crewId) {
                     map[req.crewId] = req;
                 }
+                // Also map by clientId if available
+                if (req.requestedBy && req.clientId) {
+                    const clientKey = `client_${req.clientId}`;
+                    if (!map[clientKey]) {
+                        map[clientKey] = [];
+                    }
+                    if (Array.isArray(map[clientKey])) {
+                        map[clientKey].push(req);
+                    }
+                }
             });
 
+            console.log('[CLIENT REQUESTS] Flight requests map:', Object.keys(map).length, 'entries', map);
             setFlightRequestsMap(map);
         } catch (error) {
             console.error('Error fetching flight requests:', error);
@@ -163,6 +175,20 @@ const ClientRequestsContent = () => {
                 totalPages: response.data.totalPages
             });
 
+            // Log flightTicket data for debugging
+            if (response.data.requests && response.data.requests.length > 0) {
+                response.data.requests.forEach((req, index) => {
+                    if (req.flightTicket) {
+                        console.log(`[CLIENT REQUESTS] Request ${index} has flightTicket:`, {
+                            requestId: req._id,
+                            crewName: req.crew?.fullName,
+                            flightTicket: req.flightTicket,
+                            hasDocumentUrl: !!req.flightTicket.documentUrl
+                        });
+                    }
+                });
+            }
+
             console.log('Setting requests data:', {
                 requestsCount: response.data.requests?.length,
                 firstRequest: response.data.requests?.[0],
@@ -171,7 +197,19 @@ const ClientRequestsContent = () => {
 
             setRequests(response.data.requests || []);
             setTotalPages(response.data.totalPages || 1);
+            
+            // Merge flight requests from backend response into our map
+            if (response.data.flightRequestsMap) {
+                console.log('[CLIENT REQUESTS] Merging flight requests from backend:', Object.keys(response.data.flightRequestsMap).length);
+                setFlightRequestsMap(prevMap => ({
+                    ...prevMap,
+                    ...response.data.flightRequestsMap
+                }));
+            }
             setTotal(response.data.total || 0);
+            
+            // Refresh flight requests map to ensure we have latest ticket data
+            fetchFlightRequests();
         } catch (error) {
             console.error('Error fetching requests:', error);
             console.error('Error details:', {
@@ -319,16 +357,30 @@ const ClientRequestsContent = () => {
     };
 
     const handleScheduleInterview = async (requestId) => {
+        // Store modal state
+        const wasModalOpen = showDetailModal;
+        
+        // Close modal immediately (non-blocking)
+        if (wasModalOpen) {
+            setShowDetailModal(false);
+            setSidebarOpen(true);
+        }
+        
         try {
+            // Make API call immediately - fire and forget pattern for faster response
+            console.log('[CLIENT REQUESTS] Scheduling interview for request:', requestId);
+            const startTime = Date.now();
+            
             await api.patch(`/client/requests/${requestId}/schedule-interview`, {
                 message: 'Client wants to schedule an interview with this candidate'
             });
+            
+            const endTime = Date.now();
+            console.log('[CLIENT REQUESTS] Interview scheduled in:', endTime - startTime, 'ms');
+            
             toast.success('Interview request submitted successfully! Admin will schedule the meeting.');
-            fetchRequests();
-            if (showDetailModal) {
-                setShowDetailModal(false);
-                setSidebarOpen(true);
-            }
+            // Fetch requests asynchronously without blocking
+            setTimeout(() => fetchRequests(), 0);
         } catch (error) {
             console.error('Error scheduling interview:', error);
             toast.error(error.response?.data?.message || 'Failed to schedule interview request');
@@ -708,7 +760,11 @@ const ClientRequestsContent = () => {
                                                                                         <Clock className="h-4 w-4" />
                                                                                     </button>
                                                                                     <button
-                                                                                        onClick={() => handleScheduleInterview(request._id)}
+                                                                                        onClick={(e) => {
+                                                                                            e.stopPropagation();
+                                                                                            e.preventDefault();
+                                                                                            handleScheduleInterview(request._id);
+                                                                                        }}
                                                                                         className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
                                                                                         title="Schedule Interview Request"
                                                                                     >
@@ -743,17 +799,31 @@ const ClientRequestsContent = () => {
                                                                                     <Upload className="h-4 w-4" />
                                                                                 </button>
                                                                             )}
-                                                                            {request.status === 'contract_uploaded' && (
-                                                                                <button
-                                                                                    onClick={() => navigate(`/client/flight-request?crewId=${request.crew._id}&crewName=${encodeURIComponent(request.crew.fullName)}`)}
-                                                                                    className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
-                                                                                    title="Create Flight Request"
-                                                                                >
-                                                                                    <Plane className="h-4 w-4" />
-                                                                                </button>
-                                                                            )}
-                                                                            {/* Assign Vessel - For contract_uploaded and onboarded status */}
-                                                                            {(request.status === 'contract_uploaded' || request.status === 'onboarded') && !request.vesselAssigned && (
+                                                                            {/* Create Flight Request - Only show if contract uploaded AND vessel NOT assigned AND no flight request exists AND vessel NOT requested */}
+                                                                            {(() => {
+                                                                                const crewId = request.crew?._id || request.crew;
+                                                                                const flightRequest = flightRequestsMap[crewId];
+                                                                                // Show flight icon only if:
+                                                                                // 1. Status is contract_uploaded
+                                                                                // 2. Vessel is NOT assigned yet
+                                                                                // 3. Vessel assignment is NOT requested (admin hasn't requested yet)
+                                                                                // 4. No flight request exists
+                                                                                if (request.status === 'contract_uploaded' && !request.vesselAssigned && !request.vesselAssignmentRequested && !flightRequest) {
+                                                                                    return (
+                                                                                        <button
+                                                                                            onClick={() => navigate(`/client/flight-request?crewId=${request.crew._id}&crewName=${encodeURIComponent(request.crew.fullName)}`)}
+                                                                                            className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                                                                                            title="Create Flight Request"
+                                                                                        >
+                                                                                            <Plane className="h-4 w-4" />
+                                                                                        </button>
+                                                                                    );
+                                                                                }
+                                                                                return null;
+                                                                            })()}
+                                                                            {/* Assign Vessel - Show when admin requests OR when contract_uploaded/onboarded and vessel not assigned */}
+                                                                            {((request.vesselAssignmentRequested && !request.vesselAssigned) || 
+                                                                              ((request.status === 'contract_uploaded' || request.status === 'onboarded') && !request.vesselAssigned)) && (
                                                                                 <button
                                                                                     onClick={() => {
                                                                                         setSelectedRequest(request);
@@ -766,32 +836,138 @@ const ClientRequestsContent = () => {
                                                                                         setShowAssignVesselModal(true);
                                                                                     }}
                                                                                     className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                                                                                    title="Assign Vessel"
+                                                                                    title={request.vesselAssignmentRequested ? "Admin requested: Assign Vessel" : "Assign Vessel"}
                                                                                 >
                                                                                     <Ship className="h-4 w-4" />
                                                                                 </button>
                                                                             )}
 
-                                                                            {/* Download Ticket - Check flight request status */}
+                                                                            {/* Download Ticket - Show when ticket exists (after admin uploads ticket) - LAST STEP */}
                                                                             {(() => {
                                                                                 const crewId = request.crew?._id || request.crew;
-                                                                                const flightRequest = flightRequestsMap[crewId];
+                                                                                const crewIdStr = crewId?.toString();
+                                                                                const clientId = request.client?._id || request.client;
+                                                                                
+                                                                                // Log flightRequestsMap for debugging
+                                                                                console.log('[CLIENT REQUESTS] Checking flightRequestsMap:', {
+                                                                                                    mapSize: Object.keys(flightRequestsMap).length,
+                                                                                                    mapKeys: Object.keys(flightRequestsMap),
+                                                                                                    crewId,
+                                                                                                    crewIdStr,
+                                                                                                    clientId
+                                                                                                });
+                                                                                
+                                                                                // Try to find flight request by crewId (exact match or string match)
+                                                                                let flightRequest = flightRequestsMap[crewId] || flightRequestsMap[crewIdStr];
+                                                                                                
+                                                                                                // Also try with crewId as string in different formats
+                                                                                                if (!flightRequest && crewId) {
+                                                                                                    const crewIdVariations = [
+                                                                                                        crewId.toString(),
+                                                                                                        crewIdStr,
+                                                                                                        crewId?._id?.toString(),
+                                                                                                        crewId?.toString?.()
+                                                                                                    ].filter(Boolean);
+                                                                                                    
+                                                                                                    for (const variation of crewIdVariations) {
+                                                                                                        if (flightRequestsMap[variation]) {
+                                                                                                            flightRequest = flightRequestsMap[variation];
+                                                                                                            console.log('[CLIENT REQUESTS] Found flight request using crewId variation:', variation);
+                                                                                                            break;
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                
+                                                                                // If not found, try to find by clientId
+                                                                                                if (!flightRequest && clientId) {
+                                                                                                    const clientIdStr = clientId.toString();
+                                                                                                    const clientKey = `client_${clientIdStr}`;
+                                                                                                    if (Array.isArray(flightRequestsMap[clientKey])) {
+                                                                                                        flightRequest = flightRequestsMap[clientKey][0];
+                                                                                                        console.log('[CLIENT REQUESTS] Found flight request using clientKey:', clientKey);
+                                                                                                    }
+                                                                                                }
+                                                                                
+                                                                                                // If still not found, search all flight requests for matching crewId
+                                                                                                if (!flightRequest && crewIdStr) {
+                                                                                                    const allFlightRequests = Object.values(flightRequestsMap).filter(req => 
+                                                                                                        req && typeof req === 'object' && req.crewId && 
+                                                                                                        (req.crewId.toString() === crewIdStr || 
+                                                                                                         req.crewId.toString() === crewId?.toString() ||
+                                                                                                         (req.crewId._id && req.crewId._id.toString() === crewIdStr))
+                                                                                                    );
+                                                                                                    if (allFlightRequests.length > 0) {
+                                                                                                        flightRequest = allFlightRequests[0];
+                                                                                                        console.log('[CLIENT REQUESTS] Found flight request by searching all:', flightRequest._id);
+                                                                                                    }
+                                                                                                }
 
-                                                                                // Show download button if:
-                                                                                // 1. Request is onboarded and has flightTicket, OR
-                                                                                // 2. Flight request exists and has ticket (and status is not booking_under_processing)
-                                                                                const hasTicket = (request.status === 'onboarded' && request.flightTicket?.documentUrl) ||
-                                                                                    (flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                                                                // Check if ticket exists in multiple ways
+                                                                                // 1. From ClientRequest.flightTicket.documentUrl (when admin marks as onboarded)
+                                                                                const hasTicketFromRequest = !!(request.flightTicket && request.flightTicket.documentUrl);
+                                                                                // 2. From CrewFlightRequest.ticket.url (when admin uploads ticket to flight request)
+                                                                                const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                                                                // 3. Check if request status suggests ticket might be available (onboarded/booked)
+                                                                                // This helps when flightRequest is not in map yet but ticket exists
+                                                                                const mightHaveTicket = request.status === 'onboarded' || request.status === 'booked';
+                                                                                
+                                                                                // Ticket exists if we have an actual URL to download from
+                                                                                // OR if status suggests ticket might be available (we'll try to fetch it on click)
+                                                                                const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
+                                                                                const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
+                                                                                
                                                                                 const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
-                                                                                const canDownload = hasTicket && !isBookingProcess;
+                                                                                
+                                                                                // Show download button if we have ticket URL OR if status suggests ticket might exist
+                                                                                // The download logic will try to fetch flight request if not in map
+                                                                                const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
 
-                                                                                if (hasTicket || (request.status === 'onboarded' && flightRequest)) {
+                                                                                // Debug logging - log full object to see all values
+                                                                                const debugInfo = {
+                                                                                    requestId: request._id,
+                                                                                    crewName: request.crew?.fullName || 'N/A',
+                                                                                    crewId: crewId?.toString(),
+                                                                                    crewIdStr,
+                                                                                    clientId: clientId?.toString(),
+                                                                                    hasTicket,
+                                                                                    hasTicketFromRequest,
+                                                                                    hasTicketFromFlightRequest,
+                                                                                    flightRequestExists: !!flightRequest,
+                                                                                    flightRequestStatus: flightRequest?.status,
+                                                                                    flightRequestTicketUrl: flightRequest?.ticket?.url,
+                                                                                    requestFlightTicket: JSON.stringify(request.flightTicket || null),
+                                                                                    requestFlightTicketUrl: request.flightTicket?.documentUrl,
+                                                                                    requestStatus: request.status,
+                                                                                    vesselAssigned: request.vesselAssigned,
+                                                                                    isBookingProcess,
+                                                                                    shouldShowTicket,
+                                                                                    flightRequestsMapSize: Object.keys(flightRequestsMap).length
+                                                                                };
+                                                                                
+                                                                                // Always log for onboarded requests to debug
+                                                                                if (request.status === 'onboarded' || request.flightTicket || flightRequest || hasTicket || shouldShowTicket) {
+                                                                                    console.log('[CLIENT REQUESTS] Ticket check for request:', debugInfo);
+                                                                                    console.log('[CLIENT REQUESTS] shouldShowTicket result:', shouldShowTicket);
+                                                                                    // Also log the full request.flightTicket object
+                                                                                    if (request.flightTicket) {
+                                                                                        console.log('[CLIENT REQUESTS] Full flightTicket object:', JSON.parse(JSON.stringify(request.flightTicket)));
+                                                                                    }
+                                                                                    if (!shouldShowTicket && request.status === 'onboarded') {
+                                                                                        console.warn('[CLIENT REQUESTS] Onboarded request but button not showing!', {
+                                                                                            hasTicket,
+                                                                                            isBookingProcess,
+                                                                                            requestStatus: request.status
+                                                                                        });
+                                                                                    }
+                                                                                }
+
+                                                                                if (shouldShowTicket) {
                                                                                     return (
                                                                                         <button
-                                                                                            onClick={(e) => {
+                                                                                            onClick={async (e) => {
                                                                                                 e.stopPropagation();
                                                                                                 if (isBookingProcess) {
-                                                                                                    toast.info('Ticket download is disabled while booking is under processing.');
+                                                                                                    toast('Ticket download is disabled while booking is under processing.', { icon: 'ℹ️' });
                                                                                                     return;
                                                                                                 }
 
@@ -803,11 +979,21 @@ const ClientRequestsContent = () => {
                                                                                                 } else if (request.flightTicket && request.flightTicket.documentUrl) {
                                                                                                     window.open(request.flightTicket.documentUrl, '_blank');
                                                                                                 } else {
-                                                                                                    handleViewDetails(request._id);
-                                                                                                    setTimeout(() => {
-                                                                                                        toast.info('Flight ticket details are available. Please check the request details for ticket information.');
-                                                                                                    }, 500);
+                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3 skipped: No crewId');
                                                                                                 }
+
+                                                                                                // If no ticket found after all attempts, show detailed error
+                                                                                                console.warn('[CLIENT REQUESTS] All download strategies failed. Summary:', {
+                                                                                                    requestId: request._id,
+                                                                                                    crewId,
+                                                                                                    hasFlightRequest: !!flightRequest,
+                                                                                                    hasFlightTicket: !!request.flightTicket,
+                                                                                                    hasDocumentUrl: !!request.flightTicket?.documentUrl,
+                                                                                                    requestStatus: request.status
+                                                                                                });
+                                                                                                toast.error('Ticket download is not available. Please contact admin if ticket should be available.');
+                                                                                                // Still open details modal for user to see ticket information
+                                                                                                handleViewDetails(request._id);
                                                                                             }}
                                                                                             disabled={isBookingProcess}
                                                                                             className={`p-1 rounded transition-colors ${isBookingProcess
@@ -816,7 +1002,7 @@ const ClientRequestsContent = () => {
                                                                                                 }`}
                                                                                             title={isBookingProcess
                                                                                                 ? "Ticket download disabled - Booking under process"
-                                                                                                : (hasTicket ? "Download Flight Ticket" : "View Flight Ticket Details")}
+                                                                                                : "Download Ticket"}
                                                                                         >
                                                                                             <Download className="h-4 w-4" />
                                                                                         </button>
@@ -1159,7 +1345,11 @@ const ClientRequestsContent = () => {
                                                     Hold Candidate
                                                 </button>
                                                 <button
-                                                    onClick={() => handleScheduleInterview(selectedRequest._id)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        e.preventDefault();
+                                                        handleScheduleInterview(selectedRequest._id);
+                                                    }}
                                                     className="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"
                                                 >
                                                     <Calendar className="h-3 w-3 mr-1" />
@@ -1199,19 +1389,32 @@ const ClientRequestsContent = () => {
                                             </button>
                                         )}
 
-                                        {/* Create Flight Request - For contract_uploaded status */}
-                                        {selectedRequest.status === 'contract_uploaded' && (
-                                            <button
-                                                onClick={() => navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`)}
-                                                className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
-                                            >
-                                                <Plane className="h-3 w-3 mr-1" />
-                                                Create Flight Request
-                                            </button>
-                                        )}
+                                        {/* Create Flight Request - Only show if contract uploaded AND vessel NOT assigned AND no flight request exists AND vessel NOT requested */}
+                                        {(() => {
+                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                            const flightRequest = flightRequestsMap[crewId];
+                                            // Show flight button only if:
+                                            // 1. Status is contract_uploaded
+                                            // 2. Vessel is NOT assigned yet
+                                            // 3. Vessel assignment is NOT requested (admin hasn't requested yet)
+                                            // 4. No flight request exists
+                                            if (selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !selectedRequest.vesselAssignmentRequested && !flightRequest) {
+                                                return (
+                                                    <button
+                                                        onClick={() => navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`)}
+                                                        className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
+                                                    >
+                                                        <Plane className="h-3 w-3 mr-1" />
+                                                        Create Flight Request
+                                                    </button>
+                                                );
+                                            }
+                                            return null;
+                                        })()}
 
-                                        {/* Assign Vessel - For contract_uploaded and onboarded status */}
-                                        {(selectedRequest.status === 'contract_uploaded' || selectedRequest.status === 'onboarded') && !selectedRequest.vesselAssigned && (
+                                        {/* Assign Vessel - Show when admin requests OR when contract_uploaded/onboarded and vessel not assigned */}
+                                        {((selectedRequest.vesselAssignmentRequested && !selectedRequest.vesselAssigned) || 
+                                          ((selectedRequest.status === 'contract_uploaded' || selectedRequest.status === 'onboarded') && !selectedRequest.vesselAssigned)) && (
                                             <button
                                                 onClick={() => {
                                                     setAssignVesselForm({
@@ -1223,29 +1426,183 @@ const ClientRequestsContent = () => {
                                                     setShowAssignVesselModal(true);
                                                 }}
                                                 className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                                                title={selectedRequest.vesselAssignmentRequested ? "Admin requested: Assign Vessel" : "Assign Vessel"}
                                             >
                                                 <Ship className="h-3 w-3 mr-1" />
                                                 Assign Vessel
                                             </button>
                                         )}
 
-                                        {/* Download Ticket - For onboarded status only */}
-                                        {selectedRequest.status === 'onboarded' && (
-                                            <button
-                                                onClick={() => {
-                                                    if (selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl) {
-                                                        window.open(selectedRequest.flightTicket.documentUrl, '_blank');
-                                                    } else {
-                                                        toast.info('Flight ticket details are available above. Document URL may not be set by admin.');
-                                                    }
-                                                }}
-                                                className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                                                title={selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl ? "Download Flight Ticket" : "View Flight Ticket Details"}
-                                            >
-                                                <Download className="h-3 w-3 mr-1" />
-                                                {selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl ? 'Download Ticket' : 'View Ticket Details'}
-                                            </button>
-                                        )}
+                                        {/* Download Ticket - Show when ticket exists (after admin uploads ticket) - LAST STEP */}
+                                        {(() => {
+                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                            const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                            // Try to find flight request by crewId or clientId
+                                            const flightRequest = flightRequestsMap[crewId] ||
+                                                (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                                    ? flightRequestsMap[`client_${clientId}`][0]
+                                                    : null);
+                                            
+                                            // Check if ticket exists in multiple ways
+                                            const hasTicketFromRequest = !!(selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl);
+                                            const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                            // Check if request status suggests ticket might be available
+                                            const mightHaveTicket = selectedRequest.status === 'onboarded' || selectedRequest.status === 'booked';
+                                            
+                                            // Ticket exists if we have an actual URL to download from
+                                            // OR if status suggests ticket might be available (we'll try to fetch it on click)
+                                            const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
+                                            const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
+                                            
+                                            const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
+                                            
+                                            // Show download button if we have ticket URL OR if status suggests ticket might exist
+                                            const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
+                                            
+                                            if (shouldShowTicket) {
+                                                return (
+                                                    <button
+                                                        onClick={async () => {
+                                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                                            const crewIdStr = crewId?.toString();
+                                                            
+                                                            console.log('[CLIENT REQUESTS] Download ticket from modal:', {
+                                                                requestId: selectedRequest._id,
+                                                                crewId,
+                                                                crewIdStr,
+                                                                flightRequestExists: !!flightRequest,
+                                                                flightRequestId: flightRequest?._id,
+                                                                flightRequestTicketUrl: flightRequest?.ticket?.url,
+                                                                flightRequestTicketName: flightRequest?.ticket?.name,
+                                                                selectedRequestFlightTicket: selectedRequest.flightTicket,
+                                                                selectedRequestFlightTicketUrl: selectedRequest.flightTicket?.documentUrl,
+                                                                selectedRequestFlightTicketNumber: selectedRequest.flightTicket?.ticketNumber,
+                                                                requestStatus: selectedRequest.status
+                                                            });
+
+                                                            // Helper function to force download
+                                                            const forceDownload = async (url, filename) => {
+                                                                try {
+                                                                    const token = localStorage.getItem('token');
+                                                                    
+                                                                    // Always use fetch with blob for reliable download
+                                                                    const response = await fetch(url, {
+                                                                        method: 'GET',
+                                                                        headers: {
+                                                                            'Authorization': `Bearer ${token}`
+                                                                        }
+                                                                    });
+                                                                    
+                                                                    if (!response.ok) {
+                                                                        throw new Error(`Download failed: ${response.status} ${response.statusText}`);
+                                                                    }
+                                                                    
+                                                                    const blob = await response.blob();
+                                                                    const blobUrl = window.URL.createObjectURL(blob);
+                                                                    const link = document.createElement('a');
+                                                                    link.href = blobUrl;
+                                                                    link.download = filename || 'ticket.pdf';
+                                                                    document.body.appendChild(link);
+                                                                    link.click();
+                                                                    document.body.removeChild(link);
+                                                                    window.URL.revokeObjectURL(blobUrl);
+                                                                    
+                                                                    toast.success('Ticket downloaded successfully!');
+                                                                } catch (error) {
+                                                                    console.error('[CLIENT REQUESTS] Download failed:', error);
+                                                                    toast.error('Failed to download ticket. Please try again.');
+                                                                    // Fallback: try opening in new tab
+                                                                    try {
+                                                                        window.open(url, '_blank');
+                                                                    } catch (openError) {
+                                                                        console.error('[CLIENT REQUESTS] Failed to open ticket:', openError);
+                                                                    }
+                                                                }
+                                                            };
+
+                                                            // Strategy 1: Try flight request ticket first (from CrewFlightRequest map)
+                                                            if (flightRequest && flightRequest._id) {
+                                                                const token = localStorage.getItem('token');
+                                                                const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                                const filename = flightRequest.ticket?.name || 'flight-ticket.pdf';
+                                                                console.log('[CLIENT REQUESTS] Modal Strategy 1: Downloading from flightRequest map, URL:', ticketUrl);
+                                                                await forceDownload(ticketUrl, filename);
+                                                                return;
+                                                            }
+                                                            console.log('[CLIENT REQUESTS] Modal Strategy 1 failed: No flightRequest in map');
+
+                                                            // Strategy 2: Try selectedRequest.flightTicket.documentUrl (from ClientRequest)
+                                                            if (selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl) {
+                                                                const filename = selectedRequest.flightTicket.ticketNumber 
+                                                                    ? `ticket-${selectedRequest.flightTicket.ticketNumber}.pdf` 
+                                                                    : 'flight-ticket.pdf';
+                                                                console.log('[CLIENT REQUESTS] Modal Strategy 2: Downloading from selectedRequest.flightTicket.documentUrl:', selectedRequest.flightTicket.documentUrl);
+                                                                await forceDownload(selectedRequest.flightTicket.documentUrl, filename);
+                                                                return;
+                                                            }
+                                                            console.log('[CLIENT REQUESTS] Modal Strategy 2 failed: No documentUrl in selectedRequest.flightTicket');
+
+                                                            // Strategy 3: Fetch all flight requests and find by crewId
+                                                            if (crewId) {
+                                                                try {
+                                                                    console.log('[CLIENT REQUESTS] Modal Strategy 3: Fetching all flight requests for crewId:', crewId);
+                                                                    const flightResponse = await api.get(`/flight-requests/my-requests?limit=1000`);
+                                                                    const flightRequests = flightResponse.data.requests || [];
+                                                                    console.log('[CLIENT REQUESTS] Modal: Found', flightRequests.length, 'flight requests');
+                                                                    
+                                                                    // Try multiple matching strategies
+                                                                    let foundFlightRequest = flightRequests.find(fr => {
+                                                                        const frCrewId = fr.crewId?.toString();
+                                                                        return frCrewId && (frCrewId === crewId.toString() || frCrewId === crewIdStr);
+                                                                    });
+                                                                    
+                                                                    // If not found, try with request crew ID
+                                                                    if (!foundFlightRequest) {
+                                                                        const reqCrewId = (selectedRequest.crew?._id || selectedRequest.crew)?.toString();
+                                                                        foundFlightRequest = flightRequests.find(fr => {
+                                                                            const frCrewId = fr.crewId?.toString();
+                                                                            return frCrewId && reqCrewId && frCrewId === reqCrewId;
+                                                                        });
+                                                                    }
+                                                                    
+                                                                    if (foundFlightRequest && foundFlightRequest._id) {
+                                                                        const token = localStorage.getItem('token');
+                                                                        const ticketUrl = `${getFullApiUrl(`/flight-requests/${foundFlightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                                        const filename = foundFlightRequest.ticket?.name || 
+                                                                            (selectedRequest.flightTicket?.ticketNumber ? `ticket-${selectedRequest.flightTicket.ticketNumber}.pdf` : 'flight-ticket.pdf');
+                                                                        console.log('[CLIENT REQUESTS] Modal Strategy 3: Downloading from fetched flight request, URL:', ticketUrl);
+                                                                        await forceDownload(ticketUrl, filename);
+                                                                        return;
+                                                                    }
+                                                                    console.log('[CLIENT REQUESTS] Modal Strategy 3 failed: No matching flight request found for crewId:', crewId);
+                                                                } catch (fetchError) {
+                                                                    console.error('[CLIENT REQUESTS] Modal Strategy 3 error:', fetchError);
+                                                                }
+                                                            } else {
+                                                                console.log('[CLIENT REQUESTS] Modal Strategy 3 skipped: No crewId');
+                                                            }
+
+                                                            // If no ticket found after all attempts
+                                                            console.warn('[CLIENT REQUESTS] Modal: All download strategies failed. Summary:', {
+                                                                requestId: selectedRequest._id,
+                                                                crewId,
+                                                                hasFlightRequest: !!flightRequest,
+                                                                hasFlightTicket: !!selectedRequest.flightTicket,
+                                                                hasDocumentUrl: !!selectedRequest.flightTicket?.documentUrl,
+                                                                requestStatus: selectedRequest.status
+                                                            });
+                                                            toast.error('Ticket download is not available. Please contact admin if ticket should be available.');
+                                                        }}
+                                                        className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                                                        title="Download Ticket"
+                                                    >
+                                                        <Download className="h-3 w-3 mr-1" />
+                                                        Download Ticket
+                                                    </button>
+                                                );
+                                            }
+                                            return null;
+                                        })()}
 
                                         <button
                                             onClick={() => {
