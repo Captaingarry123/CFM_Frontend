@@ -2055,7 +2055,7 @@ const HomePage = () => {
           </div>
           
           <div className="border-t border-primary-800 mt-12 pt-8 text-center text-primary-300">
-            <p>&copy; 2025 Charter Fleet Marine. All Rights Reserved. Design and Developed with ♥ by Charter Fleet Marine.</p>
+            <p>&copy; 2025 Charter Fleet Marine. All Rights Reserved. Design and Developed with ♥ by Charter Fleet Marine.!</p>
           </div>
         </div>
       </footer>
