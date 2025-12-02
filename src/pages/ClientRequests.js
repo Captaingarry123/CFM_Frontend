@@ -27,7 +27,6 @@ import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
-// import { api, getFullApiUrl } from '../utils/api';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();
@@ -971,13 +970,149 @@ const ClientRequestsContent = () => {
                                                                                                     return;
                                                                                                 }
 
-                                                                                                // Try flight request ticket first, then request flightTicket
-                                                                                                if (flightRequest && flightRequest.ticket && flightRequest.ticket.url) {
+                                                                                                console.log('[CLIENT REQUESTS] Download ticket clicked:', {
+                                                                                                    requestId: request._id,
+                                                                                                    crewId,
+                                                                                                    crewIdStr,
+                                                                                                    flightRequestExists: !!flightRequest,
+                                                                                                    flightRequestId: flightRequest?._id,
+                                                                                                    flightRequestTicketUrl: flightRequest?.ticket?.url,
+                                                                                                    flightRequestTicketName: flightRequest?.ticket?.name,
+                                                                                                    requestFlightTicket: request.flightTicket,
+                                                                                                    requestFlightTicketUrl: request.flightTicket?.documentUrl,
+                                                                                                    requestFlightTicketNumber: request.flightTicket?.ticketNumber,
+                                                                                                    requestStatus: request.status
+                                                                                                });
+
+                                                                                                // Helper function to force download
+                                                                                                const forceDownload = async (url, filename) => {
+                                                                                                    try {
+                                                                                                        const token = localStorage.getItem('token');
+                                                                                                        
+                                                                                                        // Always use fetch with blob for reliable download
+                                                                                                        const response = await fetch(url, {
+                                                                                                            method: 'GET',
+                                                                                                            headers: {
+                                                                                                                'Authorization': `Bearer ${token}`
+                                                                                                            }
+                                                                                                        });
+                                                                                                        
+                                                                                                        if (!response.ok) {
+                                                                                                            throw new Error(`Download failed: ${response.status} ${response.statusText}`);
+                                                                                                        }
+                                                                                                        
+                                                                                                        const blob = await response.blob();
+                                                                                                        const blobUrl = window.URL.createObjectURL(blob);
+                                                                                                        const link = document.createElement('a');
+                                                                                                        link.href = blobUrl;
+                                                                                                        link.download = filename || 'ticket.pdf';
+                                                                                                        document.body.appendChild(link);
+                                                                                                        link.click();
+                                                                                                        document.body.removeChild(link);
+                                                                                                        window.URL.revokeObjectURL(blobUrl);
+                                                                                                        
+                                                                                                        toast.success('Ticket downloaded successfully!');
+                                                                                                    } catch (error) {
+                                                                                                        console.error('[CLIENT REQUESTS] Download failed:', error);
+                                                                                                        toast.error('Failed to download ticket. Please try again.');
+                                                                                                        // Fallback: try opening in new tab
+                                                                                                        try {
+                                                                                                            window.open(url, '_blank');
+                                                                                                        } catch (openError) {
+                                                                                                            console.error('[CLIENT REQUESTS] Failed to open ticket:', openError);
+                                                                                                        }
+                                                                                                    }
+                                                                                                };
+
+                                                                                                // Strategy 1: Try flight request ticket first (from CrewFlightRequest map)
+                                                                                                if (flightRequest && flightRequest._id) {
                                                                                                     const token = localStorage.getItem('token');
                                                                                                     const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
-                                                                                                    window.open(ticketUrl, '_blank');
-                                                                                                } else if (request.flightTicket && request.flightTicket.documentUrl) {
-                                                                                                    window.open(request.flightTicket.documentUrl, '_blank');
+                                                                                                    const filename = flightRequest.ticket?.name || 'flight-ticket.pdf';
+                                                                                                    console.log('[CLIENT REQUESTS] Strategy 1: Downloading from flightRequest map, URL:', ticketUrl);
+                                                                                                    await forceDownload(ticketUrl, filename);
+                                                                                                    return;
+                                                                                                }
+                                                                                                console.log('[CLIENT REQUESTS] Strategy 1 failed: No flightRequest in map');
+
+                                                                                                // Strategy 2: Try request.flightTicket.documentUrl (from ClientRequest)
+                                                                                                if (request.flightTicket && request.flightTicket.documentUrl) {
+                                                                                                    const filename = request.flightTicket.ticketNumber 
+                                                                                                        ? `ticket-${request.flightTicket.ticketNumber}.pdf` 
+                                                                                                        : 'flight-ticket.pdf';
+                                                                                                    console.log('[CLIENT REQUESTS] Strategy 2: Downloading from request.flightTicket.documentUrl:', request.flightTicket.documentUrl);
+                                                                                                    await forceDownload(request.flightTicket.documentUrl, filename);
+                                                                                                    return;
+                                                                                                }
+                                                                                                console.log('[CLIENT REQUESTS] Strategy 2 failed: No documentUrl in request.flightTicket');
+
+                                                                                                // Strategy 3: Fetch all flight requests and find by crewId
+                                                                                                if (crewId) {
+                                                                                                    try {
+                                                                                                        console.log('[CLIENT REQUESTS] Strategy 3: Fetching all flight requests for crewId:', crewId);
+                                                                                                        const flightResponse = await api.get(`/flight-requests/my-requests?limit=1000`);
+                                                                                                        const flightRequests = flightResponse.data.requests || [];
+                                                                                                        console.log('[CLIENT REQUESTS] Found', flightRequests.length, 'flight requests');
+                                                                                                        
+                                                                                                        // Log all flight requests for debugging
+                                                                                                        console.log('[CLIENT REQUESTS] Flight requests details:', flightRequests.map(fr => ({
+                                                                                                            id: fr._id,
+                                                                                                            crewId: fr.crewId?.toString(),
+                                                                                                            crewName: fr.crewName,
+                                                                                                            hasTicket: !!(fr.ticket && fr.ticket.url),
+                                                                                                            ticketUrl: fr.ticket?.url,
+                                                                                                            status: fr.status
+                                                                                                        })));
+                                                                                                        
+                                                                                                        // Try multiple matching strategies
+                                                                                                        // Strategy 3a: Match by crewId (exact match)
+                                                                                                        let foundFlightRequest = flightRequests.find(fr => {
+                                                                                                            const frCrewId = fr.crewId?.toString();
+                                                                                                            const match = frCrewId && (frCrewId === crewId.toString() || frCrewId === crewIdStr);
+                                                                                                            if (match) {
+                                                                                                                console.log('[CLIENT REQUESTS] Strategy 3a: Found match by crewId:', fr._id, 'crewId:', frCrewId);
+                                                                                                            }
+                                                                                                            return match && fr.ticket && fr.ticket.url; // Only match if ticket exists
+                                                                                                        });
+                                                                                                        
+                                                                                                        // Strategy 3b: Match by crewName (if crewId doesn't match)
+                                                                                                        if (!foundFlightRequest && request.crew?.fullName) {
+                                                                                                            foundFlightRequest = flightRequests.find(fr => {
+                                                                                                                const nameMatch = fr.crewName && fr.crewName.toLowerCase().trim() === request.crew.fullName.toLowerCase().trim();
+                                                                                                                if (nameMatch) {
+                                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3b: Found match by crewName:', fr._id, 'crewName:', fr.crewName);
+                                                                                                                }
+                                                                                                                return nameMatch && fr.ticket && fr.ticket.url; // Only match if ticket exists
+                                                                                                            });
+                                                                                                        }
+                                                                                                        
+                                                                                                        // Strategy 3c: Try matching any flight request with ticket for this client
+                                                                                                        if (!foundFlightRequest) {
+                                                                                                            // Find any flight request with ticket that belongs to this client
+                                                                                                            foundFlightRequest = flightRequests.find(fr => {
+                                                                                                                const hasTicket = fr.ticket && fr.ticket.url;
+                                                                                                                const belongsToClient = fr.requestedBy && fr.requestedByModel === 'Client' && 
+                                                                                                                    fr.requestedBy.toString() === clientId?.toString();
+                                                                                                                if (hasTicket && belongsToClient) {
+                                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3c: Found match by client:', fr._id);
+                                                                                                                }
+                                                                                                                return hasTicket && belongsToClient;
+                                                                                                            });
+                                                                                                        }
+                                                                                                        
+                                                                                                        if (foundFlightRequest && foundFlightRequest._id) {
+                                                                                                            const token = localStorage.getItem('token');
+                                                                                                            const ticketUrl = `${getFullApiUrl(`/flight-requests/${foundFlightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                                                                            const filename = foundFlightRequest.ticket?.name || 
+                                                                                                                (request.flightTicket?.ticketNumber ? `ticket-${request.flightTicket.ticketNumber}.pdf` : 'flight-ticket.pdf');
+                                                                                                            console.log('[CLIENT REQUESTS] Strategy 3: Downloading from fetched flight request, URL:', ticketUrl);
+                                                                                                            await forceDownload(ticketUrl, filename);
+                                                                                                            return;
+                                                                                                        }
+                                                                                                        console.log('[CLIENT REQUESTS] Strategy 3 failed: No matching flight request found for crewId:', crewId, 'crewName:', request.crew?.fullName);
+                                                                                                    } catch (fetchError) {
+                                                                                                        console.error('[CLIENT REQUESTS] Strategy 3 error:', fetchError);
+                                                                                                    }
                                                                                                 } else {
                                                                                                     console.log('[CLIENT REQUESTS] Strategy 3 skipped: No crewId');
                                                                                                 }

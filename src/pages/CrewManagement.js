@@ -98,7 +98,6 @@ const CrewManagementContent = () => {
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  // const [detailLoading, setDetailLoading] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
   const [showCVReuploadModal, setShowCVReuploadModal] = useState(false);
@@ -359,7 +358,22 @@ const CrewManagementContent = () => {
     filters.search,
     currentPage
   ]);
-  const [documentLoading, setDocumentLoading] = useState(null); // tracks which document is being viewed
+  const [documentLoading, setDocumentLoading] = useState(null);
+  const [showDocumentModal, setShowDocumentModal] = useState(false);
+  const [documentUrl, setDocumentUrl] = useState('');
+  const [documentType, setDocumentType] = useState('');
+  const [documentContentType, setDocumentContentType] = useState(''); // Store content type for proper rendering
+  const [documentModalLoading, setDocumentModalLoading] = useState(false);
+  const [documentError, setDocumentError] = useState(false);
+  
+  // Cleanup blob URL on unmount or modal close
+  useEffect(() => {
+    return () => {
+      if (documentUrl && documentUrl.startsWith('blob:')) {
+        window.URL.revokeObjectURL(documentUrl);
+      }
+    };
+  }, [documentUrl]);
 
   // Debug crews state changes (commented out to prevent performance issues)
   // useEffect(() => {
@@ -1753,41 +1767,175 @@ const CrewManagementContent = () => {
                             <button
                               onClick={async () => {
                                 const toastId = `view-${docType}`;
-                                const newWindow = window.open('', '_blank');
-                                if (!newWindow) {
-                                  toast.error('Please allow popups to view documents');
-                                  return;
-                                }
-
+                                
                                 try {
                                   setDocumentLoading(docType);
                                   toast.loading('Loading document...', { id: toastId });
                                   
                                   const endpoint = `/crew/${selectedCrew._id}/document/${docType}`;
-                                  const response = await api.get(endpoint, {
-                                    responseType: 'blob',
-                                    timeout: 120000 // 2 minute timeout for large docs
+                                  
+                                  // Try blob URL approach first (works on localhost)
+                                  try {
+                                    const response = await api.get(endpoint, {
+                                      responseType: 'blob',
+                                      timeout: 120000 // 2 minute timeout for large docs
+                                    });
+                                    
+                                    // Validate response
+                                    if (!response.data || !(response.data instanceof Blob)) {
+                                      throw new Error('Invalid document data received');
+                                    }
+                                    
+                                    // Check if it's a JSON error
+                                    const contentType = response.headers['content-type'] || 'application/pdf';
+                                    if (contentType.includes('application/json')) {
+                                      try {
+                                        const text = await response.data.text();
+                                        const errorData = JSON.parse(text);
+                                        throw new Error(errorData.message || 'Failed to load document');
+                                      } catch (parseError) {
+                                        if (parseError.message) throw parseError;
+                                        throw new Error('Server returned an error response');
+                                      }
+                                    }
+                                    
+                                    // Validate blob size
+                                    if (response.data.size === 0) {
+                                      throw new Error('Document is empty or corrupted');
+                                    }
+                                    
+                                    // Check actual file content to determine if it's PDF or image
+                                    // Peek at first bytes to detect file type
+                                    let actualFileType = 'unknown';
+                                    let detectedMimeType = contentType;
+                                    
+                                    try {
+                                      const firstBytes = response.data.slice(0, 10);
+                                      const arrayBuffer = await firstBytes.arrayBuffer();
+                                      const uint8Array = new Uint8Array(arrayBuffer);
+                                      
+                                      // Check for PDF magic bytes
+                                      if (uint8Array[0] === 0x25 && uint8Array[1] === 0x50 && uint8Array[2] === 0x44 && uint8Array[3] === 0x46) {
+                                        actualFileType = 'pdf';
+                                        detectedMimeType = 'application/pdf';
+                                      } 
+                                      // Check for JPEG magic bytes (FF D8)
+                                      else if (uint8Array[0] === 0xFF && uint8Array[1] === 0xD8) {
+                                        actualFileType = 'jpeg';
+                                        detectedMimeType = 'image/jpeg';
+                                      }
+                                      // Check for PNG magic bytes (89 50 4E 47)
+                                      else if (uint8Array[0] === 0x89 && uint8Array[1] === 0x50 && uint8Array[2] === 0x4E && uint8Array[3] === 0x47) {
+                                        actualFileType = 'png';
+                                        detectedMimeType = 'image/png';
+                                      } else {
+                                        // Use content-type from server
+                                        if (contentType.includes('image')) {
+                                          actualFileType = 'image';
+                                          detectedMimeType = contentType;
+                                        } else if (contentType.includes('pdf')) {
+                                          actualFileType = 'pdf';
+                                          detectedMimeType = 'application/pdf';
+                                        }
+                                      }
+                                      
+                                      console.log('[DEBUG] File type detection:', {
+                                        docType,
+                                        contentType,
+                                        actualFileType,
+                                        detectedMimeType,
+                                        firstBytes: Array.from(uint8Array.slice(0, 4))
+                                      });
+                                    } catch (detectError) {
+                                      console.warn('[DEBUG] Could not detect file type:', detectError);
+                                      // Fallback to content-type
+                                      if (contentType.includes('image')) {
+                                        actualFileType = 'image';
+                                        detectedMimeType = contentType;
+                                      } else {
+                                        actualFileType = 'pdf';
+                                        detectedMimeType = 'application/pdf';
+                                      }
+                                    }
+                                    
+                                    // Use detected MIME type for blob
+                                    const blobType = detectedMimeType;
+                                    
+                                    const blob = new Blob([response.data], { type: blobType });
+                                    const blobUrl = window.URL.createObjectURL(blob);
+                                    
+                                    console.log('[DEBUG] Final blob creation:', {
+                                      docType,
+                                      contentType,
+                                      actualFileType,
+                                      blobType,
+                                      blobSize: blob.size
+                                    });
+                                    
+                                    console.log('[DEBUG] Document blob created:', {
+                                      docType,
+                                      contentType,
+                                      blobType,
+                                      size: blob.size
+                                    });
+                                    
+                                    // Verify blob URL was created successfully
+                                    if (!blobUrl || !blobUrl.startsWith('blob:')) {
+                                      throw new Error('Failed to create document URL');
+                                    }
+                                    
+                                    // Use modal instead of popup (no popup blocker issues)
+                                    toast.dismiss(toastId);
+                                    setDocumentUrl(blobUrl);
+                                    setDocumentType(docType);
+                                    setDocumentContentType(blobType); // Store content type for proper rendering
+                                    setDocumentModalLoading(false);
+                                    setDocumentError(false);
+                                    setShowDocumentModal(true);
+                                    
+                                    console.log('[DEBUG] Modal opened with:', {
+                                      docType,
+                                      blobType,
+                                      contentType,
+                                      blobUrl: blobUrl.substring(0, 50)
+                                    });
+                                  } catch (blobError) {
+                                    // Re-throw the error to be handled by outer catch
+                                    console.error('Blob URL creation/opening failed:', blobError);
+                                    throw blobError;
+                                  }
+                                } catch (error) {
+                                  console.error(`[ERROR] Error viewing ${docType} document:`, error);
+                                  console.error('[ERROR] Error details:', {
+                                    docType,
+                                    endpoint,
+                                    status: error.response?.status,
+                                    contentType: error.response?.headers?.['content-type'],
+                                    message: error.message
                                   });
                                   
                                   toast.dismiss(toastId);
                                   
-                                  const contentType = response.headers['content-type'] || 'application/pdf';
-                                  const blob = new Blob([response.data], { type: contentType });
-                                  const blobUrl = window.URL.createObjectURL(blob);
+                                  // Try to extract error message from blob if it's a JSON error
+                                  let errorMsg = error.message || 'Unknown error';
+                                  if (error.response?.data instanceof Blob) {
+                                    try {
+                                      const text = await error.response.data.text();
+                                      const errorData = JSON.parse(text);
+                                      errorMsg = errorData.message || errorMsg;
+                                    } catch (e) {
+                                      // Not JSON, use default message
+                                    }
+                                  } else if (error.response?.data?.message) {
+                                    errorMsg = error.response.data.message;
+                                  }
                                   
-                                  newWindow.location = blobUrl;
-                                  
-                                  setTimeout(() => {
-                                    window.URL.revokeObjectURL(blobUrl);
-                                  }, 30000);
-                                } catch (error) {
-                                  console.error('Error viewing document:', error);
-                                  toast.dismiss(toastId);
-                                  const errorMsg = error.response?.data?.message || error.message || 'Unknown error';
-                                  toast.error(`Error viewing document: ${errorMsg}`);
-                                  try {
-                                    newWindow.close();
-                                  } catch (_) {}
+                                  // Special message for passport
+                                  if (docType === 'passport') {
+                                    toast.error(`Error viewing passport: ${errorMsg}. Please check if the passport document is properly uploaded.`);
+                                  } else {
+                                    toast.error(`Error viewing document: ${errorMsg}`);
+                                  }
                                 } finally {
                                   setDocumentLoading(null);
                                 }
