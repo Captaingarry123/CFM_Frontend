@@ -107,12 +107,16 @@ const VesselCrewList = () => {
       link.href = url;
       
       // Get filename from Content-Disposition header or use default
-      const contentDisposition = response.headers['content-disposition'];
+      // Try both lowercase and original case (headers can be case-sensitive)
+      const contentDisposition = response.headers['content-disposition'] || 
+                                  response.headers['Content-Disposition'] ||
+                                  response.headers.get?.('content-disposition');
       let filename = `${vessel?.name || 'vessel'}_crew_list.csv`;
       if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-        if (filenameMatch) {
-          filename = filenameMatch[1];
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+        if (filenameMatch && filenameMatch[1]) {
+          // Remove quotes if present
+          filename = filenameMatch[1].replace(/^["']|["']$/g, '');
         }
       }
       
@@ -178,12 +182,16 @@ const VesselCrewList = () => {
       link.href = url;
       
       // Get filename from Content-Disposition header or use default
-      const contentDisposition = response.headers['content-disposition'];
+      // Try both lowercase and original case (headers can be case-sensitive)
+      const contentDisposition = response.headers['content-disposition'] || 
+                                  response.headers['Content-Disposition'] ||
+                                  response.headers.get?.('content-disposition');
       let filename = `${vessel?.name || 'vessel'}_crew_list.xlsx`;
       if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-        if (filenameMatch) {
-          filename = filenameMatch[1];
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+        if (filenameMatch && filenameMatch[1]) {
+          // Remove quotes if present
+          filename = filenameMatch[1].replace(/^["']|["']$/g, '');
         }
       }
       
