@@ -91,6 +91,7 @@ const ClientManagementContent = () => {
   const [showVesselModal, setShowVesselModal] = useState(false);
   const [selectedFleetClient, setSelectedFleetClient] = useState(null);
   const [selectedFleetForVessel, setSelectedFleetForVessel] = useState(null);
+  const [shouldReopenVesselModal, setShouldReopenVesselModal] = useState(false);
   const [countries, setCountries] = useState([]);
   const [countrySearch, setCountrySearch] = useState('');
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
@@ -102,7 +103,8 @@ const ClientManagementContent = () => {
     mmsi: '',
     imo: '',
     vesselType: '',
-    status: 'Active'
+    status: 'Active',
+    selectedFleetId: ''
   });    
 
   // All vessel types from crew registration form
@@ -556,6 +558,7 @@ const ClientManagementContent = () => {
         return;
       }
       
+      let newFleet = null;
       if (editingFleet) {
         await api.patch(`/admin/fleets/${editingFleet._id}`, fleetForm);
         toast.success('Fleet updated successfully');
@@ -568,10 +571,22 @@ const ClientManagementContent = () => {
         console.log('Creating fleet with payload:', payload);
         
         const response = await api.post('/admin/fleets', payload);
+        newFleet = response.data.fleet || response.data;
         toast.success('Fleet created successfully');
       }
       setShowFleetModal(false);
       await fetchClientFleets(selectedFleetClient._id);
+      
+      // If we should reopen vessel modal, do so with the newly created fleet
+      if (shouldReopenVesselModal && !editingFleet && newFleet) {
+        setSelectedFleetForVessel(newFleet);
+        setVesselForm(prev => ({ ...prev, selectedFleetId: newFleet._id }));
+        setShowVesselModal(true);
+        setShouldReopenVesselModal(false);
+      } else {
+        setShouldReopenVesselModal(false);
+      }
+      
       setFleetForm({ country: '' });
       setCountrySearch('');
       setShowCountryDropdown(false);
@@ -621,28 +636,31 @@ const ClientManagementContent = () => {
     setSelectedFleetForVessel(fleet);
     setSelectedFleetClient(client);
     setEditingVessel(null);
-    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+    setVesselForm({ 
+      name: '', 
+      mmsi: '', 
+      imo: '', 
+      vesselType: '', 
+      status: 'Active',
+      selectedFleetId: fleet ? fleet._id : ''
+    });
     setShowVesselModal(true);
   };
 
   const handleOpenVesselModalForStaff = (staff, client) => {
-    // Check if client has fleets
-    const fleets = clientFleets[client._id] || [];
-    
-    if (fleets.length === 0) {
-      toast.error('Please create a fleet first before adding vessels');
-      return;
-    }
-    
-    // If only one fleet, use it directly
-    if (fleets.length === 1) {
-      handleOpenVesselModal(fleets[0], client);
-      return;
-    }
-    
-    // If multiple fleets, use the first one (or you can show a selection modal)
-    // For now, we'll use the first fleet
-    handleOpenVesselModal(fleets[0], client);
+    // Open vessel modal - user can select fleet from dropdown or add new one
+    setSelectedFleetForVessel(null);
+    setSelectedFleetClient(client);
+    setEditingVessel(null);
+    setVesselForm({ 
+      name: '', 
+      mmsi: '', 
+      imo: '', 
+      vesselType: '', 
+      status: 'Active',
+      selectedFleetId: ''
+    });
+    setShowVesselModal(true);
   };
 
   const handleEditVessel = (vessel, fleet, client) => {
@@ -654,7 +672,8 @@ const ClientManagementContent = () => {
       mmsi: vessel.mmsi || '',
       imo: vessel.imo || '',
       vesselType: vessel.vesselType || '',
-      status: vessel.status || 'Active'
+      status: vessel.status || 'Active',
+      selectedFleetId: fleet._id
     });
     setShowVesselModal(true);
   };
@@ -667,19 +686,28 @@ const ClientManagementContent = () => {
         return;
       }
       
+      // Get the selected fleet ID from form or from selectedFleetForVessel
+      const fleetId = vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : null);
+      
+      if (!fleetId) {
+        toast.error('Please select a fleet');
+        return;
+      }
+      
       if (editingVessel) {
         await api.patch(`/admin/vessels/${editingVessel._id}`, vesselForm);
         toast.success('Vessel updated successfully');
       } else {
+        const { selectedFleetId, ...vesselData } = vesselForm;
         await api.post('/admin/vessels', {
-          ...vesselForm,
-          fleetId: selectedFleetForVessel._id
+          ...vesselData,
+          fleetId: fleetId
         });
         toast.success('Vessel created successfully');
       }
       setShowVesselModal(false);
       await fetchClientFleets(selectedFleetClient._id);
-      setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+      setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
       setEditingVessel(null);
     } catch (error) {
       console.error('Error saving vessel:', error);
@@ -1124,16 +1152,6 @@ const ClientManagementContent = () => {
                                   <Ship className="h-4 w-4 mr-2" />
                                   Fleet & Vessel ({clientFleets[client._id]?.length || 0})
                                 </h4>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenFleetModal(client);
-                                  }}
-                                  className="flex items-center px-3 py-1.5 bg-primary-600 text-white text-xs rounded-lg hover:bg-primary-700 transition-colors"
-                                >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Add Fleet
-                                </button>
                               </div>
                               {clientFleets[client._id] && clientFleets[client._id].length > 0 ? (
                                 <div className="space-y-4">
@@ -1146,7 +1164,7 @@ const ClientManagementContent = () => {
                                             {fleet.vessels?.length || 0} vessel{fleet.vessels?.length !== 1 ? 's' : ''}
                                           </p>
                                         </div>
-                                        <div className="flex items-center space-x-2">
+                                        {/* <div className="flex items-center space-x-2">
                                           <button
                                             onClick={(e) => {
                                               e.stopPropagation();
@@ -1178,7 +1196,7 @@ const ClientManagementContent = () => {
                                           >
                                             <Trash2 className="h-3 w-3" />
                                           </button>
-                                        </div>
+                                        </div> */}
                                       </div>
                                       
                                       {/* Vessels List */}
@@ -2158,7 +2176,7 @@ const ClientManagementContent = () => {
       )}
 
       {/* Vessel Modal */}
-      {showVesselModal && selectedFleetForVessel && selectedFleetClient && (
+      {showVesselModal && selectedFleetClient && (
         <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
           <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl">
             <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
@@ -2174,7 +2192,7 @@ const ClientManagementContent = () => {
                   setSelectedFleetForVessel(null);
                   setSelectedFleetClient(null);
                   setEditingVessel(null);
-                  setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+                  setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
                 }}
                 className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
               >
@@ -2183,13 +2201,46 @@ const ClientManagementContent = () => {
             </div>
 
             <form onSubmit={handleCreateVessel} className="p-6">
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold">Fleet:</span> {selectedFleetForVessel.country}
-                </p>
-              </div>
-
               <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
+                  <div className="flex gap-2">
+                    <select
+                      required
+                      value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
+                      disabled={editingVessel}
+                      onChange={(e) => {
+                        const selectedId = e.target.value;
+                        if (selectedId === 'add_new') {
+                          // Mark that we should reopen vessel modal after fleet creation
+                          setShouldReopenVesselModal(true);
+                          // Open fleet modal
+                          setShowVesselModal(false);
+                          handleOpenFleetModal(selectedFleetClient);
+                        } else {
+                          // Find and set the selected fleet
+                          const fleets = clientFleets[selectedFleetClient._id] || [];
+                          const selectedFleet = fleets.find(f => f._id === selectedId);
+                          if (selectedFleet) {
+                            setSelectedFleetForVessel(selectedFleet);
+                            setVesselForm(prev => ({ ...prev, selectedFleetId: selectedId }));
+                          }
+                        }
+                      }}
+                      className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    >
+                      <option value="">Select Fleet</option>
+                      {clientFleets[selectedFleetClient._id]?.map((fleet) => (
+                        <option key={fleet._id} value={fleet._id}>
+                          {fleet.country}
+                        </option>
+                      ))}
+                      <option value="add_new" className="font-semibold text-primary-600">
+                        + Add New Fleet
+                      </option>
+                    </select>
+                  </div>
+                </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
                   <input
@@ -2264,7 +2315,7 @@ const ClientManagementContent = () => {
                     setSelectedFleetForVessel(null);
                     setSelectedFleetClient(null);
                     setEditingVessel(null);
-                    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active' });
+                    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
                   }}
                   className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
                 >
