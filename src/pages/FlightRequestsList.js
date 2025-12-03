@@ -28,7 +28,8 @@ import {
   Edit,
   Building,
   Upload,
-  Download
+  Download,
+  FileSpreadsheet
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -201,6 +202,81 @@ const FlightRequestsList = () => {
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     setCurrentPage(1);
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      // Fetch all data (not just current page) with current filters
+      const params = new URLSearchParams({
+        limit: 10000, // Large limit to get all records
+        ...filters
+      });
+      
+      const endpoint = isAdmin ? '/flight-requests' : '/flight-requests/my-requests';
+      const response = await api.get(`${endpoint}?${params}`);
+      const allRequests = response.data.requests || [];
+      
+      // Prepare CSV data
+      const headers = isAdmin 
+        ? ['Crew Name', 'Passport Number', 'Passport Expiry', 'Departure From', 'Destination To', 'Departure Date', 'Fare Type', 'Requested By', 'Status', 'Requested Date', 'Additional Notes', 'Admin Notes']
+        : ['Crew Name', 'Passport Number', 'Passport Expiry', 'Departure From', 'Destination To', 'Departure Date', 'Fare Type', 'Status', 'Requested Date', 'Additional Notes', 'Admin Notes'];
+      
+      const rows = allRequests.map(request => {
+        const baseRow = [
+          request.crewName || '',
+          request.passportNumber || '',
+          request.passportExpiryDate ? formatDate(request.passportExpiryDate) : '',
+          request.departureFrom || '',
+          request.destinationTo || '',
+          request.departureDate ? formatDate(request.departureDate) : '',
+          request.fareType === 'seafarer' ? 'Seafarer' : 'Standard',
+        ];
+        
+        if (isAdmin) {
+          baseRow.push(
+            request.requestedByName || request.requestedBy?.name || request.requestedBy?.fullName || request.requestedBy?.companyName || request.requestedBy?.email || '',
+            request.status || ''
+          );
+        } else {
+          baseRow.push(request.status || '');
+        }
+        
+        baseRow.push(
+          request.createdAt ? formatDate(request.createdAt) : '',
+          request.additionalNotes || '',
+          request.adminNotes || ''
+        );
+        
+        return baseRow;
+      });
+      
+      // Convert to CSV
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => {
+          // Escape commas and quotes in cell values
+          const cellValue = String(cell || '').replace(/"/g, '""');
+          return `"${cellValue}"`;
+        }).join(','))
+      ].join('\n');
+      
+      // Add BOM for Excel UTF-8 support
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `flight_requests_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      toast.success('Flight requests exported successfully');
+    } catch (error) {
+      console.error('Error exporting flight requests:', error);
+      toast.error(error.response?.data?.message || 'Failed to export flight requests');
+    }
   };
 
   const handleViewDetails = async (id) => {
@@ -532,11 +608,12 @@ const FlightRequestsList = () => {
                   {/* Actions */}
                   <div className="flex space-x-2">
                     <button
-                      onClick={fetchRequests}
-                      className="flex items-center px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 text-sm"
+                      onClick={handleExportExcel}
+                      className="flex items-center px-4 py-2 text-green-600 bg-green-50 rounded-lg hover:bg-green-100 text-sm transition-colors"
                     >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Refresh
+                      <FileSpreadsheet className="h-4 w-4 mr-2" />
+                      <span className="hidden sm:inline">Export Excel</span>
+                      <span className="sm:hidden">Excel</span>
                     </button>
                   </div>
                 </div>
