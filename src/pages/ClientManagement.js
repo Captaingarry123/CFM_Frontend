@@ -625,6 +625,26 @@ const ClientManagementContent = () => {
     setShowVesselModal(true);
   };
 
+  const handleOpenVesselModalForStaff = (staff, client) => {
+    // Check if client has fleets
+    const fleets = clientFleets[client._id] || [];
+    
+    if (fleets.length === 0) {
+      toast.error('Please create a fleet first before adding vessels');
+      return;
+    }
+    
+    // If only one fleet, use it directly
+    if (fleets.length === 1) {
+      handleOpenVesselModal(fleets[0], client);
+      return;
+    }
+    
+    // If multiple fleets, use the first one (or you can show a selection modal)
+    // For now, we'll use the first fleet
+    handleOpenVesselModal(fleets[0], client);
+  };
+
   const handleEditVessel = (vessel, fleet, client) => {
     setSelectedFleetForVessel(fleet);
     setSelectedFleetClient(client);
@@ -1044,6 +1064,16 @@ const ClientManagementContent = () => {
                                           </td>
                                           <td className="px-3 py-2 text-right text-xs font-medium">
                                             <div className="flex justify-end space-x-2">
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenVesselModalForStaff(staff, client);
+                                                }}
+                                                className="text-green-600 hover:text-green-900"
+                                                title="Add Vessel"
+                                              >
+                                                <Ship className="h-3 w-3" />
+                                              </button>
                                               <button
                                                 onClick={(e) => {
                                                   e.stopPropagation();
