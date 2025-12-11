@@ -28,7 +28,8 @@ import {
   EyeOff,
   Shield,
   Plane,
-  ArrowRight
+  ArrowRight,
+  Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -43,6 +44,8 @@ const ClientManagementContent = () => {
   const [selectedClient, setSelectedClient] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [expandedClients, setExpandedClients] = useState(new Set());
   const [clientStaff, setClientStaff] = useState({});
@@ -57,6 +60,7 @@ const ClientManagementContent = () => {
     department: ''
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [showClientPassword, setShowClientPassword] = useState(false);
   const [editingStaff, setEditingStaff] = useState(null);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [selectedStaffForPermissions, setSelectedStaffForPermissions] = useState(null);
@@ -76,6 +80,17 @@ const ClientManagementContent = () => {
   
   // Create client form
   const [createForm, setCreateForm] = useState({
+    companyName: '',
+    email: '',
+    password: '',
+    contactPerson: '',
+    phone: '',
+    address: '',
+    industry: ''
+  });
+
+  // Edit client form
+  const [editForm, setEditForm] = useState({
     companyName: '',
     email: '',
     password: '',
@@ -184,41 +199,99 @@ const ClientManagementContent = () => {
     };
   }, [showCountryDropdown]);
 
-  const fetchClients = useCallback(async () => {
+  const fetchClients = useCallback(async (customFilters = null, customPage = null) => {
     try {
       setIsApiCallInProgress(true);
-      // Only set loading to true if not already loading to prevent rapid state changes
-      if (!loading) {
-        setLoading(true);
-      }
+      setLoading(true);
+      const filtersToUse = customFilters !== null ? customFilters : filters;
+      const pageToUse = customPage !== null ? customPage : currentPage;
+      
       const params = new URLSearchParams({
-        page: currentPage,
-        limit: limit,
-        ...filters
+        page: pageToUse,
+        limit: limit
       });
       
+      // Only add filters if they have values
+      if (filtersToUse.search && filtersToUse.search.trim()) {
+        params.append('search', filtersToUse.search.trim());
+      }
+      if (filtersToUse.isActive) {
+        params.append('isActive', filtersToUse.isActive);
+      }
+      
       const response = await api.get(`/admin/clients?${params}`);
-      setClients(response.data.clients);
-      setTotalPages(response.data.totalPages);
-      setTotal(response.data.total);
+      setClients(response.data.clients || []);
+      setTotalPages(response.data.totalPages || 1);
+      setTotal(response.data.total || 0);
     } catch (error) {
       console.error('Error fetching clients:', error);
+      toast.error('Failed to fetch clients');
+      // Set empty state on error
+      setClients([]);
+      setTotalPages(1);
+      setTotal(0);
     } finally {
       setLoading(false);
       setIsApiCallInProgress(false);
     }
-  }, [currentPage, filters]);
+  }, [currentPage, limit, filters]);
+  
+  // Force refresh function that uses current state
+  const forceRefreshClients = useCallback(async () => {
+    try {
+      setIsApiCallInProgress(true);
+      setLoading(true);
+      const params = new URLSearchParams({
+        page: currentPage,
+        limit: limit
+      });
+      
+      // Only add filters if they have values
+      if (filters.search && filters.search.trim()) {
+        params.append('search', filters.search.trim());
+      }
+      if (filters.isActive) {
+        params.append('isActive', filters.isActive);
+      }
+      
+      console.log('🔄 Force refreshing clients with params:', params.toString());
+      const response = await api.get(`/admin/clients?${params}`);
+      console.log('✅ Clients fetched:', response.data.clients?.length || 0, 'clients');
+      
+      setClients(response.data.clients || []);
+      setTotalPages(response.data.totalPages || 1);
+      setTotal(response.data.total || 0);
+    } catch (error) {
+      console.error('Error fetching clients:', error);
+      toast.error('Failed to fetch clients');
+      // Set empty state on error
+      setClients([]);
+      setTotalPages(1);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+      setIsApiCallInProgress(false);
+    }
+  }, [currentPage, limit, filters.search, filters.isActive]);
+
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchClients();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on mount
 
   // Combined effect for filters, search, and pagination to prevent multiple API calls
   useEffect(() => {
-    // Skip initial render
-    if (filters.search === undefined && currentPage === 1) return;
+    // Skip initial render (already handled by mount effect)
+    const isInitialRender = filters.search === undefined && currentPage === 1;
+    if (isInitialRender) return;
     
     const timeoutId = setTimeout(() => {
       fetchClients();
     }, 300); // 300ms delay to prevent rapid API calls
 
     return () => clearTimeout(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.search, filters.isActive, currentPage]);
 
   // Debounced refresh function to prevent rapid clicks
@@ -245,31 +318,31 @@ const ClientManagementContent = () => {
     try {
       // Validate form before submitting
       if (!createForm.companyName.trim()) {
-        alert('Please enter company name');
+        toast.error('Please enter company name');
         return;
       }
       if (!createForm.email.trim()) {
-        alert('Please enter email');
+        toast.error('Please enter email');
         return;
       }
       if (!createForm.password.trim() || createForm.password.length < 6) {
-        alert('Password must be at least 6 characters long');
+        toast.error('Password must be at least 6 characters long');
         return;
       }
       if (!createForm.contactPerson.trim()) {
-        alert('Please enter contact person');
+        toast.error('Please enter contact person');
         return;
       }
       if (!createForm.phone.trim()) {
-        alert('Please enter phone number');
+        toast.error('Please enter phone number');
         return;
       }
       if (!createForm.address.trim()) {
-        alert('Please enter address');
+        toast.error('Please enter address');
         return;
       }
       if (!createForm.industry.trim()) {
-        alert('Please enter industry');
+        toast.error('Please enter industry');
         return;
       }
 
@@ -277,7 +350,7 @@ const ClientManagementContent = () => {
       const response = await api.post('/admin/clients', createForm);
       console.log('Client creation response:', response.data);
       
-      alert('Client created successfully!');
+      toast.success('Client created successfully!');
       setShowCreateModal(false);
       setCreateForm({
         companyName: '',
@@ -297,22 +370,172 @@ const ClientManagementContent = () => {
       
       // Show specific error messages
       if (error.response?.data?.message) {
-        alert(`Error: ${error.response.data.message}`);
+        toast.error(`Error: ${error.response.data.message}`);
       } else if (error.response?.data?.errors) {
         const errorMessages = error.response.data.errors.map(err => err.msg || err.message).join(', ');
-        alert(`Validation Error: ${errorMessages}`);
+        toast.error(`Validation Error: ${errorMessages}`);
       } else if (error.response?.status === 400) {
-        alert('Bad Request: Please check your input data');
+        toast.error('Bad Request: Please check your input data');
       } else if (error.response?.status === 401) {
-        alert('Unauthorized: Please login again');
+        toast.error('Unauthorized: Please login again');
       } else if (error.response?.status === 403) {
-        alert('Forbidden: You do not have permission to create clients');
+        toast.error('Forbidden: You do not have permission to create clients');
       } else if (error.response?.status === 500) {
-        alert('Server Error: Please try again later');
+        toast.error('Server Error: Please try again later');
       } else if (error.message === 'Network Error') {
-        alert('Network Error: Please check your connection');
+        toast.error('Network Error: Please check your connection');
       } else {
-        alert(`Error creating client: ${error.message || 'Unknown error'}`);
+        toast.error(`Error creating client: ${error.message || 'Unknown error'}`);
+      }
+    }
+  };
+
+  const handleEditClient = async (clientId) => {
+    try {
+      const response = await api.get(`/admin/clients/${clientId}`);
+      const client = response.data;
+      setEditingClient(client);
+      setShowClientPassword(false);
+      
+      // Explicitly set password to empty to prevent browser autofill
+      setEditForm({
+        companyName: client.companyName || '',
+        email: client.email || '',
+        password: '', // Always empty - never pre-fill password for security
+        contactPerson: client.contactPerson || '',
+        phone: client.phone || '',
+        address: client.address || '',
+        industry: client.industry || ''
+      });
+      
+      setShowEditModal(true);
+      
+      // Force clear password field after a small delay to override browser autofill
+      setTimeout(() => {
+        setEditForm(prev => ({ ...prev, password: '' }));
+      }, 100);
+    } catch (error) {
+      console.error('Error fetching client for edit:', error);
+      toast.error('Failed to load client details');
+    }
+  };
+
+  const handleUpdateClient = async () => {
+    try {
+      if (!editingClient) return;
+
+      // Validate form before submitting
+      if (!editForm.companyName.trim()) {
+        toast.error('Please enter company name');
+        return;
+      }
+      if (!editForm.email.trim()) {
+        toast.error('Please enter email');
+        return;
+      }
+      if (editForm.password && editForm.password.length < 6) {
+        toast.error('Password must be at least 6 characters long');
+        return;
+      }
+      if (!editForm.contactPerson.trim()) {
+        toast.error('Please enter contact person');
+        return;
+      }
+      if (!editForm.phone.trim()) {
+        toast.error('Please enter phone number');
+        return;
+      }
+      if (!editForm.industry.trim()) {
+        toast.error('Please enter industry');
+        return;
+      }
+
+      // Prepare update data (exclude password if not provided)
+      const updateData = {
+        companyName: editForm.companyName,
+        email: editForm.email,
+        contactPerson: editForm.contactPerson,
+        phone: editForm.phone,
+        address: editForm.address || '',
+        industry: editForm.industry
+      };
+
+      // Only include password if it's been changed
+      if (editForm.password && editForm.password.trim()) {
+        updateData.password = editForm.password;
+      }
+
+      console.log('Updating client with data:', updateData);
+      const response = await api.put(`/admin/clients/${editingClient._id}`, updateData);
+      console.log('Client update response:', response.data);
+      
+      toast.success('Client updated successfully!');
+      setShowEditModal(false);
+      setEditingClient(null);
+      setShowClientPassword(false);
+      setEditForm({
+        companyName: '',
+        email: '',
+        password: '',
+        contactPerson: '',
+        phone: '',
+        address: '',
+        industry: ''
+      });
+      
+      // Force refresh immediately using current state values
+      await forceRefreshClients();
+    } catch (error) {
+      console.error('Error updating client:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Show specific error messages
+      if (error.response?.data?.message) {
+        toast.error(`Error: ${error.response.data.message}`);
+      } else if (error.response?.data?.errors) {
+        const errorMessages = error.response.data.errors.map(err => err.msg || err.message).join(', ');
+        toast.error(`Validation Error: ${errorMessages}`);
+      } else if (error.response?.status === 400) {
+        toast.error('Bad Request: Please check your input data');
+      } else if (error.response?.status === 401) {
+        toast.error('Unauthorized: Please login again');
+      } else if (error.response?.status === 403) {
+        toast.error('Forbidden: You do not have permission to edit clients');
+      } else if (error.response?.status === 404) {
+        toast.error('Client not found');
+      } else if (error.response?.status === 500) {
+        toast.error('Server Error: Please try again later');
+      } else if (error.message === 'Network Error') {
+        toast.error('Network Error: Please check your connection');
+      } else {
+        toast.error(`Error updating client: ${error.message || 'Unknown error'}`);
+      }
+    }
+  };
+
+  const handleDeleteClient = async (clientId, companyName) => {
+    if (!window.confirm(`Are you sure you want to delete "${companyName}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await api.delete(`/admin/clients/${clientId}`);
+      toast.success('Client deleted successfully!');
+      fetchClients();
+    } catch (error) {
+      console.error('Error deleting client:', error);
+      console.error('Error response:', error.response?.data);
+      
+      if (error.response?.data?.message) {
+        toast.error(`Error: ${error.response.data.message}`);
+      } else if (error.response?.status === 404) {
+        toast.error('Client not found');
+      } else if (error.response?.status === 403) {
+        toast.error('Forbidden: You do not have permission to delete clients');
+      } else if (error.response?.status === 500) {
+        toast.error('Server Error: Please try again later');
+      } else {
+        toast.error(`Error deleting client: ${error.message || 'Unknown error'}`);
       }
     }
   };
@@ -333,6 +556,81 @@ const ClientManagementContent = () => {
       setShowDetailModal(true);
     } catch (error) {
       console.error('Error fetching client details:', error);
+    }
+  };
+
+  // Download all clients data as Excel
+  const handleDownloadData = async () => {
+    try {
+      toast.loading('Downloading client data...', { id: 'download' });
+      
+      console.log('Starting Excel export for clients...');
+      const response = await api.get('/admin/clients/export/excel', {
+        responseType: 'blob',
+        timeout: 30000 // 30 seconds timeout
+      });
+      
+      console.log('Excel response received:', {
+        status: response.status,
+        headers: response.headers,
+        dataType: typeof response.data,
+        dataSize: response.data?.size
+      });
+      
+      // Check if response is actually an error (JSON error in blob)
+      if (response.data.type === 'application/json') {
+        const text = await response.data.text();
+        const errorData = JSON.parse(text);
+        throw new Error(errorData.message || 'Export failed');
+      }
+      
+      // Create blob URL and trigger download
+      const blob = new Blob([response.data], { 
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Get filename from Content-Disposition header or use default
+      const contentDisposition = response.headers['content-disposition'] || 
+                                  response.headers['Content-Disposition'] ||
+                                  response.headers.get?.('content-disposition');
+      let filename = `clients_data_${new Date().toISOString().split('T')[0]}.xlsx`;
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+        if (filenameMatch && filenameMatch[1]) {
+          // Remove quotes if present
+          filename = filenameMatch[1].replace(/^["']|["']$/g, '');
+        }
+      }
+      
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      
+      // Cleanup
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      toast.success('Excel downloaded successfully', { id: 'download' });
+    } catch (error) {
+      console.error('Error exporting Excel:', error);
+      
+      // Handle blob error responses
+      if (error.response?.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          const errorData = JSON.parse(text);
+          toast.error(errorData.message || 'Failed to export Excel', { id: 'download' });
+        } catch (parseError) {
+          toast.error('Failed to export Excel. Please check your connection and try again.', { id: 'download' });
+        }
+      } else {
+        toast.error(error.response?.data?.message || error.message || 'Failed to export Excel', { id: 'download' });
+      }
     }
   };
 
@@ -839,7 +1137,7 @@ const ClientManagementContent = () => {
           <div className="p-3">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
               {/* Search */}
-              <div className="flex-1 max-w-md">
+              <div className="w-full sm:w-64 lg:w-80">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
@@ -871,6 +1169,16 @@ const ClientManagementContent = () => {
                   <option value="true">Active</option>
                   <option value="false">Inactive</option>
                 </select>
+                
+                {/* Download Data Button */}
+                <button
+                  onClick={handleDownloadData}
+                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  <Download className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Download Data</span>
+                  <span className="sm:hidden">Download</span>
+                </button>
                 
                 {/* Add Client Button */}
                 <button
@@ -1025,6 +1333,26 @@ const ClientManagementContent = () => {
                               title="View Details"
                             >
                               <Eye className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditClient(client._id);
+                              }}
+                              className="text-blue-600 hover:text-blue-900"
+                              title="Edit Client"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClient(client._id, client.companyName);
+                              }}
+                              className="text-red-600 hover:text-red-900"
+                              title="Delete Client"
+                            >
+                              <Trash2 className="h-4 w-4" />
                             </button>
                             <button
                               onClick={(e) => {
@@ -1631,6 +1959,180 @@ const ClientManagementContent = () => {
                   className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
                 >
                   Create Client
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Client Modal */}
+      {showEditModal && editingClient && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
+              <div className="flex items-center space-x-3">
+                <Edit className="h-6 w-6" />
+                <h3 className="text-xl font-bold">Edit Client</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingClient(null);
+                  setShowClientPassword(false);
+                  setEditForm({
+                    companyName: '',
+                    email: '',
+                    password: '',
+                    contactPerson: '',
+                    phone: '',
+                    address: '',
+                    industry: ''
+                  });
+                }}
+                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            {/* Form Content */}
+            <div className="p-6">
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold text-gray-900">Editing:</span> {editingClient.companyName}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Left Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Company Name *</label>
+                    <input
+                      type="text"
+                      value={editForm.companyName}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, companyName: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter company name"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter email address"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Password (Leave blank to keep current)</label>
+                    <div className="relative">
+                      <input
+                        key={`password-${editingClient?._id || 'new'}`}
+                        type={showClientPassword ? 'text' : 'password'}
+                        value={editForm.password}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, password: e.target.value }))}
+                        className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                        placeholder="Enter new password (optional)"
+                        autoComplete="new-password"
+                        autoSave="off"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowClientPassword(!showClientPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      >
+                        {showClientPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Contact Person *</label>
+                    <input
+                      type="text"
+                      value={editForm.contactPerson}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter contact person name"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Right Column */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
+                    <input
+                      type="tel"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter phone number"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Industry *</label>
+                    <input
+                      type="text"
+                      value={editForm.industry}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, industry: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      placeholder="Enter industry"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Width Address Field */}
+              <div className="mt-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                <textarea
+                  value={editForm.address}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, address: e.target.value }))}
+                  rows={3}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
+                  placeholder="Enter company address"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                <button
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setEditingClient(null);
+                    setEditForm({
+                      companyName: '',
+                      email: '',
+                      password: '',
+                      contactPerson: '',
+                      phone: '',
+                      address: '',
+                      industry: ''
+                    });
+                  }}
+                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateClient}
+                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
+                >
+                  Update Client
                 </button>
               </div>
             </div>

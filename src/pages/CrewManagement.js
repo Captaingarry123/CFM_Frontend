@@ -95,6 +95,8 @@ const CrewManagementContent = () => {
   const [connectionStatus, setConnectionStatus] = useState('connected'); // 'connected', 'disconnected', 'retrying'
   const fetchCrewsRef = useRef(false);
   const [approvedCount, setApprovedCount] = useState(0); // Total approved count from dashboard (includes all approved crew)
+  const [pendingCount, setPendingCount] = useState(0); // Total pending count from dashboard
+  const [missingDocsCount, setMissingDocsCount] = useState(0); // Total missing docs count from dashboard
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -126,6 +128,7 @@ const CrewManagementContent = () => {
   const [bulkAssignForm, setBulkAssignForm] = useState({
     clientId: ''
   });
+  const [carouselIndex, setCarouselIndex] = useState(0);
   const [cvFormatOptions, setCvFormatOptions] = useState({
     template: 'cfm-branded',
     includeLogo: true,
@@ -299,23 +302,32 @@ const CrewManagementContent = () => {
     }
   }, []);
 
-  // Fetch dashboard stats to get all approved crew count
+  // Fetch dashboard stats to get all crew counts (not affected by pagination)
   const fetchDashboardStats = useCallback(async () => {
     try {
       const response = await api.get('/admin/dashboard', {
         timeout: 10000
       });
-      if (response.data?.crewStats?.approved !== undefined) {
-        setApprovedCount(response.data.crewStats.approved);
-        console.log('📊 Approved count from dashboard:', response.data.crewStats.approved);
+      if (response.data?.crewStats) {
+        const stats = response.data.crewStats;
+        setApprovedCount(stats.approved || 0);
+        setPendingCount(stats.pending || 0);
+        setMissingDocsCount(stats.missingDocs || 0);
+        console.log('📊 Dashboard stats:', {
+          approved: stats.approved,
+          pending: stats.pending,
+          missingDocs: stats.missingDocs,
+          total: stats.total
+        });
       }
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);
-      // Fallback to counting from crews array
-      const fallbackCount = crews.filter(c => c.status === 'approved').length;
-      setApprovedCount(fallbackCount);
+      // Fallback to counting from crews array (only if API fails)
+      setApprovedCount(crews.filter(c => c.status === 'approved').length);
+      setPendingCount(crews.filter(c => c.status === 'pending').length);
+      setMissingDocsCount(crews.filter(c => c.status === 'missing_docs').length);
     }
-  }, []);
+  }, [crews]);
 
   useEffect(() => {
     console.log('🚀 CrewManagement mounted, fetching crews...');
@@ -323,6 +335,18 @@ const CrewManagementContent = () => {
     fetchClients();
     fetchDashboardStats();
   }, []); // Only run on mount
+
+  // Auto-rotate carousel for Recent Submissions
+  useEffect(() => {
+    const recentCrews = crews.slice(0, Math.min(5, crews.length));
+    if (recentCrews.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCarouselIndex((prevIndex) => (prevIndex + 1) % recentCrews.length);
+    }, 4000); // Rotate every 4 seconds
+
+    return () => clearInterval(interval);
+  }, [crews]);
 
   // Update approved count periodically and when crews change
   useEffect(() => {
@@ -1035,7 +1059,7 @@ const CrewManagementContent = () => {
               <div className="ml-3">
                 <p className="text-xs font-medium text-gray-600">Pending</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {crews.filter(c => c.status === 'pending').length}
+                  {pendingCount}
                 </p>
               </div>
             </div>
@@ -1061,7 +1085,7 @@ const CrewManagementContent = () => {
               <div className="ml-3">
                 <p className="text-xs font-medium text-gray-600">Missing Docs</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {crews.filter(c => c.status === 'missing_docs').length}
+                  {missingDocsCount}
                 </p>
               </div>
             </div>
@@ -1427,119 +1451,71 @@ const CrewManagementContent = () => {
           </div>
         </div>
 
-        {/* Quick Actions & Info - Bottom Section */}
-        <div className="mt-3 bg-white rounded-lg shadow overflow-hidden">
-          <div className="p-3">
-            <h3 className="text-sm font-semibold text-gray-900 mb-2">Quick Actions & Info</h3>
+        {/* Recent Submissions - Bottom Section with Auto-Rotate Carousel */}
+        <div className="mt-3 bg-gradient-to-r from-blue-50 via-white to-blue-50 rounded-lg shadow-lg overflow-hidden border border-blue-100">
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                <Users className="h-5 w-5 mr-2 text-blue-600" />
+                Recent Submissions
+              </h3>
+              <div className="flex space-x-1">
+                {crews.slice(0, Math.min(5, crews.length)).map((_, index) => (
+                  <div
+                    key={index}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      index === carouselIndex ? 'bg-blue-600 w-6' : 'bg-blue-300 w-1.5'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              {/* Quick Stats */}
-              <div className="bg-gray-50 rounded-lg p-2.5">
-                  <h4 className="text-xs font-medium text-gray-700 mb-2">Quick Stats</h4>
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Total Crew:</span>
-                      <span className="font-medium">{total}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Pending:</span>
-                      <span className="font-medium text-yellow-600">{crews.filter(c => c.status === 'pending').length}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Approved:</span>
-                      <span className="font-medium text-green-600">{crews.filter(c => c.status === 'approved').length}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Missing Docs:</span>
-                      <span className="font-medium text-red-600">{crews.filter(c => c.status === 'missing_docs').length}</span>
-                    </div>
-                  </div>
-              </div>
-
-              {/* Quick Filters */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Quick Filters</h4>
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => handleFilterChange('status', 'pending')}
-                      className="w-full text-left px-3 py-2 text-sm bg-yellow-100 text-yellow-800 rounded-lg hover:bg-yellow-200 transition-colors"
-                    >
-                      Show Pending Only
-                    </button>
-                    <button
-                      onClick={() => handleFilterChange('status', 'approved')}
-                      className="w-full text-left px-3 py-2 text-sm bg-green-100 text-green-800 rounded-lg hover:bg-green-200 transition-colors"
-                    >
-                      Show Approved Only
-                    </button>
-                    <button
-                      onClick={() => handleFilterChange('status', 'missing_docs')}
-                      className="w-full text-left px-3 py-2 text-sm bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors"
-                    >
-                      Show Missing Docs
-                    </button>
-                    <button
-                      onClick={() => setFilters({
-                        search: '',
-                        status: '',
-                        rank: '',
-                        nationality: '',
-                        submissionDateFrom: '',
-                        submissionDateTo: '',
-                        vesselExperience: '',
-                        sortBy: 'submittedAt',
-                        sortOrder: 'desc'
-                      })}
-                      className="w-full text-left px-3 py-2 text-sm bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors"
-                    >
-                      Clear All Filters
-                    </button>
-                  </div>
-              </div>
-
-              {/* Recent Activity */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Recent Submissions</h4>
-                  <div className="space-y-2 max-h-32 overflow-y-auto">
-                    {crews.slice(0, 5).map((crew) => (
-                      <div key={crew._id} className="text-xs text-gray-600 border-b border-gray-200 pb-2">
-                        <div className="font-medium text-gray-900">{crew.fullName}</div>
-                        <div className="text-gray-500">{crew.rank} • {formatDate(crew.submittedAt)}</div>
-                        <div className="flex items-center mt-1">
-                          {getStatusBadge(crew.status)}
-                          {crew.priority && (
-                            <span className="ml-2 px-1 py-0.5 text-xs rounded-full bg-red-100 text-red-800">
-                              Priority
-                            </span>
-                          )}
+            <div className="relative overflow-hidden rounded-lg">
+              <div 
+                className="flex transition-transform duration-500 ease-in-out" 
+                style={{ transform: `translateX(-${carouselIndex * 100}%)` }}
+              >
+                {crews.slice(0, Math.min(5, crews.length)).map((crew, index) => (
+                  <div
+                    key={crew._id}
+                    className="min-w-full px-2"
+                  >
+                    <div className="bg-white rounded-lg p-4 shadow-md border border-gray-200 hover:shadow-lg transition-all duration-300 hover:scale-[1.02]">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-3 mb-2">
+                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-semibold text-sm shadow-md">
+                              {crew.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-gray-900">{crew.fullName}</div>
+                              <div className="text-sm text-gray-500 flex items-center mt-1">
+                                <Ship className="h-3 w-3 mr-1" />
+                                {crew.rank} • <Calendar className="h-3 w-3 ml-2 mr-1" />
+                                {formatDate(crew.submittedAt)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center space-x-2 mt-2">
+                            {getStatusBadge(crew.status)}
+                            {crew.priority && (
+                              <span className="px-2 py-1 text-xs rounded-full bg-gradient-to-r from-red-100 to-red-200 text-red-800 font-medium animate-pulse">
+                                ⚡ Priority
+                              </span>
+                            )}
+                          </div>
                         </div>
+                        <button
+                          onClick={() => handleViewDetails(crew)}
+                          className="ml-4 p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        >
+                          <Eye className="h-5 w-5" />
+                        </button>
                       </div>
-                    ))}
+                    </div>
                   </div>
-              </div>
-
-              {/* Quick Actions */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Quick Actions</h4>
-                  <div className="space-y-2">
-                    <button
-                      onClick={handleExport}
-                      className="w-full flex items-center px-3 py-2 text-sm bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors"
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      Export Data
-                    </button>
-                    <button
-                      onClick={debouncedRefresh}
-                      disabled={isApiCallInProgress}
-                      className={`refresh-button w-full flex items-center px-3 py-2 text-sm bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 ${
-                        isApiCallInProgress ? 'opacity-50 cursor-not-allowed loading' : ''
-                      }`}
-                    >
-                      <RefreshCw className={`h-4 w-4 mr-2 ${isApiCallInProgress ? 'refresh-spin' : ''}`} />
-                      {isApiCallInProgress ? 'Refreshing...' : 'Refresh Data'}
-                    </button>
-                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -1666,6 +1642,247 @@ const CrewManagementContent = () => {
                   )}
                 </div>
               </div>
+
+              {/* Next of Kin Details */}
+              {selectedCrew.nextOfKin && (
+                <div className="mt-6">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Next of Kin Details</h4>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
+                    <div className="space-y-2">
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Full Name:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.fullName || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Relationship:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.relationship || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Phone:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.phone || 'N/A'}</span>
+                      </div>
+                      {selectedCrew.nextOfKin.email && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Email:</span>
+                          <span className="text-gray-900">{selectedCrew.nextOfKin.email}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Address:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.address || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">City:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.city || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Country:</span>
+                        <span className="text-gray-900">{selectedCrew.nextOfKin.country || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Uniform Details */}
+              <div className="mt-6">
+                <h4 className="text-md font-semibold text-gray-900 mb-3">Uniform Details</h4>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-40">Coverall/Boiler suit - size:</span>
+                      <span className="text-gray-900">{selectedCrew.uniformDetails?.coverallSize || 'N/A'}</span>
+                    </div>
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-40">Shoe size:</span>
+                      <span className="text-gray-900">{selectedCrew.uniformDetails?.shoeSize || 'N/A'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Certifications */}
+              {selectedCrew.certifications && (
+                <div className="mt-6">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Certifications</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* CDC */}
+                      {selectedCrew.certifications.cdc && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">CDC (Continuous Discharge Certificate)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.cdc.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.cdc.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* HUET */}
+                      {selectedCrew.certifications.huet && selectedCrew.certifications.huet.issueDate && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">HUET (Helicopter Underwater Escape Training)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.huet.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.huet.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* H2S */}
+                      {selectedCrew.certifications.h2s && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">H2S (Hydrogen Sulfide)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.h2s.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.h2s.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* STCW */}
+                      {selectedCrew.certifications.stcw && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">STCW (Standards of Training, Certification and Watchkeeping)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.stcw.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.stcw.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Medical Certificate */}
+                      {selectedCrew.certifications.medicalCertificate && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">Medical Certificate</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.medicalCertificate.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.medicalCertificate.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* COC */}
+                      {selectedCrew.certifications.coc && selectedCrew.certifications.coc.issueDate && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">COC (Certificate of Competency)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.coc.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.coc.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* GMDSS */}
+                      {selectedCrew.certifications.gmdss && selectedCrew.certifications.gmdss.issueDate && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">GMDSS (Global Maritime Distress and Safety System)</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.gmdss.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.gmdss.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Passport */}
+                      {selectedCrew.certifications.passport && (
+                        <div className="bg-white p-3 rounded border border-gray-200">
+                          <h5 className="font-medium text-gray-900 mb-2">Passport</h5>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Issue Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.passport.issueDate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Expiry Date:</span>
+                              <span className="text-gray-900">{formatDate(selectedCrew.certifications.passport.expiryDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Vessel Experience Details */}
+              {(selectedCrew.tankersEnergyVessels || selectedCrew.cargoContainerBulkVessels || selectedCrew.specialPurposeResearchVessels || selectedCrew.passengerServiceVessels) && (
+                <div className="mt-6">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Vessel Experience Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="space-y-3">
+                      {selectedCrew.tankersEnergyVessels && (
+                        <div>
+                          <h5 className="font-medium text-gray-700 mb-1">Tankers & Energy Vessels:</h5>
+                          <p className="text-sm text-gray-900 bg-white p-3 rounded border border-gray-200">{selectedCrew.tankersEnergyVessels}</p>
+                        </div>
+                      )}
+                      {selectedCrew.cargoContainerBulkVessels && (
+                        <div>
+                          <h5 className="font-medium text-gray-700 mb-1">Cargo, Container & Bulk Vessels:</h5>
+                          <p className="text-sm text-gray-900 bg-white p-3 rounded border border-gray-200">{selectedCrew.cargoContainerBulkVessels}</p>
+                        </div>
+                      )}
+                      {selectedCrew.specialPurposeResearchVessels && (
+                        <div>
+                          <h5 className="font-medium text-gray-700 mb-1">Special Purpose & Research Vessels:</h5>
+                          <p className="text-sm text-gray-900 bg-white p-3 rounded border border-gray-200">{selectedCrew.specialPurposeResearchVessels}</p>
+                        </div>
+                      )}
+                      {selectedCrew.passengerServiceVessels && (
+                        <div>
+                          <h5 className="font-medium text-gray-700 mb-1">Passenger & Service Vessels:</h5>
+                          <p className="text-sm text-gray-900 bg-white p-3 rounded border border-gray-200">{selectedCrew.passengerServiceVessels}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Documents Section */}
               <div className="mt-6 px-5">

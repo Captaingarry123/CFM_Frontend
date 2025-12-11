@@ -46,8 +46,7 @@ const VESSEL_TYPES = [
 ];
 
 const REQUEST_TYPES = [
-    'Interview Request',
-    'Booking Request',
+    'Booking and Interview Request',
     'Hold Candidate',
     'More Information'
 ];
@@ -796,6 +795,16 @@ const ClientPortal = () => {
         const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
         if (existingRequest) {
             toast.error(`You have already sent a ${requestForm.requestType} request for this crew member. Current status: ${existingRequest.status}. Please check your requests.`);
+            return;
+        }
+
+        // Check if Interview Request or Booking Request already exists (only one can be sent at a time)
+        const hasInterview = hasInterviewRequest(selectedCrew._id);
+        const hasBooking = hasBookingRequest(selectedCrew._id);
+        
+        // Prevent sending "Booking and Interview Request" if Interview or Booking already exists
+        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
+            toast.error(`You have already sent a ${hasInterview ? 'Interview' : 'Booking'} Request for this crew member. Only one request can be sent at a time.`);
             return;
         }
 
@@ -2493,7 +2502,7 @@ const ClientPortal = () => {
                                 </div>
 
                                 {/* Document Access Notice */}
-                                <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                {/* <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                     <div className="flex items-start space-x-2">
                                         <div className="p-1 bg-blue-100 rounded-full">
                                             <svg className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2507,7 +2516,7 @@ const ClientPortal = () => {
                                             </p>
                                         </div>
                                     </div>
-                                </div>
+                                </div> */}
                             </div>
 
                             {/* Action Buttons */}
@@ -2539,13 +2548,6 @@ const ClientPortal = () => {
                                         </button>
                                     );
                                 })()}
-                                <button
-                                    onClick={() => handleRequest(selectedCrew)}
-                                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-                                >
-                                    <MessageSquare className="h-4 w-4 inline mr-2" />
-                                    Send Request
-                                </button>
                                 <button
                                     onClick={() => {
                                         setShowDetailModal(false);
@@ -2599,23 +2601,55 @@ const ClientPortal = () => {
                                         <option value="">Select request type</option>
                                         {REQUEST_TYPES.map(type => {
                                             const existingRequest = hasExistingRequest(selectedCrew._id, type);
+                                            
+                                            // Check if Interview Request or Booking Request already exists (for backward compatibility with old requests)
+                                            const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                            const hasBooking = hasBookingRequest(selectedCrew._id);
+                                            
+                                            // Disable "Booking and Interview Request" if either Interview or Booking request already exists
+                                            let isDisabled = !!existingRequest;
+                                            if (type === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
+                                                isDisabled = true;
+                                            }
+                                            
                                             return (
                                                 <option
                                                     key={type}
                                                     value={type}
-                                                    disabled={!!existingRequest}
-                                                    className={existingRequest ? 'bg-gray-100 text-gray-500' : ''}
+                                                    disabled={isDisabled}
+                                                    className={isDisabled ? 'bg-gray-100 text-gray-500' : ''}
                                                 >
-                                                    {type}{existingRequest ? ` (Already sent - ${existingRequest.status})` : ''}
+                                                    {type}
+                                                    {existingRequest ? ` (Already sent - ${existingRequest.status})` : ''}
+                                                    {!existingRequest && isDisabled && type === 'Booking and Interview Request' ? ' (Another request already sent)' : ''}
                                                 </option>
                                             );
                                         })}
                                     </select>
-                                    {requestForm.requestType && hasExistingRequest(selectedCrew._id, requestForm.requestType) && (
-                                        <p className="mt-1 text-xs text-red-600">
-                                            You have already sent a {requestForm.requestType} request for this crew member. Please select a different request type.
-                                        </p>
-                                    )}
+                                    {requestForm.requestType && (() => {
+                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                        const hasBooking = hasBookingRequest(selectedCrew._id);
+                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+                                        
+                                        // Show warning if trying to select "Booking and Interview Request" when Interview or Booking already exists
+                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
+                                            return (
+                                                <p className="mt-1 text-xs text-red-600">
+                                                    You have already sent a {hasInterview ? 'Interview' : 'Booking'} Request for this crew member. Only one request can be sent at a time.
+                                                </p>
+                                            );
+                                        }
+                                        
+                                        if (existingRequest) {
+                                            return (
+                                                <p className="mt-1 text-xs text-red-600">
+                                                    You have already sent a {requestForm.requestType} request for this crew member. Please select a different request type.
+                                                </p>
+                                            );
+                                        }
+                                        
+                                        return null;
+                                    })()}
                                 </div>
 
                                 <div>
@@ -2656,11 +2690,31 @@ const ClientPortal = () => {
                                 </button>
                                 <button
                                     onClick={handleSubmitRequest}
-                                    disabled={!requestForm.requestType || hasExistingRequest(selectedCrew._id, requestForm.requestType)}
-                                    className={`px-4 py-2 rounded-lg transition-colors ${!requestForm.requestType || hasExistingRequest(selectedCrew._id, requestForm.requestType)
-                                            ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                            : 'bg-primary-600 text-white hover:bg-primary-700'
-                                        }`}
+                                    disabled={(() => {
+                                        if (!requestForm.requestType) return true;
+                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                        const hasBooking = hasBookingRequest(selectedCrew._id);
+                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+                                        
+                                        // Disable if exact request type already exists
+                                        if (existingRequest) return true;
+                                        
+                                        // Disable "Booking and Interview Request" if Interview or Booking already exists
+                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return true;
+                                        
+                                        return false;
+                                    })()}
+                                    className={`px-4 py-2 rounded-lg transition-colors ${(() => {
+                                        if (!requestForm.requestType) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                        const hasBooking = hasBookingRequest(selectedCrew._id);
+                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+                                        
+                                        if (existingRequest) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+                                        
+                                        return 'bg-primary-600 text-white hover:bg-primary-700';
+                                    })()}`}
                                 >
                                     Send Request
                                 </button>

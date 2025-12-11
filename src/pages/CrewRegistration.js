@@ -106,9 +106,7 @@ const CrewRegistration = () => {
   const passportDropzone = useDropzone({
     onDrop: (files) => onDrop(files, 'passport'),
     accept: {
-      'application/pdf': ['.pdf'],
-      'image/jpeg': ['.jpg', '.jpeg'],
-      'image/png': ['.png']
+      'application/pdf': ['.pdf']
     },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -117,9 +115,7 @@ const CrewRegistration = () => {
   const stcwDropzone = useDropzone({
     onDrop: (files) => onDrop(files, 'stcw'),
     accept: {
-      'application/pdf': ['.pdf'],
-      'image/jpeg': ['.jpg', '.jpeg'],
-      'image/png': ['.png']
+      'application/pdf': ['.pdf']
     },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -139,9 +135,7 @@ const CrewRegistration = () => {
   const seamanBookDropzone = useDropzone({
     onDrop: (files) => onDrop(files, 'seamanBook'),
     accept: {
-      'application/pdf': ['.pdf'],
-      'image/jpeg': ['.jpg', '.jpeg'],
-      'image/png': ['.png']
+      'application/pdf': ['.pdf']
     },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
@@ -251,9 +245,12 @@ const CrewRegistration = () => {
   const renderDropzone = (dropzone, fieldName, required = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
     
-    // Different accepted formats text for CV field
+    // Different accepted formats text for different fields
+    const pdfOnlyFields = ['passport', 'stcw', 'seamanBook'];
     const acceptedFormats = fieldName === 'cv' 
       ? 'PDF, DOC, DOCX, JPG, PNG up to 10MB'
+      : pdfOnlyFields.includes(fieldName)
+      ? 'PDF only up to 10MB'
       : 'PDF, JPG, PNG up to 10MB';
     
     return (

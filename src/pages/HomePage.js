@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Ship, Users, Shield, FileText, ArrowRight, CheckCircle, Globe, Award, Rocket, TrendingUp, Bell, MapPin, Brain, CreditCard, UserCheck, Mail, Instagram, Upload, User, FileCheck, Plus, ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
+import { Ship, Users, Shield, FileText, ArrowRight, CheckCircle, Globe, Award, Rocket, TrendingUp, Bell, MapPin, Brain, CreditCard, UserCheck, Mail, Instagram, Upload, User, FileCheck, Plus, ChevronDown, ChevronUp, Menu, X, Shirt } from 'lucide-react';
 import { api, BACKEND_HOST_URL } from '../utils/api';
 
 const RANKS = [
@@ -46,6 +46,13 @@ const COUNTRIES = [
   'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu',
   'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu',
   'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
+];
+
+const COVERALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+
+const SHOE_SIZES = [
+  '5', '5.5', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12', '12.5', '13',
+  '38', '39', '40', '41', '42', '43', '44', '45', '46', '47', '48'
 ];
 
 const REQUIRED_DOCUMENTS = ['cv', 'passport', 'stcw', 'seamanBook'];
@@ -99,7 +106,7 @@ const HomePage = () => {
         return true;
         
       case 2: // Next of Kin Details
-        const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinAddress', 'nextOfKinCity', 'nextOfKinCountry'];
+        const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinAddress', 'nextOfKinCity', 'nextOfKinCountry', 'coverallSize', 'shoeSize'];
         // Check if all fields have values first
         const hasAllNextOfKinValues = nextOfKinFields.every(field => {
           const value = formValues[field];
@@ -108,14 +115,14 @@ const HomePage = () => {
         
         if (!hasAllNextOfKinValues) {
           await trigger(nextOfKinFields);
-          toast.error('Please fill all required fields in Next of Kin Details');
+          toast.error('Please fill all required fields in Next of Kin Details and Uniform Details');
           return false;
         }
         
         // Validate format if values exist
         const nextOfKinValid = await trigger(nextOfKinFields);
         if (!nextOfKinValid) {
-          toast.error('Please correct the errors in Next of Kin Details');
+          toast.error('Please correct the errors in Next of Kin Details and Uniform Details');
           return false;
         }
         return true;
@@ -278,6 +285,16 @@ const HomePage = () => {
           return;
         }
       }
+      // Validate file type for PDF-only documents
+      const pdfOnlyDocuments = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+      if (pdfOnlyDocuments.includes(fieldName)) {
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (fileExtension !== '.pdf') {
+          const docName = fieldName === 'passport' ? 'Passport' : fieldName === 'stcw' ? 'STCW' : fieldName === 'seamanBook' ? 'Seaman Book' : 'document';
+          toast.error(`${docName} must be PDF format only.`);
+          return;
+        }
+      }
       setUploadedFiles(prev => ({
         ...prev,
         [fieldName]: file
@@ -289,7 +306,13 @@ const HomePage = () => {
         if (fieldName === 'cv') {
           toast.error(`CV file must be Word format (DOC or DOCX) only.`);
         } else {
-          toast.error(`File type not supported. Please upload a valid file format.`);
+          const pdfOnlyDocuments = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+          if (pdfOnlyDocuments.includes(fieldName)) {
+            const docName = fieldName === 'passport' ? 'Passport' : fieldName === 'stcw' ? 'STCW' : fieldName === 'seamanBook' ? 'Seaman Book' : 'document';
+            toast.error(`${docName} must be PDF format only.`);
+          } else {
+            toast.error(`File type not supported. Please upload a valid file format.`);
+          }
         }
       } else if (rejection.errors.some(e => e.code === 'file-too-large')) {
         toast.error(`File is too large. Maximum size is 10MB.`);
@@ -312,93 +335,93 @@ const HomePage = () => {
 
   const passportDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'passport'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const stcwDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'stcw'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const cocDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'coc'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const seamanBookDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'seamanBook'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const visaDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'visa'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const photoDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'photo'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
-  // Additional optional documents dropzones
+  // Additional optional documents dropzones - PDF only
   const aramcoApproveLetterDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'aramcoApproveLetter'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const lastAppraisalsDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'lastAppraisals'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const additionalVisasDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'additionalVisas'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const adnocApproveLetterDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'adnocApproveLetter'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const marlinsScoreCardDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'marlinsScoreCard'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
-  // Safety Officer additional documents dropzones
+  // Safety Officer additional documents dropzones - PDF only
   const neboshDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'nebosh'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
 
   const poshSafetyDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'poshSafety'),
-    accept: { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+    accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024
   });
@@ -406,9 +429,12 @@ const HomePage = () => {
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
     
-    // Different accepted formats text for CV field - Word format only
+    // Different accepted formats text
+    const pdfOnlyFields = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
     const acceptedFormats = fieldName === 'cv' 
       ? 'DOC, DOCX'
+      : pdfOnlyFields.includes(fieldName)
+      ? 'PDF only'
       : 'PDF, JPG, PNG';
     
     if (compact) {
@@ -1139,6 +1165,44 @@ const HomePage = () => {
                               {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
                             </select>
                             {errors.nextOfKinCountry && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinCountry.message}</p>}
+                          </div>
+                        </div>
+
+                        {/* Uniform Details Section */}
+                        <div className="mt-6 pt-6 border-t-2 border-gray-200">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 mb-4">
+                            <div className="flex items-center">
+                              <Shirt className="h-5 w-5 mr-2 text-blue-600" />
+                              Uniform Details
+                            </div>
+                          </h2>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Coverall/Boiler suit - size *</label>
+                              <select
+                                {...register('coverallSize', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                                defaultValue=""
+                              >
+                                <option value="" disabled className="text-gray-500">Select size</option>
+                                {COVERALL_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+                              </select>
+                              {errors.coverallSize && <p className="text-red-500 text-xs mt-1">{errors.coverallSize.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Shoe size *</label>
+                              <select
+                                {...register('shoeSize', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                                defaultValue=""
+                              >
+                                <option value="" disabled className="text-gray-500">Select size</option>
+                                {SHOE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+                              </select>
+                              {errors.shoeSize && <p className="text-red-500 text-xs mt-1">{errors.shoeSize.message}</p>}
+                            </div>
                           </div>
                         </div>
                       </div>

@@ -18,7 +18,9 @@ import {
     Send,
     Ship,
     Upload,
-    X
+    X,
+    TrendingUp,
+    UserCheck
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -98,6 +100,18 @@ const AdminRequests = () => {
         fetchBarToRespond();
         fetchFlightRequests();
     }, [currentPage, filters]);
+
+    // Real-time status tracking - Auto refresh every 10 seconds
+    useEffect(() => {
+        const interval = setInterval(() => {
+            console.log('🔄 Auto-refreshing requests for real-time status tracking...');
+            fetchRequests();
+            fetchBarToRespond();
+            fetchFlightRequests();
+        }, 10000); // Refresh every 10 seconds
+
+        return () => clearInterval(interval);
+    }, [currentPage, filters]); // Re-create interval when filters change
 
     // Cleanup blob URLs when component unmounts or modal closes
     useEffect(() => {
@@ -628,6 +642,111 @@ const AdminRequests = () => {
         );
     };
 
+    // Get progress timeline based on status (like order tracking screenshot)
+    const getTrackingIcon = (statuses) => {
+        if (!statuses || statuses.length === 0) {
+            return (
+                <div className="flex items-center justify-center gap-1">
+                    <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
+                </div>
+            );
+        }
+
+        // Priority order: onboarded > hired > contract_uploaded > contract_requested > approved_to_view > interview_scheduled > hold > pending > rejected
+        const statusPriority = {
+            'onboarded': 7,
+            'hired': 6,
+            'contract_uploaded': 5,
+            'contract_requested': 4,
+            'approved_to_view': 3,
+            'interview_scheduled': 2,
+            'hold': 1,
+            'pending': 0,
+            'rejected': -1
+        };
+
+        // Get the highest priority status
+        const primaryStatus = statuses.reduce((prev, curr) => {
+            const prevPriority = statusPriority[prev] || -1;
+            const currPriority = statusPriority[curr] || -1;
+            return currPriority > prevPriority ? curr : prev;
+        }, statuses[0]);
+
+        // Define status flow with icons
+        const statusFlow = [
+            { status: 'pending', icon: Clock, color: 'yellow', label: 'Pending' },
+            { status: 'approved_to_view', icon: Eye, color: 'blue', label: 'Approved' },
+            { status: 'interview_scheduled', icon: Calendar, color: 'purple', label: 'Interview' },
+            { status: 'hired', icon: UserCheck, color: 'green', label: 'Hired' },
+            { status: 'contract_requested', icon: FileText, color: 'yellow', label: 'Contract Req' },
+            { status: 'contract_uploaded', icon: Upload, color: 'blue', label: 'Contract Up' },
+            { status: 'onboarded', icon: CheckCircle, color: 'green', label: 'Onboarded' }
+        ];
+
+        // Find current status index
+        const currentIndex = statusFlow.findIndex(s => s.status === primaryStatus);
+        const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+
+        // Color mapping
+        const colorMap = {
+            yellow: { active: 'text-yellow-600 bg-yellow-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-yellow-500', border: 'border-yellow-500' },
+            blue: { active: 'text-blue-600 bg-blue-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-blue-500', border: 'border-blue-500' },
+            purple: { active: 'text-purple-600 bg-purple-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-purple-500', border: 'border-purple-500' },
+            green: { active: 'text-green-600 bg-green-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-green-500', border: 'border-green-500' },
+            red: { active: 'text-red-600 bg-red-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-red-500', border: 'border-red-500' }
+        };
+
+        // Handle rejected status
+        if (primaryStatus === 'rejected') {
+            return (
+                <div className="flex items-center justify-center">
+                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-red-600" title="Rejected" />
+                </div>
+            );
+        }
+
+        // Render timeline with all steps (compact horizontal progress bar)
+        return (
+            <div className="flex items-center justify-center gap-0.5 sm:gap-1 max-w-full overflow-hidden">
+                {statusFlow.map((step, index) => {
+                    const isActive = index <= activeIndex;
+                    const colors = colorMap[step.color] || colorMap.yellow;
+                    const IconComponent = step.icon;
+                    const isLast = index === statusFlow.length - 1;
+
+                    return (
+                        <div key={step.status} className="flex items-center flex-shrink-0">
+                            {/* Step circle with icon */}
+                            <div
+                                className={`flex items-center justify-center rounded-full transition-all ${
+                                    isActive 
+                                        ? `${colors.active} border-2 ${colors.border}` 
+                                        : `${colors.inactive} border-2 border-gray-300`
+                                } ${isActive ? 'scale-100' : 'scale-90'}`}
+                                style={{ 
+                                    padding: '2px',
+                                    minWidth: '20px',
+                                    minHeight: '20px'
+                                }}
+                                title={`${step.label}${isActive ? ' (Completed)' : ' (Pending)'}`}
+                            >
+                                <IconComponent className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${isActive ? 'opacity-100' : 'opacity-40'}`} />
+                            </div>
+                            {/* Connecting line */}
+                            {!isLast && (
+                                <div
+                                    className={`h-0.5 sm:h-1 w-2 sm:w-3 transition-all ${
+                                        index < activeIndex ? colors.line : 'bg-gray-300'
+                                    }`}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    };
+
     const getUrgencyBadge = (urgency) => {
         const urgencyClasses = {
             normal: 'bg-gray-100 text-gray-800',
@@ -841,8 +960,8 @@ const AdminRequests = () => {
                                             <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Crew Member
                                             </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Request Type
+                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Tracking
                                             </th>
                                             <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Status
@@ -931,13 +1050,9 @@ const AdminRequests = () => {
                                                                 </div>
                                                             )}
                                                         </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {allRequestTypes.map((type, idx) => (
-                                                                    <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                                                        {type}
-                                                                    </span>
-                                                                ))}
+                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-center">
+                                                            <div className="flex items-center justify-center">
+                                                                {getTrackingIcon(allStatuses)}
                                                             </div>
                                                         </td>
                                                         <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
@@ -1016,9 +1131,6 @@ const AdminRequests = () => {
 
                                                                     return (
                                                                         <div key={request._id} className="flex flex-col gap-1 items-center">
-                                                                            {/* Request Type Badge */}
-                                                                            <span className="text-xs text-gray-600 font-medium">{request.requestType}</span>
-
                                                                             <div className="flex items-center gap-1 flex-wrap">
                                                                                 {/* Determine which button to show based on status and needsResponse */}
                                                                                 {(() => {
