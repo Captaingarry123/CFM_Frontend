@@ -101,16 +101,34 @@ const AdminRequests = () => {
         fetchFlightRequests();
     }, [currentPage, filters]);
 
-    // Real-time status tracking - Auto refresh every 10 seconds
+    // Real-time status tracking - Auto refresh every 30 seconds (reduced frequency)
+    // Only refresh if page is visible and user is active
     useEffect(() => {
-        const interval = setInterval(() => {
-            console.log('🔄 Auto-refreshing requests for real-time status tracking...');
-            fetchRequests();
-            fetchBarToRespond();
-            fetchFlightRequests();
-        }, 10000); // Refresh every 10 seconds
+        let interval;
+        let isPageVisible = true;
+        
+        // Pause refresh when page is hidden
+        const handleVisibilityChange = () => {
+            isPageVisible = !document.hidden;
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        
+        // Only set up interval if page is visible
+        if (isPageVisible) {
+            interval = setInterval(() => {
+                if (!document.hidden) {
+                    console.log('🔄 Auto-refreshing requests for real-time status tracking...');
+                    fetchRequests();
+                    fetchBarToRespond();
+                    fetchFlightRequests();
+                }
+            }, 30000); // Refresh every 30 seconds (increased from 10 to reduce load)
+        }
 
-        return () => clearInterval(interval);
+        return () => {
+            if (interval) clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [currentPage, filters]); // Re-create interval when filters change
 
     // Cleanup blob URLs when component unmounts or modal closes

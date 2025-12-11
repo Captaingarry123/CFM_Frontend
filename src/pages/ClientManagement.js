@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
+import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 import { useSidebar } from '../contexts/SidebarContext';
 import '../components/PageLayout.css';
 import { 
@@ -107,6 +108,14 @@ const ClientManagementContent = () => {
   const [selectedFleetClient, setSelectedFleetClient] = useState(null);
   const [selectedFleetForVessel, setSelectedFleetForVessel] = useState(null);
   const [shouldReopenVesselModal, setShouldReopenVesselModal] = useState(false);
+  
+  // Delete confirmation modals
+  const [showDeleteClientModal, setShowDeleteClientModal] = useState(false);
+  const [showDeleteStaffModal, setShowDeleteStaffModal] = useState(false);
+  const [showDeleteFleetModal, setShowDeleteFleetModal] = useState(false);
+  const [showDeleteVesselModal, setShowDeleteVesselModal] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [countries, setCountries] = useState([]);
   const [countrySearch, setCountrySearch] = useState('');
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
@@ -513,19 +522,23 @@ const ClientManagementContent = () => {
     }
   };
 
-  const handleDeleteClient = async (clientId, companyName) => {
-    if (!window.confirm(`Are you sure you want to delete "${companyName}"? This action cannot be undone.`)) {
-      return;
-    }
+  const handleDeleteClient = (clientId, companyName) => {
+    setItemToDelete({ type: 'client', id: clientId, name: companyName });
+    setShowDeleteClientModal(true);
+  };
+
+  const confirmDeleteClient = async () => {
+    if (!itemToDelete || itemToDelete.type !== 'client') return;
 
     try {
-      await api.delete(`/admin/clients/${clientId}`);
+      setIsDeleting(true);
+      await api.delete(`/admin/clients/${itemToDelete.id}`);
       toast.success('Client deleted successfully!');
+      setShowDeleteClientModal(false);
+      setItemToDelete(null);
       fetchClients();
     } catch (error) {
       console.error('Error deleting client:', error);
-      console.error('Error response:', error.response?.data);
-      
       if (error.response?.data?.message) {
         toast.error(`Error: ${error.response.data.message}`);
       } else if (error.response?.status === 404) {
@@ -537,6 +550,8 @@ const ClientManagementContent = () => {
       } else {
         toast.error(`Error deleting client: ${error.message || 'Unknown error'}`);
       }
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -766,17 +781,26 @@ const ClientManagementContent = () => {
     }
   };
 
-  const handleDeleteStaff = async (staffId, clientId) => {
-    if (!window.confirm('Are you sure you want to delete this staff member?')) {
-      return;
-    }
+  const handleDeleteStaff = (staffId, clientId, staffName) => {
+    setItemToDelete({ type: 'staff', id: staffId, clientId, name: staffName || 'Staff Member' });
+    setShowDeleteStaffModal(true);
+  };
+
+  const confirmDeleteStaff = async () => {
+    if (!itemToDelete || itemToDelete.type !== 'staff') return;
+
     try {
-      await api.delete(`/admin/clients/${clientId}/staff/${staffId}`);
+      setIsDeleting(true);
+      await api.delete(`/admin/clients/${itemToDelete.clientId}/staff/${itemToDelete.id}`);
       toast.success('Staff deleted successfully');
-      await fetchClientStaff(clientId);
+      setShowDeleteStaffModal(false);
+      setItemToDelete(null);
+      await fetchClientStaff(itemToDelete.clientId);
     } catch (error) {
       console.error('Error deleting staff:', error);
       toast.error('Failed to delete staff');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -916,17 +940,26 @@ const ClientManagementContent = () => {
     }
   };
 
-  const handleDeleteFleet = async (fleetId, clientId) => {
-    if (!window.confirm('Are you sure you want to delete this fleet? All vessels in this fleet will also be deleted.')) {
-      return;
-    }
+  const handleDeleteFleet = (fleetId, clientId, fleetCountry) => {
+    setItemToDelete({ type: 'fleet', id: fleetId, clientId, name: fleetCountry || 'Fleet' });
+    setShowDeleteFleetModal(true);
+  };
+
+  const confirmDeleteFleet = async () => {
+    if (!itemToDelete || itemToDelete.type !== 'fleet') return;
+
     try {
-      await api.delete(`/admin/fleets/${fleetId}`);
+      setIsDeleting(true);
+      await api.delete(`/admin/fleets/${itemToDelete.id}`);
       toast.success('Fleet deleted successfully');
-      await fetchClientFleets(clientId);
+      setShowDeleteFleetModal(false);
+      setItemToDelete(null);
+      await fetchClientFleets(itemToDelete.clientId);
     } catch (error) {
       console.error('Error deleting fleet:', error);
       toast.error('Failed to delete fleet');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1013,17 +1046,26 @@ const ClientManagementContent = () => {
     }
   };
 
-  const handleDeleteVessel = async (vesselId, clientId) => {
-    if (!window.confirm('Are you sure you want to delete this vessel?')) {
-      return;
-    }
+  const handleDeleteVessel = (vesselId, clientId, vesselName) => {
+    setItemToDelete({ type: 'vessel', id: vesselId, clientId, name: vesselName || 'Vessel' });
+    setShowDeleteVesselModal(true);
+  };
+
+  const confirmDeleteVessel = async () => {
+    if (!itemToDelete || itemToDelete.type !== 'vessel') return;
+
     try {
-      await api.delete(`/admin/vessels/${vesselId}`);
+      setIsDeleting(true);
+      await api.delete(`/admin/vessels/${itemToDelete.id}`);
       toast.success('Vessel deleted successfully');
-      await fetchClientFleets(clientId);
+      setShowDeleteVesselModal(false);
+      setItemToDelete(null);
+      await fetchClientFleets(itemToDelete.clientId);
     } catch (error) {
       console.error('Error deleting vessel:', error);
       toast.error('Failed to delete vessel');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1453,7 +1495,7 @@ const ClientManagementContent = () => {
                                               <button
                                                 onClick={(e) => {
                                                   e.stopPropagation();
-                                                  handleDeleteStaff(staff._id, client._id);
+                                                  handleDeleteStaff(staff._id, client._id, staff.fullName);
                                                 }}
                                                 className="text-red-600 hover:text-red-900"
                                                 title="Delete"
@@ -1517,7 +1559,7 @@ const ClientManagementContent = () => {
                                           <button
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              handleDeleteFleet(fleet._id, client._id);
+                                              handleDeleteFleet(fleet._id, client._id, fleet.country);
                                             }}
                                             className="text-red-600 hover:text-red-900"
                                             title="Delete Fleet"
@@ -1643,7 +1685,7 @@ const ClientManagementContent = () => {
                                                             <button
                                                               onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                handleDeleteVessel(vessel._id, client._id);
+                                                                handleDeleteVessel(vessel._id, client._id, vessel.name);
                                                               }}
                                                               className="text-red-600 hover:text-red-900"
                                                               title="Delete"
@@ -2836,6 +2878,67 @@ const ClientManagementContent = () => {
       )}
         </div>
       </div>
+
+      {/* Delete Confirmation Modals */}
+      <DeleteConfirmationModal
+        isOpen={showDeleteClientModal}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteClientModal(false);
+            setItemToDelete(null);
+          }
+        }}
+        onConfirm={confirmDeleteClient}
+        title="Delete Client"
+        itemName={itemToDelete?.name || 'Client'}
+        warningMessage="This action cannot be undone."
+        isLoading={isDeleting}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showDeleteStaffModal}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteStaffModal(false);
+            setItemToDelete(null);
+          }
+        }}
+        onConfirm={confirmDeleteStaff}
+        title="Delete Staff Member"
+        itemName={itemToDelete?.name || 'Staff Member'}
+        warningMessage="This action cannot be undone."
+        isLoading={isDeleting}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showDeleteFleetModal}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteFleetModal(false);
+            setItemToDelete(null);
+          }
+        }}
+        onConfirm={confirmDeleteFleet}
+        title="Delete Fleet"
+        itemName={itemToDelete?.name || 'Fleet'}
+        warningMessage="All vessels in this fleet will also be deleted. This action cannot be undone."
+        isLoading={isDeleting}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showDeleteVesselModal}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteVesselModal(false);
+            setItemToDelete(null);
+          }
+        }}
+        onConfirm={confirmDeleteVessel}
+        title="Delete Vessel"
+        itemName={itemToDelete?.name || 'Vessel'}
+        warningMessage="This action cannot be undone."
+        isLoading={isDeleting}
+      />
     </div>
   );
 };

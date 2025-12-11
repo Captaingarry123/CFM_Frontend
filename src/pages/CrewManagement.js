@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
 import NotificationService from '../services/notificationService';
 import FixedSidebar from '../components/FixedSidebar';
+import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 import { useSidebar } from '../contexts/SidebarContext';
 import toast from 'react-hot-toast';
 import '../components/PageLayout.css';
@@ -33,7 +34,8 @@ import {
   MoreVertical,
   Printer,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Trash2
 } from 'lucide-react';
 
 const RANKS = [
@@ -101,6 +103,9 @@ const CrewManagementContent = () => {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [crewToDelete, setCrewToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
   const [showCVReuploadModal, setShowCVReuploadModal] = useState(false);
   const [cvFile, setCvFile] = useState(null);
@@ -493,6 +498,35 @@ const CrewManagementContent = () => {
       setSidebarOpen(true);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleDeleteCrew = (crewId, crewName) => {
+    setCrewToDelete({ id: crewId, name: crewName });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteCrew = async () => {
+    if (!crewToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      toast.loading('Deleting crew member...', { id: 'delete-crew' });
+
+      await api.delete(`/admin/crew/${crewToDelete.id}`);
+
+      toast.success('Crew member deleted successfully', { id: 'delete-crew' });
+
+      // Close modal and refresh the crew list
+      setShowDeleteModal(false);
+      setCrewToDelete(null);
+      await fetchCrews();
+    } catch (error) {
+      console.error('Error deleting crew:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to delete crew member';
+      toast.error(errorMessage, { id: 'delete-crew' });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1378,6 +1412,13 @@ const CrewManagementContent = () => {
                             title="View Details"
                           >
                             <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCrew(crew._id, crew.fullName || 'Crew Member')}
+                            className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors"
+                            title="Delete Crew Member"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -3121,6 +3162,22 @@ const CrewManagementContent = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteModal(false);
+            setCrewToDelete(null);
+          }
+        }}
+        onConfirm={confirmDeleteCrew}
+        title="Delete Crew Member"
+        itemName={crewToDelete?.name || 'Crew Member'}
+        warningMessage=""
+        isLoading={isDeleting}
+      />
       </div>
     </div>
   );
