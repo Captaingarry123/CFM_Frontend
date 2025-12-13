@@ -7,6 +7,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Download,
+    ExternalLink,
     Eye,
     FileText,
     Globe,
@@ -1123,8 +1124,10 @@ const ClientPortal = () => {
     const [showDocumentModal, setShowDocumentModal] = useState(false);
     const [documentUrl, setDocumentUrl] = useState('');
     const [documentType, setDocumentType] = useState('');
+    const [documentContentType, setDocumentContentType] = useState('');
     const [documentLoading, setDocumentLoading] = useState(true);
     const [documentError, setDocumentError] = useState(false);
+    const [currentCrewId, setCurrentCrewId] = useState(null);
 
     // Handle document loading timeout
     useEffect(() => {
@@ -1206,12 +1209,9 @@ const ClientPortal = () => {
                 throw new Error('Document is empty or corrupted');
             }
 
-            // Create blob with proper MIME type for inline viewing (fast operation)
-            const blobType = contentType.includes('pdf') 
-                ? 'application/pdf' 
-                : contentType.includes('image') 
-                    ? contentType 
-                    : 'application/pdf';
+            // Create blob with proper MIME type - preserve original content type
+            // This is important for Word documents and other file types
+            const blobType = contentType || 'application/pdf';
             
             const blob = new Blob([response.data], { type: blobType });
             
@@ -1224,6 +1224,8 @@ const ClientPortal = () => {
             // Set document URL and show modal immediately (no delays)
                 setDocumentUrl(blobUrl);
                 setDocumentType(docType);
+                setDocumentContentType(contentType);
+                setCurrentCrewId(crewId);
                 setDocumentLoading(false);
                 setDocumentError(false);
                 setShowDocumentModal(true);
@@ -2988,7 +2990,15 @@ const ClientPortal = () => {
 
             {/* Document Viewer Modal - View Only (No Download/Print) */}
             {showDocumentModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => setShowDocumentModal(false)}>
+                <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => {
+                    if (documentUrl && documentUrl.startsWith('blob:')) {
+                        window.URL.revokeObjectURL(documentUrl);
+                    }
+                    setShowDocumentModal(false);
+                    setDocumentUrl('');
+                    setDocumentContentType('');
+                    setCurrentCrewId(null);
+                }}>
                     <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
                         {/* Header */}
                         <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
@@ -3004,6 +3014,8 @@ const ClientPortal = () => {
                                     }
                                     setShowDocumentModal(false);
                                     setDocumentUrl('');
+                                    setDocumentContentType('');
+                                    setCurrentCrewId(null);
                                 }}
                                 className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
                             >
@@ -3073,49 +3085,157 @@ const ClientPortal = () => {
                                                 />
                                             </div>
                                         ) : (
-                                            // Use iframe directly for PDF viewing (simplest and most reliable)
-                                            <div className="w-full h-full relative">
-                                                <iframe
-                                                    key={documentUrl}
-                                                    src={documentUrl}
-                                                    className="w-full h-full border-none"
-                                                    style={{ minHeight: '600px' }}
-                                                    title={`${documentType} document viewer`}
-                                                    onLoad={() => {
-                                                        console.log('[PDF VIEWER] Iframe loaded successfully');
-                                                        setDocumentLoading(false);
-                                                        setDocumentError(false);
-                                                    }}
-                                                    onError={() => {
-                                                        console.error('[PDF VIEWER] Iframe load error');
-                                                        setDocumentLoading(false);
-                                                        setDocumentError(true);
-                                                    }}
-                                                />
-                                                {/* Fallback: If iframe fails, show option to open in new window */}
-                                                {documentError && (
-                                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
-                                                        <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
-                                                        <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load PDF</p>
-                                                        <p className="text-sm text-gray-600 mb-4 text-center">
-                                                            The PDF could not be displayed in the viewer. Click below to open it in a new window.
-                                                        </p>
-                                                        <button
-                                                            onClick={() => {
-                                                                const newWindow = window.open(documentUrl, '_blank');
-                                                                if (!newWindow) {
-                                                                    toast.error('Please allow popups to view document');
-                                                                } else {
-                                                                    toast.success('Opening PDF in new window...');
-                                                                }
+                                            // Check if document is a Word document (.doc, .docx)
+                                            (() => {
+                                                // Detect Word documents by checking content type
+                                                const isWordDoc = documentContentType?.includes('msword') || 
+                                                                  documentContentType?.includes('wordprocessingml') ||
+                                                                  documentContentType?.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
+                                                                  documentUrl.toLowerCase().match(/\.(doc|docx)$/i);
+                                                
+                                                if (isWordDoc) {
+                                                    // For Word documents, try multiple viewing methods
+                                                    const token = localStorage.getItem('token');
+                                                    const endpoint = documentType === 'cv'
+                                                        ? `/client/crew/${currentCrewId}/cv`
+                                                        : `/client/crew/${currentCrewId}/certificate/${documentType}`;
+                                                    
+                                                    const backendUrl = getFullApiUrl(endpoint);
+                                                    const isLocalhost = window.location.origin.includes('localhost');
+                                                    
+                                                    // For production, use Office Online Viewer
+                                                    // For localhost, try Google Docs Viewer or direct blob
+                                                    let viewerUrl = '';
+                                                    if (!isLocalhost) {
+                                                        // Production: Use Microsoft Office Online Viewer
+                                                        const fullUrl = `${window.location.origin}${backendUrl}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+                                                        viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
+                                                    } else {
+                                                        // Localhost: Try Google Docs Viewer with the blob URL
+                                                        // Convert blob URL to a format Google Docs can use
+                                                        // Note: Google Docs Viewer works better with publicly accessible URLs
+                                                        // For localhost, we'll use the blob URL directly and let browser handle it
+                                                        viewerUrl = documentUrl;
+                                                    }
+                                                    
+                                                    return (
+                                                        <div className="w-full h-full relative">
+                                                            {!isLocalhost ? (
+                                                                // Production: Use Office Online Viewer
+                                                                <iframe
+                                                                    key={viewerUrl}
+                                                                    src={viewerUrl}
+                                                                    className="w-full h-full border-none"
+                                                                    style={{ minHeight: '600px' }}
+                                                                    title={`${documentType} document viewer`}
+                                                                    onLoad={() => {
+                                                                        console.log('[WORD VIEWER] Office Online Viewer loaded successfully');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(false);
+                                                                    }}
+                                                                    onError={() => {
+                                                                        console.error('[WORD VIEWER] Office Online Viewer load error');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(true);
+                                                                    }}
+                                                                />
+                                                            ) : (
+                                                                // Localhost: Try blob URL directly (browser may handle it)
+                                                                <iframe
+                                                                    key={viewerUrl}
+                                                                    src={viewerUrl}
+                                                                    className="w-full h-full border-none"
+                                                                    style={{ minHeight: '600px' }}
+                                                                    title={`${documentType} document viewer`}
+                                                                    onLoad={() => {
+                                                                        console.log('[WORD VIEWER] Blob URL loaded');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(false);
+                                                                    }}
+                                                                    onError={() => {
+                                                                        console.error('[WORD VIEWER] Blob URL load error');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(true);
+                                                                    }}
+                                                                />
+                                                            )}
+                                                            {/* Fallback: If viewer fails */}
+                                                            {documentError && (
+                                                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                    <FileText className="h-16 w-16 text-blue-600 mb-4" />
+                                                                    <p className="text-lg font-semibold text-gray-900 mb-2">Word Document Viewing</p>
+                                                                    <p className="text-sm text-gray-600 mb-4 text-center max-w-md">
+                                                                        {isLocalhost 
+                                                                            ? 'Word documents cannot be displayed directly in the browser on localhost. Please try opening it in a new window.'
+                                                                            : 'The Word document could not be displayed in the viewer. Please try opening it in a new window.'}
+                                                                    </p>
+                                                                    <div className="flex gap-3">
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                const newWindow = window.open(viewerUrl, '_blank');
+                                                                                if (!newWindow) {
+                                                                                    toast.error('Please allow popups to view document');
+                                                                                } else {
+                                                                                    toast.success('Opening document in new window...');
+                                                                                }
+                                                                            }}
+                                                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                        >
+                                                                            Open in New Window
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                }
+                                                
+                                                // For PDFs and other documents, use iframe
+                                                return (
+                                                    <div className="w-full h-full relative">
+                                                        <iframe
+                                                            key={documentUrl}
+                                                            src={documentUrl}
+                                                            className="w-full h-full border-none"
+                                                            style={{ minHeight: '600px' }}
+                                                            title={`${documentType} document viewer`}
+                                                            onLoad={() => {
+                                                                console.log('[DOCUMENT VIEWER] Iframe loaded successfully');
+                                                                setDocumentLoading(false);
+                                                                setDocumentError(false);
                                                             }}
-                                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                                                        >
-                                                            Open PDF in New Window
-                                                        </button>
+                                                            onError={() => {
+                                                                console.error('[DOCUMENT VIEWER] Iframe load error');
+                                                                setDocumentLoading(false);
+                                                                setDocumentError(true);
+                                                            }}
+                                                        />
+                                                        {/* Fallback: If iframe fails, show option to open in new window */}
+                                                        {documentError && (
+                                                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
+                                                                <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Document</p>
+                                                                <p className="text-sm text-gray-600 mb-4 text-center">
+                                                                    The document could not be displayed in the viewer. Click below to open it in a new window.
+                                                                </p>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        const newWindow = window.open(documentUrl, '_blank');
+                                                                        if (!newWindow) {
+                                                                            toast.error('Please allow popups to view document');
+                                                                        } else {
+                                                                            toast.success('Opening document in new window...');
+                                                                        }
+                                                                    }}
+                                                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                >
+                                                                    Open Document in New Window
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                )}
-                                            </div>
+                                                );
+                                            })()
                                         )}
                                     </>
                                 )}
@@ -3146,6 +3266,8 @@ const ClientPortal = () => {
                                     }
                                     setShowDocumentModal(false);
                                     setDocumentUrl('');
+                                    setDocumentContentType('');
+                                    setCurrentCrewId(null);
                                 }}
                                 className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
                             >

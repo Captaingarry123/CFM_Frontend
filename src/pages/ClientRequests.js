@@ -53,6 +53,17 @@ const ClientRequestsContent = () => {
         joiningLocation: ''
     });
     const [flightRequestsMap, setFlightRequestsMap] = useState({}); // Map crewId/clientId to flight request
+    const [crewDocuments, setCrewDocuments] = useState(null); // Store crew documents for approved requests
+    const [loadingDocuments, setLoadingDocuments] = useState(false); // Loading state for documents
+    
+    // Document viewing modal states (same as ClientPortal)
+    const [showDocumentModal, setShowDocumentModal] = useState(false);
+    const [documentUrl, setDocumentUrl] = useState('');
+    const [documentType, setDocumentType] = useState('');
+    const [documentContentType, setDocumentContentType] = useState('');
+    const [documentLoading, setDocumentLoading] = useState(true);
+    const [documentError, setDocumentError] = useState(false);
+    const [currentCrewId, setCurrentCrewId] = useState(null);
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -100,6 +111,25 @@ const ClientRequestsContent = () => {
         fetchVessels();
         fetchFlightRequests();
     }, [currentPage, filters]);
+
+    // Handle document loading timeout
+    useEffect(() => {
+        if (showDocumentModal && documentLoading) {
+            const timeout = setTimeout(() => {
+                setDocumentLoading(false);
+            }, 10000); // 10 second timeout
+            return () => clearTimeout(timeout);
+        }
+    }, [showDocumentModal, documentLoading]);
+
+    // Cleanup blob URL on unmount or modal close
+    useEffect(() => {
+        return () => {
+            if (documentUrl && documentUrl.startsWith('blob:')) {
+                window.URL.revokeObjectURL(documentUrl);
+            }
+        };
+    }, [documentUrl]);
 
     const fetchFlightRequests = async () => {
         try {
@@ -239,8 +269,156 @@ const ClientRequestsContent = () => {
             setShowDetailModal(true);
             // Hide sidebar when modal opens
             setSidebarOpen(false);
+            
+            // Always fetch crew documents if crew ID exists (for CV viewing)
+            // But other documents will be disabled until approved
+            if (response.data.crew?._id) {
+                await fetchCrewDocuments(response.data.crew._id);
+            } else {
+                setCrewDocuments(null);
+            }
         } catch (error) {
             console.error('Error fetching request details:', error);
+            toast.error('Failed to load request details');
+        }
+    };
+
+    const fetchCrewDocuments = async (crewId) => {
+        try {
+            setLoadingDocuments(true);
+            const response = await api.get(`/client/crew/${crewId}`);
+            setCrewDocuments(response.data.documents || {});
+        } catch (error) {
+            console.error('Error fetching crew documents:', error);
+            toast.error('Failed to load crew documents');
+            setCrewDocuments(null);
+        } finally {
+            setLoadingDocuments(false);
+        }
+    };
+
+    const handleViewCertificate = async (crewId, docType) => {
+        try {
+            // Allowed document types for viewing
+            const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
+            const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+
+            // Check if document type is allowed
+            if (!allowedDocs.includes(docType) && !additionalAllowedDocs.includes(docType)) {
+                toast.error('This document type is not available for viewing. Please contact admin.');
+                return;
+            }
+
+            // For CV, use different endpoint - IMPORTANT: Do NOT add download parameter for viewing
+            const endpoint = docType === 'cv'
+                ? `/client/crew/${crewId}/cv`
+                : `/client/crew/${crewId}/certificate/${docType}`;
+
+            // Show loading toast
+            toast.loading('Loading document...', { id: 'view-document' });
+
+            // Set loading state
+            setDocumentLoading(true);
+            setDocumentError(false);
+
+            // Fetch document as blob - IMPORTANT: Do NOT add download=true parameter
+            // Increased timeout for large PDFs
+            const response = await api.get(endpoint, {
+                responseType: 'blob',
+                timeout: 60000 // 60 second timeout for large files
+            });
+
+            // Get content type from response headers
+            const contentType = response.headers['content-type'] || 'application/pdf';
+            
+            // Quick validation - check if it's JSON error (fast check)
+            if (contentType.includes('application/json')) {
+                try {
+                    const clonedBlob = response.data.slice(0, 500); // Only check first 500 bytes
+                    const text = await clonedBlob.text();
+                    const errorData = JSON.parse(text);
+                    throw new Error(errorData.message || 'Failed to load document');
+                } catch (parseError) {
+                    if (parseError.name !== 'SyntaxError' && parseError.message) {
+                        throw parseError;
+                    }
+                    // If parsing fails, might not be JSON - continue
+                }
+            }
+            
+            // Validate that we have actual blob data
+            if (!response.data || !(response.data instanceof Blob)) {
+                throw new Error('Invalid document data received');
+            }
+
+            // Quick size check
+            if (response.data.size === 0) {
+                throw new Error('Document is empty or corrupted');
+            }
+
+            // Create blob with proper MIME type - preserve original content type
+            // This is important for Word documents and other file types
+            const blobType = contentType || 'application/pdf';
+            
+            const blob = new Blob([response.data], { type: blobType });
+            
+            // Create blob URL immediately (very fast operation)
+            const blobUrl = window.URL.createObjectURL(blob);
+            
+            // Dismiss loading toast
+            toast.dismiss('view-document');
+
+            // Set document URL and show modal immediately (no delays)
+            setDocumentUrl(blobUrl);
+            setDocumentType(docType);
+            setDocumentContentType(contentType);
+            setCurrentCrewId(crewId);
+            setDocumentLoading(false);
+            setDocumentError(false);
+            setShowDocumentModal(true);
+            
+            console.log('[DEBUG] PDF loaded:', { 
+                size: blob.size, 
+                type: blob.type,
+                time: new Date().toISOString()
+            });
+
+            console.log('[DEBUG] Viewing document:', { 
+                crewId, 
+                docType, 
+                endpoint, 
+                contentType, 
+                blobSize: blob.size,
+                blobUrl: blobUrl.substring(0, 50) + '...'
+            });
+        } catch (error) {
+            console.error('[ERROR] Error viewing certificate:', error);
+            console.error('[ERROR] Error details:', {
+                message: error.message,
+                response: error.response?.data,
+                status: error.response?.status,
+                headers: error.response?.headers
+            });
+            
+            toast.dismiss('view-document');
+            
+            // Try to extract error message from blob if it's a JSON error
+            let errorMessage = error.message || 'Unknown error';
+            if (error.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const errorData = JSON.parse(text);
+                    errorMessage = errorData.message || errorMessage;
+                } catch (e) {
+                    // Not JSON, use default message
+                }
+            } else if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+            }
+            
+            toast.error('Error viewing document: ' + errorMessage);
+            setDocumentError(true);
+            setDocumentLoading(false);
         }
     };
 
@@ -259,6 +437,7 @@ const ClientRequestsContent = () => {
             toast.success('Follow-up message sent successfully!');
             setShowFollowUpModal(false);
             setShowDetailModal(false);
+            setCrewDocuments(null); // Reset documents when modal closes
             // Restore sidebar when modal closes
             setSidebarOpen(true);
             fetchRequests();
@@ -277,6 +456,7 @@ const ClientRequestsContent = () => {
             fetchRequests();
             if (showDetailModal) {
                 setShowDetailModal(false);
+                setCrewDocuments(null); // Reset documents when modal closes
                 setSidebarOpen(true);
             }
         } catch (error) {
@@ -311,6 +491,7 @@ const ClientRequestsContent = () => {
             fetchRequests();
             if (showDetailModal) {
                 setShowDetailModal(false);
+                setCrewDocuments(null); // Reset documents when modal closes
                 setSidebarOpen(true);
             }
         } catch (error) {
@@ -348,6 +529,7 @@ const ClientRequestsContent = () => {
             fetchRequests();
             if (showDetailModal) {
                 setShowDetailModal(false);
+                setCrewDocuments(null); // Reset documents when modal closes
                 setSidebarOpen(true);
             }
         } catch (error) {
@@ -363,6 +545,7 @@ const ClientRequestsContent = () => {
         // Close modal immediately (non-blocking)
         if (wasModalOpen) {
             setShowDetailModal(false);
+            setCrewDocuments(null); // Reset documents when modal closes
             setSidebarOpen(true);
         }
         
@@ -409,6 +592,7 @@ const ClientRequestsContent = () => {
             setShowContractUploadModal(false);
             setContractFile(null);
             setShowDetailModal(false);
+            setCrewDocuments(null); // Reset documents when modal closes
             setSidebarOpen(true);
             fetchRequests();
 
@@ -439,6 +623,7 @@ const ClientRequestsContent = () => {
             toast.success('Crew assigned to vessel successfully!');
             setShowAssignVesselModal(false);
             setShowDetailModal(false);
+            setCrewDocuments(null); // Reset documents when modal closes
             setSidebarOpen(true);
             fetchRequests();
         } catch (error) {
@@ -1328,6 +1513,7 @@ const ClientRequestsContent = () => {
                                         <button
                                             onClick={() => {
                                                 setShowDetailModal(false);
+                                                setCrewDocuments(null); // Reset documents when modal closes
                                                 // Restore sidebar when modal closes
                                                 setSidebarOpen(true);
                                             }}
@@ -1554,6 +1740,106 @@ const ClientRequestsContent = () => {
                                                         : 'N/A'}
                                                 </span>
                                             </div>
+                                        </div>
+                                    )}
+
+                                    {/* Crew Documents Section - Show for all requests, but disable buttons until approved */}
+                                    {selectedRequest.crew?._id && (
+                                        <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                            <h5 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                                                <FileText className="h-4 w-4 mr-2 text-blue-600" />
+                                                Available Documents
+                                                {selectedRequest.status !== 'approved_to_view' && (
+                                                    <span className="ml-2 text-xs text-orange-600 font-normal">
+                                                        (CV only until admin approval)
+                                                    </span>
+                                                )}
+                                            </h5>
+                                            {loadingDocuments ? (
+                                                <div className="flex justify-center py-4">
+                                                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                                                </div>
+                                            ) : crewDocuments && Object.keys(crewDocuments).length > 0 ? (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                    {Object.entries(crewDocuments)
+                                                        .filter(([docType, doc]) => {
+                                                            // Only show documents that actually exist and have data
+                                                            return doc && (doc.data || doc.url || doc.name);
+                                                        })
+                                                        .map(([docType, doc]) => {
+                                                            // Document type labels
+                                                            const docLabels = {
+                                                                cv: 'CV',
+                                                                passport: 'Passport',
+                                                                stcw: 'STCW',
+                                                                coc: 'COC',
+                                                                seamanBook: 'Seaman Book',
+                                                                visa: 'Visa',
+                                                                photo: 'Photo',
+                                                                cdc: 'CDC',
+                                                                aramcoApproveLetter: 'Aramco Approve Letter',
+                                                                lastAppraisals: 'Last Appraisals',
+                                                                additionalVisas: 'Additional Visas',
+                                                                adnocApproveLetter: 'ADNOC Approve Letter',
+                                                                marlinsScoreCard: 'Marlins Score Card',
+                                                                nebosh: 'NEBOSH',
+                                                                poshSafety: 'POSH Safety'
+                                                            };
+
+                                                            const label = docLabels[docType] || docType.replace(/([A-Z])/g, ' $1').trim();
+                                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                                            
+                                                            // CV is always enabled, other documents only when approved
+                                                            const isApproved = selectedRequest.status === 'approved_to_view';
+                                                            const isCV = docType === 'cv';
+                                                            const isEnabled = isCV || isApproved;
+
+                                                            return (
+                                                                <div
+                                                                    key={docType}
+                                                                    className={`flex items-center justify-between p-2 bg-white rounded border transition-colors ${
+                                                                        isEnabled 
+                                                                            ? 'border-gray-200 hover:border-blue-300' 
+                                                                            : 'border-gray-200 opacity-60'
+                                                                    }`}
+                                                                >
+                                                                    <div className="flex items-center gap-2">
+                                                                        <FileText className={`h-4 w-4 ${isEnabled ? 'text-gray-500' : 'text-gray-300'}`} />
+                                                                        <span className={`text-sm font-medium ${isEnabled ? 'text-gray-700' : 'text-gray-400'}`}>
+                                                                            {label}
+                                                                        </span>
+                                                                        {!isEnabled && (
+                                                                            <span className="text-xs text-orange-500 ml-1">(Locked)</span>
+                                                                        )}
+                                                                    </div>
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (isEnabled) {
+                                                                                handleViewCertificate(crewId, docType);
+                                                                            } else {
+                                                                                toast.error('This document is only available after admin approval. Please wait for admin to approve your request.');
+                                                                            }
+                                                                        }}
+                                                                        disabled={!isEnabled}
+                                                                        className={`px-3 py-1 text-xs font-medium rounded flex items-center gap-1 transition-colors ${
+                                                                            isEnabled
+                                                                                ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
+                                                                                : 'text-gray-400 bg-gray-300 cursor-not-allowed'
+                                                                        }`}
+                                                                        title={isEnabled ? `View ${label}` : 'Document locked - waiting for admin approval'}
+                                                                    >
+                                                                        <Eye className="h-3 w-3" />
+                                                                        View
+                                                                    </button>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-4 text-sm text-gray-500">
+                                                    No documents available for this crew member.
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -1832,6 +2118,7 @@ const ClientRequestsContent = () => {
                                         <button
                                             onClick={() => {
                                                 setShowDetailModal(false);
+                                                setCrewDocuments(null); // Reset documents when modal closes
                                                 setSidebarOpen(true);
                                             }}
                                             className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
@@ -2069,6 +2356,290 @@ const ClientRequestsContent = () => {
                                             Send Follow-up
                                         </button>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Document Viewing Modal - Same as ClientPortal */}
+                    {showDocumentModal && (
+                        <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => {
+                            if (documentUrl && documentUrl.startsWith('blob:')) {
+                                window.URL.revokeObjectURL(documentUrl);
+                            }
+                            setShowDocumentModal(false);
+                            setDocumentUrl('');
+                            setDocumentContentType('');
+                            setCurrentCrewId(null);
+                        }}>
+                            <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                                {/* Header */}
+                                <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
+                                    <div className="flex items-center space-x-2">
+                                        <FileText className="h-5 w-5" />
+                                        <h3 className="text-base font-bold capitalize">{documentType} Document - View Only</h3>
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            // Clean up blob URL when closing modal
+                                            if (documentUrl && documentUrl.startsWith('blob:')) {
+                                                window.URL.revokeObjectURL(documentUrl);
+                                            }
+                                            setShowDocumentModal(false);
+                                            setDocumentUrl('');
+                                            setDocumentContentType('');
+                                            setCurrentCrewId(null);
+                                        }}
+                                        className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
+                                    >
+                                        <X className="h-5 w-5" />
+                                    </button>
+                                </div>
+
+                                {/* View Only Notice */}
+                                <div className="border-b border-yellow-200 px-4 py-2 flex items-center justify-between">
+                                    <div className="flex items-center space-x-2 text-xs text-yellow-800">
+                                        <AlertCircle className="h-4 w-4" />
+                                        <span className="font-medium">View Only - Documents are watermarked for security</span>
+                                    </div>
+                                </div>
+
+                                {/* Document Viewer - Handle both PDF and Images */}
+                                <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
+                                    <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
+                                        {documentLoading && !documentError && (
+                                            <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
+                                                <div className="text-center">
+                                                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                                                    <p className="text-gray-600">Loading document...</p>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {documentError ? (
+                                            <div className="text-center p-8">
+                                                <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
+                                                <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
+                                                <p className="text-sm text-gray-600 mb-4">
+                                                    Unable to load the document. Please try again or contact admin.
+                                                </p>
+                                                <button
+                                                    onClick={() => {
+                                                        setDocumentError(false);
+                                                        setDocumentLoading(true);
+                                                        // Reload by resetting URL
+                                                        const currentUrl = documentUrl;
+                                                        setDocumentUrl('');
+                                                        setTimeout(() => setDocumentUrl(currentUrl), 100);
+                                                    }}
+                                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                >
+                                                    Retry
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                {/* Check if document is an image */}
+                                                {documentType === 'photo' || documentUrl.toLowerCase().match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                                                    <div className="w-full h-full flex items-center justify-center p-4">
+                                                        <img
+                                                            src={documentUrl}
+                                                            alt={`${documentType} document`}
+                                                            className="max-w-full max-h-full object-contain"
+                                                            onLoad={() => {
+                                                                setDocumentLoading(false);
+                                                                setDocumentError(false);
+                                                            }}
+                                                            onError={(e) => {
+                                                                console.error('Image load error:', e);
+                                                                setDocumentLoading(false);
+                                                                setDocumentError(true);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    // Check if document is a Word document (.doc, .docx)
+                                                    (() => {
+                                                        // Detect Word documents by checking content type
+                                                        const isWordDoc = documentContentType?.includes('msword') || 
+                                                                          documentContentType?.includes('wordprocessingml') ||
+                                                                          documentContentType?.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
+                                                                          documentUrl.toLowerCase().match(/\.(doc|docx)$/i);
+                                                        
+                                                        if (isWordDoc) {
+                                                            // For Word documents, use Microsoft Office Online Viewer for viewing
+                                                            const token = localStorage.getItem('token');
+                                                            const endpoint = documentType === 'cv'
+                                                                ? `/client/crew/${currentCrewId}/cv`
+                                                                : `/client/crew/${currentCrewId}/certificate/${documentType}`;
+                                                            
+                                                            const backendUrl = getFullApiUrl(endpoint);
+                                                            const isLocalhost = window.location.origin.includes('localhost');
+                                                            
+                                                            // Create viewing URL with token for Office Online Viewer
+                                                            let viewerUrl = '';
+                                                            if (!isLocalhost) {
+                                                                // Production: Use Microsoft Office Online Viewer
+                                                                const fullUrl = `${window.location.origin}${backendUrl}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+                                                                viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
+                                                            } else {
+                                                                // Localhost: Use blob URL directly (browser may handle it)
+                                                                viewerUrl = documentUrl;
+                                                            }
+                                                            
+                                                            return (
+                                                                <div className="w-full h-full relative">
+                                                                    {!isLocalhost ? (
+                                                                        // Production: Use Office Online Viewer
+                                                                        <iframe
+                                                                            key={viewerUrl}
+                                                                            src={viewerUrl}
+                                                                            className="w-full h-full border-none"
+                                                                            style={{ minHeight: '600px' }}
+                                                                            title={`${documentType} document viewer`}
+                                                                            onLoad={() => {
+                                                                                console.log('[WORD VIEWER] Office Online Viewer loaded successfully');
+                                                                                setDocumentLoading(false);
+                                                                                setDocumentError(false);
+                                                                            }}
+                                                                            onError={() => {
+                                                                                console.error('[WORD VIEWER] Office Online Viewer load error');
+                                                                                setDocumentLoading(false);
+                                                                                setDocumentError(true);
+                                                                            }}
+                                                                        />
+                                                                    ) : (
+                                                                        // Localhost: Try blob URL directly
+                                                                        <iframe
+                                                                            key={viewerUrl}
+                                                                            src={viewerUrl}
+                                                                            className="w-full h-full border-none"
+                                                                            style={{ minHeight: '600px' }}
+                                                                            title={`${documentType} document viewer`}
+                                                                            onLoad={() => {
+                                                                                console.log('[WORD VIEWER] Blob URL loaded');
+                                                                                setDocumentLoading(false);
+                                                                                setDocumentError(false);
+                                                                            }}
+                                                                            onError={() => {
+                                                                                console.error('[WORD VIEWER] Blob URL load error');
+                                                                                setDocumentLoading(false);
+                                                                                setDocumentError(true);
+                                                                            }}
+                                                                        />
+                                                                    )}
+                                                                    {/* Fallback: If viewer fails */}
+                                                                    {documentError && (
+                                                                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                            <FileText className="h-16 w-16 text-blue-600 mb-4" />
+                                                                            <p className="text-lg font-semibold text-gray-900 mb-2">Word Document Viewing</p>
+                                                                            <p className="text-sm text-gray-600 mb-4 text-center max-w-md">
+                                                                                {isLocalhost 
+                                                                                    ? 'Word documents cannot be displayed directly in the browser on localhost. Please try opening it in a new window.'
+                                                                                    : 'The Word document could not be displayed in the viewer. Please try opening it in a new window.'}
+                                                                            </p>
+                                                                            <button
+                                                                                onClick={() => {
+                                                                                    const newWindow = window.open(viewerUrl, '_blank');
+                                                                                    if (!newWindow) {
+                                                                                        toast.error('Please allow popups to view document');
+                                                                                    } else {
+                                                                                        toast.success('Opening document in new window...');
+                                                                                    }
+                                                                                }}
+                                                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                            >
+                                                                                Open in New Window
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        }
+                                                        
+                                                        // For PDFs and other documents, use iframe
+                                                        return (
+                                                            <div className="w-full h-full relative">
+                                                                <iframe
+                                                                    key={documentUrl}
+                                                                    src={documentUrl}
+                                                                    className="w-full h-full border-none"
+                                                                    style={{ minHeight: '600px' }}
+                                                                    title={`${documentType} document viewer`}
+                                                                    onLoad={() => {
+                                                                        console.log('[DOCUMENT VIEWER] Iframe loaded successfully');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(false);
+                                                                    }}
+                                                                    onError={() => {
+                                                                        console.error('[DOCUMENT VIEWER] Iframe load error');
+                                                                        setDocumentLoading(false);
+                                                                        setDocumentError(true);
+                                                                    }}
+                                                                />
+                                                                {/* Fallback: If iframe fails, show option to open in new window */}
+                                                                {documentError && (
+                                                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                        <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
+                                                                        <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Document</p>
+                                                                        <p className="text-sm text-gray-600 mb-4 text-center">
+                                                                            The document could not be displayed in the viewer. Click below to open it in a new window.
+                                                                        </p>
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                const newWindow = window.open(documentUrl, '_blank');
+                                                                                if (!newWindow) {
+                                                                                    toast.error('Please allow popups to view document');
+                                                                                } else {
+                                                                                    toast.success('Opening document in new window...');
+                                                                                }
+                                                                            }}
+                                                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                        >
+                                                                            Open Document in New Window
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })()
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Footer */}
+                                <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
+                                    <div className="flex items-center space-x-4 text-xs text-gray-600">
+                                        <div className="flex items-center space-x-1">
+                                            <CheckCircle className="h-3 w-3 text-green-600" />
+                                            <span>Verified & Approved</span>
+                                        </div>
+                                        <div className="flex items-center space-x-1">
+                                            <AlertCircle className="h-3 w-3 text-blue-600" />
+                                            <span>Watermarked</span>
+                                        </div>
+                                        <div className="flex items-center space-x-1">
+                                            <AlertCircle className="h-3 w-3 text-purple-600" />
+                                            <span>View Only - No Download</span>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            // Clean up blob URL when closing modal
+                                            if (documentUrl && documentUrl.startsWith('blob:')) {
+                                                window.URL.revokeObjectURL(documentUrl);
+                                            }
+                                            setShowDocumentModal(false);
+                                            setDocumentUrl('');
+                                            setDocumentContentType('');
+                                            setCurrentCrewId(null);
+                                        }}
+                                        className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
+                                    >
+                                        Close Viewer
+                                    </button>
                                 </div>
                             </div>
                         </div>
