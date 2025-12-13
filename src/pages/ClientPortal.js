@@ -2393,8 +2393,8 @@ const ClientPortal = () => {
                                             return allowedDocs.includes(docType) || additionalAllowedDocs.includes(docType);
                                         })
                                         .map(([docType, doc]) => {
-                                            // Required documents: cv, passport, stcw, seamanBook
-                                            const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
+                                            // Required documents: only cv and passport
+                                            const requiredDocs = ['cv', 'passport'];
                                             const isRequired = requiredDocs.includes(docType);
 
                                             return (

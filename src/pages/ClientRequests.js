@@ -17,6 +17,7 @@ import {
     Search,
     Ship,
     Upload,
+    UserCheck,
     X
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -472,6 +473,111 @@ const ClientRequestsContent = () => {
         );
     };
 
+    // Get progress timeline based on status (like order tracking screenshot)
+    const getTrackingIcon = (statuses) => {
+        if (!statuses || statuses.length === 0) {
+            return (
+                <div className="flex items-center justify-center gap-1">
+                    <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
+                </div>
+            );
+        }
+
+        // Priority order: onboarded > hired > contract_uploaded > contract_requested > approved_to_view > interview_scheduled > hold > pending > rejected
+        const statusPriority = {
+            'onboarded': 7,
+            'hired': 6,
+            'contract_uploaded': 5,
+            'contract_requested': 4,
+            'approved_to_view': 3,
+            'interview_scheduled': 2,
+            'hold': 1,
+            'pending': 0,
+            'rejected': -1
+        };
+
+        // Get the highest priority status
+        const primaryStatus = statuses.reduce((prev, curr) => {
+            const prevPriority = statusPriority[prev] || -1;
+            const currPriority = statusPriority[curr] || -1;
+            return currPriority > prevPriority ? curr : prev;
+        }, statuses[0]);
+
+        // Define status flow with icons
+        const statusFlow = [
+            { status: 'pending', icon: Clock, color: 'yellow', label: 'Pending' },
+            { status: 'approved_to_view', icon: Eye, color: 'blue', label: 'Approved' },
+            { status: 'interview_scheduled', icon: Calendar, color: 'purple', label: 'Interview' },
+            { status: 'hired', icon: UserCheck, color: 'green', label: 'Hired' },
+            { status: 'contract_requested', icon: FileText, color: 'yellow', label: 'Contract Req' },
+            { status: 'contract_uploaded', icon: Upload, color: 'blue', label: 'Contract Up' },
+            { status: 'onboarded', icon: CheckCircle, color: 'green', label: 'Onboarded' }
+        ];
+
+        // Find current status index
+        const currentIndex = statusFlow.findIndex(s => s.status === primaryStatus);
+        const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+
+        // Color mapping
+        const colorMap = {
+            yellow: { active: 'text-yellow-600 bg-yellow-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-yellow-500', border: 'border-yellow-500' },
+            blue: { active: 'text-blue-600 bg-blue-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-blue-500', border: 'border-blue-500' },
+            purple: { active: 'text-purple-600 bg-purple-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-purple-500', border: 'border-purple-500' },
+            green: { active: 'text-green-600 bg-green-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-green-500', border: 'border-green-500' },
+            red: { active: 'text-red-600 bg-red-50', inactive: 'text-gray-400 bg-gray-50', line: 'bg-red-500', border: 'border-red-500' }
+        };
+
+        // Handle rejected status
+        if (primaryStatus === 'rejected') {
+            return (
+                <div className="flex items-center justify-center">
+                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-red-600" title="Rejected" />
+                </div>
+            );
+        }
+
+        // Render timeline with all steps (compact horizontal progress bar)
+        return (
+            <div className="flex items-center justify-center gap-0.5 sm:gap-1 max-w-full overflow-hidden">
+                {statusFlow.map((step, index) => {
+                    const isActive = index <= activeIndex;
+                    const colors = colorMap[step.color] || colorMap.yellow;
+                    const IconComponent = step.icon;
+                    const isLast = index === statusFlow.length - 1;
+
+                    return (
+                        <div key={step.status} className="flex items-center flex-shrink-0">
+                            {/* Step circle with icon */}
+                            <div
+                                className={`flex items-center justify-center rounded-full transition-all ${
+                                    isActive 
+                                        ? `${colors.active} border-2 ${colors.border}` 
+                                        : `${colors.inactive} border-2 border-gray-300`
+                                } ${isActive ? 'scale-100' : 'scale-90'}`}
+                                style={{ 
+                                    padding: '2px',
+                                    minWidth: '20px',
+                                    minHeight: '20px'
+                                }}
+                                title={`${step.label}${isActive ? ' (Completed)' : ' (Pending)'}`}
+                            >
+                                <IconComponent className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${isActive ? 'opacity-100' : 'opacity-40'}`} />
+                            </div>
+                            {/* Connecting line */}
+                            {!isLast && (
+                                <div
+                                    className={`h-0.5 sm:h-1 w-2 sm:w-3 transition-all ${
+                                        index < activeIndex ? colors.line : 'bg-gray-300'
+                                    }`}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    };
+
     const formatDate = (date) => {
         return new Date(date).toLocaleDateString('en-US', {
             year: 'numeric',
@@ -639,11 +745,8 @@ const ClientRequestsContent = () => {
                                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Crew Member
                                             </th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Request Type
-                                            </th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Status
+                                            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Tracking
                                             </th>
                                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Requested
@@ -656,7 +759,7 @@ const ClientRequestsContent = () => {
                                     <tbody className="bg-white divide-y divide-gray-200">
                                         {loading ? (
                                             <tr>
-                                                <td colSpan="6" className="px-6 py-12 text-center">
+                                                <td colSpan="5" className="px-6 py-12 text-center">
                                                     <div className="flex justify-center">
                                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                                                     </div>
@@ -664,7 +767,7 @@ const ClientRequestsContent = () => {
                                             </tr>
                                         ) : !requests || requests.length === 0 ? (
                                             <tr>
-                                                <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
+                                                <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
                                                     <div className="flex flex-col items-center">
                                                         <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
                                                         <p className="text-sm font-medium text-gray-900 mb-1">No requests found</p>
@@ -712,22 +815,9 @@ const ClientRequestsContent = () => {
                                                             <div className="text-sm font-medium text-gray-900">{primaryRequest.crew?.fullName || 'N/A'}</div>
                                                             <div className="text-sm text-gray-500">{primaryRequest.crew?.rank || 'N/A'}</div>
                                                         </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {allRequestTypes.map((type, idx) => (
-                                                                    <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                                                        {type}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {allStatuses.map((status, idx) => (
-                                                                    <span key={idx}>
-                                                                        {getStatusBadge(status)}
-                                                                    </span>
-                                                                ))}
+                                                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                            <div className="flex items-center justify-center">
+                                                                {getTrackingIcon(allStatuses)}
                                                             </div>
                                                         </td>
                                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

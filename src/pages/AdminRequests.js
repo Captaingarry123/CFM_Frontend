@@ -101,35 +101,8 @@ const AdminRequests = () => {
         fetchFlightRequests();
     }, [currentPage, filters]);
 
-    // Real-time status tracking - Auto refresh every 30 seconds (reduced frequency)
-    // Only refresh if page is visible and user is active
-    useEffect(() => {
-        let interval;
-        let isPageVisible = true;
-        
-        // Pause refresh when page is hidden
-        const handleVisibilityChange = () => {
-            isPageVisible = !document.hidden;
-        };
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        
-        // Only set up interval if page is visible
-        if (isPageVisible) {
-            interval = setInterval(() => {
-                if (!document.hidden) {
-                    console.log('🔄 Auto-refreshing requests for real-time status tracking...');
-                    fetchRequests();
-                    fetchBarToRespond();
-                    fetchFlightRequests();
-                }
-            }, 30000); // Refresh every 30 seconds (increased from 10 to reduce load)
-        }
-
-        return () => {
-            if (interval) clearInterval(interval);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-        };
-    }, [currentPage, filters]); // Re-create interval when filters change
+    // Auto-refresh disabled - removed to prevent automatic API calls
+    // Users can manually refresh using the refresh button if needed
 
     // Cleanup blob URLs when component unmounts or modal closes
     useEffect(() => {
@@ -982,9 +955,6 @@ const AdminRequests = () => {
                                                 Tracking
                                             </th>
                                             <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Status
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Urgency
                                             </th>
                                             <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -1001,7 +971,7 @@ const AdminRequests = () => {
                                     <tbody className="bg-white divide-y divide-gray-200">
                                         {requests.length === 0 ? (
                                             <tr>
-                                                <td colSpan="8" className="px-3 sm:px-4 lg:px-6 py-8 text-center">
+                                                <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-8 text-center">
                                                     <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-gray-400 mx-auto mb-2" />
                                                     <p className="text-xs sm:text-sm text-gray-500">No requests found</p>
                                                 </td>
@@ -1071,15 +1041,6 @@ const AdminRequests = () => {
                                                         <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-center">
                                                             <div className="flex items-center justify-center">
                                                                 {getTrackingIcon(allStatuses)}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {allStatuses.map((status, idx) => (
-                                                                    <span key={idx}>
-                                                                        {getStatusBadge(status)}
-                                                                    </span>
-                                                                ))}
                                                             </div>
                                                         </td>
                                                         <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">

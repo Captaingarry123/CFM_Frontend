@@ -61,7 +61,7 @@ const COUNTRIES = [
 ];
 
 
-const REQUIRED_DOCUMENTS = ['cv', 'passport', 'stcw', 'seamanBook', 'visa'];
+const REQUIRED_DOCUMENTS = ['cv', 'passport'];
 const OPTIONAL_DOCUMENTS = ['photo', 'coc'];
 
 const CrewRegistration = () => {

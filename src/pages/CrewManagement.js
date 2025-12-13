@@ -1714,14 +1714,14 @@ const CrewManagementContent = () => {
                         <span className="font-medium text-gray-700 w-40">Address:</span>
                         <span className="text-gray-900">{selectedCrew.nextOfKin.address || 'N/A'}</span>
                       </div>
-                      <div className="flex">
+                      {/* <div className="flex">
                         <span className="font-medium text-gray-700 w-40">City:</span>
                         <span className="text-gray-900">{selectedCrew.nextOfKin.city || 'N/A'}</span>
                       </div>
                       <div className="flex">
                         <span className="font-medium text-gray-700 w-40">Country:</span>
                         <span className="text-gray-900">{selectedCrew.nextOfKin.country || 'N/A'}</span>
-                      </div>
+                      </div> */}
                     </div>
                   </div>
                 </div>
@@ -1932,8 +1932,8 @@ const CrewManagementContent = () => {
                   {Object.entries(selectedCrew.documents || {})
                     .filter(([docType, doc]) => doc !== null && doc !== undefined) // Only show uploaded documents
                     .map(([docType, doc]) => {
-                      // Required documents: cv, passport, stcw, seamanBook
-                      const requiredDocs = ['cv', 'passport', 'stcw', 'seamanBook'];
+                      // Required documents: only cv and passport
+                      const requiredDocs = ['cv', 'passport'];
                       const isRequired = requiredDocs.includes(docType);
                       
                       return (
