@@ -107,10 +107,42 @@ const ClientRequestsContent = () => {
 
     useEffect(() => {
         console.log('ClientRequests useEffect triggered:', { currentPage, filters, user });
-        fetchRequests();
-        fetchVessels();
-        fetchFlightRequests();
-    }, [currentPage, filters]);
+        if (user) {
+            fetchRequests();
+            fetchVessels();
+            fetchFlightRequests();
+        }
+    }, [currentPage, filters, user]);
+
+    // Auto-refresh data every 10 seconds when page is visible
+    useEffect(() => {
+        if (!user) return;
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                // Refresh immediately when tab becomes visible (silent mode)
+                fetchRequests(true);
+                fetchFlightRequests();
+            }
+        };
+
+        // Refresh when tab becomes visible
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        // Set up polling interval (every 10 seconds)
+        const interval = setInterval(() => {
+            // Only refresh if page is visible (silent mode - no loading state)
+            if (document.visibilityState === 'visible') {
+                fetchRequests(true);
+                fetchFlightRequests();
+            }
+        }, 10000); // 10 seconds
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            clearInterval(interval);
+        };
+    }, [user, currentPage, filters]);
 
     // Handle document loading timeout
     useEffect(() => {
@@ -172,14 +204,19 @@ const ClientRequestsContent = () => {
         }
     };
 
-    const fetchRequests = async () => {
+    const fetchRequests = async (silent = false) => {
         try {
-            setLoading(true);
+            // Only show loading on initial load, not on background refresh
+            if (!silent) {
+                setLoading(true);
+            }
 
             // Check if user is authenticated
             if (!user) {
                 console.error('No user authenticated');
-                setLoading(false);
+                if (!silent) {
+                    setLoading(false);
+                }
                 return;
             }
 
@@ -252,7 +289,10 @@ const ClientRequestsContent = () => {
             setTotalPages(1);
             setTotal(0);
         } finally {
-            setLoading(false);
+            // Only update loading state if not silent refresh
+            if (!silent) {
+                setLoading(false);
+            }
         }
     };
 
@@ -1026,13 +1066,7 @@ const ClientRequestsContent = () => {
                                                                             </button>
                                                                             {request.status === 'approved_to_view' && (
                                                                                 <>
-                                                                                    <button
-                                                                                        onClick={() => handleHoldCandidate(request._id)}
-                                                                                        className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
-                                                                                        title="Hold Candidate"
-                                                                                    >
-                                                                                        <Clock className="h-4 w-4" />
-                                                                                    </button>
+                                                                                    {/* Hold Candidate button removed */}
                                                                                     <button
                                                                                         onClick={(e) => {
                                                                                             e.stopPropagation();
@@ -1073,31 +1107,10 @@ const ClientRequestsContent = () => {
                                                                                     <Upload className="h-4 w-4" />
                                                                                 </button>
                                                                             )}
-                                                                            {/* Create Flight Request - Only show if contract uploaded AND vessel NOT assigned AND no flight request exists AND vessel NOT requested */}
-                                                                            {(() => {
-                                                                                const crewId = request.crew?._id || request.crew;
-                                                                                const flightRequest = flightRequestsMap[crewId];
-                                                                                // Show flight icon only if:
-                                                                                // 1. Status is contract_uploaded
-                                                                                // 2. Vessel is NOT assigned yet
-                                                                                // 3. Vessel assignment is NOT requested (admin hasn't requested yet)
-                                                                                // 4. No flight request exists
-                                                                                if (request.status === 'contract_uploaded' && !request.vesselAssigned && !request.vesselAssignmentRequested && !flightRequest) {
-                                                                                    return (
-                                                                                        <button
-                                                                                            onClick={() => navigate(`/client/flight-request?crewId=${request.crew._id}&crewName=${encodeURIComponent(request.crew.fullName)}`)}
-                                                                                            className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
-                                                                                            title="Create Flight Request"
-                                                                                        >
-                                                                                            <Plane className="h-4 w-4" />
-                                                                                        </button>
-                                                                                    );
-                                                                                }
-                                                                                return null;
-                                                                            })()}
-                                                                            {/* Assign Vessel - Show when admin requests OR when contract_uploaded/onboarded and vessel not assigned */}
-                                                                            {((request.vesselAssignmentRequested && !request.vesselAssigned) || 
-                                                                              ((request.status === 'contract_uploaded' || request.status === 'onboarded') && !request.vesselAssigned)) && (
+                                                                            {/* Create Flight Request button removed - should not show in actions */}
+                                                                            
+                                                                            {/* Assign Vessel - Show ONLY when admin requests it */}
+                                                                            {request.vesselAssignmentRequested && !request.vesselAssigned && (
                                                                                 <button
                                                                                     onClick={() => {
                                                                                         setSelectedRequest(request);
@@ -1749,11 +1762,15 @@ const ClientRequestsContent = () => {
                                             <h5 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
                                                 <FileText className="h-4 w-4 mr-2 text-blue-600" />
                                                 Available Documents
-                                                {selectedRequest.status !== 'approved_to_view' && (
-                                                    <span className="ml-2 text-xs text-orange-600 font-normal">
-                                                        (CV only until admin approval)
-                                                    </span>
-                                                )}
+                                                {(() => {
+                                                    const approvedStatuses = ['approved_to_view', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+                                                    const isApproved = approvedStatuses.includes(selectedRequest.status);
+                                                    return !isApproved && (
+                                                        <span className="ml-2 text-xs text-orange-600 font-normal">
+                                                            (CV only until admin approval)
+                                                        </span>
+                                                    );
+                                                })()}
                                             </h5>
                                             {loadingDocuments ? (
                                                 <div className="flex justify-center py-4">
@@ -1790,7 +1807,9 @@ const ClientRequestsContent = () => {
                                                             const crewId = selectedRequest.crew?._id || selectedRequest.crew;
                                                             
                                                             // CV is always enabled, other documents only when approved
-                                                            const isApproved = selectedRequest.status === 'approved_to_view';
+                                                            // Once approved, documents should remain viewable for all subsequent statuses
+                                                            const approvedStatuses = ['approved_to_view', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+                                                            const isApproved = approvedStatuses.includes(selectedRequest.status);
                                                             const isCV = docType === 'cv';
                                                             const isEnabled = isCV || isApproved;
 
@@ -1845,16 +1864,10 @@ const ClientRequestsContent = () => {
 
                                     {/* Action Buttons */}
                                     <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
-                                        {/* Hold Candidate and Schedule Interview - For approved_to_view status */}
+                                        {/* Schedule Interview - For approved_to_view status */}
                                         {selectedRequest.status === 'approved_to_view' && (
                                             <>
-                                                <button
-                                                    onClick={() => handleHoldCandidate(selectedRequest._id)}
-                                                    className="px-3 py-1.5 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center"
-                                                >
-                                                    <Clock className="h-3 w-3 mr-1" />
-                                                    Hold Candidate
-                                                </button>
+                                                {/* Hold Candidate button removed */}
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
@@ -1900,32 +1913,10 @@ const ClientRequestsContent = () => {
                                             </button>
                                         )}
 
-                                        {/* Create Flight Request - Only show if contract uploaded AND vessel NOT assigned AND no flight request exists AND vessel NOT requested */}
-                                        {(() => {
-                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
-                                            const flightRequest = flightRequestsMap[crewId];
-                                            // Show flight button only if:
-                                            // 1. Status is contract_uploaded
-                                            // 2. Vessel is NOT assigned yet
-                                            // 3. Vessel assignment is NOT requested (admin hasn't requested yet)
-                                            // 4. No flight request exists
-                                            if (selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !selectedRequest.vesselAssignmentRequested && !flightRequest) {
-                                                return (
-                                                    <button
-                                                        onClick={() => navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`)}
-                                                        className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center"
-                                                    >
-                                                        <Plane className="h-3 w-3 mr-1" />
-                                                        Create Flight Request
-                                                    </button>
-                                                );
-                                            }
-                                            return null;
-                                        })()}
-
-                                        {/* Assign Vessel - Show when admin requests OR when contract_uploaded/onboarded and vessel not assigned */}
-                                        {((selectedRequest.vesselAssignmentRequested && !selectedRequest.vesselAssigned) || 
-                                          ((selectedRequest.status === 'contract_uploaded' || selectedRequest.status === 'onboarded') && !selectedRequest.vesselAssigned)) && (
+                                        {/* Create Flight Request button removed - should not show in modal actions */}
+                                        
+                                        {/* Assign Vessel - Show ONLY when admin requests it */}
+                                        {selectedRequest.vesselAssignmentRequested && !selectedRequest.vesselAssigned && (
                                             <button
                                                 onClick={() => {
                                                     setAssignVesselForm({

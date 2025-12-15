@@ -85,12 +85,16 @@
 
 .crew-table tbody tr, .client-table tbody tr {
   transition: background-color 0.2s ease-in-out;
-  height: 80px; /* Fixed row height for consistent 4-row display */
+  height: auto; /* Auto height for compact rows */
 }
 
 .crew-table tbody td, .client-table tbody td {
-  padding: 12px 24px;
+  padding: 8px 8px; /* Reduced padding: 8px vertical, 8px horizontal for tighter columns */
   vertical-align: middle;
+}
+
+.crew-table thead th, .client-table thead th {
+  padding: 8px 8px; /* Reduced padding for headers: 8px vertical, 8px horizontal */
 }
 
 /* Table container improvements */

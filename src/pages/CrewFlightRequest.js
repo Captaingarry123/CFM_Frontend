@@ -29,7 +29,7 @@ const CrewFlightRequest = () => {
       const response = await api.post('/flight-requests', data);
       
       toast.success('Flight request submitted successfully!');
-      navigate(isAdmin ? '/admin/flight-requests' : '/client/flight-requests');
+      navigate(isAdmin ? '/admin/flight-requests' : '/client/requests');
     } catch (error) {
       console.error('Flight request error:', error);
       toast.error(error.response?.data?.message || 'Failed to submit flight request. Please try again.');

@@ -1623,7 +1623,7 @@ const ClientPortal = () => {
                                                                     position: 'relative'
                                                                 } : {}}
                                                             >
-                                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                                <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center shadow-lg mr-4">
                                                                             <span className="text-sm font-bold text-white">
@@ -1648,25 +1648,25 @@ const ClientPortal = () => {
                                                                         </div>
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                                <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <User className="h-4 w-4 mr-2 text-blue-500" />
                                                                         <span className="text-sm text-gray-900 font-medium">{crew.rank}</span>
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                                <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <Globe className="h-4 w-4 mr-2 text-green-500" />
                                                                         <span className="text-sm text-gray-900">{crew.nationality}</span>
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                                <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <Calendar className="h-4 w-4 mr-2 text-purple-500" />
                                                                         <span className="text-sm text-gray-900">{formatDate(crew.availabilityDate)}</span>
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                                <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <Ship className="h-4 w-4 mr-2 text-orange-500" />
                                                                         <span className="text-sm text-gray-900">{crew.preferredVesselType || 'Any'}</span>

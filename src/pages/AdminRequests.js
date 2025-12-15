@@ -96,13 +96,44 @@ const AdminRequests = () => {
 
     useEffect(() => {
         console.log('AdminRequests useEffect triggered:', { currentPage, filters, user });
-        fetchRequests();
-        fetchBarToRespond();
-        fetchFlightRequests();
-    }, [currentPage, filters]);
+        if (user) {
+            fetchRequests();
+            fetchBarToRespond();
+            fetchFlightRequests();
+        }
+    }, [currentPage, filters, user]);
 
-    // Auto-refresh disabled - removed to prevent automatic API calls
-    // Users can manually refresh using the refresh button if needed
+    // Auto-refresh data every 10 seconds when page is visible
+    useEffect(() => {
+        if (!user) return;
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                // Refresh immediately when tab becomes visible (silent mode)
+                fetchRequests(true);
+                fetchBarToRespond();
+                fetchFlightRequests();
+            }
+        };
+
+        // Refresh when tab becomes visible
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        // Set up polling interval (every 10 seconds)
+        const interval = setInterval(() => {
+            // Only refresh if page is visible (silent mode - no loading state)
+            if (document.visibilityState === 'visible') {
+                fetchRequests(true);
+                fetchBarToRespond();
+                fetchFlightRequests();
+            }
+        }, 10000); // 10 seconds
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            clearInterval(interval);
+        };
+    }, [user, currentPage, filters]);
 
     // Cleanup blob URLs when component unmounts or modal closes
     useEffect(() => {
@@ -159,14 +190,19 @@ const AdminRequests = () => {
         }
     };
 
-    const fetchRequests = async () => {
+    const fetchRequests = async (silent = false) => {
         try {
-            setLoading(true);
+            // Only show loading on initial load, not on background refresh
+            if (!silent) {
+                setLoading(true);
+            }
 
             // Check if user is authenticated
             if (!user) {
                 console.error('No user authenticated');
-                setLoading(false);
+                if (!silent) {
+                    setLoading(false);
+                }
                 return;
             }
 
@@ -220,7 +256,10 @@ const AdminRequests = () => {
             setTotalPages(1);
             setTotal(0);
         } finally {
-            setLoading(false);
+            // Only update loading state if not silent refresh
+            if (!silent) {
+                setLoading(false);
+            }
         }
     };
 
@@ -231,37 +270,84 @@ const AdminRequests = () => {
 
     const handleViewDetails = async (requestId) => {
         try {
+            // Clear flight request first
+            setSelectedFlightRequest(null);
+            
             const response = await api.get(`/admin/requests/${requestId}`);
-            setSelectedRequest(response.data);
+            const requestData = response.data;
+            
+            // If contractDocument is missing from detail response, try to get it from the requests list
+            if (!requestData.contractDocument || !requestData.contractDocument.name) {
+                const requestFromList = requests.find(r => r._id === requestId);
+                if (requestFromList && requestFromList.contractDocument) {
+                    console.log('[ADMIN REQUESTS] Found contract in list, attaching to detail:', requestFromList.contractDocument);
+                    requestData.contractDocument = requestFromList.contractDocument;
+                }
+            }
+            
+            console.log('[ADMIN REQUESTS] Request details fetched:', {
+                requestId: requestData._id,
+                hasContractDocument: !!requestData.contractDocument,
+                contractDocument: requestData.contractDocument,
+                hasCrewContract: !!requestData.crew?.documents?.contract,
+                crewContract: requestData.crew?.documents?.contract
+            });
+            setSelectedRequest(requestData);
             setShowDetailModal(true);
 
             // Also fetch flight request if exists for this request
+            // Only fetch if status is contract_requested or later (when flight request is actually needed)
             const request = response.data;
-            const crewId = request.crew?._id || request.crew;
-            const clientId = request.client?._id || request.client;
+            const shouldFetchFlightRequest = request.status === 'contract_requested' ||
+                request.status === 'contract_uploaded' ||
+                request.status === 'onboarded';
             
-            console.log('[ADMIN REQUESTS] Looking for flight request:', { crewId, clientId, flightRequestsMapKeys: Object.keys(flightRequestsMap) });
-            
-            const flightRequest = crewId && flightRequestsMap[crewId] 
-                ? flightRequestsMap[crewId]
-                : (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
-                    ? flightRequestsMap[`client_${clientId}`][0]
-                    : null);
+            if (!shouldFetchFlightRequest) {
+                console.log('[ADMIN REQUESTS] Skipping flight request fetch - status is too early:', request.status);
+                setSelectedFlightRequest(null);
+            } else {
+                const crewId = request.crew?._id || request.crew;
+                const clientId = request.client?._id || request.client;
+                
+                console.log('[ADMIN REQUESTS] Looking for flight request:', { crewId, clientId, flightRequestsMapKeys: Object.keys(flightRequestsMap) });
+                
+                const flightRequest = crewId && flightRequestsMap[crewId] 
+                    ? flightRequestsMap[crewId]
+                    : (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                        ? flightRequestsMap[`client_${clientId}`][0]
+                        : null);
 
-            if (flightRequest && flightRequest._id) {
+                if (flightRequest && flightRequest._id) {
                 try {
                     console.log('[ADMIN REQUESTS] Fetching flight request details for ID:', flightRequest._id);
                     const flightResponse = await api.get(`/flight-requests/${flightRequest._id}`);
                     console.log('[ADMIN REQUESTS] Flight request fetched:', flightResponse.data);
-                    setSelectedFlightRequest(flightResponse.data);
+                    const flightData = flightResponse.data;
+                    
+                    // Only set flight request if it has actual data (not empty strings or null)
+                    const hasFlightData = flightData && (
+                        (flightData.crewName && flightData.crewName.trim()) || 
+                        (flightData.passportNumber && flightData.passportNumber.trim()) || 
+                        (flightData.departureFrom && flightData.departureFrom.trim()) || 
+                        (flightData.destinationTo && flightData.destinationTo.trim()) ||
+                        flightData.departureDate
+                    );
+                    
+                    if (hasFlightData) {
+                        setSelectedFlightRequest(flightData);
+                    } else {
+                        console.log('[ADMIN REQUESTS] Flight request exists but has no data');
+                        setSelectedFlightRequest(null);
+                    }
                 } catch (flightError) {
                     console.error('Error fetching flight request details:', flightError);
                     console.error('Flight request ID was:', flightRequest._id);
                     setSelectedFlightRequest(null);
                 }
-            } else {
-                console.log('[ADMIN REQUESTS] No flight request found for crew/client');
-                setSelectedFlightRequest(null);
+                } else {
+                    console.log('[ADMIN REQUESTS] No flight request found for crew/client');
+                    setSelectedFlightRequest(null);
+                }
             }
         } catch (error) {
             console.error('Error fetching request details:', error);
@@ -466,6 +552,9 @@ const AdminRequests = () => {
     };
 
     const handleRequestVesselAssignment = async (requestId) => {
+        // Disable button immediately
+        setDisabledButtons(prev => ({ ...prev, [`vessel_${requestId}`]: true }));
+        
         try {
             await api.post(`/admin/requests/${requestId}/request-vessel-assignment`);
             toast.success('Vessel assignment request sent to client successfully!');
@@ -474,6 +563,8 @@ const AdminRequests = () => {
         } catch (error) {
             console.error('Error requesting vessel assignment:', error);
             toast.error(error.response?.data?.message || 'Failed to request vessel assignment');
+            // Re-enable button on error
+            setDisabledButtons(prev => ({ ...prev, [`vessel_${requestId}`]: false }));
         }
     };
 
@@ -1001,13 +1092,16 @@ const AdminRequests = () => {
 
                                                 // Get contract from any request in the group
                                                 const crewId = primaryRequest.crew?._id;
-                                                const requestWithContract = crewGroup.requests.find(r => r.contractDocument) || primaryRequest;
+                                                const requestWithContract = crewGroup.requests.find(r => r.contractDocument && (r.contractDocument.name || r.contractDocument.url || r.contractDocument.data)) || primaryRequest;
                                                 const requestSpecificContract = requestWithContract.contractDocument;
                                                 const crewDocuments = primaryRequest.crew?.documents;
                                                 const crewLevelContract = crewDocuments?.contract;
-                                                const hasContract = requestSpecificContract || crewLevelContract;
+                                                // Check if contract actually has data (name, url, or data)
+                                                const hasRequestContract = requestSpecificContract && (requestSpecificContract.name || requestSpecificContract.url || requestSpecificContract.data);
+                                                const hasCrewContract = crewLevelContract && (crewLevelContract.name || crewLevelContract.url || crewLevelContract.data);
+                                                const hasContract = hasRequestContract || hasCrewContract;
                                                 const contractData = requestSpecificContract || crewLevelContract;
-                                                const useRequestSpecific = !!requestSpecificContract;
+                                                const useRequestSpecific = !!hasRequestContract;
 
                                                 // Check if any request has vessel assigned
                                                 const requestWithVessel = crewGroup.requests.find(r => r.vesselAssigned && r.assignedVesselName);
@@ -1170,8 +1264,8 @@ const AdminRequests = () => {
                                                                                         );
                                                                                     }
 
-                                                                                    // 4. Check for flight request FIRST - Show buttons if exists and pending
-                                                                                    // Flight request should be handled BEFORE Assign Vessel
+                                                                                    // 4. Check for flight request - Show buttons ONLY if main request has reached contract stage
+                                                                                    // Flight request buttons should only show after contract has been requested/uploaded
                                                                                     const crewId = request.crew?._id || request.crew;
                                                                                     const clientId = request.client?._id || request.client;
                                                                                     const flightRequest = flightRequestsMap[crewId] ||
@@ -1179,7 +1273,11 @@ const AdminRequests = () => {
                                                                                             ? flightRequestsMap[`client_${clientId}`][0]
                                                                                             : null);
 
-                                                                                    if (flightRequest && flightRequest.status === 'pending') {
+                                                                                    // Only show flight request buttons if:
+                                                                                    // 1. Main request has reached contract_uploaded status (AFTER client uploads contract)
+                                                                                    // 2. Flight request exists and is pending
+                                                                                    const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(request.status);
+                                                                                    if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
                                                                                         const approveDisabled = disabledButtons[`flight_approve_${flightRequest._id}`];
                                                                                         const bookingDisabled = disabledButtons[`flight_booking_${flightRequest._id}`];
 
@@ -1215,12 +1313,18 @@ const AdminRequests = () => {
 
                                                                                     // 5. If contract_uploaded and needs response AND flight request is NOT pending → Show Assign Vessel button
                                                                                     // Assign Vessel should only show AFTER flight request is approved/booked
+                                                                                    // Hide button once vessel assignment has been requested
                                                                                     const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
-                                                                                    if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && !hasPendingFlightRequest) {
+                                                                                    if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && !request.vesselAssignmentRequested && !hasPendingFlightRequest) {
+                                                                                        const vesselDisabled = disabledButtons[`vessel_${request._id}`];
                                                                                         return (
                                                                                             <button
                                                                                                 onClick={() => handleRequestVesselAssignment(request._id)}
-                                                                                                className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                                                                                disabled={vesselDisabled}
+                                                                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${vesselDisabled
+                                                                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                                                        : 'text-white bg-blue-600 hover:bg-blue-700'
+                                                                                                    }`}
                                                                                                 title="Request Client to Assign Vessel"
                                                                                             >
                                                                                                 <Ship className="h-3 w-3 mr-1" />
@@ -1448,8 +1552,56 @@ const AdminRequests = () => {
                                             // Priority: request-specific contract first, then crew-level contract
                                             const requestContract = selectedRequest.contractDocument;
                                             const crewContract = selectedRequest.crew?.documents?.contract;
-                                            const contract = requestContract || crewContract;
-                                            const useRequestSpecific = !!requestContract;
+                                            
+                                            // Debug logging
+                                            console.log('[ADMIN REQUESTS MODAL] Contract check:', {
+                                                hasRequestContract: !!requestContract,
+                                                requestContract: requestContract,
+                                                hasCrewContract: !!crewContract,
+                                                crewContract: crewContract,
+                                                requestContractKeys: requestContract ? Object.keys(requestContract) : [],
+                                                crewContractKeys: crewContract ? Object.keys(crewContract) : []
+                                            });
+                                            
+                                            // Check if contract actually has data
+                                            // Note: data buffer is excluded from API response for performance, so check metadata fields
+                                            // Check if contract object exists and is not empty, and has at least one meaningful field
+                                            const hasRequestContract = requestContract && 
+                                                typeof requestContract === 'object' &&
+                                                requestContract !== null &&
+                                                !Array.isArray(requestContract) &&
+                                                (
+                                                    requestContract.name || 
+                                                    requestContract.url || 
+                                                    requestContract.mimetype || 
+                                                    requestContract.size ||
+                                                    requestContract.data ||
+                                                    requestContract.uploadedAt ||
+                                                    (Object.keys(requestContract).length > 0 && Object.values(requestContract).some(v => v !== null && v !== undefined))
+                                                );
+                                            const hasCrewContract = crewContract && 
+                                                typeof crewContract === 'object' &&
+                                                crewContract !== null &&
+                                                !Array.isArray(crewContract) &&
+                                                (
+                                                    crewContract.name || 
+                                                    crewContract.url || 
+                                                    crewContract.mimetype || 
+                                                    crewContract.size ||
+                                                    crewContract.data ||
+                                                    crewContract.uploadedAt ||
+                                                    (Object.keys(crewContract).length > 0 && Object.values(crewContract).some(v => v !== null && v !== undefined))
+                                                );
+                                            const contract = hasRequestContract ? requestContract : (hasCrewContract ? crewContract : null);
+                                            const useRequestSpecific = !!hasRequestContract;
+                                            
+                                            console.log('[ADMIN REQUESTS MODAL] Contract result:', {
+                                                hasRequestContract,
+                                                hasCrewContract,
+                                                hasContract: !!contract,
+                                                useRequestSpecific,
+                                                contractKeys: contract ? Object.keys(contract) : []
+                                            });
 
                                             return contract ? (
                                                 <div className="space-y-2">
@@ -1657,12 +1809,30 @@ const AdminRequests = () => {
                                         )}
 
                                         {/* Flight Request Details */}
-                                        {selectedFlightRequest && (
-                                            <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                                                <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
-                                                    <Plane className="h-4 w-4 mr-2 text-indigo-600" />
-                                                    Flight Request Details
-                                                </h5>
+                                        {(() => {
+                                            // Only show flight request details if:
+                                            // 1. Booking request status is contract_requested or later (when flight request is actually needed)
+                                            // 2. Flight request has actual data (not empty strings or null)
+                                            const shouldShowFlightRequest = selectedRequest && (
+                                                selectedRequest.status === 'contract_requested' ||
+                                                selectedRequest.status === 'contract_uploaded' ||
+                                                selectedRequest.status === 'onboarded'
+                                            );
+                                            
+                                            const hasFlightRequestData = selectedFlightRequest && (
+                                                (selectedFlightRequest.crewName && selectedFlightRequest.crewName.trim()) || 
+                                                (selectedFlightRequest.passportNumber && selectedFlightRequest.passportNumber.trim()) || 
+                                                (selectedFlightRequest.departureFrom && selectedFlightRequest.departureFrom.trim()) || 
+                                                (selectedFlightRequest.destinationTo && selectedFlightRequest.destinationTo.trim()) ||
+                                                selectedFlightRequest.departureDate
+                                            );
+                                            
+                                            return shouldShowFlightRequest && hasFlightRequestData ? (
+                                                <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                                                    <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                                                        <Plane className="h-4 w-4 mr-2 text-indigo-600" />
+                                                        Flight Request Details
+                                                    </h5>
                                                 <div className="space-y-1.5 text-sm">
                                                     <div className="flex">
                                                         <span className="font-medium text-gray-700 w-28">Crew Name:</span>
@@ -1796,7 +1966,8 @@ const AdminRequests = () => {
                                                     )}
                                                 </div>
                                             </div>
-                                        )}
+                                            ) : null;
+                                        })()}
                                     </div>
                                 </div>
                             </div>
@@ -1844,7 +2015,7 @@ const AdminRequests = () => {
                                     </button>
                                 )}
 
-                                {/* Flight Request Buttons - Show BEFORE Assign Vessel */}
+                                {/* Flight Request Buttons - Show ONLY if main request has reached contract stage */}
                                 {(() => {
                                     const crewId = selectedRequest.crew?._id || selectedRequest.crew;
                                     const clientId = selectedRequest.client?._id || selectedRequest.client;
@@ -1853,7 +2024,9 @@ const AdminRequests = () => {
                                             ? flightRequestsMap[`client_${clientId}`][0]
                                             : null);
 
-                                    if (flightRequest && flightRequest.status === 'pending') {
+                                    // Only show flight request buttons if main request has reached contract_uploaded status (AFTER client uploads contract)
+                                    const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(selectedRequest.status);
+                                    if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
                                         return (
                                             <>
                                                 <button
@@ -1882,7 +2055,7 @@ const AdminRequests = () => {
                                     return null;
                                 })()}
 
-                                {/* Assign Vessel - Only show if contract_uploaded AND flight request is NOT pending */}
+                                {/* Assign Vessel - Only show if contract_uploaded AND flight request is NOT pending AND vessel assignment NOT already requested */}
                                 {(() => {
                                     const crewId = selectedRequest.crew?._id || selectedRequest.crew;
                                     const clientId = selectedRequest.client?._id || selectedRequest.client;
@@ -1892,13 +2065,18 @@ const AdminRequests = () => {
                                             : null);
                                     const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
                                     
-                                    return selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !hasPendingFlightRequest ? (
+                                    const vesselDisabled = disabledButtons[`vessel_${selectedRequest._id}`];
+                                    return selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !selectedRequest.vesselAssignmentRequested && !hasPendingFlightRequest ? (
                                         <button
                                             onClick={() => {
                                                 handleRequestVesselAssignment(selectedRequest._id);
                                                 setShowDetailModal(false);
                                             }}
-                                            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+                                            disabled={vesselDisabled}
+                                            className={`px-3 py-1.5 text-sm text-white rounded-lg flex items-center ${vesselDisabled
+                                                    ? 'bg-gray-400 cursor-not-allowed opacity-60'
+                                                    : 'bg-blue-600 hover:bg-blue-700'
+                                                }`}
                                         >
                                             <Ship className="h-3 w-3 inline mr-1" />
                                             Assign Vessel

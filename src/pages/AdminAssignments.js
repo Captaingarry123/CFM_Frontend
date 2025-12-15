@@ -354,30 +354,37 @@ const AdminAssignmentsContent = () => {
               </div>
             ) : (
               <div className="bg-white rounded-lg shadow overflow-hidden">
-                <div className="overflow-x-auto">
+                <div 
+                  className="table-container overflow-x-auto overflow-y-auto border border-gray-200 rounded-lg"
+                  style={{
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: '#6B7280 #F3F4F6',
+                    maxHeight: '500px'
+                  }}
+                >
                   <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
+                    <thead className="bg-gray-50 sticky top-0 z-10">
                       <tr>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Crew</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vessel</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joining Date</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Previous Vessel</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Crew</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vessel</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joining Date</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Previous Vessel</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {assignments.map((assignment) => (
                         <tr key={assignment._id} className="hover:bg-gray-50">
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <div>
                               <div className="text-xs sm:text-sm font-medium text-gray-900">{assignment.crew?.fullName || 'N/A'}</div>
                               <div className="text-xs sm:text-sm text-gray-500">{assignment.crew?.rank || 'N/A'}</div>
                             </div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <div>
                               <div className="text-xs sm:text-sm font-medium text-gray-900">{assignment.vessel?.name || 'N/A'}</div>
                               {assignment.vessel?.imo && (
@@ -385,28 +392,28 @@ const AdminAssignmentsContent = () => {
                               )}
                             </div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-900">{assignment.client?.companyName || 'N/A'}</div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getAssignmentTypeColor(assignment.assignmentType)}`}>
                               {assignment.assignmentType === 'joining' ? 'Joining' : 'Swap'}
                             </span>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(assignment.status)}`}>
                               {assignment.status}
                             </span>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-900">{formatDate(assignment.joiningDate)}</div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4">
+                          <td className="px-2 py-2">
                             <div className="text-xs sm:text-sm text-gray-900">
                               {assignment.joiningPort || assignment.joiningLocation || '-'}
                             </div>
                           </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
+                          <td className="px-2 py-2 whitespace-nowrap">
                             <div className="text-xs sm:text-sm text-gray-500">
                               {assignment.previousVessel?.name || '-'}
                             </div>
