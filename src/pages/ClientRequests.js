@@ -602,8 +602,8 @@ const ClientRequestsContent = () => {
             console.log('[CLIENT REQUESTS] Interview scheduled in:', endTime - startTime, 'ms');
             
             toast.success('Interview request submitted successfully! Admin will schedule the meeting.');
-            // Fetch requests asynchronously without blocking
-            setTimeout(() => fetchRequests(), 0);
+            // Refresh immediately to update tracking and status
+            await fetchRequests();
         } catch (error) {
             console.error('Error scheduling interview:', error);
             toast.error(error.response?.data?.message || 'Failed to schedule interview request');
@@ -1064,7 +1064,7 @@ const ClientRequestsContent = () => {
                                                                             >
                                                                                 <Eye className="h-4 w-4" />
                                                                             </button>
-                                                                            {request.status === 'approved_to_view' && (
+                                                                            {request.status === 'approved_to_view' && request.requestType !== 'Interview Request' && (
                                                                                 <>
                                                                                     {/* Hold Candidate button removed */}
                                                                                     <button
@@ -1864,8 +1864,8 @@ const ClientRequestsContent = () => {
 
                                     {/* Action Buttons */}
                                     <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
-                                        {/* Schedule Interview - For approved_to_view status */}
-                                        {selectedRequest.status === 'approved_to_view' && (
+                                        {/* Schedule Interview - For approved_to_view status, but not if already Interview Request */}
+                                        {selectedRequest.status === 'approved_to_view' && selectedRequest.requestType !== 'Interview Request' && (
                                             <>
                                                 {/* Hold Candidate button removed */}
                                                 <button

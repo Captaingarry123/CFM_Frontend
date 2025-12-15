@@ -102,6 +102,30 @@ const ClientPortal = () => {
             result = crews; // 'all' tab or default
         }
         
+        // Filter out onboarded crew members from "All Crew" tab
+        // They should only appear in "My Fleet" section
+        if (activeTab === 'all' && Array.isArray(requestHistory) && requestHistory.length > 0) {
+            // Get crew IDs that have onboarded status
+            const onboardedCrewIds = new Set(
+                requestHistory
+                    .filter(request => request.status === 'onboarded')
+                    .map(request => {
+                        const crewId = request.crew?._id || request.crew;
+                        return crewId ? String(crewId) : null;
+                    })
+                    .filter(Boolean)
+            );
+            
+            // Filter out onboarded crew members
+            if (onboardedCrewIds.size > 0) {
+                result = result.filter(crew => {
+                    const crewId = String(crew._id);
+                    return !onboardedCrewIds.has(crewId);
+                });
+                console.log('[GET DISPLAYED CREWS] Filtered out', onboardedCrewIds.size, 'onboarded crew members');
+            }
+        }
+        
         console.log('[GET DISPLAYED CREWS]', {
             activeTab,
             crewsLength: crews.length,
@@ -1754,55 +1778,46 @@ const ClientPortal = () => {
                                                                                 );
                                                                             }
 
-                                                                            return hasContract ? (
-                                                                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
-                                                                                    <FileText className="h-3 w-3 mr-1" />
-                                                                                    Available
-                                                                                </span>
-                                                                            ) : (
+                                                                            // Always show Upload button only (no "Available" badge)
+                                                                            // Button is disabled until booking request is sent
+                                                                            const existingBooking = hasBookingRequest(crew._id);
+                                                                            return (
                                                                                 <div className="flex flex-col items-center gap-2">
                                                                                     <div className="flex flex-col items-center gap-1">
-                                                                                        {(() => {
-                                                                                            const existingBooking = hasBookingRequest(crew._id);
-                                                                                            return (
-                                                                                                <>
-                                                                                                    <label
-                                                                                                        htmlFor={`contract-upload-${crew._id}`}
-                                                                                                        className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
-                                                                                                            existingBooking
-                                                                                                                ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
-                                                                                                                : 'text-gray-400 bg-gray-300 cursor-not-allowed'
-                                                                                                        }`}
-                                                                                                        title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
-                                                                                                    >
-                                                                                                        <Upload className="h-3 w-3 mr-1" />
-                                                                                                        Upload
-                                                                                                    </label>
-                                                                                                    <input
-                                                                                                        id={`contract-upload-${crew._id}`}
-                                                                                                        type="file"
-                                                                                                        accept=".pdf,.jpg,.jpeg,.png"
-                                                                                                        onChange={(e) => handleContractFileChange(crew._id, e)}
-                                                                                                        disabled={!existingBooking}
-                                                                                                        className="hidden"
-                                                                                                    />
-                                                                                                    {contractFileInputs[crew._id] && (
-                                                                                                        <div className="flex flex-col items-center gap-1">
-                                                                                                            <span className="text-xs text-gray-600 truncate max-w-[120px]">
-                                                                                                                {contractFileInputs[crew._id].name}
-                                                                                                            </span>
-                                                                                                            <button
-                                                                                                                onClick={() => handleUploadContract(crew._id)}
-                                                                                                                disabled={uploadingContract[crew._id] || !existingBooking}
-                                                                                                                className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-                                                                                                            >
-                                                                                                                {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
-                                                                                                            </button>
-                                                                                                        </div>
-                                                                                                    )}
-                                                                                                </>
-                                                                                            );
-                                                                                        })()}
+                                                                                        <label
+                                                                                            htmlFor={`contract-upload-${crew._id}`}
+                                                                                            className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
+                                                                                                existingBooking
+                                                                                                    ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
+                                                                                                    : 'text-gray-400 bg-gray-300 cursor-not-allowed opacity-60'
+                                                                                            }`}
+                                                                                            title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
+                                                                                        >
+                                                                                            <Upload className="h-3 w-3 mr-1" />
+                                                                                            Upload
+                                                                                        </label>
+                                                                                        <input
+                                                                                            id={`contract-upload-${crew._id}`}
+                                                                                            type="file"
+                                                                                            accept=".pdf,.jpg,.jpeg,.png"
+                                                                                            onChange={(e) => handleContractFileChange(crew._id, e)}
+                                                                                            disabled={!existingBooking}
+                                                                                            className="hidden"
+                                                                                        />
+                                                                                        {contractFileInputs[crew._id] && (
+                                                                                            <div className="flex flex-col items-center gap-1">
+                                                                                                <span className="text-xs text-gray-600 truncate max-w-[120px]">
+                                                                                                    {contractFileInputs[crew._id].name}
+                                                                                                </span>
+                                                                                                <button
+                                                                                                    onClick={() => handleUploadContract(crew._id)}
+                                                                                                    disabled={uploadingContract[crew._id] || !existingBooking}
+                                                                                                    className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                                                                                                >
+                                                                                                    {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        )}
                                                                                     </div>
                                                                                 </div>
                                                                             );
@@ -1813,16 +1828,20 @@ const ClientPortal = () => {
                                                                     <div className="flex items-center justify-center">
                                                                         {!isCrewAssigned(crew._id) && (() => {
                                                                             const hasContract = crew.documents?.contract;
-                                                                            console.log(`Rendering Assign Vessel button for ${crew.fullName} (${crew._id}):`, hasContract ? 'ENABLED' : 'DISABLED');
+                                                                            const existingBooking = hasBookingRequest(crew._id);
+                                                                            // Always disable until booking request is sent AND contract is uploaded AND admin approval
+                                                                            // For now, keep it disabled - will be enabled through proper workflow
+                                                                            const shouldDisable = true; // Always disabled - enabled only after proper approval workflow
+                                                                            console.log(`Rendering Assign Vessel button for ${crew.fullName} (${crew._id}):`, shouldDisable ? 'DISABLED' : 'ENABLED', { hasContract, existingBooking });
                                                                             return (
                                                                                 <button
                                                                                     onClick={() => handleAssignVessel(crew)}
-                                                                                    disabled={!hasContract}
-                                                                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${hasContract
-                                                                                            ? 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
-                                                                                            : 'text-gray-400 bg-gray-300 cursor-not-allowed'
+                                                                                    disabled={shouldDisable}
+                                                                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${shouldDisable
+                                                                                            ? 'text-gray-400 bg-gray-300 cursor-not-allowed opacity-60'
+                                                                                            : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
                                                                                         }`}
-                                                                                    title={!hasContract ? 'Contract document is required to assign vessel' : 'Assign vessel to crew'}
+                                                                                    title={existingBooking ? 'Booking request sent - wait for admin approval' : 'Send booking request first to assign vessel'}
                                                                                 >
                                                                                     <Plus className="h-3 w-3 mr-1" />
                                                                                     Assign Vessel
