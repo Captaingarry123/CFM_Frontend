@@ -315,6 +315,25 @@
   min-height: 44px;
 }
 
+/* Horizontal Auto-Scroll Animation */
+@keyframes scrollHorizontal {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 /* Responsive Design */
 @media (max-width: 640px) {
   .modalContainer {

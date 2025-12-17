@@ -146,12 +146,15 @@ const AdminRequests = () => {
 
     const fetchFlightRequests = async () => {
         try {
+            console.log('[FETCH FLIGHT REQUESTS] Starting fetch...');
             const response = await api.get('/flight-requests?limit=1000'); // Get all flight requests
             const requests = response.data.requests || [];
+            console.log('[FETCH FLIGHT REQUESTS] Received requests:', requests.length);
 
             // Create a map: crewId -> flight request
             const map = {};
             requests.forEach(req => {
+                console.log('[FETCH FLIGHT REQUESTS] Processing request:', { id: req._id, crewId: req.crewId, status: req.status });
                 if (req.crewId) {
                     map[req.crewId] = req;
                 }
@@ -166,9 +169,10 @@ const AdminRequests = () => {
                 }
             });
 
+            console.log('[FETCH FLIGHT REQUESTS] Final map keys:', Object.keys(map));
             setFlightRequestsMap(map);
         } catch (error) {
-            console.error('Error fetching flight requests:', error);
+            console.error('[FETCH FLIGHT REQUESTS] Error fetching flight requests:', error);
             // Don't show toast - this is background fetch
         }
     };
@@ -409,13 +413,28 @@ const AdminRequests = () => {
                 adminResponse: 'Approved to view documents'
             });
             toast.success('Approved to view documents successfully!');
-            fetchRequests();
-            fetchBarToRespond();
+            
+            // Optimistically update: remove from barToRespondRequests and update request status
+            setBarToRespondRequests(prev => prev.filter(req => req._id !== requestId));
+            setRequests(prev => prev.map(req => 
+                req._id === requestId 
+                    ? { ...req, status: 'approved_to_view' }
+                    : req
+            ));
+            
+            // Fetch updated requests and bar to respond in background
+            fetchRequests(true); // Silent refresh
+            // Refetch bar to respond after a short delay to ensure consistency
+            setTimeout(() => {
+                fetchBarToRespond();
+            }, 500);
         } catch (error) {
             console.error('Error approving to view:', error);
             toast.error(error.response?.data?.message || 'Failed to approve');
             // Re-enable button on error
             setDisabledButtons(prev => ({ ...prev, [`approve_${requestId}`]: false }));
+            // Refetch bar to respond to restore correct state
+            fetchBarToRespond();
         }
     };
 
@@ -474,15 +493,16 @@ const AdminRequests = () => {
         }
     };
 
-    const handleApproveFlightRequest = async (flightRequestId) => {
-        // Disable button immediately
-        setDisabledButtons(prev => ({ ...prev, [`flight_approve_${flightRequestId}`]: true }));
+    const handleApproveFlightRequest = async (flightRequestId, requestId) => {
+        // Disable button immediately - use requestId to make it request-specific (like Assign Vessel)
+        setDisabledButtons(prev => ({ ...prev, [`flight_approve_${requestId}`]: true }));
 
         try {
             await api.patch(`/flight-requests/${flightRequestId}/status`, {
                 status: 'approved',
                 adminNotes: 'Flight request approved from admin requests page'
             });
+            
             toast.success('Flight request approved successfully!');
 
             // Fetch the approved flight request and show ticket upload modal
@@ -490,13 +510,15 @@ const AdminRequests = () => {
             setSelectedFlightRequest(flightResponse.data);
             setShowTicketUploadModal(true);
 
-            fetchFlightRequests(); // Refresh flight requests to update status
-            fetchRequests(); // Refresh main requests
+            // Refresh requests (like Assign Vessel does)
+            fetchRequests();
+            fetchBarToRespond();
+            fetchFlightRequests();
         } catch (error) {
             console.error('Error approving flight request:', error);
             toast.error(error.response?.data?.message || 'Failed to approve flight request');
             // Re-enable button on error
-            setDisabledButtons(prev => ({ ...prev, [`flight_approve_${flightRequestId}`]: false }));
+            setDisabledButtons(prev => ({ ...prev, [`flight_approve_${requestId}`]: false }));
         }
     };
 
@@ -1276,15 +1298,23 @@ const AdminRequests = () => {
                                                                                     // Only show flight request buttons if:
                                                                                     // 1. Main request has reached contract_uploaded status (AFTER client uploads contract)
                                                                                     // 2. Flight request exists and is pending
+                                                                                    // 3. IMPORTANT: Check if THIS specific request's flight request is pending
+                                                                                    //    (not just any flight request with same crewId/clientId)
                                                                                     const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(request.status);
+                                                                                    
+                                                                                    // Check if this specific request has a pending flight request
+                                                                                    // We need to match by both crewId AND ensure it's the correct flight request for this request
+                                                                                    // 4. Check for flight request - Show buttons ONLY if main request has reached contract stage
+                                                                                    // Flight request buttons should only show after contract has been requested/uploaded
                                                                                     if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
-                                                                                        const approveDisabled = disabledButtons[`flight_approve_${flightRequest._id}`];
+                                                                                        // Use requestId for button tracking (like Assign Vessel does) - this makes it request-specific
+                                                                                        const approveDisabled = disabledButtons[`flight_approve_${request._id}`];
                                                                                         const bookingDisabled = disabledButtons[`flight_booking_${flightRequest._id}`];
 
                                                                                         return (
                                                                                             <>
                                                                                                 <button
-                                                                                                    onClick={() => handleApproveFlightRequest(flightRequest._id)}
+                                                                                                    onClick={() => handleApproveFlightRequest(flightRequest._id, request._id)}
                                                                                                     disabled={approveDisabled}
                                                                                                     className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
                                                                                                             ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
@@ -1295,7 +1325,7 @@ const AdminRequests = () => {
                                                                                                     <CheckCircle className="h-3 w-3 mr-1" />
                                                                                                     Approve
                                                                                                 </button>
-                                                                                                <button
+                                                                                                {/* <button
                                                                                                     onClick={() => handleBookingUnderProcess(flightRequest._id)}
                                                                                                     disabled={bookingDisabled}
                                                                                                     className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${bookingDisabled
@@ -1306,7 +1336,7 @@ const AdminRequests = () => {
                                                                                                 >
                                                                                                     <Clock className="h-3 w-3 mr-1" />
                                                                                                     Booking Process
-                                                                                                </button>
+                                                                                                </button> */}
                                                                                             </>
                                                                                         );
                                                                                     }

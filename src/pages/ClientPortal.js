@@ -2,7 +2,7 @@ import {
     AlertCircle,
     Anchor,
     ArrowRightLeft,
-    Calendar,
+    Calendar, 
     CheckCircle,
     ChevronLeft,
     ChevronRight,
@@ -72,6 +72,7 @@ const ClientPortal = () => {
     const [contractFileInputs, setContractFileInputs] = useState({});
     const [highlightedCrewId, setHighlightedCrewId] = useState(null);
     const [pendingContractUploads, setPendingContractUploads] = useState({});
+    const [currentRequestIndex, setCurrentRequestIndex] = useState(0);
 
     // Active tab from URL
     const activeTab = searchParams.get('tab') || 'all';
@@ -102,13 +103,22 @@ const ClientPortal = () => {
             result = crews; // 'all' tab or default
         }
         
-        // Filter out onboarded crew members from "All Crew" tab
-        // They should only appear in "My Fleet" section
+        // Filter out crews with active requests from "All Crew" tab
+        // They should only appear in "My Requests" tab
         if (activeTab === 'all' && Array.isArray(requestHistory) && requestHistory.length > 0) {
-            // Get crew IDs that have onboarded status
-            const onboardedCrewIds = new Set(
+            // Active statuses that indicate a request is in progress
+            const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+            
+            // Get crew IDs that have any active request (including booking requests)
+            const crewsWithActiveRequests = new Set(
                 requestHistory
-                    .filter(request => request.status === 'onboarded')
+                    .filter(request => {
+                        // Include onboarded status
+                        if (request.status === 'onboarded') return true;
+                        // Include any request with active status
+                        if (activeStatuses.includes(request.status)) return true;
+                        return false;
+                    })
                     .map(request => {
                         const crewId = request.crew?._id || request.crew;
                         return crewId ? String(crewId) : null;
@@ -116,13 +126,14 @@ const ClientPortal = () => {
                     .filter(Boolean)
             );
             
-            // Filter out onboarded crew members
-            if (onboardedCrewIds.size > 0) {
+            // Filter out crews with active requests (including onboarded)
+            if (crewsWithActiveRequests.size > 0) {
+                const beforeFilter = result.length;
                 result = result.filter(crew => {
                     const crewId = String(crew._id);
-                    return !onboardedCrewIds.has(crewId);
+                    return !crewsWithActiveRequests.has(crewId);
                 });
-                console.log('[GET DISPLAYED CREWS] Filtered out', onboardedCrewIds.size, 'onboarded crew members');
+                console.log('[GET DISPLAYED CREWS] Filtered out', crewsWithActiveRequests.size, 'crews with active requests (from', beforeFilter, 'to', result.length, ')');
             }
         }
         
@@ -317,6 +328,21 @@ const ClientPortal = () => {
             setSidebarOpen(true);
         }
     }, [sidebarOpen, setSidebarOpen]);
+
+    // Auto-scroll through requests one by one
+    useEffect(() => {
+        if (!Array.isArray(requestHistory) || requestHistory.length <= 1) {
+            return;
+        }
+
+        const interval = setInterval(() => {
+            setCurrentRequestIndex((prevIndex) => {
+                return (prevIndex + 1) % requestHistory.length;
+            });
+        }, 3000); // Change request every 3 seconds
+
+        return () => clearInterval(interval);
+    }, [requestHistory]);
 
 
     const fetchApprovedCrew = async () => {
@@ -1601,15 +1627,6 @@ const ClientPortal = () => {
                                                             Status
                                                         </th>
                                                         <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[150px]">
-                                                            Contract Document
-                                                        </th>
-                                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[140px]">
-                                                            Assign Vessel
-                                                        </th>
-                                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">
-                                                            Swap
-                                                        </th>
-                                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[150px]">
                                                             Actions
                                                         </th>
                                                     </tr>
@@ -1649,10 +1666,10 @@ const ClientPortal = () => {
                                                             >
                                                                 <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
-                                                                        <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center shadow-lg mr-4">
-                                                                            <span className="text-sm font-bold text-white">
-                                                                                {crew.fullName.split(' ').map(n => n[0]).join('').toUpperCase()}
-                                                                            </span>
+                                                                        <div className="mr-4">
+                                                                            <div className="text-xs font-bold text-gray-600">
+                                                                                ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
+                                                                            </div>
                                                                         </div>
                                                                         <div>
                                                                             <div className="flex items-center gap-2">
@@ -1693,193 +1710,51 @@ const ClientPortal = () => {
                                                                 <td className="px-4 py-1 whitespace-nowrap">
                                                                     <div className="flex items-center">
                                                                         <Ship className="h-4 w-4 mr-2 text-orange-500" />
-                                                                        <span className="text-sm text-gray-900">{crew.preferredVesselType || 'Any'}</span>
+                                                                        <span className="text-sm text-gray-900">
+                                                                            {crew.preferredVesselType || crew.vesselType || 'Any'}
+                                                                        </span>
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-4 py-4 whitespace-nowrap text-center">
+                                                                <td className="px-4 py-2 whitespace-nowrap text-center">
                                                                     <div className="flex items-center justify-center">
                                                                         {isCrewAssigned(crew._id) ? (
-                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-                                                                                <Anchor className="h-3 w-3 mr-1" />
-                                                                                Assigned
-                                                                            </span>
+                                                                            <div className="flex items-center justify-center" title="Assigned">
+                                                                                <Anchor className="h-5 w-5 text-blue-600" />
+                                                                            </div>
+                                                                        ) : hasBookingRequest(crew._id) ? (
+                                                                            <div className="flex items-center justify-center" title="Booking Request Sent">
+                                                                                <Calendar className="h-5 w-5 text-orange-600" />
+                                                                            </div>
                                                                         ) : isShortlisted(crew._id) ? (
-                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
-                                                                                <Heart className="h-3 w-3 mr-1 fill-current" />
-                                                                                Shortlisted
-                                                                            </span>
+                                                                            <div className="flex items-center justify-center" title="Shortlisted">
+                                                                                <Heart className="h-5 w-5 text-red-600 fill-current" />
+                                                                            </div>
                                                                         ) : (
-                                                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
-                                                                                Available
-                                                                            </span>
+                                                                            <div className="flex items-center justify-center" title="Available">
+                                                                                <CheckCircle className="h-5 w-5 text-green-600" />
+                                                                            </div>
                                                                         )}
                                                                     </div>
                                                                 </td>
-                                                                <td className="px-4 py-4 whitespace-nowrap text-center">
-                                                                    <div className="flex flex-col items-center justify-center gap-2">
-                                                                        {(() => {
-                                                                            const hasContract = crew.documents?.contract;
-                                                                            const crewIdStr = String(crew._id);
-                                                                            const highlightIdStr = highlightedCrewId ? String(highlightedCrewId) : null;
-                                                                            const isHighlighted = highlightIdStr === crewIdStr;
-
-                                                                            if (isHighlighted) {
-                                                                                console.log(`[CONTRACT COLUMN] HIGHLIGHTED Crew ${crew.fullName}:`, {
-                                                                                    crewId: crewIdStr,
-                                                                                    highlightId: highlightIdStr,
-                                                                                    hasContract
-                                                                                });
-                                                                            }
-
-                                                                            if (isHighlighted && !hasContract) {
-                                                                                const existingBooking = hasBookingRequest(crew._id);
-                                                                                return (
-                                                                                    <div className="flex flex-col items-center gap-2">
-                                                                                        <div className="px-3 py-1.5 bg-yellow-500 text-white rounded-lg text-xs font-bold animate-pulse">
-                                                                                            ⚠️ Contract Upload Required
-                                                                                        </div>
-                                                                                        <div className="flex flex-col items-center gap-1">
-                                                                                            <label
-                                                                                                htmlFor={`contract-upload-${crew._id}`}
-                                                                                                className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
-                                                                                                    existingBooking
-                                                                                                        ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
-                                                                                                        : 'text-gray-400 bg-gray-300 cursor-not-allowed'
-                                                                                                }`}
-                                                                                                title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
-                                                                                            >
-                                                                                                <Upload className="h-3 w-3 mr-1" />
-                                                                                                Upload Contract
-                                                                                            </label>
-                                                                                            <input
-                                                                                                id={`contract-upload-${crew._id}`}
-                                                                                                type="file"
-                                                                                                accept=".pdf,.jpg,.jpeg,.png"
-                                                                                                onChange={(e) => handleContractFileChange(crew._id, e)}
-                                                                                                disabled={!existingBooking}
-                                                                                                className="hidden"
-                                                                                            />
-                                                                                            {contractFileInputs[crew._id] && (
-                                                                                                <div className="flex flex-col items-center gap-1">
-                                                                                                    <span className="text-xs text-gray-600 truncate max-w-[120px]">
-                                                                                                        {contractFileInputs[crew._id].name}
-                                                                                                    </span>
-                                                                                                    <button
-                                                                                                        onClick={() => handleUploadContract(crew._id)}
-                                                                                                        disabled={uploadingContract[crew._id] || !existingBooking}
-                                                                                                        className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-                                                                                                    >
-                                                                                                        {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
-                                                                                                    </button>
-                                                                                                </div>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    </div>
-                                                                                );
-                                                                            }
-
-                                                                            // Always show Upload button only (no "Available" badge)
-                                                                            // Button is disabled until booking request is sent
-                                                                            const existingBooking = hasBookingRequest(crew._id);
-                                                                            return (
-                                                                                <div className="flex flex-col items-center gap-2">
-                                                                                    <div className="flex flex-col items-center gap-1">
-                                                                                        <label
-                                                                                            htmlFor={`contract-upload-${crew._id}`}
-                                                                                            className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-md transition-colors ${
-                                                                                                existingBooking
-                                                                                                    ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
-                                                                                                    : 'text-gray-400 bg-gray-300 cursor-not-allowed opacity-60'
-                                                                                            }`}
-                                                                                            title={existingBooking ? 'Upload contract document' : 'Please send booking request first'}
-                                                                                        >
-                                                                                            <Upload className="h-3 w-3 mr-1" />
-                                                                                            Upload
-                                                                                        </label>
-                                                                                        <input
-                                                                                            id={`contract-upload-${crew._id}`}
-                                                                                            type="file"
-                                                                                            accept=".pdf,.jpg,.jpeg,.png"
-                                                                                            onChange={(e) => handleContractFileChange(crew._id, e)}
-                                                                                            disabled={!existingBooking}
-                                                                                            className="hidden"
-                                                                                        />
-                                                                                        {contractFileInputs[crew._id] && (
-                                                                                            <div className="flex flex-col items-center gap-1">
-                                                                                                <span className="text-xs text-gray-600 truncate max-w-[120px]">
-                                                                                                    {contractFileInputs[crew._id].name}
-                                                                                                </span>
-                                                                                                <button
-                                                                                                    onClick={() => handleUploadContract(crew._id)}
-                                                                                                    disabled={uploadingContract[crew._id] || !existingBooking}
-                                                                                                    className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-                                                                                                >
-                                                                                                    {uploadingContract[crew._id] ? 'Uploading...' : 'Submit'}
-                                                                                                </button>
-                                                                                            </div>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </div>
-                                                                            );
-                                                                        })()}
-                                                                    </div>
-                                                                </td>
-                                                                <td className="px-4 py-4 whitespace-nowrap text-center">
-                                                                    <div className="flex items-center justify-center">
-                                                                        {!isCrewAssigned(crew._id) && (() => {
-                                                                            const hasContract = crew.documents?.contract;
-                                                                            const existingBooking = hasBookingRequest(crew._id);
-                                                                            // Always disable until booking request is sent AND contract is uploaded AND admin approval
-                                                                            // For now, keep it disabled - will be enabled through proper workflow
-                                                                            const shouldDisable = true; // Always disabled - enabled only after proper approval workflow
-                                                                            console.log(`Rendering Assign Vessel button for ${crew.fullName} (${crew._id}):`, shouldDisable ? 'DISABLED' : 'ENABLED', { hasContract, existingBooking });
-                                                                            return (
-                                                                                <button
-                                                                                    onClick={() => handleAssignVessel(crew)}
-                                                                                    disabled={shouldDisable}
-                                                                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${shouldDisable
-                                                                                            ? 'text-gray-400 bg-gray-300 cursor-not-allowed opacity-60'
-                                                                                            : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
-                                                                                        }`}
-                                                                                    title={existingBooking ? 'Booking request sent - wait for admin approval' : 'Send booking request first to assign vessel'}
-                                                                                >
-                                                                                    <Plus className="h-3 w-3 mr-1" />
-                                                                                    Assign Vessel
-                                                                                </button>
-                                                                            );
-                                                                        })()}
-                                                                    </div>
-                                                                </td>
-                                                                <td className="px-4 py-4 whitespace-nowrap text-center">
-                                                                    <div className="flex items-center justify-center">
-                                                                        {isCrewAssigned(crew._id) && (
-                                                                            <button
-                                                                                onClick={() => handleSwapCrew(crew)}
-                                                                                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-colors"
-                                                                            >
-                                                                                <ArrowRightLeft className="h-3 w-3 mr-1" />
-                                                                                Swap
-                                                                            </button>
-                                                                        )}
-                                                                    </div>
-                                                                </td>
-                                                                <td className="px-4 py-4 whitespace-nowrap text-center">
-                                                                    <div className="flex items-center justify-center gap-2 flex-wrap">
+                                                                <td className="px-4 py-2 whitespace-nowrap text-center">
+                                                                    <div className="flex items-center justify-center gap-1.5">
                                                                         <button
                                                                             onClick={() => handleViewDetails(crew._id)}
-                                                                            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                                                                            className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                                                                            title="View Details"
                                                                         >
-                                                                            <Eye className="h-3 w-3 mr-1" />
+                                                                            <Eye className="h-3.5 w-3.5 mr-1" />
                                                                             View
                                                                         </button>
                                                                         <button
                                                                             onClick={() => handleShortlist(crew._id)}
-                                                                            className={`inline-flex items-center px-3 py-1.5 border text-xs font-medium rounded-md transition-colors ${isShortlisted(crew._id)
+                                                                            className={`inline-flex items-center px-2 py-1 border text-xs font-medium rounded-md transition-colors ${isShortlisted(crew._id)
                                                                                     ? 'border-red-300 text-red-700 bg-red-50 hover:bg-red-100'
                                                                                     : 'border-gray-300 text-gray-700 bg-gray-50 hover:bg-gray-100'
                                                                                 }`}
+                                                                            title={isShortlisted(crew._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
                                                                         >
-                                                                            <Heart className={`h-3 w-3 mr-1 ${isShortlisted(crew._id) ? 'fill-current' : ''}`} />
+                                                                            <Heart className={`h-3.5 w-3.5 mr-1 ${isShortlisted(crew._id) ? 'fill-current' : ''}`} />
                                                                             {isShortlisted(crew._id) ? 'Remove' : 'Shortlist'}
                                                                         </button>
                                                                         {(() => {
@@ -1888,14 +1763,14 @@ const ClientPortal = () => {
                                                                                 <button
                                                                                     onClick={() => handleBooking(crew._id)}
                                                                                     disabled={!!existingBooking}
-                                                                                    className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md transition-colors ${existingBooking
+                                                                                    className={`inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md transition-colors ${existingBooking
                                                                                             ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                                             : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
                                                                                         }`}
                                                                                     title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
                                                                                 >
-                                                                                    <Calendar className="h-3 w-3 mr-1" />
-                                                                                    {existingBooking ? 'Booking Sent' : 'Booking'}
+                                                                                    <Calendar className="h-3.5 w-3.5 mr-1" />
+                                                                                    {existingBooking ? 'Sent' : 'Booking'}
                                                                                 </button>
                                                                             );
                                                                         })()}
@@ -2098,134 +1973,127 @@ const ClientPortal = () => {
                             </div>
                         </div>
 
-                        {/* Quick Actions & Info - Bottom Section */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                            {/* Quick Actions */}
-                            <div className="lg:col-span-2 bg-white rounded-lg shadow">
-                                <div className="px-4 py-2 border-b border-gray-200">
-                                    <h3 className="text-sm font-medium text-gray-900">Quick Actions & Info</h3>
-                                </div>
-                                <div className="p-3">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                        <div className="space-y-2">
-                                            <h4 className="text-xs font-medium text-gray-700">Your Stats</h4>
-                                            <div className="space-y-2">
-                                                <div className="flex justify-between items-center p-2 bg-blue-50 rounded-lg">
-                                                    <span className="text-xs text-gray-600">Available Crew:</span>
-                                                    <span className="font-bold text-blue-600 text-sm">{total}</span>
-                                                </div>
-                                                <div className="flex justify-between items-center p-2 bg-red-50 rounded-lg">
-                                                    <span className="text-xs text-gray-600">Shortlisted:</span>
-                                                    <span className="font-bold text-red-600 text-sm">{shortlistedCrew.length}</span>
-                                                </div>
-                                                <div className="flex justify-between items-center p-2 bg-green-50 rounded-lg">
-                                                    <span className="text-xs text-gray-600">Requests Sent:</span>
-                                                    <span className="font-bold text-green-600 text-sm">{Array.isArray(requestHistory) ? requestHistory.length : 0}</span>
-                                                </div>
-                                                <div className="flex justify-between items-center p-2 bg-purple-50 rounded-lg">
-                                                    <span className="text-xs text-gray-600">Approved:</span>
-                                                    <span className="font-bold text-purple-600 text-sm">
-                                                        {Array.isArray(requestHistory) ? requestHistory.filter(r => r.status === 'approved').length : 0}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <h4 className="text-xs font-medium text-gray-700">Quick Filters</h4>
-                                            <div className="space-y-2">
-                                                <button
-                                                    onClick={() => handleFilterChange('rank', 'Master / Captain')}
-                                                    className="w-full text-left px-3 py-2 text-xs bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all duration-200 border border-blue-200 font-medium"
-                                                >
-                                                    Show Captains Only
-                                                </button>
-                                                <button
-                                                    onClick={() => handleFilterChange('rank', 'Chief Engineer')}
-                                                    className="w-full text-left px-3 py-2 text-xs bg-gradient-to-r from-green-50 to-green-100 text-green-700 rounded-lg hover:from-green-100 hover:to-green-200 transition-all duration-200 border border-green-200 font-medium"
-                                                >
-                                                    Show Engineers Only
-                                                </button>
-                                                <button
-                                                    onClick={() => setFilters({
-                                                        search: '',
-                                                        rank: '',
-                                                        nationality: '',
-                                                        vesselType: '',
-                                                        availabilityDate: ''
-                                                    })}
-                                                    className="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-gray-100 rounded-lg transition-all duration-200 border border-gray-200 font-medium"
-                                                >
-                                                    Clear All Filters
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                        {/* Shortlisted & Recent - Horizontal Auto-Scroll Section */}
+                        <div className="bg-white rounded-lg shadow overflow-hidden">
+                            <div className="px-4 py-2 border-b border-gray-200">
+                                <h3 className="text-sm font-medium text-gray-900">Shortlisted & Recent</h3>
                             </div>
-
-                            {/* Shortlisted & Recent Requests */}
-                            <div className="bg-white rounded-lg shadow">
-                                <div className="px-4 py-2 border-b border-gray-200">
-                                    <h3 className="text-sm font-medium text-gray-900">Shortlisted & Recent</h3>
-                                </div>
-                                <div className="p-3">
-                                    {/* Shortlisted Crew */}
-                                    <div className="mb-3">
-                                        <h4 className="text-xs font-medium text-gray-700 mb-2">Shortlisted Crew</h4>
-                                        <div className="space-y-1.5 max-h-24 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                                            {shortlistedCrew.slice(0, 5).map((crew) => (
-                                                <div key={crew._id} className="text-xs text-gray-600 border-b border-gray-200 pb-1.5">
-                                                    <div className="font-medium text-gray-900">{crew.fullName}</div>
-                                                    <div className="text-gray-500">{crew.rank} • {formatDate(crew.availabilityDate)}</div>
-                                                </div>
-                                            ))}
-                                            {shortlistedCrew.length === 0 && (
-                                                <div className="text-xs text-gray-500">No shortlisted crew</div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Recent Requests */}
-                                    <div>
-                                        <h4 className="text-xs font-medium text-gray-700 mb-2">Recent Requests</h4>
-                                        <div className="space-y-1.5 max-h-24 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                                            {Array.isArray(requestHistory) ? requestHistory.slice(0, 5).map((request) => (
-                                                <div key={request._id} className="text-xs text-gray-600 border-b border-gray-200 pb-1.5">
-                                                    <div className="font-medium text-gray-900">{request.crewName}</div>
-                                                    <div className="text-gray-500">{request.requestType} • {formatDate(request.createdAt)}</div>
-                                                    <div className={`text-xs px-1 py-0.5 rounded inline-block ${request.status === 'approved' || request.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
-                                                            request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                                request.status === 'hold' ? 'bg-orange-100 text-orange-800' :
-                                                                    request.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
-                                                                        request.status === 'hired' ? 'bg-blue-100 text-blue-800' :
-                                                                            request.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
-                                                                                request.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
-                                                                                    request.status === 'onboarded' ? 'bg-green-100 text-green-800' :
-                                                                                        'bg-red-100 text-red-800'
-                                                        }`}>
-                                                        {request.status === 'approved_to_view' ? 'Approved to View' :
-                                                            request.status === 'interview_scheduled' ? 'Interview Scheduled' :
-                                                                request.status === 'contract_requested' ? 'Contract Requested' :
-                                                                    request.status === 'contract_uploaded' ? 'Contract Uploaded' :
-                                                                        request.status || 'Unknown'}
+                            <div className="relative">
+                                {/* Gradient overlays for smooth scroll effect */}
+                                <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
+                                <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+                                
+                                {/* Horizontal scrolling container */}
+                                <div className="overflow-x-hidden scrollbar-hide" style={{
+                                    scrollbarWidth: 'none',
+                                    msOverflowStyle: 'none',
+                                    WebkitOverflowScrolling: 'touch'
+                                }}>
+                                    <style>{`
+                                        @keyframes scrollHorizontal {
+                                            0% { transform: translateX(0); }
+                                            100% { transform: translateX(-50%); }
+                                        }
+                                        .auto-scroll-container {
+                                            animation: scrollHorizontal 30s linear infinite;
+                                            width: max-content;
+                                        }
+                                        .auto-scroll-container:hover {
+                                            animation-play-state: paused;
+                                        }
+                                    `}</style>
+                                    <div className="flex gap-4 p-4 auto-scroll-container">
+                                        {/* Shortlisted Crew Section */}
+                                        <div className="flex-shrink-0 w-64">
+                                            <h4 className="text-xs font-medium text-gray-700 mb-3 flex items-center">
+                                                <Heart className="h-3 w-3 mr-1 text-red-500 fill-current" />
+                                                Shortlisted Crew
+                                            </h4>
+                                            <div className="space-y-2">
+                                                {shortlistedCrew.length > 0 ? shortlistedCrew.map((crew) => (
+                                                    <div key={crew._id} className="bg-gradient-to-r from-red-50 to-pink-50 rounded-lg p-2 border border-red-100 hover:shadow-md transition-all duration-200">
+                                                        <div className="font-medium text-gray-900 text-xs">{crew.fullName}</div>
+                                                        <div className="text-gray-500 text-xs mt-1">{crew.rank}</div>
+                                                        <div className="text-gray-400 text-xs mt-0.5">{formatDate(crew.availabilityDate)}</div>
                                                     </div>
-                                                    {request.meetingLink && (
-                                                        <a
-                                                            href={request.meetingLink}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-xs text-blue-600 hover:text-blue-800 underline ml-1"
-                                                        >
-                                                            Join Meeting
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            )) : null}
-                                            {(!Array.isArray(requestHistory) || requestHistory.length === 0) && (
-                                                <div className="text-xs text-gray-500">No requests sent</div>
-                                            )}
+                                                )) : (
+                                                    <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3 text-center">No shortlisted crew</div>
+                                                )}
+                                            </div>
                                         </div>
+
+                                        {/* Recent Requests Section - Single Request Carousel */}
+                                        <div className="flex-shrink-0 w-64">
+                                            <h4 className="text-xs font-medium text-gray-700 mb-3 flex items-center">
+                                                <Calendar className="h-3 w-3 mr-1 text-blue-500" />
+                                                Recent Requests
+                                            </h4>
+                                            <div className="relative overflow-hidden" style={{ minHeight: '80px' }}>
+                                                {Array.isArray(requestHistory) && requestHistory.length > 0 ? (
+                                                    <div className="transition-opacity duration-500 ease-in-out">
+                                                        {(() => {
+                                                            const currentRequest = requestHistory[currentRequestIndex];
+                                                            return currentRequest ? (
+                                                                <div key={currentRequest._id} className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-2 border border-blue-100 hover:shadow-md transition-all duration-200">
+                                                                    <div className="font-medium text-gray-900 text-xs">{currentRequest.crewName || 'N/A'}</div>
+                                                                    <div className="text-gray-500 text-xs mt-1">{currentRequest.requestType || 'N/A'}</div>
+                                                                    <div className={`text-xs px-1.5 py-0.5 rounded mt-1 inline-block ${currentRequest.status === 'approved' || currentRequest.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
+                                                                            currentRequest.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                                                currentRequest.status === 'hold' ? 'bg-orange-100 text-orange-800' :
+                                                                                    currentRequest.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
+                                                                                        currentRequest.status === 'hired' ? 'bg-blue-100 text-blue-800' :
+                                                                                            currentRequest.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
+                                                                                                currentRequest.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
+                                                                                                    currentRequest.status === 'onboarded' ? 'bg-green-100 text-green-800' :
+                                                                                                        'bg-red-100 text-red-800'
+                                                                        }`}>
+                                                                        {currentRequest.status === 'approved_to_view' ? 'Approved' :
+                                                                            currentRequest.status === 'interview_scheduled' ? 'Interview' :
+                                                                                currentRequest.status === 'contract_requested' ? 'Contract' :
+                                                                                    currentRequest.status === 'contract_uploaded' ? 'Uploaded' :
+                                                                                        currentRequest.status === 'onboarded' ? 'Onboarded' :
+                                                                                            currentRequest.status || 'Unknown'}
+                                                                    </div>
+                                                                    {currentRequest.meetingLink && (
+                                                                        <a
+                                                                            href={currentRequest.meetingLink}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            className="text-xs text-blue-600 hover:text-blue-800 underline mt-1 block"
+                                                                        >
+                                                                            Join Meeting →
+                                                                        </a>
+                                                                    )}
+                                                                </div>
+                                                            ) : null;
+                                                        })()}
+                                                    </div>
+                                                ) : (
+                                                    <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3 text-center">No requests sent</div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Duplicate content for seamless loop */}
+                                        {shortlistedCrew.length > 0 && (
+                                            <>
+                                                <div className="flex-shrink-0 w-64">
+                                                    <h4 className="text-xs font-medium text-gray-700 mb-3 flex items-center">
+                                                        <Heart className="h-3 w-3 mr-1 text-red-500 fill-current" />
+                                                        Shortlisted Crew
+                                                    </h4>
+                                                    <div className="space-y-2">
+                                                        {shortlistedCrew.map((crew) => (
+                                                            <div key={`duplicate-${crew._id}`} className="bg-gradient-to-r from-red-50 to-pink-50 rounded-lg p-2 border border-red-100 hover:shadow-md transition-all duration-200">
+                                                                <div className="font-medium text-gray-900 text-xs">{crew.fullName}</div>
+                                                                <div className="text-gray-500 text-xs mt-1">{crew.rank}</div>
+                                                                <div className="text-gray-400 text-xs mt-0.5">{formatDate(crew.availabilityDate)}</div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             </div>

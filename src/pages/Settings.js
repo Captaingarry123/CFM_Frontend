@@ -590,11 +590,9 @@ const SettingsContent = () => {
                             <tr key={crew._id} className="hover:bg-gray-50">
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <div className="flex items-center">
-                                  <div className="flex-shrink-0 h-10 w-10">
-                                    <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                                      <span className="text-sm font-medium text-primary-600">
-                                        {crew.fullName.split(' ').map(n => n[0]).join('').toUpperCase()}
-                                      </span>
+                                  <div className="mr-3">
+                                    <div className="text-xs font-medium text-gray-600">
+                                      ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
                                     </div>
                                   </div>
                                   <div className="ml-4">

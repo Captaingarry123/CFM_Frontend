@@ -1364,14 +1364,12 @@ const CrewManagementContent = () => {
                     <tr key={crew._id} className="hover:bg-gray-50">
                         <td className="px-2 py-2 whitespace-nowrap">
                           <div className="flex items-center">
-                            <div className="flex-shrink-0 h-10 w-10">
-                              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                                <span className="text-sm font-medium text-primary-600">
-                                  {crew.fullName ? crew.fullName.split(' ').map(n => n[0]).join('').toUpperCase() : 'CR'}
-                                </span>
+                            <div className="mr-3">
+                              <div className="text-xs font-medium text-gray-600">
+                                ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
                               </div>
                             </div>
-                            <div className="ml-2">
+                            <div>
                               <div className="text-sm font-medium text-gray-900">{crew.fullName || 'Unknown'}</div>
                               <div className="text-sm text-gray-500">{crew.email || 'No email'}</div>
                             </div>
@@ -1526,8 +1524,10 @@ const CrewManagementContent = () => {
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center space-x-3 mb-2">
-                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-semibold text-sm shadow-md">
-                              {crew.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                            <div className="mr-3">
+                              <div className="text-xs font-medium text-gray-600">
+                                ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
+                              </div>
                             </div>
                             <div>
                               <div className="font-semibold text-gray-900">{crew.fullName}</div>
@@ -2691,10 +2691,10 @@ const CrewManagementContent = () => {
                 <p className="text-sm text-gray-600 mb-3">Assigning crew member:</p>
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <div className="h-12 w-12 rounded-full bg-primary-100 flex items-center justify-center mr-4">
-                      <span className="text-sm font-medium text-primary-600">
-                        {selectedCrew.fullName ? selectedCrew.fullName.split(' ').map(n => n[0]).join('').toUpperCase() : 'CR'}
-                      </span>
+                    <div className="mr-4">
+                      <div className="text-xs font-medium text-gray-600">
+                        ID: {selectedCrew.crewId || (selectedCrew._id ? selectedCrew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
+                      </div>
                     </div>
                     <div>
                       <p className="font-medium text-gray-900">{selectedCrew.fullName}</p>

@@ -638,7 +638,14 @@ const ClientRequestsContent = () => {
 
             // Option to navigate to flight request page
             if (window.confirm('Contract uploaded successfully! Would you like to create a flight request now?')) {
-                navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(selectedRequest.crew.fullName)}`);
+                // Ensure we use crew's fullName, not company name
+                const crewName = selectedRequest.crew?.fullName || selectedRequest.crewName || 'Unknown Crew';
+                console.log('[CONTRACT UPLOAD] Navigating to flight request with crew:', {
+                    crewId: selectedRequest.crew._id,
+                    crewName: crewName,
+                    crewObject: selectedRequest.crew
+                });
+                navigate(`/client/flight-request?crewId=${selectedRequest.crew._id}&crewName=${encodeURIComponent(crewName)}`);
             }
         } catch (error) {
             console.error('Error uploading contract:', error);

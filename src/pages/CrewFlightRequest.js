@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
@@ -13,14 +13,32 @@ import '../components/PageLayout.css';
 const CrewFlightRequest = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
-  const { register, handleSubmit, formState: { errors }, watch } = useForm({
+  const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm({
     mode: 'onChange'
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const isAdmin = user?.role === 'admin';
   const SidebarComponent = isAdmin ? FixedSidebar : ClientSidebar;
+
+  // Auto-populate crew name from URL query params
+  useEffect(() => {
+    const crewName = searchParams.get('crewName');
+    const crewId = searchParams.get('crewId');
+    
+    if (crewName) {
+      // Decode the crew name from URL
+      const decodedCrewName = decodeURIComponent(crewName);
+      setValue('crewName', decodedCrewName);
+    }
+    
+    // Store crewId in form data if needed
+    if (crewId) {
+      setValue('crewId', crewId);
+    }
+  }, [searchParams, setValue]);
 
   const onSubmit = async (data) => {
     try {
@@ -89,6 +107,9 @@ const CrewFlightRequest = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="bg-white rounded-lg shadow overflow-hidden">
               <div className="p-4 sm:p-6 lg:p-8">
                 <div className="space-y-4 sm:space-y-6">
+                  {/* Hidden field for crewId */}
+                  <input type="hidden" {...register('crewId')} />
+                  
                   {/* Crew Name */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <div>

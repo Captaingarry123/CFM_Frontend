@@ -443,11 +443,9 @@ const AdminDashboardContent = () => {
                   return (
                     <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border border-red-200 shadow-sm hover:shadow-md transition-all duration-200">
                       <div className="flex items-center flex-1">
-                        <div className="flex-shrink-0">
-                          <div className="h-12 w-12 rounded-full bg-gradient-to-r from-red-500 to-red-600 flex items-center justify-center shadow-lg">
-                            <span className="text-white font-bold text-lg">
-                              {crew.fullName.split(' ').map(n => n[0]).join('')}
-                            </span>
+                        <div className="mr-3">
+                          <div className="text-xs font-medium text-gray-600">
+                            ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
                           </div>
                         </div>
                         <div className="ml-4 flex-1">
@@ -612,11 +610,9 @@ const AdminDashboardContent = () => {
                     return (
                       <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border border-red-200 shadow-sm hover:shadow-md transition-all duration-200">
                         <div className="flex items-center flex-1">
-                          <div className="flex-shrink-0">
-                            <div className="h-12 w-12 rounded-full bg-gradient-to-r from-red-500 to-red-600 flex items-center justify-center shadow-lg">
-                              <span className="text-white font-bold text-lg">
-                                {crew.fullName.split(' ').map(n => n[0]).join('')}
-                              </span>
+                          <div className="mr-3">
+                            <div className="text-xs font-medium text-gray-600">
+                              ID: {crew.crewId || (crew._id ? crew._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
                             </div>
                           </div>
                           <div className="ml-4 flex-1">
