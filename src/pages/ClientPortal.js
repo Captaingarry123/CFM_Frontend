@@ -345,14 +345,17 @@ const ClientPortal = () => {
     }, [requestHistory]);
 
 
-    const fetchApprovedCrew = async () => {
+    const fetchApprovedCrew = async (pageOverride = null) => {
         try {
             setLoading(true);
+            
+            // Use pageOverride if provided, otherwise use currentPage from state
+            const pageToUse = pageOverride !== null ? pageOverride : currentPage;
             
             // Build params - for 'all' tab, don't filter by status (show all available crew)
             // For other tabs or if status is in filters, use that status
             const paramsObj = {
-                page: currentPage,
+                page: pageToUse,
                 limit: limit,
                 ...filters
             };
@@ -816,12 +819,16 @@ const ClientPortal = () => {
                 urgency: 'normal'
             });
             toast.success('Booking request submitted successfully! Admin will review and respond soon.');
-            // Refresh request history
-            await fetchRequestHistory();
-            // Refresh crew lists to update button states
+            
+            // Reset to page 1 to ensure we see updated list
+            setCurrentPage(1);
+            
+            // Refresh request history and crew lists to update UI immediately
+            // Pass page 1 explicitly to ensure we fetch from page 1 even if state hasn't updated yet
             await Promise.all([
+                fetchRequestHistory(),
                 fetchShortlistedCrew(),
-                fetchApprovedCrew()
+                fetchApprovedCrew(1) // Force page 1 for immediate refresh
             ]);
         } catch (error) {
             console.error('Error booking crew:', error);
@@ -874,11 +881,20 @@ const ClientPortal = () => {
             setShowRequestModal(false);
             // Close View Details modal as well
             setShowDetailModal(false);
+            
+            // If it's a Booking Request, reset to page 1 and refresh to remove crew from list
+            const isBookingRequest = requestForm.requestType === 'Booking Request' || 
+                                     requestForm.requestType === 'Booking and Interview Request';
+            if (isBookingRequest) {
+                setCurrentPage(1);
+            }
+            
             await fetchRequestHistory();
             // Refresh crew lists to update button states
+            // For booking requests, force page 1 to ensure crew is removed from view
             await Promise.all([
                 fetchShortlistedCrew(),
-                fetchApprovedCrew()
+                fetchApprovedCrew(isBookingRequest ? 1 : null)
             ]);
         } catch (error) {
             console.error('Error submitting request:', error);
