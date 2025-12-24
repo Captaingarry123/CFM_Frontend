@@ -14,10 +14,10 @@ export const SidebarProvider = ({ children, type = 'admin' }) => {
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
       const saved = localStorage.getItem(`${type}SidebarOpen`);
-      return saved !== null ? JSON.parse(saved) : true;
+      return saved !== null ? JSON.parse(saved) : false;
     } catch (error) {
       console.warn('Failed to parse sidebar state from localStorage:', error);
-      return true;
+      return false;
     }
   });
 

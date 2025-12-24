@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import PageLayout from '../components/PageLayout';
+import { Table, Card, Dropdown } from '../components/common';
 import { 
   Plus, 
   Check, 
@@ -11,8 +13,7 @@ import {
   Calendar, 
   AlertTriangle, 
   Clock,
-  LogOut,
-  ArrowLeft
+  LogOut
 } from 'lucide-react';
 
 const PRIORITY_COLORS = {
@@ -106,48 +107,27 @@ const RemindersManagementContent = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <FixedSidebar 
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        user={user}
-        logout={logout}
-        reminders={reminders}
-      />
-
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'ml-64' : 'ml-16'} transition-all duration-300`} style={{ minWidth: sidebarOpen ? 'calc(100vw - 256px)' : 'calc(100vw - 64px)', maxWidth: 'none' }}>
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-3">
-              <div className="flex items-center">
-                <button
-                  onClick={() => navigate('/admin/dashboard')}
-                  className="mr-3 p-1.5 text-gray-400 hover:text-gray-600"
-                >
-                  <ArrowLeft className="h-5 w-5" />
-                </button>
-                <h1 className="text-xl font-bold text-gray-900">Reminders Management</h1>
-              </div>
-              {/* <div className="flex items-center space-x-4">
-                <span className="text-sm text-gray-500">Welcome, {user?.fullName}</span>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center px-4 py-2 text-gray-600 hover:text-gray-900"
-                >
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </button>
-              </div> */}
-            </div>
-          </div>
-        </header>
-
-        {/* Main Content */}
-        <div className="flex-1 py-4">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+    <PageLayout
+      sidebarComponent={FixedSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        reminders
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img 
+            src="/Crewdex.png?v=1" 
+            alt="Crewdex Logo" 
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Reminders Management</h1>
+        </div>
+      }
+    >
             {/* Header Actions */}
             <div className="mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
               <div>
@@ -163,95 +143,129 @@ const RemindersManagementContent = () => {
               </button>
             </div>
 
-            {/* Reminders List */}
-            <div className="bg-white shadow overflow-hidden sm:rounded-md">
-              {reminders.length === 0 ? (
-                <div className="text-center py-12">
-                  <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">No reminders</h3>
-                  <p className="mt-1 text-sm text-gray-500">Get started by creating a new reminder.</p>
-                </div>
-              ) : (
-                <div 
-                  className="reminders-container overflow-y-auto"
-                  style={{
-                    maxHeight: '400px',
-                    scrollbarWidth: 'thin',
-                    scrollbarColor: '#6B7280 #F3F4F6'
-                  }}
-                >
-                  <ul className="divide-y divide-gray-200">
-                  {reminders.map((reminder) => (
-                    <li key={reminder._id} className="px-6 py-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-3">
-                            <h3 className="text-sm font-medium text-gray-900">{reminder.title}</h3>
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[reminder.priority]}`}>
-                              {reminder.priority}
-                            </span>
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[reminder.status]}`}>
-                              {reminder.status}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm text-gray-600">{reminder.description}</p>
-                          <div className="mt-2 flex items-center space-x-4 text-sm text-gray-500">
-                            <div className="flex items-center">
-                              <Calendar className="h-4 w-4 mr-1" />
-                              Due: {new Date(reminder.dueDate).toLocaleDateString()}
-                            </div>
-                            {reminder.crewId && (
-                              <div className="flex items-center">
-                                <span>Crew: {reminder.crewId.fullName}</span>
-                              </div>
-                            )}
-                            {reminder.clientId && (
-                              <div className="flex items-center">
-                                <span>Client: {reminder.clientId.companyName}</span>
-                              </div>
-                            )}
-                          </div>
-                          {reminder.notes && (
-                            <p className="mt-2 text-sm text-gray-500 italic">Notes: {reminder.notes}</p>
-                          )}
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          {reminder.status === 'pending' && (
-                            <>
-                              <button
-                                onClick={() => handleUpdateStatus(reminder._id, 'completed')}
-                                className="p-2 text-green-600 hover:text-green-800"
-                                title="Mark as completed"
-                              >
-                                <Check className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => handleUpdateStatus(reminder._id, 'cancelled')}
-                                className="p-2 text-gray-600 hover:text-gray-800"
-                                title="Cancel"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </>
-                          )}
-                          <button
-                            onClick={() => handleDeleteReminder(reminder._id)}
-                            className="p-2 text-red-600 hover:text-red-800"
-                            title="Delete"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
+            {/* Reminders Table */}
+            <Card>
+              <Table
+                columns={[
+                  {
+                    key: 'title',
+                    label: 'Title',
+                    sortable: true,
+                    render: (value, row) => (
+                      <div className="font-medium text-gray-900">{value}</div>
+                    )
+                  },
+                  {
+                    key: 'description',
+                    label: 'Description',
+                    sortable: true,
+                    render: (value, row) => (
+                      <div className="text-sm text-gray-600 max-w-xs truncate" title={value}>
+                        {value || '-'}
                       </div>
-                    </li>
-                  ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+                    )
+                  },
+                  {
+                    key: 'priority',
+                    label: 'Priority',
+                    sortable: true,
+                    render: (value, row) => (
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[value] || PRIORITY_COLORS.medium}`}>
+                        {value || 'medium'}
+                      </span>
+                    )
+                  },
+                  {
+                    key: 'status',
+                    label: 'Status',
+                    sortable: true,
+                    render: (value, row) => (
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[value] || STATUS_COLORS.pending}`}>
+                        {value || 'pending'}
+                      </span>
+                    )
+                  },
+                  {
+                    key: 'dueDate',
+                    label: 'Due Date',
+                    sortable: true,
+                    render: (value, row) => (
+                      <div className="flex items-center text-sm text-gray-600">
+                        <Calendar className="h-4 w-4 mr-1" />
+                        {value ? new Date(value).toLocaleDateString() : '-'}
+                      </div>
+                    )
+                  },
+                  {
+                    key: 'crewId',
+                    label: 'Crew/Client',
+                    sortable: false,
+                    render: (value, row) => {
+                      if (value && value.fullName) {
+                        return <span className="text-sm text-gray-600">Crew: {value.fullName}</span>;
+                      }
+                      if (row.clientId && row.clientId.companyName) {
+                        return <span className="text-sm text-gray-600">Client: {row.clientId.companyName}</span>;
+                      }
+                      return <span className="text-sm text-gray-400">-</span>;
+                    }
+                  },
+                  {
+                    key: 'actions',
+                    label: 'Actions',
+                    sortable: false,
+                    align: 'right',
+                    render: (value, row) => (
+                      <div className="flex items-center justify-end space-x-2">
+                        {row.status === 'pending' && (
+                          <>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleUpdateStatus(row._id, 'completed');
+                              }}
+                              className="p-2 text-green-600 hover:text-green-800 hover:bg-green-50 rounded transition-colors"
+                              title="Mark as completed"
+                            >
+                              <Check className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleUpdateStatus(row._id, 'cancelled');
+                              }}
+                              className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded transition-colors"
+                              title="Cancel"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteReminder(row._id);
+                          }}
+                          className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors"
+                          title="Delete"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )
+                  }
+                ]}
+                data={reminders}
+                emptyMessage={
+                  <div className="text-center py-12">
+                    <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+                    <h3 className="mt-2 text-sm font-medium text-gray-900">No reminders</h3>
+                    <p className="mt-1 text-sm text-gray-500">Get started by creating a new reminder.</p>
+                  </div>
+                }
+                headerBgColor="#00AADB"
+              />
+            </Card>
 
       {/* Create Reminder Modal */}
       {showCreateModal && (
@@ -300,16 +314,18 @@ const RemindersManagementContent = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
-                  <select
+                  <Dropdown
                     value={reminderForm.priority}
-                    onChange={(e) => setReminderForm(prev => ({ ...prev, priority: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
+                    onChange={(value) => setReminderForm(prev => ({ ...prev, priority: value }))}
+                    placeholder="Select priority"
+                    options={[
+                      { label: 'Low', value: 'low' },
+                      { label: 'Medium', value: 'medium' },
+                      { label: 'High', value: 'high' },
+                      { label: 'Urgent', value: 'urgent' }
+                    ]}
+                    className="w-full"
+                  />
                 </div>
               </div>
 
@@ -331,7 +347,7 @@ const RemindersManagementContent = () => {
           </div>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 };
 

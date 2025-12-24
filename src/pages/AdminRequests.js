@@ -1,11 +1,14 @@
 import {
     AlertCircle,
+    ArrowUp,
+    ArrowDown,
     Building,
     Calendar,
     Check,
     CheckCircle,
     ChevronLeft,
     ChevronRight,
+    ChevronDown,
     Clock,
     Download,
     Edit,
@@ -26,10 +29,13 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import FixedSidebar from '../components/FixedSidebar';
+import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
 
 const AdminRequests = () => {
     const { user, logout } = useAuth();
@@ -54,6 +60,18 @@ const AdminRequests = () => {
         requestType: '',
         urgency: ''
     });
+
+    // Sorting state
+    const [sortColumn, setSortColumn] = useState(null);
+    const [sortDirection, setSortDirection] = useState('asc');
+
+    // Handle sort - Table component passes sortConfig object {key, direction}
+    const handleSort = (sortConfig) => {
+        if (!sortConfig || !sortConfig.key) return;
+        
+        setSortColumn(sortConfig.key);
+        setSortDirection(sortConfig.direction);
+    };
 
     // Response form
     const [responseForm, setResponseForm] = useState({
@@ -875,6 +893,416 @@ const AdminRequests = () => {
         });
     };
 
+    // Prepare table data from grouped requests
+    const getTableData = () => {
+        if (!requests || requests.length === 0) return [];
+        
+        // Group requests by crew member
+        const groupedByCrew = requests.reduce((acc, request) => {
+            const crewId = request.crew?._id || request.crew || 'unknown';
+            if (!acc[crewId]) {
+                acc[crewId] = {
+                    crewId,
+                    crew: request.crew,
+                    client: request.client,
+                    requests: []
+                };
+            }
+            acc[crewId].requests.push(request);
+            return acc;
+        }, {});
+
+        // Apply sorting to grouped requests
+        let sortedGroups = Object.values(groupedByCrew);
+        if (sortColumn) {
+            sortedGroups.sort((a, b) => {
+                const primaryRequestA = a.requests[0];
+                const primaryRequestB = b.requests[0];
+                
+                let aVal, bVal;
+                
+                if (sortColumn === 'client') {
+                    aVal = primaryRequestA.client?.companyName || '';
+                    bVal = primaryRequestB.client?.companyName || '';
+                } else if (sortColumn === 'crew') {
+                    aVal = primaryRequestA.crew?.fullName || '';
+                    bVal = primaryRequestB.crew?.fullName || '';
+                } else if (sortColumn === 'urgency') {
+                    const allUrgenciesA = a.requests.map(r => r.urgency || 'normal');
+                    const allUrgenciesB = b.requests.map(r => r.urgency || 'normal');
+                    // Use highest urgency (urgent > asap > normal)
+                    const urgencyOrder = { urgent: 3, asap: 2, normal: 1 };
+                    aVal = Math.max(...allUrgenciesA.map(u => urgencyOrder[u] || 1));
+                    bVal = Math.max(...allUrgenciesB.map(u => urgencyOrder[u] || 1));
+                } else if (sortColumn === 'date') {
+                    const latestDateA = a.requests.sort((x, y) => new Date(y.requestedAt) - new Date(x.requestedAt))[0]?.requestedAt;
+                    const latestDateB = b.requests.sort((x, y) => new Date(y.requestedAt) - new Date(x.requestedAt))[0]?.requestedAt;
+                    aVal = latestDateA ? new Date(latestDateA).getTime() : 0;
+                    bVal = latestDateB ? new Date(latestDateB).getTime() : 0;
+                } else {
+                    return 0;
+                }
+                
+                // Handle string comparison
+                if (typeof aVal === 'string' && typeof bVal === 'string') {
+                    return sortDirection === 'asc' 
+                        ? aVal.localeCompare(bVal)
+                        : bVal.localeCompare(aVal);
+                }
+                
+                // Handle number/date comparison
+                if (sortDirection === 'asc') {
+                    return (aVal || 0) - (bVal || 0);
+                } else {
+                    return (bVal || 0) - (aVal || 0);
+                }
+            });
+        }
+
+        return sortedGroups.map((crewGroup) => {
+            const primaryRequest = crewGroup.requests[0];
+            const allRequestTypes = crewGroup.requests.map(r => r.requestType);
+            const allStatuses = crewGroup.requests.map(r => r.status);
+            const allUrgencies = crewGroup.requests.map(r => r.urgency);
+            const latestDate = crewGroup.requests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))[0]?.requestedAt;
+
+            // Get contract from any request in the group
+            const crewId = primaryRequest.crew?._id;
+            const requestWithContract = crewGroup.requests.find(r => r.contractDocument && (r.contractDocument.name || r.contractDocument.url || r.contractDocument.data)) || primaryRequest;
+            const requestSpecificContract = requestWithContract.contractDocument;
+            const crewDocuments = primaryRequest.crew?.documents;
+            const crewLevelContract = crewDocuments?.contract;
+            const hasRequestContract = requestSpecificContract && (requestSpecificContract.name || requestSpecificContract.url || requestSpecificContract.data);
+            const hasCrewContract = crewLevelContract && (crewLevelContract.name || crewLevelContract.url || crewLevelContract.data);
+            const hasContract = hasRequestContract || hasCrewContract;
+            const contractData = requestSpecificContract || crewLevelContract;
+            const useRequestSpecific = !!hasRequestContract;
+
+            // Check if any request has vessel assigned
+            const requestWithVessel = crewGroup.requests.find(r => r.vesselAssigned && r.assignedVesselName);
+            const hasVesselAssigned = !!requestWithVessel;
+
+            return {
+                _id: crewGroup.crewId,
+                client: primaryRequest.client?.companyName || 'N/A',
+                contactPerson: primaryRequest.client?.contactPerson || 'N/A',
+                crewName: primaryRequest.crew?.fullName || 'N/A',
+                crewRank: primaryRequest.crew?.rank || 'N/A',
+                crew: primaryRequest.crew,
+                tracking: allStatuses,
+                urgency: allUrgencies,
+                requestedAt: latestDate,
+                hasContract,
+                contractData,
+                useRequestSpecific,
+                requestWithContract,
+                crewId,
+                hasVesselAssigned,
+                requestWithVessel,
+                crewGroup // Store full group for actions
+            };
+        });
+    };
+
+    // Table columns definition
+    const requestTableColumns = [
+        {
+            key: 'client',
+            label: 'Client',
+            sortable: true,
+            render: (value, row) => (
+                <div className="flex items-center">
+                    <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                        <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                            <Building className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+                        </div>
+                    </div>
+                    <div className="ml-2 sm:ml-4">
+                        <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                        <div className="text-xs sm:text-sm text-gray-500">{row.contactPerson || 'N/A'}</div>
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'crewName',
+            label: 'Crew Member',
+            sortable: true,
+            render: (value, row) => (
+                <div>
+                    <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                    <div className="text-xs sm:text-sm text-gray-500">{row.crewRank || 'N/A'}</div>
+                    {row.hasVesselAssigned && (
+                        <div className="mt-1 flex items-center gap-1">
+                            <Ship className="h-3 w-3 text-blue-600" />
+                            <span className="text-xs text-blue-600 font-medium">Assigned: {row.requestWithVessel.assignedVesselName}</span>
+                        </div>
+                    )}
+                </div>
+            )
+        },
+        {
+            key: 'tracking',
+            label: 'Tracking',
+            sortable: false,
+            align: 'center',
+            render: (value) => (
+                <div className="flex items-center justify-center">
+                    {getTrackingIcon(value)}
+                </div>
+            )
+        },
+        {
+            key: 'urgency',
+            label: 'Urgency',
+            sortable: true,
+            render: (value) => (
+                <div className="flex flex-wrap gap-1">
+                    {value && value.map((urgency, idx) => (
+                        <span key={idx}>
+                            {getUrgencyBadge(urgency)}
+                        </span>
+                    ))}
+                </div>
+            )
+        },
+        {
+            key: 'requestedAt',
+            label: 'Date',
+            sortable: true,
+            render: (value) => (
+                <span className="text-xs sm:text-sm text-gray-900">
+                    {value ? formatDate(value) : 'N/A'}
+                </span>
+            )
+        },
+        {
+            key: 'contract',
+            label: 'Contract Document',
+            sortable: false,
+            render: (value, row) => {
+                if (row.crewId && row.hasContract) {
+                    return (
+                        <div className="flex flex-col items-start gap-1">
+                            <div className="flex items-center gap-1.5">
+                                <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
+                                <span className="text-xs text-gray-700 truncate max-w-[120px]" title={row.contractData.name || 'Contract'}>
+                                    {row.contractData.name || 'Contract'}
+                                </span>
+                                {row.useRequestSpecific && (
+                                    <span className="text-xs text-blue-600 font-medium" title="Request-specific document">(Request)</span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1 mt-1">
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDownloadContract(row.requestWithContract._id, row.crewId, row.contractData.name, row.crewName, row.useRequestSpecific);
+                                    }}
+                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                    title={`Download Contract for ${row.crewName || 'Crew'}`}
+                                >
+                                    <Download className="h-3 w-3 mr-0.5" />
+                                    Download
+                                </button>
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleViewContract(row.requestWithContract._id, row.crewId, row.useRequestSpecific);
+                                    }}
+                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700 transition-colors"
+                                    title={`View Contract for ${row.crewName || 'Crew'}`}
+                                >
+                                    <Eye className="h-3 w-3 mr-0.5" />
+                                    View
+                                </button>
+                            </div>
+                        </div>
+                    );
+                } else {
+                    return (
+                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                            <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-yellow-600" />
+                            <span>Not uploaded</span>
+                        </div>
+                    );
+                }
+            }
+        },
+        {
+            key: 'actions',
+            label: 'Actions',
+            sortable: false,
+            align: 'center',
+            render: (value, row) => {
+                const crewGroup = row.crewGroup;
+                return (
+                    <div className="flex items-center justify-center space-x-2 flex-wrap gap-1">
+                        {crewGroup.requests.map((request) => {
+                            const needsResponse = barToRespondRequests.some(br => br._id === request._id);
+                            const approveDisabled = disabledButtons[`approve_${request._id}`];
+                            const meetingDisabled = disabledButtons[`meeting_${request._id}`];
+                            const contractDisabled = disabledButtons[`contract_${request._id}`];
+
+                            return (
+                                <div key={request._id} className="flex flex-col gap-1 items-center">
+                                    <div className="flex items-center gap-1 flex-wrap">
+                                        {(() => {
+                                            // Priority order: Show only the most relevant/required button
+                                            if (needsResponse && request.status === 'pending') {
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleApproveToView(request._id);
+                                                        }}
+                                                        disabled={approveDisabled}
+                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                : 'text-white bg-blue-600 hover:bg-blue-700'
+                                                            }`}
+                                                        title="Approve to View Documents"
+                                                    >
+                                                        <CheckCircle className="h-3 w-3 mr-1" />
+                                                        Approve
+                                                    </button>
+                                                );
+                                            }
+
+                                            if (needsResponse && request.requestType === 'Interview Request' && ['pending', 'approved_to_view', 'hold'].includes(request.status)) {
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleScheduleMeeting(request);
+                                                        }}
+                                                        disabled={meetingDisabled}
+                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${meetingDisabled
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                : 'text-white bg-purple-600 hover:bg-purple-700'
+                                                            }`}
+                                                        title="Schedule Interview Meeting"
+                                                    >
+                                                        <Calendar className="h-3 w-3 mr-1" />
+                                                        Meeting
+                                                    </button>
+                                                );
+                                            }
+
+                                            if (request.status === 'hired') {
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleRequestContract(request._id);
+                                                        }}
+                                                        disabled={contractDisabled}
+                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${contractDisabled
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                : 'text-white bg-yellow-600 hover:bg-yellow-700'
+                                                            }`}
+                                                        title="Request Contract Upload"
+                                                    >
+                                                        <Upload className="h-3 w-3 mr-1" />
+                                                        Contract
+                                                    </button>
+                                                );
+                                            }
+
+                                            // Check for flight request
+                                            const crewId = request.crew?._id || request.crew;
+                                            const clientId = request.client?._id || request.client;
+                                            const flightRequest = flightRequestsMap[crewId] ||
+                                                (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                                    ? flightRequestsMap[`client_${clientId}`][0]
+                                                    : null);
+
+                                            const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(request.status);
+                                            
+                                            if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
+                                                const approveDisabled = disabledButtons[`flight_approve_${request._id}`];
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleApproveFlightRequest(flightRequest._id, request._id);
+                                                        }}
+                                                        disabled={approveDisabled}
+                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                : 'text-white bg-green-600 hover:bg-green-700'
+                                                            }`}
+                                                        title="Approve Flight Request"
+                                                    >
+                                                        <CheckCircle className="h-3 w-3 mr-1" />
+                                                        Approve
+                                                    </button>
+                                                );
+                                            }
+
+                                            // Check for vessel assignment
+                                            const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
+                                            if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && !request.vesselAssignmentRequested && !hasPendingFlightRequest) {
+                                                const vesselDisabled = disabledButtons[`vessel_${request._id}`];
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleRequestVesselAssignment(request._id);
+                                                        }}
+                                                        disabled={vesselDisabled}
+                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${vesselDisabled
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                                                : 'text-white bg-blue-600 hover:bg-blue-700'
+                                                            }`}
+                                                        title="Request Client to Assign Vessel"
+                                                    >
+                                                        <Ship className="h-3 w-3 mr-1" />
+                                                        Assign Vessel
+                                                    </button>
+                                                );
+                                            }
+
+                                            if (!request.adminResponse) {
+                                                return (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleRespond(request);
+                                                        }}
+                                                        className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors"
+                                                        title="Respond to Request"
+                                                    >
+                                                        <Edit className="h-3 w-3 mr-1" />
+                                                        Respond
+                                                    </button>
+                                                );
+                                            }
+
+                                            return (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleViewDetails(request._id);
+                                                    }}
+                                                    className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                                    title={`View ${request.requestType} Details`}
+                                                >
+                                                    <Eye className="h-3 w-3 mr-1" />
+                                                    View
+                                                </button>
+                                            );
+                                        })()}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                );
+            }
+        }
+    ];
+
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -887,522 +1315,176 @@ const AdminRequests = () => {
     }
 
     return (
-        <div className="admin-requests-container min-h-screen bg-gray-50 flex page-layout-stable">
-            {/* Sidebar */}
-            <FixedSidebar
-                sidebarOpen={sidebarOpen}
-                setSidebarOpen={setSidebarOpen}
-                user={user}
-                logout={logout}
-                notifications={[]}
-            />
-
-            {/* Main Content */}
-            <div className={`flex-1 flex flex-col ${sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-                } transition-all duration-300 overflow-x-hidden`}>
-                {/* Header */}
-                <header className="bg-white shadow">
-                    <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-                        <div className="flex items-center py-3">
-                            <img
-                                src="/Crewdex.png?v=1"
-                                alt="Crewdex Logo"
-                                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-                            />
-                            <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">Admin Requests</h1>
-                        </div>
-                    </div>
-                </header>
-
-                <div className="flex-1 py-3 sm:py-4 overflow-x-hidden overflow-y-auto">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
+        <PageLayout
+            sidebarComponent={FixedSidebar}
+            sidebarProps={{
+                sidebarOpen,
+                setSidebarOpen,
+                user,
+                logout,
+                notifications: []
+            }}
+            sidebarOpen={sidebarOpen}
+            header={
+                <div className="flex items-center py-3">
+                    <img
+                        src="/Crewdex.png?v=1"
+                        alt="Crewdex Logo"
+                        className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+                    />
+                    <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Admin Requests</h1>
+                </div>
+            }
+            className="admin-requests-container page-layout-stable"
+        >
                         {/* Bar to Respond Section - REMOVED - All buttons now in Actions column */}
 
                         {/* Stats Bar */}
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-                            <div className="bg-white rounded-lg shadow p-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-blue-100 rounded-lg">
-                                            <MessageSquare className="h-4 w-4 text-blue-600" />
-                                        </div>
+                                    <div className="p-1 bg-blue-100 rounded-lg">
+                                        <MessageSquare className="h-3 w-3 text-blue-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Total Requests</p>
-                                        <p className="text-xl font-semibold text-gray-900">{total}</p>
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Total Requests</p>
+                                        <p className="text-lg font-semibold text-gray-900">{total}</p>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-yellow-100 rounded-lg">
-                                            <Clock className="h-4 w-4 text-yellow-600" />
-                                        </div>
+                                    <div className="p-1 bg-yellow-100 rounded-lg">
+                                        <Clock className="h-3 w-3 text-yellow-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Pending</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Pending</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests.filter(r => r.status === 'pending').length}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-green-100 rounded-lg">
-                                            <Check className="h-4 w-4 text-green-600" />
-                                        </div>
+                                    <div className="p-1 bg-green-100 rounded-lg">
+                                        <Check className="h-3 w-3 text-green-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Approved to View</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Approved to View</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests.filter(r => r.status === 'approved_to_view').length}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-red-100 rounded-lg">
-                                            <X className="h-4 w-4 text-red-600" />
-                                        </div>
+                                    <div className="p-1 bg-red-100 rounded-lg">
+                                        <X className="h-3 w-3 text-red-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Rejected</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Rejected</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests.filter(r => r.status === 'rejected').length}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
+                            </Card>
                         </div>
 
                         {/* Filters */}
                         <div className="bg-white rounded-lg shadow mb-3">
                             <div className="p-3">
-                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
-                                    {/* Search */}
-                                    <div className="flex-1 max-w-md">
-                                        <div className="relative">
-                                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                            <input
-                                                type="text"
-                                                placeholder="Search requests..."
-                                                value={filters.search}
-                                                onChange={(e) => handleFilterChange('search', e.target.value)}
-                                                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Filters */}
-                                    <div className="flex flex-wrap gap-2 sm:gap-4 w-full sm:w-auto">
-                                        <select
-                                            value={filters.status}
-                                            onChange={(e) => handleFilterChange('status', e.target.value)}
-                                            className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base flex-1 sm:flex-none min-w-[120px]"
-                                        >
-                                            <option value="">All Status</option>
-                                            {STATUS_OPTIONS.map(status => (
-                                                <option key={status.value} value={status.value}>{status.label}</option>
-                                            ))}
-                                        </select>
-
-                                        <select
-                                            value={filters.requestType}
-                                            onChange={(e) => handleFilterChange('requestType', e.target.value)}
-                                            className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base flex-1 sm:flex-none min-w-[120px]"
-                                        >
-                                            <option value="">All Types</option>
-                                            <option value="Interview Request">Interview Request</option>
-                                            <option value="Booking Request">Booking Request</option>
-                                            <option value="Hold Candidate">Hold Candidate</option>
-                                            <option value="More Information">More Information</option>
-                                        </select>
-
-                                        <select
-                                            value={filters.urgency}
-                                            onChange={(e) => handleFilterChange('urgency', e.target.value)}
-                                            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                        >
-                                            <option value="">All Urgency</option>
-                                            <option value="normal">Normal</option>
-                                            <option value="urgent">Urgent</option>
-                                            <option value="asap">ASAP</option>
-                                        </select>
-                                    </div>
-
+                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end space-y-3 lg:space-y-0 mb-3">
                                     {/* Actions */}
                                     <div className="flex space-x-2">
-                                        <button
-                                            onClick={fetchRequests}
-                                            className="flex items-center px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200"
-                                        >
-                                            <RefreshCw className="h-4 w-4 mr-2" />
-                                            Refresh
-                                        </button>
+                                    </div>
+                                </div>
+                                
+                                {/* Search and Filters - Single Row */}
+                                <div className="flex flex-wrap gap-2 sm:gap-4 items-center w-full">
+                                    <div className="w-full sm:w-auto min-w-[150px]">
+                                        <Dropdown
+                                            value={filters.status}
+                                            onChange={(value) => handleFilterChange('status', value)}
+                                            placeholder="All Status"
+                                            options={[
+                                                { label: 'All Status', value: '' },
+                                                ...STATUS_OPTIONS.map(status => ({
+                                                    label: status.label,
+                                                    value: status.value
+                                                }))
+                                            ]}
+                                            className="w-full"
+                                        />
+                                    </div>
+
+                                    <div className="w-full sm:w-auto min-w-[150px]">
+                                        <Dropdown
+                                            value={filters.requestType}
+                                            onChange={(value) => handleFilterChange('requestType', value)}
+                                            placeholder="All Types"
+                                            options={[
+                                                { label: 'All Types', value: '' },
+                                                { label: 'Interview Request', value: 'Interview Request' },
+                                                { label: 'Booking Request', value: 'Booking Request' },
+                                                { label: 'Hold Candidate', value: 'Hold Candidate' },
+                                                { label: 'More Information', value: 'More Information' }
+                                            ]}
+                                            className="w-full"
+                                        />
+                                    </div>
+
+                                    <div className="w-full sm:w-auto min-w-[150px]">
+                                        <Dropdown
+                                            value={filters.urgency}
+                                            onChange={(value) => handleFilterChange('urgency', value)}
+                                            placeholder="All Urgency"
+                                            options={[
+                                                { label: 'All Urgency', value: '' },
+                                                { label: 'Normal', value: 'normal' },
+                                                { label: 'Urgent', value: 'urgent' },
+                                                { label: 'ASAP', value: 'asap' }
+                                            ]}
+                                            className="w-full"
+                                        />
+                                    </div>
+
+                                    {/* Search */}
+                                    <div className="relative min-w-[200px] flex-1">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <input
+                                            type="text"
+                                            placeholder="Search requests..."
+                                            value={filters.search}
+                                            onChange={(e) => handleFilterChange('search', e.target.value)}
+                                            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm"
+                                        />
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         {/* Requests Table */}
-                        <div className="bg-white rounded-lg shadow overflow-hidden stable-table">
+                        <Card className="overflow-hidden">
                             <div className="px-4 py-2 border-b border-gray-200">
                                 <h3 className="text-sm font-medium text-gray-900">Client Requests</h3>
                             </div>
-                            <div className="table-container overflow-x-auto overflow-y-visible" style={{ maxWidth: '100%' }}>
-                                <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
-                                        <tr>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Client
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Crew Member
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Tracking
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Urgency
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Date
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Contract Document
-                                            </th>
-                                            <th className="px-3 sm:px-4 lg:px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
-                                        {requests.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-8 text-center">
-                                                    <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-gray-400 mx-auto mb-2" />
-                                                    <p className="text-xs sm:text-sm text-gray-500">No requests found</p>
-                                                </td>
-                                            </tr>
-                                        ) : (() => {
-                                            // Group requests by crew member
-                                            const groupedByCrew = requests.reduce((acc, request) => {
-                                                const crewId = request.crew?._id || request.crew || 'unknown';
-                                                if (!acc[crewId]) {
-                                                    acc[crewId] = {
-                                                        crewId,
-                                                        crew: request.crew,
-                                                        client: request.client,
-                                                        requests: []
-                                                    };
-                                                }
-                                                acc[crewId].requests.push(request);
-                                                return acc;
-                                            }, {});
-
-                                            return Object.values(groupedByCrew).map((crewGroup) => {
-                                                const primaryRequest = crewGroup.requests[0]; // Use first request for main display
-                                                const allRequestTypes = crewGroup.requests.map(r => r.requestType);
-                                                const allStatuses = crewGroup.requests.map(r => r.status);
-                                                const allUrgencies = crewGroup.requests.map(r => r.urgency);
-                                                const latestDate = crewGroup.requests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))[0]?.requestedAt;
-
-                                                // Get contract from any request in the group
-                                                const crewId = primaryRequest.crew?._id;
-                                                const requestWithContract = crewGroup.requests.find(r => r.contractDocument && (r.contractDocument.name || r.contractDocument.url || r.contractDocument.data)) || primaryRequest;
-                                                const requestSpecificContract = requestWithContract.contractDocument;
-                                                const crewDocuments = primaryRequest.crew?.documents;
-                                                const crewLevelContract = crewDocuments?.contract;
-                                                // Check if contract actually has data (name, url, or data)
-                                                const hasRequestContract = requestSpecificContract && (requestSpecificContract.name || requestSpecificContract.url || requestSpecificContract.data);
-                                                const hasCrewContract = crewLevelContract && (crewLevelContract.name || crewLevelContract.url || crewLevelContract.data);
-                                                const hasContract = hasRequestContract || hasCrewContract;
-                                                const contractData = requestSpecificContract || crewLevelContract;
-                                                const useRequestSpecific = !!hasRequestContract;
-
-                                                // Check if any request has vessel assigned
-                                                const requestWithVessel = crewGroup.requests.find(r => r.vesselAssigned && r.assignedVesselName);
-                                                const hasVesselAssigned = !!requestWithVessel;
-
-                                                return (
-                                                    <tr key={crewGroup.crewId} className="hover:bg-gray-50 transition-colors">
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex items-center">
-                                                                <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                                                                    <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                                                        <Building className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
-                                                                    </div>
-                                                                </div>
-                                                                <div className="ml-2 sm:ml-4">
-                                                                    <div className="text-xs sm:text-sm font-medium text-gray-900">{primaryRequest.client?.companyName || 'N/A'}</div>
-                                                                    <div className="text-xs sm:text-sm text-gray-500">{primaryRequest.client?.contactPerson || 'N/A'}</div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="text-xs sm:text-sm font-medium text-gray-900">{primaryRequest.crew?.fullName || 'N/A'}</div>
-                                                            <div className="text-xs sm:text-sm text-gray-500">{primaryRequest.crew?.rank || 'N/A'}</div>
-                                                            {hasVesselAssigned && (
-                                                                <div className="mt-1 flex items-center gap-1">
-                                                                    <Ship className="h-3 w-3 text-blue-600" />
-                                                                    <span className="text-xs text-blue-600 font-medium">Assigned: {requestWithVessel.assignedVesselName}</span>
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-center">
-                                                            <div className="flex items-center justify-center">
-                                                                {getTrackingIcon(allStatuses)}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {allUrgencies.map((urgency, idx) => (
-                                                                    <span key={idx}>
-                                                                        {getUrgencyBadge(urgency)}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            <div className="text-xs sm:text-sm text-gray-900">{formatDate(latestDate)}</div>
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                                                            {crewId && hasContract ? (
-                                                                <div className="flex flex-col items-start gap-1">
-                                                                    <div className="flex items-center gap-1.5">
-                                                                        <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
-                                                                        <span className="text-xs text-gray-700 truncate max-w-[120px]" title={contractData.name || 'Contract'}>
-                                                                            {contractData.name || 'Contract'}
-                                                                        </span>
-                                                                        {useRequestSpecific && (
-                                                                            <span className="text-xs text-blue-600 font-medium" title="Request-specific document">(Request)</span>
-                                                                        )}
-                                                                    </div>
-                                                                    <div className="flex items-center gap-1 mt-1">
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                handleDownloadContract(requestWithContract._id, crewId, contractData.name, primaryRequest.crew?.fullName, useRequestSpecific);
-                                                                            }}
-                                                                            className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                                                                            title={`Download Contract for ${primaryRequest.crew?.fullName || 'Crew'}`}
-                                                                        >
-                                                                            <Download className="h-3 w-3 mr-0.5" />
-                                                                            Download
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                handleViewContract(requestWithContract._id, crewId, useRequestSpecific);
-                                                                            }}
-                                                                            className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700 transition-colors"
-                                                                            title={`View Contract for ${primaryRequest.crew?.fullName || 'Crew'}`}
-                                                                        >
-                                                                            <Eye className="h-3 w-3 mr-0.5" />
-                                                                            View
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
-                                                            ) : (
-                                                                <div className="flex items-center gap-1 text-xs text-gray-500">
-                                                                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4 text-yellow-600" />
-                                                                    <span>Not uploaded</span>
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-center">
-                                                            <div className="flex items-center justify-center space-x-2 flex-wrap gap-1">
-                                                                {/* Show actions for all requests in the group */}
-                                                                {crewGroup.requests.map((request) => {
-                                                                    const needsResponse = barToRespondRequests.some(br => br._id === request._id);
-                                                                    const approveDisabled = disabledButtons[`approve_${request._id}`];
-                                                                    const meetingDisabled = disabledButtons[`meeting_${request._id}`];
-                                                                    const contractDisabled = disabledButtons[`contract_${request._id}`];
-
-                                                                    return (
-                                                                        <div key={request._id} className="flex flex-col gap-1 items-center">
-                                                                            <div className="flex items-center gap-1 flex-wrap">
-                                                                                {/* Determine which button to show based on status and needsResponse */}
-                                                                                {(() => {
-                                                                                    // Priority order: Show only the most relevant/required button
-
-                                                                                    // 1. If pending and needs response → Show Approve button
-                                                                                    if (needsResponse && request.status === 'pending') {
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleApproveToView(request._id)}
-                                                                                                disabled={approveDisabled}
-                                                                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
-                                                                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                        : 'text-white bg-blue-600 hover:bg-blue-700'
-                                                                                                    }`}
-                                                                                                title="Approve to View Documents"
-                                                                                            >
-                                                                                                <CheckCircle className="h-3 w-3 mr-1" />
-                                                                                                Approve
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 2. Show Meeting button only if there's an Interview Request type
-                                                                                    // Meeting button should only show when client has sent an interview schedule request
-                                                                                    if (needsResponse && request.requestType === 'Interview Request' && ['pending', 'approved_to_view', 'hold'].includes(request.status)) {
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleScheduleMeeting(request)}
-                                                                                                disabled={meetingDisabled}
-                                                                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${meetingDisabled
-                                                                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                        : 'text-white bg-purple-600 hover:bg-purple-700'
-                                                                                                    }`}
-                                                                                                title="Schedule Interview Meeting"
-                                                                                            >
-                                                                                                <Calendar className="h-3 w-3 mr-1" />
-                                                                                                Meeting
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 3. If hired → Show Contract button
-                                                                                    if (request.status === 'hired') {
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleRequestContract(request._id)}
-                                                                                                disabled={contractDisabled}
-                                                                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${contractDisabled
-                                                                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                        : 'text-white bg-yellow-600 hover:bg-yellow-700'
-                                                                                                    }`}
-                                                                                                title="Request Contract Upload"
-                                                                                            >
-                                                                                                <Upload className="h-3 w-3 mr-1" />
-                                                                                                Contract
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 4. Check for flight request - Show buttons ONLY if main request has reached contract stage
-                                                                                    // Flight request buttons should only show after contract has been requested/uploaded
-                                                                                    const crewId = request.crew?._id || request.crew;
-                                                                                    const clientId = request.client?._id || request.client;
-                                                                                    const flightRequest = flightRequestsMap[crewId] ||
-                                                                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
-                                                                                            ? flightRequestsMap[`client_${clientId}`][0]
-                                                                                            : null);
-
-                                                                                    // Only show flight request buttons if:
-                                                                                    // 1. Main request has reached contract_uploaded status (AFTER client uploads contract)
-                                                                                    // 2. Flight request exists and is pending
-                                                                                    // 3. IMPORTANT: Check if THIS specific request's flight request is pending
-                                                                                    //    (not just any flight request with same crewId/clientId)
-                                                                                    const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(request.status);
-                                                                                    
-                                                                                    // Check if this specific request has a pending flight request
-                                                                                    // We need to match by both crewId AND ensure it's the correct flight request for this request
-                                                                                    // 4. Check for flight request - Show buttons ONLY if main request has reached contract stage
-                                                                                    // Flight request buttons should only show after contract has been requested/uploaded
-                                                                                    if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
-                                                                                        // Use requestId for button tracking (like Assign Vessel does) - this makes it request-specific
-                                                                                        const approveDisabled = disabledButtons[`flight_approve_${request._id}`];
-                                                                                        const bookingDisabled = disabledButtons[`flight_booking_${flightRequest._id}`];
-
-                                                                                        return (
-                                                                                            <>
-                                                                                                <button
-                                                                                                    onClick={() => handleApproveFlightRequest(flightRequest._id, request._id)}
-                                                                                                    disabled={approveDisabled}
-                                                                                                    className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
-                                                                                                            ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                            : 'text-white bg-green-600 hover:bg-green-700'
-                                                                                                        }`}
-                                                                                                    title="Approve Flight Request"
-                                                                                                >
-                                                                                                    <CheckCircle className="h-3 w-3 mr-1" />
-                                                                                                    Approve
-                                                                                                </button>
-                                                                                                {/* <button
-                                                                                                    onClick={() => handleBookingUnderProcess(flightRequest._id)}
-                                                                                                    disabled={bookingDisabled}
-                                                                                                    className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${bookingDisabled
-                                                                                                            ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                            : 'text-white bg-orange-600 hover:bg-orange-700'
-                                                                                                        }`}
-                                                                                                    title="Mark as Booking Under Process"
-                                                                                                >
-                                                                                                    <Clock className="h-3 w-3 mr-1" />
-                                                                                                    Booking Process
-                                                                                                </button> */}
-                                                                                            </>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 5. If contract_uploaded and needs response AND flight request is NOT pending → Show Assign Vessel button
-                                                                                    // Assign Vessel should only show AFTER flight request is approved/booked
-                                                                                    // Hide button once vessel assignment has been requested
-                                                                                    const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
-                                                                                    if (needsResponse && request.status === 'contract_uploaded' && !request.vesselAssigned && !request.vesselAssignmentRequested && !hasPendingFlightRequest) {
-                                                                                        const vesselDisabled = disabledButtons[`vessel_${request._id}`];
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleRequestVesselAssignment(request._id)}
-                                                                                                disabled={vesselDisabled}
-                                                                                                className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${vesselDisabled
-                                                                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                                                        : 'text-white bg-blue-600 hover:bg-blue-700'
-                                                                                                    }`}
-                                                                                                title="Request Client to Assign Vessel"
-                                                                                            >
-                                                                                                <Ship className="h-3 w-3 mr-1" />
-                                                                                                Assign Vessel
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 6. If no adminResponse and no other action needed → Show Respond button
-                                                                                    if (!request.adminResponse) {
-                                                                                        return (
-                                                                                            <button
-                                                                                                onClick={() => handleRespond(request)}
-                                                                                                className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors"
-                                                                                                title="Respond to Request"
-                                                                                            >
-                                                                                                <Edit className="h-3 w-3 mr-1" />
-                                                                                                Respond
-                                                                                            </button>
-                                                                                        );
-                                                                                    }
-
-                                                                                    // 7. Default: Show View button if no other action is needed
-                                                                                    return (
-                                                                                        <button
-                                                                                            onClick={() => handleViewDetails(request._id)}
-                                                                                            className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                                                                                            title={`View ${request.requestType} Details`}
-                                                                                        >
-                                                                                            <Eye className="h-3 w-3 mr-1" />
-                                                                                            View
-                                                                                        </button>
-                                                                                    );
-                                                                                })()}
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            });
-                                        })()}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                            <Table
+                                columns={requestTableColumns}
+                                data={getTableData()}
+                                emptyMessage={
+                                    <div className="flex flex-col items-center py-8">
+                                        <MessageSquare className="h-8 w-8 text-gray-400 mb-2" />
+                                        <p className="text-sm text-gray-500">No requests found</p>
+                                    </div>
+                                }
+                                onSort={handleSort}
+                                sortColumn={sortColumn}
+                                sortDirection={sortDirection}
+                            />
+                        </Card>
 
                         {/* Pagination */}
                         {totalPages > 1 && (
@@ -1512,33 +1594,154 @@ const AdminRequests = () => {
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            </div>
 
-            {/* Request Detail Modal */}
-            {showDetailModal && selectedRequest && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-                    <div className="relative mx-auto p-4 border w-full max-w-2xl shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto">
-                        <div className="mt-2">
-                            <div className="flex justify-between items-center mb-3">
-                                <h3 className="text-base font-medium text-gray-900">Request Details</h3>
-                                <button
+            {/* Request Detail Modal - Using ViewModal */}
+            <ViewModal
+                isOpen={showDetailModal && !!selectedRequest}
+                onClose={() => {
+                    setShowDetailModal(false);
+                    setSelectedFlightRequest(null);
+                }}
+                title="Request Details"
+                size="xl"
+                footer={
+                    selectedRequest && (
+                        <div className="flex justify-end space-x-2 flex-wrap gap-2">
+                            {/* Approve to View - Only for pending status */}
+                            {selectedRequest.status === 'pending' && (
+                                <Button
                                     onClick={() => {
+                                        handleApproveToView(selectedRequest._id);
                                         setShowDetailModal(false);
-                                        setSelectedFlightRequest(null);
                                     }}
-                                    className="text-gray-400 hover:text-gray-600"
+                                    variant="primary"
                                 >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
+                                    <CheckCircle className="h-4 w-4 mr-2" />
+                                    Approve to View
+                                </Button>
+                            )}
 
-                            <div className="space-y-4">
-                                {/* Client Information */}
-                                <div>
-                                    <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
-                                    <div className="space-y-1.5">
+                            {/* Schedule Meeting - Only show for Interview Request type */}
+                            {selectedRequest.requestType === 'Interview Request' && ['approved_to_view', 'hold', 'pending'].includes(selectedRequest.status) && (
+                                <Button
+                                    onClick={() => {
+                                        handleScheduleMeeting(selectedRequest);
+                                        setShowDetailModal(false);
+                                    }}
+                                    className="bg-purple-600 hover:bg-purple-700"
+                                >
+                                    <Calendar className="h-4 w-4 mr-2" />
+                                    Schedule Meeting
+                                </Button>
+                            )}
+
+                            {/* Request Contract - For hired status */}
+                            {selectedRequest.status === 'hired' && (
+                                <Button
+                                    onClick={() => {
+                                        handleRequestContract(selectedRequest._id);
+                                        setShowDetailModal(false);
+                                    }}
+                                    className="bg-yellow-600 hover:bg-yellow-700"
+                                >
+                                    <Upload className="h-3 w-3 inline mr-1" />
+                                    Request Contract
+                                </Button>
+                            )}
+
+                            {/* Flight Request Buttons */}
+                            {(() => {
+                                const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                const flightRequest = flightRequestsMap[crewId] ||
+                                    (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                        ? flightRequestsMap[`client_${clientId}`][0]
+                                        : null);
+                                const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(selectedRequest.status);
+                                if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
+                                    return (
+                                        <>
+                                            <Button
+                                                onClick={() => {
+                                                    handleApproveFlightRequest(flightRequest._id);
+                                                    setShowDetailModal(false);
+                                                }}
+                                                className="bg-green-600 hover:bg-green-700"
+                                            >
+                                                <CheckCircle className="h-3 w-3 inline mr-1" />
+                                                Approve Flight
+                                            </Button>
+                                            <Button
+                                                onClick={() => {
+                                                    handleBookingUnderProcess(flightRequest._id);
+                                                    setShowDetailModal(false);
+                                                }}
+                                                className="bg-orange-600 hover:bg-orange-700"
+                                            >
+                                                <Clock className="h-3 w-3 inline mr-1" />
+                                                Booking Process
+                                            </Button>
+                                        </>
+                                    );
+                                }
+                                return null;
+                            })()}
+
+                            {/* Assign Vessel */}
+                            {(() => {
+                                const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                const flightRequest = flightRequestsMap[crewId] ||
+                                    (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                        ? flightRequestsMap[`client_${clientId}`][0]
+                                        : null);
+                                const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
+                                const vesselDisabled = disabledButtons[`vessel_${selectedRequest._id}`];
+                                return selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !selectedRequest.vesselAssignmentRequested && !hasPendingFlightRequest ? (
+                                    <Button
+                                        onClick={() => {
+                                            handleRequestVesselAssignment(selectedRequest._id);
+                                            setShowDetailModal(false);
+                                        }}
+                                        disabled={vesselDisabled}
+                                        className={vesselDisabled ? 'bg-gray-400 cursor-not-allowed opacity-60' : 'bg-blue-600 hover:bg-blue-700'}
+                                    >
+                                        <Ship className="h-3 w-3 inline mr-1" />
+                                        Assign Vessel
+                                    </Button>
+                                ) : null;
+                            })()}
+
+                            {/* Respond - Only show if no adminResponse */}
+                            {!selectedRequest.adminResponse && (
+                                <Button
+                                    onClick={() => handleRespond(selectedRequest)}
+                                    className="bg-green-600 hover:bg-green-700"
+                                >
+                                    <Edit className="h-3 w-3 inline mr-1" />
+                                    Respond
+                                </Button>
+                            )}
+
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setShowDetailModal(false);
+                                    setSelectedFlightRequest(null);
+                                }}
+                            >
+                                Close
+                            </Button>
+                        </div>
+                    )
+                }
+            >
+                {selectedRequest && (
+                    <div className="space-y-4">
+                        {/* Client Information */}
+                        <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
+                            <div className="space-y-1.5">
                                         <div className="flex">
                                             <span className="font-medium text-gray-700 w-32">Company:</span>
                                             <span className="text-gray-900">{selectedRequest.client?.companyName || 'N/A'}</span>
@@ -2000,145 +2203,9 @@ const AdminRequests = () => {
                                         })()}
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
-                                {/* Approve to View - Only for pending status */}
-                                {selectedRequest.status === 'pending' && (
-                                    <button
-                                        onClick={() => {
-                                            handleApproveToView(selectedRequest._id);
-                                            setShowDetailModal(false);
-                                        }}
-                                        className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
-                                    >
-                                        <CheckCircle className="h-4 w-4 mr-2" />
-                                        Approve to View
-                                    </button>
-                                )}
-
-                                {/* Schedule Meeting - Only show for Interview Request type */}
-                                {selectedRequest.requestType === 'Interview Request' && ['approved_to_view', 'hold', 'pending'].includes(selectedRequest.status) && (
-                                    <button
-                                        onClick={() => {
-                                            handleScheduleMeeting(selectedRequest);
-                                            setShowDetailModal(false);
-                                        }}
-                                        className="px-4 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"
-                                    >
-                                        <Calendar className="h-4 w-4 mr-2" />
-                                        Schedule Meeting
-                                    </button>
-                                )}
-
-                                {/* Request Contract - For hired status */}
-                                {selectedRequest.status === 'hired' && (
-                                    <button
-                                        onClick={() => {
-                                            handleRequestContract(selectedRequest._id);
-                                            setShowDetailModal(false);
-                                        }}
-                                        className="px-3 py-1.5 text-sm bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 flex items-center"
-                                    >
-                                        <Upload className="h-3 w-3 inline mr-1" />
-                                        Request Contract
-                                    </button>
-                                )}
-
-                                {/* Flight Request Buttons - Show ONLY if main request has reached contract stage */}
-                                {(() => {
-                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
-                                    const clientId = selectedRequest.client?._id || selectedRequest.client;
-                                    const flightRequest = flightRequestsMap[crewId] ||
-                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
-                                            ? flightRequestsMap[`client_${clientId}`][0]
-                                            : null);
-
-                                    // Only show flight request buttons if main request has reached contract_uploaded status (AFTER client uploads contract)
-                                    const canShowFlightButtons = ['contract_uploaded', 'onboarded'].includes(selectedRequest.status);
-                                    if (canShowFlightButtons && flightRequest && flightRequest.status === 'pending') {
-                                        return (
-                                            <>
-                                                <button
-                                                    onClick={() => {
-                                                        handleApproveFlightRequest(flightRequest._id);
-                                                        setShowDetailModal(false);
-                                                    }}
-                                                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                                                >
-                                                    <CheckCircle className="h-3 w-3 inline mr-1" />
-                                                    Approve Flight
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        handleBookingUnderProcess(flightRequest._id);
-                                                        setShowDetailModal(false);
-                                                    }}
-                                                    className="px-3 py-1.5 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center"
-                                                >
-                                                    <Clock className="h-3 w-3 inline mr-1" />
-                                                    Booking Process
-                                                </button>
-                                            </>
-                                        );
-                                    }
-                                    return null;
-                                })()}
-
-                                {/* Assign Vessel - Only show if contract_uploaded AND flight request is NOT pending AND vessel assignment NOT already requested */}
-                                {(() => {
-                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
-                                    const clientId = selectedRequest.client?._id || selectedRequest.client;
-                                    const flightRequest = flightRequestsMap[crewId] ||
-                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
-                                            ? flightRequestsMap[`client_${clientId}`][0]
-                                            : null);
-                                    const hasPendingFlightRequest = flightRequest && flightRequest.status === 'pending';
-                                    
-                                    const vesselDisabled = disabledButtons[`vessel_${selectedRequest._id}`];
-                                    return selectedRequest.status === 'contract_uploaded' && !selectedRequest.vesselAssigned && !selectedRequest.vesselAssignmentRequested && !hasPendingFlightRequest ? (
-                                        <button
-                                            onClick={() => {
-                                                handleRequestVesselAssignment(selectedRequest._id);
-                                                setShowDetailModal(false);
-                                            }}
-                                            disabled={vesselDisabled}
-                                            className={`px-3 py-1.5 text-sm text-white rounded-lg flex items-center ${vesselDisabled
-                                                    ? 'bg-gray-400 cursor-not-allowed opacity-60'
-                                                    : 'bg-blue-600 hover:bg-blue-700'
-                                                }`}
-                                        >
-                                            <Ship className="h-3 w-3 inline mr-1" />
-                                            Assign Vessel
-                                        </button>
-                                    ) : null;
-                                })()}
-
-                                {/* Respond - Only show if no adminResponse */}
-                                {!selectedRequest.adminResponse && (
-                                    <button
-                                        onClick={() => handleRespond(selectedRequest)}
-                                        className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                                    >
-                                        <Edit className="h-3 w-3 inline mr-1" />
-                                        Respond
-                                    </button>
-                                )}
-
-                                <button
-                                    onClick={() => {
-                                        setShowDetailModal(false);
-                                        setSelectedFlightRequest(null);
-                                    }}
-                                    className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                                >
-                                    Close
-                                </button>
-                            </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                    )}
+            </ViewModal>
 
             {/* Ticket Upload Modal */}
             {showTicketUploadModal && selectedFlightRequest && (
@@ -2237,16 +2304,18 @@ const AdminRequests = () => {
                             <div className="space-y-3">
                                 <div>
                                     <label className="block text-xs font-medium text-gray-700 mb-1.5">Meeting Platform</label>
-                                    <select
+                                    <Dropdown
                                         value={meetingForm.meetingPlatform}
-                                        onChange={(e) => setMeetingForm(prev => ({ ...prev, meetingPlatform: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    >
-                                        <option value="Google Meet">Google Meet</option>
-                                        <option value="Microsoft Teams">Microsoft Teams</option>
-                                        <option value="Zoom">Zoom</option>
-                                        <option value="Other">Other</option>
-                                    </select>
+                                        onChange={(value) => setMeetingForm(prev => ({ ...prev, meetingPlatform: value }))}
+                                        placeholder="Select platform"
+                                        options={[
+                                            { label: 'Google Meet', value: 'Google Meet' },
+                                            { label: 'Microsoft Teams', value: 'Microsoft Teams' },
+                                            { label: 'Zoom', value: 'Zoom' },
+                                            { label: 'Other', value: 'Other' }
+                                        ]}
+                                        className="w-full"
+                                    />
                                 </div>
 
                                 <div>
@@ -2443,67 +2512,46 @@ const AdminRequests = () => {
                 </div>
             )}
 
-            {/* Response Modal */}
-            {showResponseModal && selectedRequest && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-                    <div className="relative mx-auto p-4 border w-full max-w-md shadow-2xl rounded-xl bg-white">
-                        <div className="mt-2">
-                            <div className="flex justify-between items-center mb-3">
-                                <h3 className="text-base font-medium text-gray-900">Respond to Request</h3>
-                                <button
-                                    onClick={() => setShowResponseModal(false)}
-                                    className="text-gray-400 hover:text-gray-600"
-                                >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
+            {/* Response Modal - Using EditModal */}
+            <EditModal
+                isOpen={showResponseModal && !!selectedRequest}
+                onClose={() => setShowResponseModal(false)}
+                onSave={handleSubmitResponse}
+                title="Respond to Request"
+                size="md"
+                saveLabel="Send Response"
+                saveIcon={<Send className="h-3 w-3 inline mr-1" />}
+            >
+                {selectedRequest && (
+                    <div className="space-y-3">
+                        <div>
+                            <Dropdown
+                                label="Status"
+                                value={responseForm.status}
+                                onChange={(value) => setResponseForm(prev => ({ ...prev, status: value }))}
+                                placeholder="Select status"
+                                options={STATUS_OPTIONS.map(status => ({
+                                    label: status.label,
+                                    value: status.value
+                                }))}
+                                className="w-full"
+                            />
+                        </div>
 
-                            <div className="space-y-3">
-                                <div>
-                                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Status</label>
-                                    <select
-                                        value={responseForm.status}
-                                        onChange={(e) => setResponseForm(prev => ({ ...prev, status: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    >
-                                        {STATUS_OPTIONS.map(status => (
-                                            <option key={status.value} value={status.value}>{status.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-medium text-gray-700 mb-1.5">Response</label>
-                                    <textarea
-                                        value={responseForm.adminResponse}
-                                        onChange={(e) => setResponseForm(prev => ({ ...prev, adminResponse: e.target.value }))}
-                                        rows={3}
-                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                        placeholder="Enter your response..."
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="mt-4 flex justify-end space-x-2">
-                                <button
-                                    onClick={() => setShowResponseModal(false)}
-                                    className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSubmitResponse}
-                                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
-                                >
-                                    <Send className="h-3 w-3 inline mr-1" />
-                                    Send Response
-                                </button>
-                            </div>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1.5">Response</label>
+                            <textarea
+                                value={responseForm.adminResponse}
+                                onChange={(e) => setResponseForm(prev => ({ ...prev, adminResponse: e.target.value }))}
+                                rows={3}
+                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                                placeholder="Enter your response..."
+                            />
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+            </EditModal>
+        </PageLayout>
     );
 };
 

@@ -3,9 +3,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
-import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 import { useSidebar } from '../contexts/SidebarContext';
+import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
 import { 
   Ship, 
   Search, 
@@ -14,7 +16,6 @@ import {
   Building,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   MoreVertical,
   UserCheck,
   UserX,
@@ -30,7 +31,9 @@ import {
   Shield,
   Plane,
   ArrowRight,
-  Download
+  Download,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -71,6 +74,24 @@ const ClientManagementContent = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState(null);
+  const [sortDirection, setSortDirection] = useState('asc');
+
+  // Handle sort
+  const handleSort = (column) => {
+    if (!column.sortable) return;
+    
+    if (sortColumn === column.key) {
+      // Toggle direction if same column
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // New column, default to ascending
+      setSortColumn(column.key);
+      setSortDirection('asc');
+    }
+  };
   const [limit] = useState(10);
   
   // Filters
@@ -740,7 +761,9 @@ const ClientManagementContent = () => {
   };
 
   const handleCreateStaff = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
     try {
       // Validate password
       if (!editingStaff && (!staffForm.password || staffForm.password.length < 6)) {
@@ -1010,7 +1033,9 @@ const ClientManagementContent = () => {
   };
 
   const handleCreateVessel = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
     try {
       if (!vesselForm.name.trim()) {
         toast.error('Please enter vessel name');
@@ -1092,6 +1117,197 @@ const ClientManagementContent = () => {
     }
   };
 
+  // Prepare table data
+  const getTableData = () => {
+    if (!clients || clients.length === 0) return [];
+    
+    // Apply sorting
+    let sortedClients = [...clients];
+    if (sortColumn) {
+      sortedClients.sort((a, b) => {
+        let aVal = a[sortColumn];
+        let bVal = b[sortColumn];
+        
+        // Handle nested properties
+        if (sortColumn === 'companyName') {
+          aVal = a.companyName || '';
+          bVal = b.companyName || '';
+        } else if (sortColumn === 'contactPerson') {
+          aVal = a.contactPerson || '';
+          bVal = b.contactPerson || '';
+        } else if (sortColumn === 'email') {
+          aVal = a.email || '';
+          bVal = b.email || '';
+        } else if (sortColumn === 'industry') {
+          aVal = a.industry || '';
+          bVal = b.industry || '';
+        } else if (sortColumn === 'isActive') {
+          aVal = a.isActive ? 1 : 0;
+          bVal = b.isActive ? 1 : 0;
+        } else if (sortColumn === 'createdAt') {
+          aVal = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          bVal = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        }
+        
+        // Handle string comparison
+        if (typeof aVal === 'string' && typeof bVal === 'string') {
+          return sortDirection === 'asc' 
+            ? aVal.localeCompare(bVal)
+            : bVal.localeCompare(aVal);
+        }
+        
+        // Handle number/date comparison
+        if (sortDirection === 'asc') {
+          return (aVal || 0) - (bVal || 0);
+        } else {
+          return (bVal || 0) - (aVal || 0);
+        }
+      });
+    }
+    
+    return sortedClients;
+  };
+
+  // Table columns definition
+  const clientTableColumns = [
+    {
+      key: 'companyName',
+      label: 'Company',
+      sortable: true,
+      render: (value, row) => (
+        <div className="flex items-center">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleClientRow(row._id);
+            }}
+            className="mr-2 text-gray-400 hover:text-gray-600"
+          >
+            {expandedClients.has(row._id) ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+          <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
+              <Building className="h-4 w-4 sm:h-5 sm:w-5 text-primary-600" />
+            </div>
+          </div>
+          <div className="ml-2 sm:ml-4">
+            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+            <div className="text-xs sm:text-sm text-gray-500">{row.phone || 'N/A'}</div>
+          </div>
+        </div>
+      )
+    },
+    {
+      key: 'contactPerson',
+      label: 'Contact Person',
+      sortable: true,
+      render: (value) => (
+        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+      )
+    },
+    {
+      key: 'email',
+      label: 'Email',
+      sortable: true,
+      render: (value) => (
+        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+      )
+    },
+    {
+      key: 'industry',
+      label: 'Industry',
+      sortable: true,
+      render: (value) => (
+        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+      )
+    },
+    {
+      key: 'isActive',
+      label: 'Status',
+      sortable: true,
+      render: (value) => (
+        <span className={`px-2 py-1 text-xs rounded-full ${
+          value 
+            ? 'bg-green-100 text-green-800' 
+            : 'bg-red-100 text-red-800'
+        }`}>
+          {value ? 'Active' : 'Inactive'}
+        </span>
+      )
+    },
+    {
+      key: 'createdAt',
+      label: 'Created',
+      sortable: true,
+      render: (value) => (
+        <span className="text-xs sm:text-sm text-gray-500">
+          {value ? formatDate(value) : 'N/A'}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      sortable: false,
+      align: 'right',
+      render: (value, row) => (
+        <div className="flex justify-end space-x-2">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleViewDetails(row._id);
+            }}
+            className="text-primary-600 hover:text-primary-900"
+            title="View Details"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleEditClient(row._id);
+            }}
+            className="text-blue-600 hover:text-blue-900"
+            title="Edit Client"
+          >
+            <Edit className="h-4 w-4" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDeleteClient(row._id, row.companyName);
+            }}
+            className="text-red-600 hover:text-red-900"
+            title="Delete Client"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleStatusUpdate(row._id, !row.isActive);
+            }}
+            className={row.isActive ? "text-red-600 hover:text-red-900" : "text-green-600 hover:text-green-900"}
+            title={row.isActive ? "Deactivate" : "Activate"}
+          >
+            {row.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  // Handle sort for Table component
+  const handleTableSort = (sortConfig) => {
+    if (!sortConfig || !sortConfig.key) return;
+    setSortColumn(sortConfig.key);
+    setSortDirection(sortConfig.direction);
+  };
+
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -1101,121 +1317,120 @@ const ClientManagementContent = () => {
   };
 
   return (
-    <div className="client-management-container min-h-screen bg-gray-50 flex page-layout-stable">
-      {/* Sidebar */}
-      <FixedSidebar 
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        user={user}
-        logout={logout}
-        reminders={[]}
-      />
-
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } transition-all duration-300 overflow-x-hidden`}>
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-            <div className="flex items-center py-3">
-              <div className="flex items-center">
-              <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
-                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-              />
-                <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">Client Management</h1>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <div className="flex-1 py-3 sm:py-4 overflow-x-hidden overflow-y-auto">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 overflow-x-hidden">
+    <PageLayout
+      sidebarComponent={FixedSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        reminders: []
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img 
+            src="/Crewdex.png?v=1" 
+            alt="Crewdex Logo" 
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Client Management</h1>
+        </div>
+      }
+      className="client-management-container page-layout-stable"
+    >
         {/* Stats Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-3">
+          <Card className="hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-1.5 bg-blue-100 rounded-lg">
-                <Building className="h-4 w-4 text-blue-600" />
+              <div className="p-1 bg-blue-100 rounded-lg">
+                <Building className="h-3 w-3 text-blue-600" />
               </div>
-              <div className="ml-3">
+              <div className="ml-2">
                 <p className="text-xs font-medium text-gray-600">Total Clients</p>
-                <p className="text-xl font-bold text-gray-900">{total}</p>
+                <p className="text-lg font-semibold text-gray-900">{total}</p>
               </div>
             </div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          </Card>
+          <Card className="hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-1.5 bg-green-100 rounded-lg">
-                <UserCheck className="h-4 w-4 text-green-600" />
+              <div className="p-1 bg-green-100 rounded-lg">
+                <UserCheck className="h-3 w-3 text-green-600" />
               </div>
-              <div className="ml-3">
+              <div className="ml-2">
                 <p className="text-xs font-medium text-gray-600">Active</p>
-                <p className="text-xl font-bold text-gray-900">
+                <p className="text-lg font-semibold text-gray-900">
                   {clients.filter(c => c.isActive).length}
                 </p>
               </div>
             </div>
-          </div>
-          <div className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-shadow duration-200">
+          </Card>
+          <Card className="hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-center">
-              <div className="p-1.5 bg-red-100 rounded-lg">
-                <UserX className="h-4 w-4 text-red-600" />
+              <div className="p-1 bg-red-100 rounded-lg">
+                <UserX className="h-3 w-3 text-red-600" />
               </div>
-              <div className="ml-3">
+              <div className="ml-2">
                 <p className="text-xs font-medium text-gray-600">Inactive</p>
-                <p className="text-xl font-bold text-gray-900">
+                <p className="text-lg font-semibold text-gray-900">
                   {clients.filter(c => !c.isActive).length}
                 </p>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* Filters and Actions */}
         <div className="bg-white rounded-lg shadow mb-3">
           <div className="p-3">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
-              {/* Search */}
-              <div className="w-full sm:w-64 lg:w-80">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by company name, contact person, or email..."
-                    value={filters.search}
-                    onChange={(e) => handleFilterChange('search', e.target.value)}
-                    className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
-                  />
-                  {filters.search && (
-                    <button
-                      onClick={() => handleFilterChange('search', '')}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0 gap-3">
+
+              {/* Filters and Search */}
+              <div className="flex flex-wrap gap-3 items-center flex-1">
+                <div className="relative w-full sm:w-auto min-w-[150px]">
+                  <select
+                    value={filters.isActive}
+                    onChange={(e) => handleFilterChange('isActive', e.target.value)}
+                    className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 bg-white"
+                  >
+                    <option value="">All Status</option>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <ChevronDown className="h-5 w-5 text-gray-500" />
+                  </div>
+                </div>
+
+                {/* Search */}
+                <div className="w-full sm:w-64 lg:w-80 flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by company name, contact person, or email..."
+                      value={filters.search}
+                      onChange={(e) => handleFilterChange('search', e.target.value)}
+                      className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
+                    />
+                    {filters.search && (
+                      <button
+                        onClick={() => handleFilterChange('search', '')}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              {/* Filters and Actions */}
-              <div className="flex flex-wrap gap-2 sm:gap-4 items-center">
-                <select
-                  value={filters.isActive}
-                  onChange={(e) => handleFilterChange('isActive', e.target.value)}
-                  className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base w-full sm:w-auto"
-                >
-                  <option value="">All Status</option>
-                  <option value="true">Active</option>
-                  <option value="false">Inactive</option>
-                </select>
-                
+              
+              {/* Download and Add Buttons - Right Side */}
+              <div className="flex gap-2 w-full sm:w-auto justify-end">
                 {/* Download Data Button */}
                 <button
                   onClick={handleDownloadData}
-                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 text-sm sm:text-base w-full sm:w-auto"
+                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 text-sm sm:text-base flex-1 sm:flex-none"
                 >
                   <Download className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Download Data</span>
@@ -1225,7 +1440,7 @@ const ClientManagementContent = () => {
                 {/* Add Client Button */}
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 text-sm sm:text-base w-full sm:w-auto"
+                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 text-sm sm:text-base flex-1 sm:flex-none"
                 >
                   <Building className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Add Client</span>
@@ -1238,180 +1453,30 @@ const ClientManagementContent = () => {
         </div>
 
         {/* Clients Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden stable-table">
-          <div className="table-container overflow-x-auto overflow-y-visible" style={{ maxWidth: '100%' }}>
-            <table className="client-table min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Company
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Contact Person
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Industry
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Created
-                  </th>
-                  <th className="px-3 sm:px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {loading ? (
-                  <>
-                    {[...Array(5)].map((_, index) => (
-                      <tr key={index} className="animate-pulse">
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="flex items-center">
-                            <div className="h-8 w-8 sm:h-10 sm:w-10 bg-gray-200 rounded-full"></div>
-                            <div className="ml-2 sm:ml-4">
-                              <div className="h-3 sm:h-4 bg-gray-200 rounded w-24 sm:w-32 mb-2"></div>
-                              <div className="h-2 sm:h-3 bg-gray-200 rounded w-20 sm:w-24"></div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-20 sm:w-24"></div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-24 sm:w-32"></div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-20 sm:w-28"></div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="h-3 sm:h-4 bg-gray-200 rounded w-16 sm:w-20"></div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="h-5 sm:h-6 bg-gray-200 rounded-full w-12 sm:w-16"></div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4">
-                          <div className="flex space-x-1 sm:space-x-2">
-                            <div className="h-6 sm:h-8 bg-gray-200 rounded w-12 sm:w-16"></div>
-                            <div className="h-6 sm:h-8 bg-gray-200 rounded w-12 sm:w-16"></div>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </>
-                ) : clients.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-8 sm:py-12 text-center text-xs sm:text-sm text-gray-500">
-                      No clients found
-                    </td>
-                  </tr>
-                ) : (
-                  clients.map((client) => (
-                    <React.Fragment key={client._id}>
-                      <tr 
-                        className="hover:bg-gray-50 cursor-pointer"
-                        onClick={() => toggleClientRow(client._id)}
-                      >
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleClientRow(client._id);
-                              }}
-                              className="mr-2 text-gray-400 hover:text-gray-600"
-                            >
-                              {expandedClients.has(client._id) ? (
-                                <ChevronUp className="h-4 w-4" />
-                              ) : (
-                                <ChevronDown className="h-4 w-4" />
-                              )}
-                            </button>
-                            <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                                <Building className="h-4 w-4 sm:h-5 sm:w-5 text-primary-600" />
-                              </div>
-                            </div>
-                            <div className="ml-2 sm:ml-4">
-                              <div className="text-xs sm:text-sm font-medium text-gray-900">{client.companyName}</div>
-                              <div className="text-xs sm:text-sm text-gray-500">{client.phone}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <div className="text-xs sm:text-sm text-gray-900">{client.contactPerson}</div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <div className="text-xs sm:text-sm text-gray-900">{client.email}</div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <div className="text-xs sm:text-sm text-gray-900">{client.industry}</div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs rounded-full ${
-                            client.isActive 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-red-100 text-red-800'
-                          }`}>
-                            {client.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-xs sm:text-sm text-gray-500">
-                          {formatDate(client.createdAt)}
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
-                          <div className="flex justify-end space-x-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleViewDetails(client._id);
-                              }}
-                              className="text-primary-600 hover:text-primary-900"
-                              title="View Details"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEditClient(client._id);
-                              }}
-                              className="text-blue-600 hover:text-blue-900"
-                              title="Edit Client"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client._id, client.companyName);
-                              }}
-                              className="text-red-600 hover:text-red-900"
-                              title="Delete Client"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStatusUpdate(client._id, !client.isActive);
-                              }}
-                              className={client.isActive ? "text-red-600 hover:text-red-900" : "text-green-600 hover:text-green-900"}
-                              title={client.isActive ? "Deactivate" : "Activate"}
-                            >
-                              {client.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                      {expandedClients.has(client._id) && (
-                        <tr>
-                          <td colSpan="7" className="px-3 sm:px-4 lg:px-6 py-4 bg-gray-50">
+        <Card className="overflow-hidden">
+          {loading ? (
+            <div className="p-8">
+              <Loading message="Loading clients..." />
+            </div>
+          ) : (
+            <>
+              <Table
+                columns={clientTableColumns}
+                data={getTableData()}
+                emptyMessage={
+                  <div className="flex flex-col items-center py-8">
+                    <Building className="h-8 w-8 text-gray-400 mb-2" />
+                    <p className="text-sm text-gray-500">No clients found</p>
+                  </div>
+                }
+                onSort={handleTableSort}
+                onRowClick={(row) => toggleClientRow(row._id)}
+              />
+              
+              {/* Expandable Content */}
+              {getTableData().map((client) => (
+                expandedClients.has(client._id) && (
+                  <div key={`expanded-${client._id}`} className="px-4 py-4 bg-gray-50 border-t border-gray-200">
                             <div className="space-y-3">
                               <div className="flex items-center justify-between mb-3">
                                 <h4 className="text-sm font-semibold text-gray-900 flex items-center">
@@ -1430,85 +1495,83 @@ const ClientManagementContent = () => {
                                 </button>
                               </div>
                               {clientStaff[client._id] && clientStaff[client._id].length > 0 ? (
-                                <div className="overflow-x-auto">
-                                  <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-100">
-                                      <tr>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Name</th>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Email</th>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Phone</th>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Designation</th>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Department</th>
-                                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase">Status</th>
-                                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-700 uppercase">Actions</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
-                                      {clientStaff[client._id].map((staff) => (
-                                        <tr key={staff._id} className="hover:bg-gray-50">
-                                          <td className="px-3 py-2 text-xs text-gray-900">{staff.fullName}</td>
-                                          <td className="px-3 py-2 text-xs text-gray-900">{staff.email}</td>
-                                          <td className="px-3 py-2 text-xs text-gray-900">{staff.phone}</td>
-                                          <td className="px-3 py-2 text-xs text-gray-900">{staff.designation}</td>
-                                          <td className="px-3 py-2 text-xs text-gray-900">{staff.department || 'N/A'}</td>
-                                          <td className="px-3 py-2 text-xs">
-                                            <span className={`px-2 py-1 rounded-full ${
-                                              staff.isActive 
-                                                ? 'bg-green-100 text-green-800' 
-                                                : 'bg-red-100 text-red-800'
-                                            }`}>
-                                              {staff.isActive ? 'Active' : 'Inactive'}
-                                            </span>
-                                          </td>
-                                          <td className="px-3 py-2 text-right text-xs font-medium">
-                                            <div className="flex justify-end space-x-2">
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  handleOpenVesselModalForStaff(staff, client);
-                                                }}
-                                                className="text-green-600 hover:text-green-900"
-                                                title="Add Vessel"
-                                              >
-                                                <Ship className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  handleEditStaff(staff, client);
-                                                }}
-                                                className="text-blue-600 hover:text-blue-900"
-                                                title="Edit"
-                                              >
-                                                <Edit className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  handleOpenPermissions(staff, client);
-                                                }}
-                                                className="text-purple-600 hover:text-purple-900"
-                                                title="Manage Permissions"
-                                              >
-                                                <Shield className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  handleDeleteStaff(staff._id, client._id, staff.fullName);
-                                                }}
-                                                className="text-red-600 hover:text-red-900"
-                                                title="Delete"
-                                              >
-                                                <Trash2 className="h-3 w-3" />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
+                                <Table
+                                  columns={[
+                                    { key: 'fullName', label: 'Name', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                                    { key: 'email', label: 'Email', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                                    { key: 'phone', label: 'Phone', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                                    { key: 'designation', label: 'Designation', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                                    { key: 'department', label: 'Department', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                                    {
+                                      key: 'isActive',
+                                      label: 'Status',
+                                      sortable: true,
+                                      render: (value) => (
+                                        <span className={`px-2 py-1 rounded-full text-xs ${
+                                          value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                        }`}>
+                                          {value ? 'Active' : 'Inactive'}
+                                        </span>
+                                      )
+                                    },
+                                    {
+                                      key: 'actions',
+                                      label: 'Actions',
+                                      sortable: false,
+                                      align: 'right',
+                                      render: (value, row) => {
+                                        const staff = row;
+                                        return (
+                                          <div className="flex justify-end space-x-2">
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleOpenVesselModalForStaff(staff, client);
+                                              }}
+                                              className="text-green-600 hover:text-green-900"
+                                              title="Add Vessel"
+                                            >
+                                              <Ship className="h-3 w-3" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleEditStaff(staff, client);
+                                              }}
+                                              className="text-blue-600 hover:text-blue-900"
+                                              title="Edit"
+                                            >
+                                              <Edit className="h-3 w-3" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleOpenPermissions(staff, client);
+                                              }}
+                                              className="text-purple-600 hover:text-purple-900"
+                                              title="Manage Permissions"
+                                            >
+                                              <Shield className="h-3 w-3" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteStaff(staff._id, client._id, staff.fullName);
+                                              }}
+                                              className="text-red-600 hover:text-red-900"
+                                              title="Delete"
+                                            >
+                                              <Trash2 className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        );
+                                      }
+                                    }
+                                  ]}
+                                  data={clientStaff[client._id]}
+                                  headerBgColor="#00AADB"
+                                  emptyMessage="No staff members found. Click 'Add Staff' to create one."
+                                />
                               ) : (
                                 <div className="text-center py-4 text-sm text-gray-500">
                                   No staff members found. Click "Add Staff" to create one.
@@ -1572,135 +1635,136 @@ const ClientManagementContent = () => {
                                       {/* Vessels List */}
                                       {fleet.vessels && fleet.vessels.length > 0 && (
                                         <div className="mt-3 pt-3 border-t border-gray-100">
-                                          <div className="overflow-x-auto">
-                                            <table className="min-w-full divide-y divide-gray-200">
-                                              <thead className="bg-gray-50">
-                                                <tr>
-                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Vessel Name</th>
-                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Vessel Type</th>
-                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">MMSI</th>
-                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">IMO</th>
-                                                  <th className="px-2 py-1.5 text-left text-xs font-medium text-gray-700 uppercase">Status</th>
-                                                  <th className="px-2 py-1.5 text-right text-xs font-medium text-gray-700 uppercase">Actions</th>
-                                                </tr>
-                                              </thead>
-                                              <tbody className="bg-white divide-y divide-gray-200">
-                                                {fleet.vessels.map((vessel) => (
-                                                  <tr key={vessel._id} className="hover:bg-gray-50">
-                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.name}</td>
-                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.vesselType || 'N/A'}</td>
-                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.mmsi || 'N/A'}</td>
-                                                    <td className="px-2 py-1.5 text-xs text-gray-900">{vessel.imo || 'N/A'}</td>
-                                                    <td className="px-2 py-1.5 text-xs">
-                                                      <span className={`px-2 py-0.5 rounded-full text-xs ${
-                                                        vessel.status === 'Active' 
-                                                          ? 'bg-green-100 text-green-800' 
-                                                          : vessel.status === 'In Maintenance'
-                                                          ? 'bg-yellow-100 text-yellow-800'
-                                                          : 'bg-gray-100 text-gray-800'
-                                                      }`}>
-                                                        {vessel.status}
-                                                      </span>
-                                                    </td>
-                                                    <td className="px-2 py-1.5 text-right text-xs font-medium">
-                                                      <div className="flex justify-end space-x-2">
-                                                        {transferringVessel?._id === vessel._id ? (
-                                                          <div className="flex items-center space-x-2">
-                                                            <select
-                                                              value={transferFleetId}
-                                                              onChange={(e) => setTransferFleetId(e.target.value)}
-                                                              onClick={(e) => e.stopPropagation()}
-                                                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 bg-white"
-                                                              autoFocus
-                                                            >
-                                                              <option value="">Select Fleet</option>
-                                                              {(() => {
-                                                                const allFleets = clientFleets[client._id] || [];
-                                                                const currentFleetId = fleet._id?.toString() || String(fleet._id);
-                                                                const otherFleets = allFleets.filter(f => {
-                                                                  if (!f || !f._id) return false;
-                                                                  const fId = f._id?.toString() || String(f._id);
-                                                                  return fId && fId !== currentFleetId;
-                                                                });
-                                                                
-                                                                if (otherFleets.length === 0) {
-                                                                  return <option value="" disabled>No other fleets available</option>;
-                                                                }
-                                                                
-                                                                return otherFleets.map((f) => (
-                                                                  <option key={f._id} value={f._id}>
-                                                                    {f.country}
-                                                                  </option>
-                                                                ));
-                                                              })()}
-                                                            </select>
-                                                            <button
-                                                              onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleTransferVessel(vessel, fleet, client);
-                                                              }}
-                                                              className="text-green-600 hover:text-green-900"
-                                                              title="Confirm Transfer"
-                                                              disabled={!transferFleetId}
-                                                            >
-                                                              <ArrowRight className="h-3 w-3" />
-                                                            </button>
-                                                            <button
-                                                              onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                setTransferringVessel(null);
-                                                                setTransferFleetId('');
-                                                              }}
-                                                              className="text-gray-600 hover:text-gray-900"
-                                                              title="Cancel"
-                                                            >
-                                                              <X className="h-3 w-3" />
-                                                            </button>
-                                                          </div>
-                                                        ) : (
-                                                          <>
-                                                            <button
-                                                              onClick={async (e) => {
-                                                                e.stopPropagation();
-                                                                // Always refresh fleets to ensure we have latest data
-                                                                await fetchClientFleets(client._id);
-                                                                setTransferringVessel(vessel);
-                                                                setTransferFleetId('');
-                                                              }}
-                                                              className="text-purple-600 hover:text-purple-900"
-                                                              title="Transfer Vessel"
-                                                            >
-                                                              <ArrowRight className="h-3 w-3" />
-                                                            </button>
-                                                            <button
-                                                              onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleEditVessel(vessel, fleet, client);
-                                                              }}
-                                                              className="text-blue-600 hover:text-blue-900"
-                                                              title="Edit"
-                                                            >
-                                                              <Edit className="h-3 w-3" />
-                                                            </button>
-                                                            <button
-                                                              onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleDeleteVessel(vessel._id, client._id, vessel.name);
-                                                              }}
-                                                              className="text-red-600 hover:text-red-900"
-                                                              title="Delete"
-                                                            >
-                                                              <Trash2 className="h-3 w-3" />
-                                                            </button>
-                                                          </>
-                                                        )}
-                                                      </div>
-                                                    </td>
-                                                  </tr>
-                                                ))}
-                                              </tbody>
-                                            </table>
-                                          </div>
+                                          <Table
+                                            columns={[
+                                              { key: 'name', label: 'Vessel Name', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                                              { key: 'vesselType', label: 'Vessel Type', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                                              { key: 'mmsi', label: 'MMSI', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                                              { key: 'imo', label: 'IMO', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                                              {
+                                                key: 'status',
+                                                label: 'Status',
+                                                sortable: true,
+                                                render: (value) => (
+                                                  <span className={`px-2 py-0.5 rounded-full text-xs ${
+                                                    value === 'Active' 
+                                                      ? 'bg-green-100 text-green-800' 
+                                                      : value === 'In Maintenance'
+                                                      ? 'bg-yellow-100 text-yellow-800'
+                                                      : 'bg-gray-100 text-gray-800'
+                                                  }`}>
+                                                    {value || 'N/A'}
+                                                  </span>
+                                                )
+                                              },
+                                              {
+                                                key: 'actions',
+                                                label: 'Actions',
+                                                sortable: false,
+                                                align: 'right',
+                                                render: (value, row) => {
+                                                  const vessel = row;
+                                                  return (
+                                                    <div className="flex justify-end space-x-2">
+                                                      {transferringVessel?._id === vessel._id ? (
+                                                        <div className="flex items-center space-x-2">
+                                                          <select
+                                                            value={transferFleetId}
+                                                            onChange={(e) => setTransferFleetId(e.target.value)}
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 bg-white"
+                                                            autoFocus
+                                                          >
+                                                            <option value="">Select Fleet</option>
+                                                            {(() => {
+                                                              const allFleets = clientFleets[client._id] || [];
+                                                              const currentFleetId = fleet._id?.toString() || String(fleet._id);
+                                                              const otherFleets = allFleets.filter(f => {
+                                                                if (!f || !f._id) return false;
+                                                                const fId = f._id?.toString() || String(f._id);
+                                                                return fId && fId !== currentFleetId;
+                                                              });
+                                                              
+                                                              if (otherFleets.length === 0) {
+                                                                return <option value="" disabled>No other fleets available</option>;
+                                                              }
+                                                              
+                                                              return otherFleets.map((f) => (
+                                                                <option key={f._id} value={f._id}>
+                                                                  {f.country}
+                                                                </option>
+                                                              ));
+                                                            })()}
+                                                          </select>
+                                                          <button
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleTransferVessel(vessel, fleet, client);
+                                                            }}
+                                                            className="text-green-600 hover:text-green-900"
+                                                            title="Confirm Transfer"
+                                                            disabled={!transferFleetId}
+                                                          >
+                                                            <ArrowRight className="h-3 w-3" />
+                                                          </button>
+                                                          <button
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              setTransferringVessel(null);
+                                                              setTransferFleetId('');
+                                                            }}
+                                                            className="text-gray-600 hover:text-gray-900"
+                                                            title="Cancel"
+                                                          >
+                                                            <X className="h-3 w-3" />
+                                                          </button>
+                                                        </div>
+                                                      ) : (
+                                                        <>
+                                                          <button
+                                                            onClick={async (e) => {
+                                                              e.stopPropagation();
+                                                              // Always refresh fleets to ensure we have latest data
+                                                              await fetchClientFleets(client._id);
+                                                              setTransferringVessel(vessel);
+                                                              setTransferFleetId('');
+                                                            }}
+                                                            className="text-purple-600 hover:text-purple-900"
+                                                            title="Transfer Vessel"
+                                                          >
+                                                            <ArrowRight className="h-3 w-3" />
+                                                          </button>
+                                                          <button
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleEditVessel(vessel, fleet, client);
+                                                            }}
+                                                            className="text-blue-600 hover:text-blue-900"
+                                                            title="Edit"
+                                                          >
+                                                            <Edit className="h-3 w-3" />
+                                                          </button>
+                                                          <button
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              handleDeleteVessel(vessel._id, client._id, vessel.name);
+                                                            }}
+                                                            className="text-red-600 hover:text-red-900"
+                                                            title="Delete"
+                                                          >
+                                                            <Trash2 className="h-3 w-3" />
+                                                          </button>
+                                                        </>
+                                                      )}
+                                                    </div>
+                                                  );
+                                                }
+                                              }
+                                            ]}
+                                            data={fleet.vessels}
+                                            headerBgColor="#00AADB"
+                                            emptyMessage="No vessels found"
+                                          />
                                         </div>
                                       )}
                                     </div>
@@ -1713,150 +1777,43 @@ const ClientManagementContent = () => {
                               )}
                             </div>
                           </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-              <div className="flex-1 flex justify-between sm:hidden">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
-              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm text-gray-700">
-                    Showing <span className="font-medium">{(currentPage - 1) * limit + 1}</span> to{' '}
-                    <span className="font-medium">{Math.min(currentPage * limit, total)}</span> of{' '}
-                    <span className="font-medium">{total}</span> results
-                  </p>
-                </div>
-                <div>
-                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                      disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      <ChevronLeft className="h-5 w-5" />
-                    </button>
-                    {[...Array(totalPages)].map((_, i) => (
-                      <button
-                        key={i + 1}
-                        onClick={() => setCurrentPage(i + 1)}
-                        className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                          currentPage === i + 1
-                            ? 'z-10 bg-primary-50 border-primary-500 text-primary-600'
-                            : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                      disabled={currentPage === totalPages}
-                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      <ChevronRight className="h-5 w-5" />
-                    </button>
-                  </nav>
-                </div>
-              </div>
-            </div>
+                  </div>
+                )
+              ))}
+            </>
           )}
-        </div>
+        </Card>
+        
+        {/* Pagination - Using TableFooter Component */}
+        {totalPages > 1 && (
+          <div className="mt-3">
+            <TableFooter
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={total}
+              itemsPerPage={limit}
+              onPageChange={setCurrentPage}
+              itemsPerPageOptions={[10, 20, 50, 100]}
+            />
+          </div>
+        )}
 
-      
-      </div>
-
-      {/* Client Detail Modal */}
-      {showDetailModal && selectedClient && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-3">
-                <h3 className="text-base font-medium text-gray-900">Client Details</h3>
-                <button
-                  onClick={() => setShowDetailModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Company Name</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedClient.companyName}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Industry</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedClient.industry}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Contact Person</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedClient.contactPerson}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Email</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedClient.email}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Phone</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedClient.phone}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Status</label>
-                    <span className={`mt-1 inline-flex px-2 py-1 text-xs rounded-full ${
-                      selectedClient.isActive 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {selectedClient.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Address</label>
-                  <p className="mt-1 text-sm text-gray-900">{selectedClient.address}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Created At</label>
-                  <p className="mt-1 text-sm text-gray-900">{formatDate(selectedClient.createdAt)}</p>
-                </div>
-                {selectedClient.lastLogin && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Last Login</label>
-                    <p className="mt-1 text-sm text-gray-900">{formatDate(selectedClient.lastLogin)}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
+      {/* Client Detail Modal - Using ViewModal */}
+      <ViewModal
+        isOpen={showDetailModal && !!selectedClient}
+        onClose={() => {
+          setShowDetailModal(false);
+          setSidebarOpen(true);
+        }}
+        title="Client Details"
+        size="xl"
+        footer={
+          selectedClient && (
+            <div className="flex flex-col sm:flex-row justify-end gap-2 w-full">
+              <div className="flex flex-col sm:flex-row gap-2 flex-wrap sm:justify-end">
                 <button
                   onClick={() => handleStatusUpdate(selectedClient._id, !selectedClient.isActive)}
-                  className={`px-4 py-2 rounded-lg ${
+                  className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 w-full sm:w-auto ${
                     selectedClient.isActive
                       ? 'bg-red-600 text-white hover:bg-red-700'
                       : 'bg-green-600 text-white hover:bg-green-700'
@@ -1865,164 +1822,208 @@ const ClientManagementContent = () => {
                   {selectedClient.isActive ? 'Deactivate' : 'Activate'}
                 </button>
                 <button
-                  onClick={() => setShowDetailModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    setSidebarOpen(true);
+                  }}
+                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 font-medium transition-all duration-200 w-full sm:w-auto"
                 >
                   Close
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Client Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
-              <div className="flex items-center space-x-3">
-                <Building className="h-6 w-6" />
-                <h3 className="text-xl font-bold">Create New Client</h3>
-              </div>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-            
-            {/* Form Content */}
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Left Column */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Company Name *</label>
-                    <input
-                      type="text"
-                      value={createForm.companyName}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, companyName: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter company name"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                    <input
-                      type="email"
-                      value={createForm.email}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter email address"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
-                    <input
-                      type="password"
-                      value={createForm.password}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, password: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter password"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Contact Person *</label>
-                    <input
-                      type="text"
-                      value={createForm.contactPerson}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, contactPerson: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter contact person name"
-                      required
-                    />
-                  </div>
+          )
+        }
+      >
+        {selectedClient && (
+          <div className="space-y-4">
+            {/* Client Information */}
+            <div>
+              <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
+              <div className="space-y-1.5">
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Company Name:</span>
+                  <span className="text-gray-900">{selectedClient.companyName || 'N/A'}</span>
                 </div>
-
-                {/* Right Column */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
-                    <input
-                      type="tel"
-                      value={createForm.phone}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, phone: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter phone number"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Industry *</label>
-                    <input
-                      type="text"
-                      value={createForm.industry}
-                      onChange={(e) => setCreateForm(prev => ({ ...prev, industry: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter industry"
-                      required
-                    />
-                  </div>
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Contact Person:</span>
+                  <span className="text-gray-900">{selectedClient.contactPerson || 'N/A'}</span>
                 </div>
-              </div>
-
-              {/* Full Width Address Field */}
-              <div className="mt-4">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
-                <textarea
-                  value={createForm.address}
-                  onChange={(e) => setCreateForm(prev => ({ ...prev, address: e.target.value }))}
-                  rows={3}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
-                  placeholder="Enter company address"
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreateClient}
-                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
-                >
-                  Create Client
-                </button>
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Email:</span>
+                  <span className="text-gray-900">{selectedClient.email || 'N/A'}</span>
+                </div>
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Phone:</span>
+                  <span className="text-gray-900">{selectedClient.phone || 'N/A'}</span>
+                </div>
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Industry:</span>
+                  <span className="text-gray-900">{selectedClient.industry || 'N/A'}</span>
+                </div>
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Status:</span>
+                  <span className={`inline-flex px-2 py-1 text-xs rounded-full ${
+                    selectedClient.isActive 
+                      ? 'bg-green-100 text-green-800' 
+                      : 'bg-red-100 text-red-800'
+                  }`}>
+                    {selectedClient.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                {selectedClient.address && (
+                  <div>
+                    <span className="font-medium text-gray-700 block mb-2">Address:</span>
+                    <p className="text-gray-900 bg-gray-50 p-3 rounded">{selectedClient.address}</p>
+                  </div>
+                )}
+                <div className="flex">
+                  <span className="font-medium text-gray-700 w-32">Created At:</span>
+                  <span className="text-gray-900">{formatDate(selectedClient.createdAt)}</span>
+                </div>
+                {selectedClient.lastLogin && (
+                  <div className="flex">
+                    <span className="font-medium text-gray-700 w-32">Last Login:</span>
+                    <span className="text-gray-900">{formatDate(selectedClient.lastLogin)}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
+        )}
+      </ViewModal>
+
+      {/* Create Client Modal - Using AddModal */}
+      <AddModal
+        isOpen={showCreateModal}
+        onClose={() => {
+          setShowCreateModal(false);
+          setCreateForm({
+            companyName: '',
+            email: '',
+            password: '',
+            contactPerson: '',
+            phone: '',
+            address: '',
+            industry: ''
+          });
+        }}
+        onSave={handleCreateClient}
+        title="Create New Client"
+        size="xl"
+        saveLabel="Create Client"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Company Name *</label>
+            <input
+              type="text"
+              value={createForm.companyName}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, companyName: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter company name"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+            <input
+              type="email"
+              value={createForm.email}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, email: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter email address"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Password *</label>
+            <input
+              type="password"
+              value={createForm.password}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, password: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter password"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Contact Person *</label>
+            <input
+              type="text"
+              value={createForm.contactPerson}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter contact person name"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
+            <input
+              type="tel"
+              value={createForm.phone}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, phone: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter phone number"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Industry *</label>
+            <input
+              type="text"
+              value={createForm.industry}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, industry: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter industry"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
+            <textarea
+              value={createForm.address}
+              onChange={(e) => setCreateForm(prev => ({ ...prev, address: e.target.value }))}
+              rows={3}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter company address"
+            />
+          </div>
         </div>
-      )}
+      </AddModal>
 
       {/* Edit Client Modal */}
-      {showEditModal && editingClient && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
-              <div className="flex items-center space-x-3">
-                <Edit className="h-6 w-6" />
-                <h3 className="text-xl font-bold">Edit Client</h3>
-              </div>
+      <Modal
+        isOpen={showEditModal && !!editingClient}
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingClient(null);
+          setShowClientPassword(false);
+          setEditForm({
+            companyName: '',
+            email: '',
+            password: '',
+            contactPerson: '',
+            phone: '',
+            address: '',
+            industry: ''
+          });
+        }}
+        title="Edit Client"
+        size="lg"
+        footer={
+          <div className="flex justify-end gap-3">
               <button
                 onClick={() => {
                   setShowEditModal(false);
                   setEditingClient(null);
-                  setShowClientPassword(false);
                   setEditForm({
                     companyName: '',
                     email: '',
@@ -2033,56 +2034,69 @@ const ClientManagementContent = () => {
                     industry: ''
                   });
                 }}
-                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
-              >
-                <X className="h-6 w-6" />
+              className="modal-button modal-button-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleUpdateClient}
+              className="modal-button modal-button-primary"
+            >
+              Update Client
               </button>
             </div>
-            
-            {/* Form Content */}
-            <div className="p-6">
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+        }
+      >
+        {editingClient && (
+          <>
+            <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-sm text-gray-700">
                   <span className="font-semibold text-gray-900">Editing:</span> {editingClient.companyName}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Left Column */}
-                <div className="space-y-4">
+              <div className="space-y-5">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Company Name *</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Company Name <span className="text-red-500">*</span>
+                  </label>
                     <input
                       type="text"
                       value={editForm.companyName}
                       onChange={(e) => setEditForm(prev => ({ ...prev, companyName: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter company name"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Email <span className="text-red-500">*</span>
+                  </label>
                     <input
                       type="email"
                       value={editForm.email}
                       onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter email address"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Password (Leave blank to keep current)</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Password <span className="text-gray-400 text-xs normal-case">(Leave blank to keep current)</span>
+                  </label>
                     <div className="relative">
                       <input
                         key={`password-${editingClient?._id || 'new'}`}
                         type={showClientPassword ? 'text' : 'password'}
                         value={editForm.password}
                         onChange={(e) => setEditForm(prev => ({ ...prev, password: e.target.value }))}
-                        className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                         placeholder="Enter new password (optional)"
                         autoComplete="new-password"
                         autoSave="off"
@@ -2090,7 +2104,8 @@ const ClientManagementContent = () => {
                       <button
                         type="button"
                         onClick={() => setShowClientPassword(!showClientPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                      aria-label={showClientPassword ? 'Hide password' : 'Show password'}
                       >
                         {showClientPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
@@ -2098,12 +2113,14 @@ const ClientManagementContent = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Contact Person *</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Contact Person <span className="text-red-500">*</span>
+                  </label>
                     <input
                       type="text"
                       value={editForm.contactPerson}
                       onChange={(e) => setEditForm(prev => ({ ...prev, contactPerson: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter contact person name"
                       required
                     />
@@ -2111,26 +2128,30 @@ const ClientManagementContent = () => {
                 </div>
 
                 {/* Right Column */}
-                <div className="space-y-4">
+              <div className="space-y-5">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Phone <span className="text-red-500">*</span>
+                  </label>
                     <input
                       type="tel"
                       value={editForm.phone}
                       onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter phone number"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Industry *</label>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                    Industry <span className="text-red-500">*</span>
+                  </label>
                     <input
                       type="text"
                       value={editForm.industry}
                       onChange={(e) => setEditForm(prev => ({ ...prev, industry: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter industry"
                       required
                     />
@@ -2139,210 +2160,253 @@ const ClientManagementContent = () => {
               </div>
 
               {/* Full Width Address Field */}
-              <div className="mt-4">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+            <div className="mt-6">
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                Address
+              </label>
                 <textarea
                   value={editForm.address}
                   onChange={(e) => setEditForm(prev => ({ ...prev, address: e.target.value }))}
                   rows={3}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 resize-none"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 resize-none transition-all"
                   placeholder="Enter company address"
                 />
               </div>
+          </>
+        )}
+      </Modal>
 
-              {/* Action Buttons */}
-              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setEditingClient(null);
-                    setEditForm({
-                      companyName: '',
-                      email: '',
-                      password: '',
-                      contactPerson: '',
-                      phone: '',
-                      address: '',
-                      industry: ''
-                    });
-                  }}
-                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleUpdateClient}
-                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
-                >
-                  Update Client
-                </button>
-              </div>
-            </div>
+      {/* Staff Modal - Using AddModal for Add, EditModal for Edit */}
+      {!editingStaff ? (
+        <AddModal
+          isOpen={showStaffModal && selectedStaffClient !== null}
+          onClose={() => {
+            setShowStaffModal(false);
+            setSelectedStaffClient(null);
+            setEditingStaff(null);
+            setStaffForm({
+              fullName: '',
+              email: '',
+              password: '',
+              phone: '',
+              designation: '',
+              department: ''
+            });
+            setShowPassword(false);
+          }}
+          onSave={() => {
+            handleCreateStaff({ preventDefault: () => {} });
+          }}
+          title="Add Staff Member"
+          size="lg"
+          saveLabel="Create Staff"
+        >
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm text-gray-700">
+              <span className="font-semibold text-gray-900">Client:</span> {selectedStaffClient?.companyName}
+            </p>
           </div>
-        </div>
-      )}
 
-      {/* Staff Modal */}
-      {showStaffModal && selectedStaffClient && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl">
-            {/* Header */}
-            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
-              <div className="flex items-center space-x-3">
-                <Users className="h-6 w-6" />
-                <h3 className="text-xl font-bold">
-                  {editingStaff ? 'Edit Staff Member' : 'Add Staff Member'}
-                </h3>
-              </div>
-              <button
-                onClick={() => {
-                  setShowStaffModal(false);
-                  setSelectedStaffClient(null);
-                  setEditingStaff(null);
-                  setStaffForm({
-                    fullName: '',
-                    email: '',
-                    password: '',
-                    phone: '',
-                    designation: '',
-                    department: ''
-                  });
-                  setShowPassword(false);
-                }}
-                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-            
-            {/* Form Content */}
-            <div className="p-6">
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold text-gray-900">Client:</span> {selectedStaffClient.companyName}
-                </p>
+          <form onSubmit={handleCreateStaff} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={staffForm.fullName}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, fullName: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter full name"
+                />
               </div>
 
-              <form onSubmit={handleCreateStaff} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={staffForm.fullName}
-                      onChange={(e) => setStaffForm(prev => ({ ...prev, fullName: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter full name"
-                    />
-                  </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter email address"
+                />
+              </div>
 
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                    <input
-                      type="email"
-                      required
-                      value={staffForm.email}
-                      onChange={(e) => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter email address"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Password {editingStaff ? '(leave blank to keep current)' : '*'}
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required={!editingStaff}
-                        minLength={6}
-                        value={staffForm.password}
-                        onChange={(e) => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                        className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                        placeholder={editingStaff ? "Enter new password (optional)" : "Enter password (min 6 characters)"}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      >
-                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                      </button>
-                    </div>
-                    {editingStaff && (
-                      <p className="mt-1 text-xs text-gray-500">Leave blank to keep current password</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={staffForm.phone}
-                      onChange={(e) => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter phone number"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
-                    <input
-                      type="text"
-                      required
-                      value={staffForm.designation}
-                      onChange={(e) => setStaffForm(prev => ({ ...prev, designation: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter designation"
-                    />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
-                    <input
-                      type="text"
-                      value={staffForm.department}
-                      onChange={(e) => setStaffForm(prev => ({ ...prev, department: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter department (optional)"
-                    />
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={staffForm.password}
+                    onChange={(e) => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                    className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    placeholder="Enter password (min 6 characters)"
+                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowStaffModal(false);
-                      setSelectedStaffClient(null);
-                      setEditingStaff(null);
-                      setStaffForm({
-                        fullName: '',
-                        email: '',
-                        phone: '',
-                        designation: '',
-                        department: ''
-                      });
-                    }}
-                    className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
-                  >
-                    {editingStaff ? 'Update Staff' : 'Create Staff'}
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
-              </form>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
+                <input
+                  type="tel"
+                  required
+                  value={staffForm.phone}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter phone number"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
+                <input
+                  type="text"
+                  required
+                  value={staffForm.designation}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, designation: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter designation"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
+                <input
+                  type="text"
+                  value={staffForm.department}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, department: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter department (optional)"
+                />
+              </div>
             </div>
+          </form>
+        </AddModal>
+      ) : (
+        <EditModal
+          isOpen={showStaffModal && selectedStaffClient !== null}
+          onClose={() => {
+            setShowStaffModal(false);
+            setSelectedStaffClient(null);
+            setEditingStaff(null);
+            setStaffForm({
+              fullName: '',
+              email: '',
+              password: '',
+              phone: '',
+              designation: '',
+              department: ''
+            });
+            setShowPassword(false);
+          }}
+          onSave={() => {
+            handleCreateStaff({ preventDefault: () => {} });
+          }}
+          title="Edit Staff Member"
+          size="lg"
+          saveButtonText="Update Staff"
+        >
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm text-gray-700">
+              <span className="font-semibold text-gray-900">Client:</span> {selectedStaffClient?.companyName}
+            </p>
           </div>
-        </div>
+
+          <form onSubmit={handleCreateStaff} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={staffForm.fullName}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, fullName: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter full name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter email address"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Password (leave blank to keep current)</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={6}
+                    value={staffForm.password}
+                    onChange={(e) => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                    className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                    placeholder="Enter new password (optional)"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">Leave blank to keep current password</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
+                <input
+                  type="tel"
+                  required
+                  value={staffForm.phone}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter phone number"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
+                <input
+                  type="text"
+                  required
+                  value={staffForm.designation}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, designation: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter designation"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
+                <input
+                  type="text"
+                  value={staffForm.department}
+                  onChange={(e) => setStaffForm(prev => ({ ...prev, department: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter department (optional)"
+                />
+              </div>
+            </div>
+          </form>
+        </EditModal>
       )}
 
       {/* Staff Permissions Modal */}
@@ -2719,168 +2783,234 @@ const ClientManagementContent = () => {
         </div>
       )}
 
-      {/* Vessel Modal */}
-      {showVesselModal && selectedFleetClient && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl">
-            <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
-              <div className="flex items-center space-x-3">
-                <Ship className="h-6 w-6" />
-                <h3 className="text-xl font-bold">
-                  {editingVessel ? 'Edit Vessel' : 'Add Vessel'}
-                </h3>
+      {/* Vessel Modal - Using AddModal for Add, EditModal for Edit */}
+      {!editingVessel ? (
+        <AddModal
+          isOpen={showVesselModal && selectedFleetClient !== null}
+          onClose={() => {
+            setShowVesselModal(false);
+            setSelectedFleetForVessel(null);
+            setSelectedFleetClient(null);
+            setEditingVessel(null);
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
+          }}
+          onSave={() => {
+            handleCreateVessel({ preventDefault: () => {} });
+          }}
+          title="Add Vessel"
+          size="lg"
+          saveLabel="Create Vessel"
+        >
+          <form onSubmit={handleCreateVessel} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
+              <div className="flex gap-2">
+                <select
+                  required
+                  value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    if (selectedId === 'add_new') {
+                      // Mark that we should reopen vessel modal after fleet creation
+                      setShouldReopenVesselModal(true);
+                      // Open fleet modal
+                      setShowVesselModal(false);
+                      handleOpenFleetModal(selectedFleetClient);
+                    } else {
+                      // Find and set the selected fleet
+                      const fleets = clientFleets[selectedFleetClient._id] || [];
+                      const selectedFleet = fleets.find(f => f._id === selectedId);
+                      if (selectedFleet) {
+                        setSelectedFleetForVessel(selectedFleet);
+                        setVesselForm(prev => ({ ...prev, selectedFleetId: selectedId }));
+                      }
+                    }
+                  }}
+                  className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                >
+                  <option value="">Select Fleet</option>
+                  {clientFleets[selectedFleetClient?._id]?.map((fleet) => (
+                    <option key={fleet._id} value={fleet._id}>
+                      {fleet.country}
+                    </option>
+                  ))}
+                  <option value="add_new" className="font-semibold text-primary-600">
+                    + Add New Fleet
+                  </option>
+                </select>
               </div>
-              <button
-                onClick={() => {
-                  setShowVesselModal(false);
-                  setSelectedFleetForVessel(null);
-                  setSelectedFleetClient(null);
-                  setEditingVessel(null);
-                  setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
-                }}
-                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20"
-              >
-                <X className="h-6 w-6" />
-              </button>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
+              <input
+                type="text"
+                required
+                value={vesselForm.name}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, name: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                placeholder="Enter vessel name"
+              />
             </div>
 
-            <form onSubmit={handleCreateVessel} className="p-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
-                  <div className="flex gap-2">
-                    <select
-                      required
-                      value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
-                      disabled={editingVessel}
-                      onChange={(e) => {
-                        const selectedId = e.target.value;
-                        if (selectedId === 'add_new') {
-                          // Mark that we should reopen vessel modal after fleet creation
-                          setShouldReopenVesselModal(true);
-                          // Open fleet modal
-                          setShowVesselModal(false);
-                          handleOpenFleetModal(selectedFleetClient);
-                        } else {
-                          // Find and set the selected fleet
-                          const fleets = clientFleets[selectedFleetClient._id] || [];
-                          const selectedFleet = fleets.find(f => f._id === selectedId);
-                          if (selectedFleet) {
-                            setSelectedFleetForVessel(selectedFleet);
-                            setVesselForm(prev => ({ ...prev, selectedFleetId: selectedId }));
-                          }
-                        }
-                      }}
-                      className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                    >
-                      <option value="">Select Fleet</option>
-                      {clientFleets[selectedFleetClient._id]?.map((fleet) => (
-                        <option key={fleet._id} value={fleet._id}>
-                          {fleet.country}
-                        </option>
-                      ))}
-                      <option value="add_new" className="font-semibold text-primary-600">
-                        + Add New Fleet
-                      </option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={vesselForm.name}
-                    onChange={(e) => setVesselForm(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                    placeholder="Enter vessel name"
-                  />
-                </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
+              <select
+                value={vesselForm.vesselType}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+              >
+                <option value="">Select Vessel Type</option>
+                {ALL_VESSEL_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
-                  <select
-                    value={vesselForm.vesselType}
-                    onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  >
-                    <option value="">Select Vessel Type</option>
-                    {ALL_VESSEL_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">MMSI</label>
-                    <input
-                      type="text"
-                      value={vesselForm.mmsi}
-                      onChange={(e) => setVesselForm(prev => ({ ...prev, mmsi: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter MMSI (optional)"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">IMO</label>
-                    <input
-                      type="text"
-                      value={vesselForm.imo}
-                      onChange={(e) => setVesselForm(prev => ({ ...prev, imo: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                      placeholder="Enter IMO (optional)"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                  <select
-                    value={vesselForm.status}
-                    onChange={(e) => setVesselForm(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="In Maintenance">In Maintenance</option>
-                    <option value="Archived">Archived</option>
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">MMSI</label>
+                <input
+                  type="text"
+                  value={vesselForm.mmsi}
+                  onChange={(e) => setVesselForm(prev => ({ ...prev, mmsi: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter MMSI (optional)"
+                />
               </div>
 
-              <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowVesselModal(false);
-                    setSelectedFleetForVessel(null);
-                    setSelectedFleetClient(null);
-                    setEditingVessel(null);
-                    setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
-                  }}
-                  className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all font-medium shadow-lg hover:shadow-xl"
-                >
-                  {editingVessel ? 'Update Vessel' : 'Create Vessel'}
-                </button>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">IMO</label>
+                <input
+                  type="text"
+                  value={vesselForm.imo}
+                  onChange={(e) => setVesselForm(prev => ({ ...prev, imo: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter IMO (optional)"
+                />
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+              <select
+                value={vesselForm.status}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, status: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+              >
+                <option value="Active">Active</option>
+                <option value="In Maintenance">In Maintenance</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+          </form>
+        </AddModal>
+      ) : (
+        <EditModal
+          isOpen={showVesselModal && selectedFleetClient !== null}
+          onClose={() => {
+            setShowVesselModal(false);
+            setSelectedFleetForVessel(null);
+            setSelectedFleetClient(null);
+            setEditingVessel(null);
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
+          }}
+          onSave={() => {
+            handleCreateVessel({ preventDefault: () => {} });
+          }}
+          title="Edit Vessel"
+          size="lg"
+          saveButtonText="Update Vessel"
+        >
+          <form onSubmit={handleCreateVessel} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
+              <div className="flex gap-2">
+                <select
+                  required
+                  value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
+                  disabled={true}
+                  className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-gray-100 text-gray-700 cursor-not-allowed"
+                >
+                  <option value={selectedFleetForVessel?._id}>
+                    {selectedFleetForVessel?.country || 'Select Fleet'}
+                  </option>
+                </select>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">Fleet cannot be changed when editing</p>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
+              <input
+                type="text"
+                required
+                value={vesselForm.name}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, name: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                placeholder="Enter vessel name"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
+              <select
+                value={vesselForm.vesselType}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+              >
+                <option value="">Select Vessel Type</option>
+                {ALL_VESSEL_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">MMSI</label>
+                <input
+                  type="text"
+                  value={vesselForm.mmsi}
+                  onChange={(e) => setVesselForm(prev => ({ ...prev, mmsi: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter MMSI (optional)"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">IMO</label>
+                <input
+                  type="text"
+                  value={vesselForm.imo}
+                  onChange={(e) => setVesselForm(prev => ({ ...prev, imo: e.target.value }))}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                  placeholder="Enter IMO (optional)"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+              <select
+                value={vesselForm.status}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, status: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+              >
+                <option value="Active">Active</option>
+                <option value="In Maintenance">In Maintenance</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+          </form>
+        </EditModal>
       )}
-        </div>
-      </div>
 
       {/* Delete Confirmation Modals */}
-      <DeleteConfirmationModal
+      {/* Delete Client Modal - Using DeleteModal */}
+      <DeleteModal
         isOpen={showDeleteClientModal}
         onClose={() => {
           if (!isDeleting) {
@@ -2895,7 +3025,8 @@ const ClientManagementContent = () => {
         isLoading={isDeleting}
       />
 
-      <DeleteConfirmationModal
+      {/* Delete Staff Modal - Using DeleteModal */}
+      <DeleteModal
         isOpen={showDeleteStaffModal}
         onClose={() => {
           if (!isDeleting) {
@@ -2910,7 +3041,8 @@ const ClientManagementContent = () => {
         isLoading={isDeleting}
       />
 
-      <DeleteConfirmationModal
+      {/* Delete Fleet Modal - Using DeleteModal */}
+      <DeleteModal
         isOpen={showDeleteFleetModal}
         onClose={() => {
           if (!isDeleting) {
@@ -2925,7 +3057,8 @@ const ClientManagementContent = () => {
         isLoading={isDeleting}
       />
 
-      <DeleteConfirmationModal
+      {/* Delete Vessel Modal - Using DeleteModal */}
+      <DeleteModal
         isOpen={showDeleteVesselModal}
         onClose={() => {
           if (!isDeleting) {
@@ -2939,7 +3072,7 @@ const ClientManagementContent = () => {
         warningMessage="This action cannot be undone."
         isLoading={isDeleting}
       />
-    </div>
+    </PageLayout>
   );
 };
 

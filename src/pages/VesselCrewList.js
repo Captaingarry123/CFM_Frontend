@@ -5,8 +5,9 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Loading, Card, Badge, Table, ViewModal } from '../components/common';
 
 const VesselCrewList = () => {
   const { user, logout } = useAuth();
@@ -509,8 +510,8 @@ const VesselCrewList = () => {
       } transition-all duration-300 overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
-          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0 py-3">
+          <div className="px-2 sm:px-3 md:px-4">
+            <div className="flex items-center justify-between py-3">
               <div className="flex items-center">
                 <button
                   onClick={() => navigate('/client/my-fleet')}
@@ -533,10 +534,25 @@ const VesselCrewList = () => {
                   )}
                 </div>
               </div>
-              <div className="flex items-center space-x-2 sm:space-x-3">
+              <button
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
+                title="Toggle Sidebar"
+              >
+                <Menu className="h-5 w-5 text-gray-600" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div className="flex-1 py-3 sm:py-4 overflow-x-hidden overflow-y-auto">
+          <div className="w-full overflow-x-hidden">
+            {/* Action Buttons */}
+            <div className="px-2 sm:px-3 md:px-4 mb-4">
+              <div className="flex items-center flex-wrap gap-2 sm:gap-3 justify-end">
                 <button
                   onClick={() => navigate('/client/crew/register', { state: { vesselId } })}
-                  className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+                  className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
                 >
                   <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span className="hidden sm:inline">Add New Crew</span>
@@ -544,7 +560,7 @@ const VesselCrewList = () => {
                 </button>
                 <button
                   onClick={handleExportCSV}
-                  className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+                  className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
                 >
                   <Download className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span className="hidden sm:inline">Download CSV</span>
@@ -552,7 +568,7 @@ const VesselCrewList = () => {
                 </button>
                 <button
                   onClick={handleExportExcel}
-                  className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
+                  className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
                 >
                   <FileSpreadsheet className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span className="hidden sm:inline">Download Excel</span>
@@ -560,19 +576,15 @@ const VesselCrewList = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </header>
-
-        <div className="flex-1 py-3 sm:py-4 overflow-x-hidden overflow-y-auto">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 overflow-x-hidden">
+            
             {/* Crew Table */}
             {loading ? (
-              <div className="text-center py-12 bg-white rounded-lg shadow">
+              <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
                 <p className="mt-4 text-gray-600">Loading crew list...</p>
               </div>
             ) : crew.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-lg shadow">
+              <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                <img 
                 src="/Crewdex.png?v=1" 
                 alt="Crewdex Logo" 
@@ -581,141 +593,190 @@ const VesselCrewList = () => {
                 <p className="text-gray-600">No crew assigned</p>
               </div>
             ) : (
-              <div className="bg-white rounded-lg shadow overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-primary-600">
-                      <tr>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Crew ID</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Crew Name</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Rank</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Nationality</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Joining Date</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Sign-Off Date</th>
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Status</th>
-                        {/* Only show Certification Details header if at least one crew member is not signed off */}
-                        {crew.some(m => !m.signOffDate) && (
-                          <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider min-w-[200px]">Certification Details</th>
-                        )}
-                        <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {crew.map((member) => {
-                        const crewId = member.crew?._id || member.crewId || member.crew;
+              <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
+                <div className="overflow-x-auto px-2 py-2">
+                <Table
+                  columns={[
+                    {
+                      key: 'crewId',
+                      label: 'Crew ID',
+                      sortable: true,
+                      render: (value, row) => {
+                        const crewId = row.crew?._id || row.crewId || row.crew;
                         return (
-                        <tr key={member._id} className="hover:bg-gray-50">
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
-                              {crewId ? crewId.toString().slice(-8) : 'N/A'}
+                          <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
+                            {crewId ? crewId.toString().slice(-8) : 'N/A'}
+                          </div>
+                        );
+                      }
+                    },
+                    {
+                      key: 'crewName',
+                      label: 'Crew Name',
+                      sortable: true,
+                      render: (value, row) => (
+                        <div>
+                          <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                          {row.relieverName && (
+                            <div className="text-xs text-gray-600 mt-1">
+                              Reliever: {row.relieverName}
                             </div>
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">{member.crewName}</div>
-                            {member.relieverName && (
-                              <div className="text-xs text-gray-600 mt-1">
-                                Reliever: {member.relieverName}
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm text-gray-900">{member.rank}</div>
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm text-gray-900">{member.nationality}</div>
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm text-gray-900">{formatDate(member.joiningDate)}</div>
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-xs sm:text-sm text-gray-900">{formatDate(member.signOffDate)}</div>
-                          </td>
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="flex flex-col gap-1">
-                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${
-                                member.status === 'Active' 
-                                  ? 'bg-green-100 text-green-800'
-                                  : member.status === 'Pending Joining'
-                                  ? 'bg-yellow-100 text-yellow-800'
-                                  : member.status === 'Completed'
-                                  ? 'bg-gray-100 text-gray-800'
-                                  : 'bg-blue-100 text-blue-800'
-                              }`}>
-                                {member.status}
-                              </span>
-                              {member.workExtended && member.workExtendedDate && (
-                                <div className="text-xs text-gray-600">
-                                  Work Extended: {calculateWorkExtendedDays(member.workExtendedDate)} days
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          {/* Certification Details - Only show if NOT signed off */}
-                          {!member.signOffDate && (
-                            <td className="px-3 sm:px-4 lg:px-6 py-4">
-                              <div className="flex flex-wrap gap-1 max-w-xs">
-                                {getCertificationDetails(member).length > 0 ? (
-                                  getCertificationDetails(member).map((cert, idx) => {
-                                    const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
-                                                    cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
-                                                    'bg-green-400 text-green-800 border-green-200';
-                                    return (
-                                      <span
-                                        key={idx}
-                                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
-                                        title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
-                                      >
-                                        {cert.label}
-                                      </span>
-                                    );
-                                  })
-                                ) : (
-                                  <span className="text-xs text-gray-400">No certifications</span>
-                                )}
-                              </div>
-                            </td>
                           )}
-                          <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            {member.signOffDate ? (
-                              // If signed off: Only show Flight Request button
-                              <button
-                                onClick={() => handleCreateFlightRequest(member)}
-                                className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                                title="Create Flight Request"
-                              >
-                                <Plane className="h-3 w-3" />
-                                <span>Flight Request</span>
-                              </button>
+                        </div>
+                      )
+                    },
+                    {
+                      key: 'rank',
+                      label: 'Rank',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                      )
+                    },
+                    {
+                      key: 'nationality',
+                      label: 'Nationality',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                      )
+                    },
+                    {
+                      key: 'joiningDate',
+                      label: 'Joining Date',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
+                      )
+                    },
+                    {
+                      key: 'signOffDate',
+                      label: 'Sign-Off Date',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
+                      )
+                    },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      sortable: true,
+                      render: (value, row) => (
+                        <div className="flex flex-col gap-1">
+                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${
+                            value === 'Active' 
+                              ? 'bg-green-100 text-green-800'
+                              : value === 'Pending Joining'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : value === 'Completed'
+                              ? 'bg-gray-100 text-gray-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}>
+                            {value || 'N/A'}
+                          </span>
+                          {row.workExtended && row.workExtendedDate && (
+                            <div className="text-xs text-gray-600">
+                              Work Extended: {calculateWorkExtendedDays(row.workExtendedDate)} days
+                            </div>
+                          )}
+                        </div>
+                      )
+                    },
+                    ...(crew.some(m => !m.signOffDate) ? [{
+                      key: 'certifications',
+                      label: 'Certification Details',
+                      sortable: false,
+                      render: (value, row) => {
+                        if (row.signOffDate) return <span className="text-xs text-gray-400">-</span>;
+                        const certs = getCertificationDetails(row);
+                        return (
+                          <div className="flex flex-wrap gap-1 max-w-xs">
+                            {certs.length > 0 ? (
+                              certs.map((cert, idx) => {
+                                const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
+                                                cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
+                                                'bg-green-400 text-green-800 border-green-200';
+                                return (
+                                  <span
+                                    key={idx}
+                                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
+                                    title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
+                                  >
+                                    {cert.label}
+                                  </span>
+                                );
+                              })
                             ) : (
-                              // If NOT signed off: Show action dropdown with View option
-                              <div className="relative inline-block">
-                                <select
-                                  onChange={(e) => {
-                                    if (e.target.value) {
-                                      handleActionClick(member, e.target.value);
-                                      e.target.value = ''; // Reset after selection
-                                    }
-                                  }}
-                                  className="text-primary-600 hover:text-primary-900 px-3 py-1 border border-primary-300 rounded-lg hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer appearance-none bg-white pr-8 text-xs"
-                                  defaultValue=""
-                                >
-                                  <option value="" disabled hidden>Select Action</option>
-                                  <option value="viewCrew">View Crew</option>
-                                  <option value="relieverName">Reliever Name</option>
-                                  <option value="workExtended">Work Extended</option>
-                                  <option value="swap">Swap</option>
-                                  <option value="signOff">Sign Off</option>
-                                </select>
-                                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-600 pointer-events-none" />
-                              </div>
+                              <span className="text-xs text-gray-400">No certifications</span>
                             )}
-                          </td>
-                        </tr>
-                      )})}
-                    </tbody>
-                  </table>
+                          </div>
+                        );
+                      }
+                    }] : []),
+                    {
+                      key: 'actions',
+                      label: 'Action',
+                      sortable: false,
+                      align: 'right',
+                      render: (value, row) => {
+                        const member = row;
+                        if (member.signOffDate) {
+                          return (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreateFlightRequest(member);
+                              }}
+                              className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
+                              title="Create Flight Request"
+                            >
+                              <Plane className="h-3 w-3" />
+                              <span>Flight Request</span>
+                            </button>
+                          );
+                        } else {
+                          // Action dropdown for active crew members
+                          return (
+                            <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  if (value) {
+                                    handleActionClick(member, value);
+                                    e.target.value = ''; // Reset after selection
+                                  }
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
+                                style={{ minHeight: '44px', fontSize: '16px' }}
+                              >
+                                <option value="">Select Action</option>
+                                <option value="viewCrew">View Crew</option>
+                                <option value="relieverName">Reliever Name</option>
+                                <option value="workExtended">Work Extended</option>
+                                <option value="swap">Swap</option>
+                                <option value="signOff">Sign Off</option>
+                              </select>
+                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                <ChevronDown className="h-4 w-4 text-gray-400" />
+                              </div>
+                            </div>
+                          );
+                        }
+                      }
+                    }
+                  ]}
+                  data={crew}
+                  emptyMessage={
+                    <div className="flex flex-col items-center py-8">
+                      <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
+                      <p className="text-sm text-gray-500">No crew assigned</p>
+                    </div>
+                  }
+                  loading={loading}
+                />
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         </div>
@@ -933,22 +994,28 @@ const VesselCrewList = () => {
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">New Vessel *</label>
-                <select
-                  value={swapForm.newVesselId}
-                  onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  autoFocus
-                >
-                  <option value="">Select vessel</option>
-                  {vessels
-                    .filter(v => v._id !== vesselId)
-                    .map(v => (
-                      <option key={v._id} value={v._id}>
-                        {v.name} {v.vesselId ? `(${v.vesselId})` : ''}
-                      </option>
-                    ))}
-                </select>
+                <label className="block text-sm font-medium text-gray-700 mb-2">New Vessel *</label>
+                <div className="relative">
+                  <select
+                    value={swapForm.newVesselId}
+                    onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
+                    style={{ minHeight: '44px', fontSize: '16px' }}
+                  >
+                    <option value="">Select vessel</option>
+                    {vessels
+                      .filter(v => v._id !== vesselId)
+                      .map(v => (
+                        <option key={v._id} value={v._id}>
+                          {v.name}{v.vesselId ? ` (${v.vesselId})` : ''}
+                        </option>
+                      ))
+                    }
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                  </div>
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Effective Date *</label>
@@ -997,32 +1064,16 @@ const VesselCrewList = () => {
       )}
 
       {/* Crew Detail Modal */}
-      {showCrewDetailModal && (
-        <div
-          className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowCrewDetailModal(false);
-              setViewedCrewDetails(null);
-            }
-          }}
-        >
-          <div className="relative mx-auto pb-5 border w-full max-w-4xl shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto">
-            <div className="bg-gradient-to-r from-blue-300 to-blue-700 rounded-lg p-4 mb-6">
-              <div className="flex justify-between items-center">
-                <h3 className="text-xl font-semibold text-white text-center flex-1">Crew Profile</h3>
-                <button
-                  onClick={() => {
-                    setShowCrewDetailModal(false);
-                    setViewedCrewDetails(null);
-                  }}
-                  className="text-white hover:text-gray-200 ml-4"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-            </div>
-
+      <ViewModal
+        isOpen={showCrewDetailModal}
+        onClose={() => {
+          setShowCrewDetailModal(false);
+          setViewedCrewDetails(null);
+        }}
+        title="Crew Profile"
+        size="xl"
+      >
+        <div className="px-4">
             {crewDetailLoading ? (
               <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
                 <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
@@ -1032,8 +1083,8 @@ const VesselCrewList = () => {
                 <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
               </div>
             ) : viewedCrewDetails ? (
-              <>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-5">
+              <div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Personal Information */}
                   <div>
                     <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
@@ -1275,31 +1326,98 @@ const VesselCrewList = () => {
                     </div>
                   </div>
                 )}
-
-                {/* Action Buttons */}
-                <div className="mt-6 flex justify-end space-x-3 flex-wrap gap-2 px-5">
-                  <button
-                    onClick={() => {
-                      setShowCrewDetailModal(false);
-                      setViewedCrewDetails(null);
-                    }}
-                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
+              </div>
             ) : (
               <div className="text-center py-8">
                 <p className="text-gray-600">No crew details available</p>
               </div>
             )}
-          </div>
         </div>
-      )}
+      </ViewModal>
+      <style>{`
+        /* Action Dropdown Styling */
+        .action-dropdown-wrapper {
+          position: relative !important;
+          z-index: 10 !important;
+        }
+        
+        .action-dropdown {
+          min-width: 120px;
+          max-width: 100%;
+          position: relative;
+        }
+        
+        .action-dropdown button {
+          padding: 0.375rem 0.75rem !important;
+          font-size: 0.75rem !important;
+          border-color: #374151 !important;
+          color: #111827 !important;
+          background-color: white !important;
+        }
+        
+        .action-dropdown button:hover {
+          background-color: #f3f4f6 !important;
+          color: #000000 !important;
+          border-color: #111827 !important;
+        }
+        
+        .action-dropdown button:focus {
+          outline: none !important;
+          ring: 2px !important;
+          ring-color: #111827 !important;
+        }
+        
+        /* Dropdown menu options styling */
+        .action-dropdown [role="listbox"] {
+          border-color: #e5e7eb !important;
+        }
+        
+        .action-dropdown [role="option"] {
+          color: #111827 !important;
+        }
+        
+        .action-dropdown [role="option"]:hover {
+          background-color: #f3f4f6 !important;
+          color: #000000 !important;
+        }
+        
+        .action-dropdown [role="option"][aria-selected="true"] {
+          background-color: #e5e7eb !important;
+          color: #000000 !important;
+          font-weight: 600 !important;
+        }
+        
+        /* Ensure dropdown menu doesn't overflow on mobile */
+        @media (max-width: 768px) {
+          .action-dropdown-wrapper {
+            z-index: 100 !important;
+          }
+          
+          .action-dropdown [role="listbox"] {
+            position: fixed !important;
+            max-width: calc(100vw - 2rem) !important;
+            min-width: 200px !important;
+            width: auto !important;
+            z-index: 99999 !important;
+          }
+
+        }
+        
+        @media (max-width: 640px) {
+          .action-dropdown {
+            min-width: 100px;
+          }
+          
+          .action-dropdown button {
+            padding: 0.25rem 0.5rem !important;
+            font-size: 0.7rem !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };
 
 export default VesselCrewList;
+
 

@@ -1,13 +1,15 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Users, FileText, ArrowRight, Award, Upload, User, FileCheck, Shirt, ArrowLeft } from 'lucide-react';
+import { Users, FileText, ArrowRight, Award, Upload, User, FileCheck, Shirt, ArrowLeft, CheckCircle, Plus } from 'lucide-react';
 import { api, BACKEND_HOST_URL } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
+import { Card } from '../components/common';
+import Modal from '../components/common/Modal';
 import '../components/PageLayout.css';
 
 const RANKS = [
@@ -77,7 +79,40 @@ const ClientCrewRegistration = () => {
   const [isDocumentsOpen, setIsDocumentsOpen] = useState(true);
   const [isProfessionalInfoOpen, setIsProfessionalInfoOpen] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(true);
   const formContainerRef = React.useRef(null);
+  
+  // Watch form values to update submit button state
+  const formValues = watch();
+
+  // Open modal on component mount
+  useEffect(() => {
+    setIsModalOpen(true);
+  }, []);
+
+  // Function to check if all required fields are filled
+  const areAllRequiredFieldsFilled = () => {
+    
+    // Check Personal Information (Section 0)
+    const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'availabilityDate'];
+    const hasAllPersonal = personalFields.every(field => {
+      const value = formValues[field];
+      return value !== undefined && value !== null && value !== '';
+    });
+    
+    // Check Next of Kin Details (Section 1)
+    const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
+    const hasAllNextOfKin = nextOfKinFields.every(field => {
+      const value = formValues[field];
+      return value !== undefined && value !== null && value !== '';
+    });
+    
+    // Check Required Documents (Section 4)
+    const requiredDocs = ['cv', 'passport'];
+    const hasAllDocs = requiredDocs.every(doc => uploadedFiles[doc]);
+    
+    return hasAllPersonal && hasAllNextOfKin && hasAllDocs;
+  };
 
   // Function to validate current section before moving to next
   const validateCurrentSection = async () => {
@@ -458,6 +493,8 @@ const ClientCrewRegistration = () => {
       console.log('API call successful:', response.data);
       toast.success('Crew registration successful!');
       
+      // Close modal and navigate back
+      setIsModalOpen(false);
       // Navigate back to vessel crew list if vesselId exists, otherwise to my-fleet
       if (vesselId) {
         navigate(`/client/my-fleet/vessel/${vesselId}`);
@@ -503,7 +540,7 @@ const ClientCrewRegistration = () => {
       />
 
       {/* Main Content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'} overflow-x-hidden`}>
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'} overflow-x-hidden min-h-0`} style={{ minHeight: 'calc(100vh - 0px)' }}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
@@ -526,63 +563,144 @@ const ClientCrewRegistration = () => {
           </div>
         </header>
 
-        {/* Form Section */}
-        <div className="flex-1 py-4 overflow-y-auto">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+        {/* AddModal with Form */}
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            // Navigate back to my-fleet or previous page
+            if (vesselId) {
+              navigate(`/client/my-fleet/vessel/${vesselId}`);
+            } else {
+              navigate('/client/my-fleet');
+            }
+          }}
+          title={
+            <div className="flex items-center space-x-2">
+              <Plus className="h-5 w-5 text-green-600" />
+              <span className="text-base font-medium text-gray-900">Add New Crew</span>
+            </div>
+          }
+          size="xl"
+          className="crew-registration-modal"
+          footer={
+            <div className="flex items-center justify-between w-full">
+              <div>
+                {currentSection > 0 && (
+                  <button
+                    type="button"
+                    onClick={scrollToPreviousSection}
+                    className="modal-button modal-button-cancel flex items-center"
+                  >
+                    <ArrowRight className="mr-2 h-4 w-4 rotate-180" />
+                    Previous
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    if (vesselId) {
+                      navigate(`/client/my-fleet/vessel/${vesselId}`);
+                    } else {
+                      navigate('/client/my-fleet');
+                    }
+                  }}
+                  className="modal-button modal-button-cancel"
+                >
+                  Cancel
+                </button>
+                {currentSection < 5 ? (
+                  <button
+                    type="button"
+                    onClick={scrollToNextSection}
+                    className="modal-button modal-button-primary flex items-center"
+                  >
+                    Next
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      handleSubmit(onSubmit)();
+                    }}
+                    disabled={isSubmitting || !areAllRequiredFieldsFilled()}
+                    className={`modal-button modal-button-primary ${isSubmitting || !areAllRequiredFieldsFilled() ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    {isSubmitting ? 'Submitting...' : (
+                      <>
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Submit Registration
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          }
+        >
+          {/* Form Section */}
+          <div className="form-section-container">
+            <div className="form-card-container" style={{ width: '100%' }}>
               {/* Form Content - Horizontal Scrollable */}
-              <div className="flex-1 overflow-hidden relative bg-gradient-to-br from-gray-50 to-blue-50">
+              <div className="overflow-hidden relative bg-gradient-to-br from-gray-50 to-blue-50">
                 <div 
                   ref={formContainerRef}
-                  className="relative h-full overflow-hidden"
+                  className="relative overflow-hidden"
                 >
-                  <form onSubmit={handleSubmit(onSubmit)} className="h-full">
+                  <form onSubmit={handleSubmit(onSubmit)}>
                     <div 
-                      className="flex h-full transition-transform duration-500 ease-in-out"
+                      className="flex transition-transform duration-500 ease-in-out"
                       style={{ transform: `translateX(-${currentSection * 100}%)` }}
                     >
                       {/* Section 1: Personal Information */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
-                      <div className="space-y-3">
-                  <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 -mt-4">
-                    <User className="h-5 w-5 mr-2 text-blue-600" />
-                    Personal Information
-                  </h2>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
-                      <input
-                        type="text"
-                        {...register('fullName', { required: 'Required' })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        placeholder="Full name"
-                      />
-                      {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName.message}</p>}
-                    </div>
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                      <div className="space-y-4">
+                  <Card 
+                    title={
+                      <div className="flex items-center">
+                        <User className="h-5 w-5 mr-2 text-blue-600" />
+                        <span>Personal Information</span>
+                      </div>
+                    } 
+                    className="mb-4"
+                    padding={true}
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                        <input
+                          type="text"
+                          {...register('fullName', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          placeholder="Full name"
+                        />
+                        {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName.message}</p>}
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Email *</label>
-                      <input
-                        type="email"
-                        {...register('email', { 
-                          required: 'Required', 
-                          pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' }
-                        })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        placeholder="Email"
-                      />
-                      {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
-                    </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                        <input
+                          type="email"
+                          {...register('email', { 
+                            required: 'Required', 
+                            pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          placeholder="Email"
+                        />
+                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Phone *</label>
-                      <div className="flex gap-2">
-                        <select
-                          {...register('phoneCountryCode', { required: 'Country code is required' })}
-                          className="w-14  py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          defaultValue="+1"
-                        >
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
+                        <div className="flex gap-2">
+                          <select
+                            {...register('phoneCountryCode', { required: 'Country code is required' })}
+                            className="w-20 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            defaultValue="+1"
+                          >
                           <option value="+1">+1</option>
                           <option value="+44">+44</option>
                           <option value="+91">+91</option>
@@ -756,79 +874,69 @@ const ClientCrewRegistration = () => {
                       </div>
                       {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
                       {errors.phoneCountryCode && <p className="text-red-500 text-xs mt-1">{errors.phoneCountryCode.message}</p>}
-                    </div>
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Rank *</label>
-                      <input
-                        type="text"
-                        {...register('rank', { required: 'Required' })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        placeholder="Enter your rank"
-                      />
-                      {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
-                    </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
+                        <input
+                          type="text"
+                          {...register('rank', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          placeholder="Enter your rank"
+                        />
+                        {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Nationality *</label>
-                      <select
-                        {...register('nationality', { required: 'Required' })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
-                        defaultValue=""
-                      >
-                        <option value="" disabled className="text-gray-500">Select nationality</option>
-                        {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
-                      </select>
-                      {errors.nationality && <p className="text-red-500 text-xs mt-1">{errors.nationality.message}</p>}
-                    </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Nationality *</label>
+                        <select
+                          {...register('nationality', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                          defaultValue=""
+                        >
+                          <option value="" disabled className="text-gray-500">Select nationality</option>
+                          {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
+                        </select>
+                        {errors.nationality && <p className="text-red-500 text-xs mt-1">{errors.nationality.message}</p>}
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Vessel Type</label>
-                      <input
-                        type="text"
-                        {...register('vesselType')}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        placeholder="Vessel Type (Optional)"
-                      />
-                    </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Vessel Type</label>
+                        <input
+                          type="text"
+                          {...register('vesselType')}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          placeholder="Vessel Type (Optional)"
+                        />
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Date of Birth *</label>
-                      <input
-                        type="date"
-                        {...register('dateOfBirth', { required: 'Required' })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                      />
-                      {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth.message}</p>}
-                    </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth *</label>
+                        <input
+                          type="date"
+                          {...register('dateOfBirth', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                        />
+                        {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth.message}</p>}
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Availability Date *</label>
-                      <input
-                        type="date"
-                        {...register('availabilityDate', { required: 'Required' })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                      />
-                      {errors.availabilityDate && <p className="text-red-500 text-xs mt-1">{errors.availabilityDate.message}</p>}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Availability Date *</label>
+                        <input
+                          type="date"
+                          {...register('availabilityDate', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                        />
+                        {errors.availabilityDate && <p className="text-red-500 text-xs mt-1">{errors.availabilityDate.message}</p>}
                       </div>
                     </div>
+                  </Card>
                       
-                    {/* Next Button for Personal Information */}
-                    <div className="mt-6 flex justify-end flex-shrink-0">
-                      <button
-                        type="button"
-                        onClick={scrollToNextSection}
-                        className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
-                      >
-                        Next
-                        <ArrowRight className="ml-2 h-5 w-5" />
-                      </button>
-                    </div>
                       </div>
                     </div>
 
                       {/* Section 2: Next of Kin Details */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                           <div className="flex items-center">
@@ -1105,29 +1213,10 @@ const ClientCrewRegistration = () => {
                         </div>
                       </div>
                       
-                      {/* Navigation Buttons for Next of Kin */}
-                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={scrollToPreviousSection}
-                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          onClick={scrollToNextSection}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          Next
-                          <ArrowRight className="ml-2 h-5 w-5" />
-                        </button>
-                      </div>
                     </div>
 
                       {/* Section 2: Professional Information - Part 2 (Additional Info) */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-hidden p-6 flex flex-col">
+                      <div className="min-w-full w-full flex-shrink-0 overflow-hidden p-6 flex flex-col">
                       <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar min-h-0">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                           <div className="flex items-center">
@@ -1162,29 +1251,10 @@ const ClientCrewRegistration = () => {
                         </div>
                       </div>
                       </div>
-                      {/* Navigation Buttons for Professional Information Part 2 */}
-                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={scrollToPreviousSection}
-                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          onClick={scrollToNextSection}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          Next
-                          <ArrowRight className="ml-2 h-5 w-5" />
-                        </button>
-                      </div>
                     </div>
 
                       {/* Section 3: Certification Details */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                           <div className="flex items-center">
@@ -1341,29 +1411,10 @@ const ClientCrewRegistration = () => {
                         </div>
                       </div>
                       
-                      {/* Navigation Buttons for Certification Details */}
-                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={scrollToPreviousSection}
-                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          onClick={scrollToNextSection}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          Next
-                          <ArrowRight className="ml-2 h-5 w-5" />
-                        </button>
-                      </div>
                     </div>
 
                       {/* Section 4: Documents - Part 1 (Required Documents) */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                           <div className="flex items-center">
@@ -1392,29 +1443,10 @@ const ClientCrewRegistration = () => {
                         </div>
                       </div>
                       
-                      {/* Navigation Buttons for Documents Part 1 */}
-                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={scrollToPreviousSection}
-                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          onClick={scrollToNextSection}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          Next
-                          <ArrowRight className="ml-2 h-5 w-5" />
-                        </button>
-                      </div>
                     </div>
 
                       {/* Section 5: Documents - Part 2 (All Optional Documents - Compact) */}
-                      <div className="min-w-full w-full flex-shrink-0 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col">
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                           <div className="flex items-center">
@@ -1457,24 +1489,6 @@ const ClientCrewRegistration = () => {
                         </div>
                       </div>
                       
-                      {/* Navigation Buttons for Documents Part 2 */}
-                      <div className="mt-6 flex justify-between pb-4 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={scrollToPreviousSection}
-                          className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transition-all shadow-lg hover:shadow-xl flex items-center"
-                        >
-                          <ArrowRight className="mr-2 h-5 w-5 rotate-180" />
-                          Previous
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={isSubmitting}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
-                        >
-                          {isSubmitting ? 'Submitting...' : 'Submit Registration'}
-                        </button>
-                      </div>
                     </div>
                     </div>
                   </form>
@@ -1482,7 +1496,7 @@ const ClientCrewRegistration = () => {
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       </div>
       <style>{`
         .custom-scrollbar {
@@ -1528,6 +1542,95 @@ const ClientCrewRegistration = () => {
         }
         input[type="date"]:valid::-webkit-datetime-edit {
           color: #1f2937;
+        }
+        
+        /* Modal and Form Styling */
+        .crew-registration-modal .modal-container {
+          max-width: 900px !important;
+          width: 90% !important;
+          margin: auto !important;
+          height: 85vh !important;
+          max-height: 85vh !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
+        
+        /* Keep header and footer always visible */
+        .crew-registration-modal .modal-header {
+          flex-shrink: 0 !important;
+          position: relative !important;
+        }
+        
+        .crew-registration-modal .modal-footer {
+          flex-shrink: 0 !important;
+          position: relative !important;
+        }
+        
+        /* Make only body/content area scrollable */
+        .crew-registration-modal .modal-content-wrapper {
+          flex: 1 !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          min-height: 0 !important;
+          padding: 1.5rem !important;
+        }
+        
+        .crew-registration-modal .modal-body {
+          overflow-y: visible !important;
+          overflow-x: hidden !important;
+        }
+        
+        /* Height Management for Form Sections */
+        .form-section-container {
+          width: 100%;
+          overflow-y: visible;
+          overflow-x: hidden;
+        }
+        
+        .form-card-container {
+          width: 100%;
+        }
+        
+        /* Ensure form sections can expand to fit content */
+        .form-card-container > div {
+          min-height: auto;
+        }
+        
+        /* Custom scrollbar for modal content */
+        .crew-registration-modal .modal-content-wrapper::-webkit-scrollbar {
+          width: 8px;
+        }
+        
+        .crew-registration-modal .modal-content-wrapper::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 4px;
+        }
+        
+        .crew-registration-modal .modal-content-wrapper::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        
+        .crew-registration-modal .modal-content-wrapper::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        
+        @media (max-width: 768px) {
+          .crew-registration-modal .modal-container {
+            max-width: 95% !important;
+            width: 95% !important;
+            height: 90vh !important;
+            max-height: 90vh !important;
+          }
+        }
+        
+        @media (max-width: 640px) {
+          .crew-registration-modal .modal-container {
+            max-width: 98% !important;
+            width: 98% !important;
+            height: 95vh !important;
+            max-height: 95vh !important;
+          }
         }
       `}</style>
     </div>

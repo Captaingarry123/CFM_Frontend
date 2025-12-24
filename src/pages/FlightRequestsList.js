@@ -6,7 +6,10 @@ import { api, getFullApiUrl } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, Input, AddModal, ViewModal } from '../components/common';
 import { 
   Plane, 
   Search, 
@@ -16,6 +19,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Filter,
   Clock,
@@ -90,7 +94,6 @@ const FlightRequestsList = () => {
     { value: 'pending', label: 'Pending', color: 'yellow' },
     { value: 'approved', label: 'Approved', color: 'green' },
     { value: 'rejected', label: 'Rejected', color: 'red' },
-    { value: 'booking_under_processing', label: 'Booking Under Processing', color: 'orange' },
     { value: 'booked', label: 'Booked', color: 'blue' },
     { value: 'completed', label: 'Completed', color: 'gray' }
   ];
@@ -441,6 +444,177 @@ const FlightRequestsList = () => {
     });
   };
 
+  // Table columns definition
+  const flightRequestColumns = [
+    {
+      key: 'crewName',
+      label: 'Crew Name',
+      sortable: true,
+      render: (value, row) => (
+        <div className="flex items-center">
+          <div className="flex-shrink-0 h-10 w-10">
+            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <User className="h-5 w-5 text-blue-600" />
+            </div>
+          </div>
+          <div className="ml-2">
+            <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+          </div>
+        </div>
+      )
+    },
+    {
+      key: 'passportNumber',
+      label: 'Passport',
+      sortable: true,
+      render: (value, row) => (
+        <div>
+          <div className="text-sm text-gray-900">{value || 'N/A'}</div>
+          <div className="text-sm text-gray-500">
+            Exp: {row.passportExpiryDate ? formatDate(row.passportExpiryDate) : 'N/A'}
+          </div>
+        </div>
+      )
+    },
+    {
+      key: 'departureFrom',
+      label: 'Route',
+      sortable: false,
+      render: (value, row) => (
+        <div className="text-sm text-gray-900">
+          <div className="flex items-center">
+            <MapPin className="h-3 w-3 mr-1 text-gray-400" />
+            {row.departureFrom || 'N/A'}
+          </div>
+          <div className="flex items-center mt-1">
+            <MapPin className="h-3 w-3 mr-1 text-gray-400" />
+            {row.destinationTo || 'N/A'}
+          </div>
+        </div>
+      )
+    },
+    {
+      key: 'departureDate',
+      label: 'Departure Date',
+      sortable: true,
+      render: (value) => (
+        <span className="text-sm text-gray-900">
+          {value ? formatDate(value) : 'N/A'}
+        </span>
+      )
+    },
+    {
+      key: 'fareType',
+      label: 'Fare Type',
+      sortable: true,
+      render: (value) => (
+        <span className="text-sm text-gray-900 capitalize">
+          {value === 'seafarer' ? 'Seafarer' : 'Standard'}
+        </span>
+      )
+    },
+    ...(isAdmin ? [{
+      key: 'requestedBy',
+      label: 'Requested By',
+      sortable: false,
+      render: (value, row) => (
+        <div className="flex items-center">
+          <Building className="h-4 w-4 text-gray-400 mr-2" />
+          <div>
+            <div className="text-sm text-gray-900">
+              {row.requestedByName || row.requestedBy?.name || row.requestedBy?.fullName || row.requestedBy?.companyName || row.requestedBy?.email || 'N/A'}
+            </div>
+            <div className="text-xs text-gray-500">
+              {row.requestedByModel === 'Client' ? 'Client' : 'Admin'}
+            </div>
+          </div>
+        </div>
+      )
+    }] : []),
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      render: (value) => getStatusBadge(value)
+    },
+    {
+      key: 'createdAt',
+      label: 'Requested',
+      sortable: true,
+      render: (value) => (
+        <span className="text-sm text-gray-500">
+          {value ? formatDate(value) : 'N/A'}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      sortable: false,
+      align: 'right',
+      render: (value, row) => (
+        <div className="flex items-center justify-end space-x-2">
+          <button
+            onClick={() => handleViewDetails(row._id)}
+            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+            title="View Details"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          {/* Edit button for clients (only for their own requests with pending/approved status) */}
+          {!isAdmin && ['pending', 'approved'].includes(row.status) && (
+            <button
+              onClick={() => handleEdit(row)}
+              className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
+              title="Edit Request"
+            >
+              <Edit className="h-4 w-4" />
+            </button>
+          )}
+          {/* Status update button for admins */}
+          {isAdmin && (
+            <button
+              onClick={() => handleUpdateStatus(row)}
+              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+              title="Update Status"
+            >
+              <CheckCircle className="h-4 w-4" />
+            </button>
+          )}
+          {/* Upload ticket button for admin (when status is approved) */}
+          {isAdmin && ['approved'].includes(row.status) && !row.ticket?.url && (
+            <button
+              onClick={() => handleUploadTicket(row)}
+              className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+              title="Upload Ticket"
+            >
+              <Upload className="h-4 w-4" />
+            </button>
+          )}
+          {/* View/Download ticket buttons (for admin when ticket exists, or for client) */}
+          {row.ticket?.url && (
+            <>
+              <button
+                onClick={() => handleViewTicket(row._id)}
+                className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                title="View Ticket"
+              >
+                <FileText className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => handleDownloadTicket(row._id, row.ticket.name)}
+                className="text-teal-600 hover:text-teal-900 p-1 rounded hover:bg-teal-50"
+                title="Download Ticket"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+            </>
+          )}
+        </div>
+      )
+    }
+  ];
+
   const onSubmitFlightRequest = async (data) => {
     try {
       setIsSubmitting(true);
@@ -478,68 +652,61 @@ const FlightRequestsList = () => {
   const fareType = watch('fareType');
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <SidebarComponent 
-        sidebarOpen={sidebarOpen} 
-        setSidebarOpen={setSidebarOpen} 
-        user={user} 
-        logout={logout} 
-      />
-      
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } overflow-x-hidden`}>
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-            <div className="flex items-center justify-between py-3">
-              <div className="flex items-center">
-                <img 
-                  src="/Crewdex.png?v=1" 
-                  alt="Crewdex Logo" 
-                  className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-3"
-                />
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-                    Flight Requests
-                  </h1>
-                  <p className="text-xs sm:text-sm text-gray-500 hidden sm:block">
-                    Manage crew flight booking requests
-                  </p>
-                </div>
-              </div>
-              {!isAdmin && (
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">Add Flight Request</span>
-                  <span className="sm:hidden">Add</span>
-                </button>
-              )}
+    <PageLayout
+      sidebarComponent={SidebarComponent}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center justify-between w-full py-3">
+          <div className="flex items-center flex-1 min-w-0">
+            <img 
+              src="/Crewdex.png?v=1" 
+              alt="Crewdex Logo" 
+              className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3 flex-shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 truncate">
+                Flight Requests
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-500 hidden sm:block">
+                Manage crew flight booking requests
+              </p>
             </div>
           </div>
-        </header>
-
-        {/* Main Content */}
-        <div className="flex-1 py-4">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {!isAdmin && (
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center justify-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 text-white rounded-lg transition-colors shadow-sm flex-shrink-0 ml-2 sm:ml-4"
+              style={{ backgroundColor: '#00AADB' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0088AF'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#00AADB'}
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Add Flight Request</span>
+              <span className="sm:hidden">Add</span>
+            </button>
+          )}
+        </div>
+      }
+    >
             {/* Stats Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
-              <div className="bg-white rounded-lg shadow p-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 mb-3">
+              <Card className="hover:shadow-lg transition-shadow duration-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-1.5 bg-blue-100 rounded-lg">
-                      <Plane className="h-4 w-4 text-blue-600" />
-                    </div>
+                  <div className="p-1 bg-blue-100 rounded-lg">
+                    <Plane className="h-3 w-3 text-blue-600" />
                   </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-500">Total Requests</p>
-                    <p className="text-xl font-semibold text-gray-900">{total}</p>
+                  <div className="ml-2">
+                    <p className="text-xs font-medium text-gray-600">Total Requests</p>
+                    <p className="text-lg font-semibold text-gray-900">{total}</p>
                   </div>
                 </div>
-              </div>
+              </Card>
               {STATUS_OPTIONS.map(status => {
                 const count = requests?.filter(r => r.status === status.value).length || 0;
                 const colorClasses = {
@@ -551,320 +718,163 @@ const FlightRequestsList = () => {
                   gray: 'bg-gray-100 text-gray-600'
                 };
                 return (
-                  <div key={status.value} className="bg-white rounded-lg shadow p-3">
+                  <Card key={status.value} className="hover:shadow-lg transition-shadow duration-200">
                     <div className="flex items-center">
-                      <div className={`flex-shrink-0 p-1.5 rounded-lg ${colorClasses[status.color]}`}>
-                        {status.value === 'pending' && <Clock className="h-4 w-4" />}
-                        {status.value === 'approved' && <Check className="h-4 w-4" />}
-                        {status.value === 'rejected' && <X className="h-4 w-4" />}
-                        {status.value === 'booking_under_processing' && <Clock className="h-4 w-4" />}
-                        {status.value === 'booked' && <Plane className="h-4 w-4" />}
-                        {status.value === 'completed' && <Check className="h-4 w-4" />}
+                      <div className={`p-1 rounded-lg ${colorClasses[status.color]}`}>
+                        {status.value === 'pending' && <Clock className="h-3 w-3" />}
+                        {status.value === 'approved' && <Check className="h-3 w-3" />}
+                        {status.value === 'rejected' && <X className="h-3 w-3" />}
+                        {status.value === 'booked' && <Plane className="h-3 w-3" />}
+                        {status.value === 'completed' && <Check className="h-3 w-3" />}
                       </div>
-                      <div className="ml-3">
-                        <p className="text-xs font-medium text-gray-500">{status.label}</p>
-                        <p className="text-xl font-semibold text-gray-900">{count}</p>
+                      <div className="ml-2">
+                        <p className="text-xs font-medium text-gray-600">{status.label}</p>
+                        <p className="text-lg font-semibold text-gray-900">{count}</p>
                       </div>
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow mb-3">
+            <Card className="mb-3" padding={false}>
               <div className="p-3">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
-                  {/* Search */}
-                  <div className="flex-1 max-w-md">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="Search by crew name, passport..."
-                        value={filters.search}
-                        onChange={(e) => handleFilterChange('search', e.target.value)}
-                        className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full text-sm"
-                      />
-                    </div>
-                  </div>
-
+                {/* Search and Filters - Single Row */}
+                <div className="flex flex-wrap gap-2 items-center">
                   {/* Status Filter */}
-                  <div className="flex flex-wrap gap-4">
-                    <select
+                  <div className="w-full sm:w-auto min-w-[150px]">
+                    <Dropdown
                       value={filters.status}
-                      onChange={(e) => handleFilterChange('status', e.target.value)}
-                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
-                    >
-                      <option value="">All Status</option>
-                      {STATUS_OPTIONS.map(status => (
-                        <option key={status.value} value={status.value}>
-                          {status.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(value) => handleFilterChange('status', value)}
+                      placeholder="All Status"
+                      options={[
+                        { label: 'All Status', value: '' },
+                        ...STATUS_OPTIONS.map(status => ({
+                          label: status.label,
+                          value: status.value
+                        }))
+                      ]}
+                      className="w-full"
+                    />
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleExportExcel}
-                      className="flex items-center px-4 py-2 text-green-600 bg-green-50 rounded-lg hover:bg-green-100 text-sm transition-colors"
-                    >
-                      <FileSpreadsheet className="h-4 w-4 mr-2" />
-                      <span className="hidden sm:inline">Export Excel</span>
-                      <span className="sm:hidden">Excel</span>
-                    </button>
+                  {/* Search */}
+                  <div className="relative min-w-[200px] flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by crew name, passport..."
+                      value={filters.search}
+                      onChange={(e) => handleFilterChange('search', e.target.value)}
+                      className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full text-sm"
+                    />
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* Requests Table */}
-            <div className="bg-white rounded-lg shadow overflow-hidden">
-              <div className="px-4 py-2 border-b border-gray-200">
-                <h3 className="text-sm font-medium text-gray-900">
-                  {isAdmin ? 'All Flight Requests' : 'My Flight Requests'}
-                </h3>
-              </div>
-              <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Crew Name
-                      </th>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Passport
-                      </th>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Route
-                      </th>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Departure Date
-                      </th>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Fare Type
-                      </th>
-                      {isAdmin && (
-                        <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Requested By
-                        </th>
-                      )}
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Requested
-                      </th>
-                      <th className="px-2 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {loading ? (
-                      <tr>
-                        <td colSpan={isAdmin ? 9 : 8} className="px-2 py-8 text-center">
-                          <div className="flex justify-center">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : !requests || requests.length === 0 ? (
-                      <tr>
-                        <td colSpan={isAdmin ? 9 : 8} className="px-2 py-8 text-center text-gray-500">
-                          <div className="flex flex-col items-center">
-                            <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
-                            <p className="text-sm font-medium text-gray-900 mb-1">No flight requests found</p>
-                            <p className="text-xs text-gray-500 mb-4">Try adjusting your search or filter criteria</p>
-                            {!isAdmin && (
-                              <button
-                                onClick={() => setShowCreateModal(true)}
-                                className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                              >
-                                <Plus className="h-4 w-4" />
-                                <span>Add Flight Request</span>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ) : (
-                      requests.map((request) => (
-                        <tr key={request._id} className="hover:bg-gray-50">
-                          <td className="px-2 py-2 whitespace-nowrap">
-                            <div className="flex items-center">
-                              <div className="flex-shrink-0 h-10 w-10">
-                                <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                  <User className="h-5 w-5 text-blue-600" />
-                                </div>
-                              </div>
-                              <div className="ml-2">
-                                <div className="text-sm font-medium text-gray-900">{request.crewName || 'N/A'}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{request.passportNumber || 'N/A'}</div>
-                            <div className="text-sm text-gray-500">
-                              Exp: {request.passportExpiryDate ? formatDate(request.passportExpiryDate) : 'N/A'}
-                            </div>
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">
-                              <div className="flex items-center">
-                                <MapPin className="h-3 w-3 mr-1 text-gray-400" />
-                                {request.departureFrom || 'N/A'}
-                              </div>
-                              <div className="flex items-center mt-1">
-                                <MapPin className="h-3 w-3 mr-1 text-gray-400" />
-                                {request.destinationTo || 'N/A'}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap text-sm text-gray-900">
-                            {request.departureDate ? formatDate(request.departureDate) : 'N/A'}
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap">
-                            <span className="text-sm text-gray-900 capitalize">
-                              {request.fareType === 'seafarer' ? 'Seafarer' : 'Standard'}
-                            </span>
-                          </td>
-                          {isAdmin && (
-                            <td className="px-2 py-2 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <Building className="h-4 w-4 text-gray-400 mr-2" />
-                                <div>
-                                  <div className="text-sm text-gray-900">
-                                    {request.requestedByName || request.requestedBy?.name || request.requestedBy?.fullName || request.requestedBy?.companyName || request.requestedBy?.email || 'N/A'}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {request.requestedByModel === 'Client' ? 'Client' : 'Admin'}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                          )}
-                          <td className="px-2 py-2 whitespace-nowrap">
-                            {getStatusBadge(request.status)}
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap text-sm text-gray-500">
-                            {request.createdAt ? formatDate(request.createdAt) : 'N/A'}
-                          </td>
-                          <td className="px-2 py-2 whitespace-nowrap text-right text-sm font-medium">
-                            <div className="flex items-center justify-end space-x-2">
-                              <button
-                                onClick={() => handleViewDetails(request._id)}
-                                className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                                title="View Details"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </button>
-                              {/* Edit button for clients (only for their own requests with pending/approved status) */}
-                              {!isAdmin && ['pending', 'approved'].includes(request.status) && (
-                                <button
-                                  onClick={() => handleEdit(request)}
-                                  className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
-                                  title="Edit Request"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </button>
-                              )}
-                              {/* Status update button for admins */}
-                              {isAdmin && (
-                                <button
-                                  onClick={() => handleUpdateStatus(request)}
-                                  className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                                  title="Update Status"
-                                >
-                                  <CheckCircle className="h-4 w-4" />
-                                </button>
-                              )}
-                              {/* Upload ticket button for admin (when status is approved or booking_under_processing) */}
-                              {isAdmin && ['approved', 'booking_under_processing'].includes(request.status) && !request.ticket?.url && (
-                                <button
-                                  onClick={() => handleUploadTicket(request)}
-                                  className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
-                                  title="Upload Ticket"
-                                >
-                                  <Upload className="h-4 w-4" />
-                                </button>
-                              )}
-                              {/* View/Download ticket buttons (for admin when ticket exists, or for client) */}
-                              {request.ticket?.url && (
-                                <>
-                                  <button
-                                    onClick={() => handleViewTicket(request._id)}
-                                    className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
-                                    title="View Ticket"
-                                  >
-                                    <FileText className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDownloadTicket(request._id, request.ticket.name)}
-                                    className="text-teal-600 hover:text-teal-900 p-1 rounded hover:bg-teal-50"
-                                    title="Download Ticket"
-                                  >
-                                    <Download className="h-4 w-4" />
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
-                  <div className="text-sm text-gray-700">
-                    Showing <span className="font-medium">{(currentPage - 1) * limit + 1}</span> to{' '}
-                    <span className="font-medium">{Math.min(currentPage * limit, total)}</span> of{' '}
-                    <span className="font-medium">{total}</span> results
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className="px-3 py-1 border border-gray-300 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className="px-3 py-1 border border-gray-300 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
+            <Card 
+              header={
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    {isAdmin ? 'All Flight Requests' : 'My Flight Requests'}
+                  </h3>
+                  <button
+                    onClick={handleExportExcel}
+                    className="flex items-center px-4 py-2 text-sky-600 bg-sky-50 rounded-lg hover:bg-sky-100 text-sm transition-colors"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Export Excel</span>
+                    <span className="sm:hidden">Excel</span>
+                  </button>
+                </div>
+              }
+            >
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <Loading message="Loading flight requests..." />
+                </div>
+              ) : (
+                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                  <Table
+                    columns={flightRequestColumns}
+                    data={requests}
+                    emptyMessage={
+                      <div className="flex flex-col items-center py-8">
+                        <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
+                        <p className="text-sm font-medium text-gray-900 mb-1">No flight requests found</p>
+                        <p className="text-xs text-gray-500 mb-4">Try adjusting your search or filter criteria</p>
+                        {!isAdmin && (
+                          <button
+                            onClick={() => setShowCreateModal(true)}
+                            className="flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-colors"
+                            style={{ backgroundColor: '#00AADB' }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0088AF'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#00AADB'}
+                          >
+                            <Plus className="h-4 w-4" />
+                            <span>Add Flight Request</span>
+                          </button>
+                        )}
+                      </div>
+                    }
+                  />
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      </div>
+            </Card>
 
-      {/* Detail Modal */}
-      {showDetailModal && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">Flight Request Details</h3>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
+            {/* Pagination - Using TableFooter Component */}
+            {totalPages > 1 && (
+              <div className="mt-3">
+                <TableFooter
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={total}
+                  itemsPerPage={limit}
+                  onPageChange={setCurrentPage}
+                  itemsPerPageOptions={[10, 20, 50, 100]}
+                />
+              </div>
+            )}
+
+      {/* Detail Modal - Using ViewModal */}
+      <ViewModal
+        isOpen={showDetailModal}
+        onClose={() => setShowDetailModal(false)}
+        title="Flight Request Details"
+        size="xl"
+        className="flight-request-view-modal"
+        footer={
+          <div className="flex justify-between items-center w-full">
+            <div>
+              {/* Upload ticket button for admin */}
+              {isAdmin && selectedRequest && ['approved', 'booking_under_processing'].includes(selectedRequest.status) && !selectedRequest.ticket?.url && (
+                <button
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    handleUploadTicket(selectedRequest);
+                  }}
+                  className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Upload Ticket</span>
+                </button>
+              )}
             </div>
-            <div className="px-6 py-4 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+            <button
+              onClick={() => setShowDetailModal(false)}
+              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        }
+      >
+        {selectedRequest && (
+          <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-medium text-gray-500">Crew Name</label>
                   <p className="text-sm text-gray-900">{selectedRequest.crewName}</p>
@@ -940,39 +950,15 @@ const FlightRequestsList = () => {
                   </div>
                 </div>
               ) : (
-                isAdmin && ['approved', 'booking_under_processing'].includes(selectedRequest.status) && (
+                isAdmin && ['approved'].includes(selectedRequest.status) && (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
                     <p className="text-sm text-yellow-800">No ticket uploaded yet</p>
                   </div>
                 )
               )}
-            </div>
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-between items-center">
-              <div className="flex space-x-2">
-                {/* Upload ticket button for admin */}
-                {isAdmin && ['approved', 'booking_under_processing'].includes(selectedRequest.status) && !selectedRequest.ticket?.url && (
-                  <button
-                    onClick={() => {
-                      setShowDetailModal(false);
-                      handleUploadTicket(selectedRequest);
-                    }}
-                    className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
-                  >
-                    <Upload className="h-4 w-4" />
-                    <span>Upload Ticket</span>
-                  </button>
-                )}
-              </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
-              >
-                Close
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </ViewModal>
 
       {/* Status Update Modal (Admin Only) */}
       {showStatusModal && selectedRequest && isAdmin && (
@@ -989,18 +975,18 @@ const FlightRequestsList = () => {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Status *</label>
-                <select
+                <Dropdown
+                  label="Status *"
                   value={statusForm.status}
-                  onChange={(e) => setStatusForm(prev => ({ ...prev, status: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  {STATUS_OPTIONS.map(status => (
-                    <option key={status.value} value={status.value}>
-                      {status.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setStatusForm(prev => ({ ...prev, status: value }))}
+                  placeholder="Select status"
+                  options={STATUS_OPTIONS.map(status => ({
+                    label: status.label,
+                    value: status.value
+                  }))}
+                  required
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Admin Notes</label>
@@ -1028,7 +1014,10 @@ const FlightRequestsList = () => {
               </button>
               <button
                 onClick={handleSubmitStatusUpdate}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+                className="px-4 py-2 text-white rounded-lg flex items-center space-x-2 transition-colors"
+                style={{ backgroundColor: '#00AADB' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0088AF'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#00AADB'}
               >
                 <CheckCircle className="h-4 w-4" />
                 <span>Update Status</span>
@@ -1038,40 +1027,37 @@ const FlightRequestsList = () => {
         </div>
       )}
 
-      {/* Create Flight Request Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto custom-scrollbar">
-            {/* Header */}
-            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-t-xl flex justify-between items-center z-10">
-              <div className="w-6"></div>
-              <div className="flex items-center space-x-3 flex-1 justify-center">
-                <Plane className="h-6 w-6" />
-                <h3 className="text-xl font-bold">Add Flight Request</h3>
-              </div>
-              <button
-                onClick={() => {
-                  setShowCreateModal(false);
-                  reset({
-                    crewName: '',
-                    passportNumber: '',
-                    passportExpiryDate: '',
-                    departureFrom: '',
-                    destinationTo: '',
-                    departureDate: '',
-                    fareType: 'seafarer',
-                    additionalNotes: ''
-                  });
-                }}
-                className="text-white hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-white hover:bg-opacity-20 w-6 flex justify-end"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-            
-            {/* Form Content */}
-            <form onSubmit={handleSubmit(onSubmitFlightRequest)}>
-              <div className="p-6">
+      {/* Create Flight Request Modal - Using AddModal */}
+      <AddModal
+        isOpen={showCreateModal}
+        onClose={() => {
+          setShowCreateModal(false);
+          reset({
+            crewName: '',
+            passportNumber: '',
+            passportExpiryDate: '',
+            departureFrom: '',
+            destinationTo: '',
+            departureDate: '',
+            fareType: 'seafarer',
+            additionalNotes: ''
+          });
+        }}
+        onSave={() => {
+          handleSubmit(onSubmitFlightRequest)();
+        }}
+        title="Add Flight Request"
+        size="xl"
+        saveLabel={isSubmitting ? 'Submitting...' : 'Submit Request'}
+        saveDisabled={isSubmitting}
+        saveIcon={isSubmitting ? null : <CheckCircle className="h-4 w-4" />}
+        className="flight-request-add-modal"
+      >
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit(onSubmitFlightRequest)();
+        }}>
+          <div>
                 <div className="space-y-4">
                   {/* Row 1: Crew Name | Passport Number */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1207,51 +1193,9 @@ const FlightRequestsList = () => {
                     placeholder="Enter any additional notes or special requirements"
                   />
                 </div>
-
-                {/* Action Buttons */}
-                <div className="mt-6 flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateModal(false);
-                      reset({
-                        crewName: '',
-                        passportNumber: '',
-                        passportExpiryDate: '',
-                        departureFrom: '',
-                        destinationTo: '',
-                        departureDate: '',
-                        fareType: 'seafarer',
-                        additionalNotes: ''
-                      });
-                    }}
-                    className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all font-medium shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        <span>Submitting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle className="h-4 w-4" />
-                        <span>Submit Request</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        </form>
+      </AddModal>
 
       {/* Edit Flight Request Modal */}
       {showEditModal && editingRequest && (
@@ -1424,7 +1368,10 @@ const FlightRequestsList = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                    className="px-6 py-2.5 text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                    style={{ backgroundColor: '#00AADB' }}
+                    onMouseEnter={(e) => !e.currentTarget.disabled && (e.currentTarget.style.backgroundColor = '#0088AF')}
+                    onMouseLeave={(e) => !e.currentTarget.disabled && (e.currentTarget.style.backgroundColor = '#00AADB')}
                   >
                     {isSubmitting ? (
                       <>
@@ -1517,7 +1464,93 @@ const FlightRequestsList = () => {
           </div>
         </div>
       )}
-    </div>
+      
+      <style>{`
+        /* Flight Request Modals Styling */
+        .flight-request-view-modal .modal-container,
+        .flight-request-add-modal .modal-container {
+          max-width: 900px !important;
+          width: 90% !important;
+          margin: auto !important;
+          height: 85vh !important;
+          max-height: 85vh !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
+        
+        /* Keep header and footer always visible */
+        .flight-request-view-modal .modal-header,
+        .flight-request-add-modal .modal-header {
+          flex-shrink: 0 !important;
+          position: relative !important;
+        }
+        
+        .flight-request-view-modal .modal-footer,
+        .flight-request-add-modal .modal-footer {
+          flex-shrink: 0 !important;
+          position: relative !important;
+        }
+        
+        /* Make only body/content area scrollable */
+        .flight-request-view-modal .modal-content-wrapper,
+        .flight-request-add-modal .modal-content-wrapper {
+          flex: 1 !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          min-height: 0 !important;
+          padding: 1.5rem !important;
+        }
+        
+        .flight-request-view-modal .modal-body,
+        .flight-request-add-modal .modal-body {
+          overflow-y: visible !important;
+          overflow-x: hidden !important;
+        }
+        
+        /* Custom scrollbar for modal content */
+        .flight-request-view-modal .modal-content-wrapper::-webkit-scrollbar,
+        .flight-request-add-modal .modal-content-wrapper::-webkit-scrollbar {
+          width: 8px;
+        }
+        
+        .flight-request-view-modal .modal-content-wrapper::-webkit-scrollbar-track,
+        .flight-request-add-modal .modal-content-wrapper::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 4px;
+        }
+        
+        .flight-request-view-modal .modal-content-wrapper::-webkit-scrollbar-thumb,
+        .flight-request-add-modal .modal-content-wrapper::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        
+        .flight-request-view-modal .modal-content-wrapper::-webkit-scrollbar-thumb:hover,
+        .flight-request-add-modal .modal-content-wrapper::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        
+        @media (max-width: 768px) {
+          .flight-request-view-modal .modal-container,
+          .flight-request-add-modal .modal-container {
+            max-width: 95% !important;
+            width: 95% !important;
+            height: 90vh !important;
+            max-height: 90vh !important;
+          }
+        }
+        
+        @media (max-width: 640px) {
+          .flight-request-view-modal .modal-container,
+          .flight-request-add-modal .modal-container {
+            max-width: 98% !important;
+            width: 98% !important;
+            height: 95vh !important;
+            max-height: 95vh !important;
+          }
+        }
+      `}</style>
+    </PageLayout>
   );
 };
 

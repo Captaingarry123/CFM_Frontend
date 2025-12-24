@@ -310,18 +310,38 @@
 }
 
 /* Date Input Styling */
-.formInput[type="date"] {
+.formInput[type="date"],
+input[type="date"] {
   cursor: pointer;
   min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-/* Horizontal Auto-Scroll Animation */
+/* Calendar Picker Indicator Styling */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+  padding: 0.25rem;
+  margin-left: 0.5rem;
+  background-size: 18px 18px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Date Input Container for Mobile */
+.dateInputWrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Horizontal Auto-Scroll Animation - Continuous Right to Left */
 @keyframes scrollHorizontal {
   0% {
-    transform: translateX(0);
+    transform: translateX(0) translateZ(0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateZ(0);
   }
 }
 
@@ -332,6 +352,325 @@
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* Shortlisted & Recent Section */
+.shortlistedRecentSection {
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.shortlistedRecentHeader {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.shortlistedRecentTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.shortlistedRecentContainer {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.shortlistedRecentGradientLeft {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3rem;
+  background: linear-gradient(to right, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0));
+  z-index: 10;
+  pointer-events: none;
+}
+
+.shortlistedRecentGradientRight {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 3rem;
+  background: linear-gradient(to left, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0));
+  z-index: 10;
+  pointer-events: none;
+}
+
+.shortlistedRecentScrollContainer {
+  overflow-x: hidden;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 1rem;
+  scroll-behavior: smooth;
+  position: relative;
+  width: 100%;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shortlistedRecentScrollContainer::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.shortlistedRecentContent {
+  display: flex;
+  gap: 1rem;
+  width: max-content;
+  animation: scrollHorizontal 40s linear infinite;
+  will-change: transform;
+  position: relative;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.shortlistedRecentContent:hover {
+  animation-play-state: paused;
+}
+
+/* Ensure content is duplicated for seamless scrolling */
+.shortlistedRecentContent > * {
+  flex-shrink: 0;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.shortlistedRecentColumn {
+  flex-shrink: 0;
+  width: 16rem;
+  min-width: 16rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.shortlistedRecentColumnTitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.shortlistedRecentCard {
+  background: linear-gradient(to right, #fef2f2, #fdf2f8);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #fecaca;
+  transition: all 0.2s ease;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shortlistedRecentCard:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+  border-color: #fca5a5;
+}
+
+.shortlistedRecentCardBlue {
+  background: linear-gradient(to right, #eff6ff, #eef2ff);
+  border: 1px solid #bfdbfe;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shortlistedRecentCardBlue:hover {
+  border-color: #93c5fd;
+}
+
+.shortlistedRecentCardName {
+  font-weight: 500;
+  color: #111827;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  word-break: break-word;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shortlistedRecentCardDate {
+  color: #6b7280;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.shortlistedRecentCardType {
+  color: #4b5563;
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.shortlistedRecentCardStatus {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  margin-top: 0.5rem;
+  display: inline-block;
+  font-weight: 500;
+}
+
+.shortlistedRecentCardLink {
+  font-size: 0.75rem;
+  color: #2563eb;
+  text-decoration: underline;
+  margin-top: 0.5rem;
+  display: block;
+  transition: color 0.2s ease;
+}
+
+.shortlistedRecentCardLink:hover {
+  color: #1d4ed8;
+}
+
+.shortlistedRecentEmpty {
+  font-size: 0.75rem;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  border: 1px dashed #d1d5db;
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .shortlistedRecentColumn {
+    width: 14rem;
+    min-width: 14rem;
+  }
+  
+  .shortlistedRecentGradientLeft,
+  .shortlistedRecentGradientRight {
+    width: 2rem;
+  }
+  
+  .shortlistedRecentScrollContainer {
+    padding: 0.75rem;
+  }
+  
+  .shortlistedRecentCard {
+    padding: 0.625rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .shortlistedRecentSection {
+    margin-top: 0.75rem;
+    border-radius: 0.5rem;
+  }
+  
+  .shortlistedRecentHeader {
+    padding: 0.625rem 0.75rem;
+  }
+  
+  .shortlistedRecentTitle {
+    font-size: 0.8125rem;
+  }
+  
+  .shortlistedRecentColumn {
+    width: 12rem;
+    min-width: 12rem;
+  }
+  
+  .shortlistedRecentGradientLeft,
+  .shortlistedRecentGradientRight {
+    width: 1.5rem;
+  }
+  
+  .shortlistedRecentScrollContainer {
+    padding: 0.5rem;
+    gap: 0.75rem;
+  }
+  
+  .shortlistedRecentContent {
+    gap: 0.75rem;
+    animation: scrollHorizontal 35s linear infinite;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .shortlistedRecentCard {
+    padding: 0.5rem;
+    margin-bottom: 0.375rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .shortlistedRecentCardName,
+  .shortlistedRecentCardDate,
+  .shortlistedRecentCardType {
+    font-size: 0.6875rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  
+  .shortlistedRecentCardStatus {
+    font-size: 0.6875rem;
+    padding: 0.1875rem 0.375rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .shortlistedRecentCardLink {
+    font-size: 0.6875rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .shortlistedRecentEmpty {
+    font-size: 0.6875rem;
+    padding: 0.75rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@media (max-width: 480px) {
+  .shortlistedRecentColumn {
+    width: 10rem;
+    min-width: 10rem;
+  }
+  
+  .shortlistedRecentScrollContainer {
+    padding: 0.5rem;
+  }
+  
+  .shortlistedRecentContent {
+    gap: 0.5rem;
+  }
 }
 
 /* Responsive Design */
@@ -350,5 +689,4 @@
   .formTextarea {
     font-size: 0.8125rem;
   }
-}
-
+} 

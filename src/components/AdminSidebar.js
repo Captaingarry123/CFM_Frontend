@@ -114,15 +114,22 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
               onClick={(e) => handleNavigation(item.path, e)}
               className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${
                 isActive(item.path)
-                  ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-600' 
+                  ? 'bg-blue-600 text-white border-r-2 border-blue-700' 
                   : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
-              <Icon className="h-5 w-5 flex-shrink-0" />
+              <Icon 
+                className="h-5 w-5 flex-shrink-0" 
+                style={{ 
+                  color: isActive(item.path) 
+                    ? '#ffffff'
+                    : '#4b5563'
+                }} 
+              />
               {sidebarOpen && (
                 <>
-                  <span className="ml-3 font-medium">{item.label}</span>
-                  {item.badge && item.badge > 0 && (
+                  <span className={`ml-3 font-medium ${isActive(item.path) ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
+                  {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
                     <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                       {item.badge}
                     </span>

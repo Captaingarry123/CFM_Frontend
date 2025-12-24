@@ -1,0 +1,367 @@
+/* Modal Overlay - Smooth fade in animation */
+/* Rendered at document.body level via React Portal - completely isolated from navbar/sidebar */
+.modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 9999 !important;
+  animation: fadeIn 0.2s ease-out;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  isolation: isolate;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Modal Container - Slide up animation */
+/* Completely isolated card - not affected by parent containers */
+.modal-container {
+  position: relative !important;
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 
+              0 10px 10px -5px rgba(0, 0, 0, 0.04),
+              0 0 0 1px rgba(0, 0, 0, 0.05);
+  max-height: 90vh;
+  width: 100%;
+  margin: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s ease-out;
+  transform-origin: center;
+  z-index: 10000 !important;
+  isolation: isolate;
+  /* Ensure it's centered and not affected by any parent positioning */
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Modal Content Wrapper - Scrollable area */
+.modal-content-wrapper {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(90vh - 200px); /* Account for header and footer */
+}
+
+/* Custom Scrollbar for Modal */
+.modal-content-wrapper::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modal-content-wrapper::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.modal-content-wrapper::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.modal-content-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Modal Header - Fixed at top, doesn't scroll */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.modal-close-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: #6b7280;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.modal-close-button:hover {
+  color: #374151;
+  background-color: #f3f4f6;
+}
+
+.modal-close-button:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.modal-close-button:active {
+  transform: scale(0.95);
+}
+
+/* Modal Body */
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  padding-top: 0;
+}
+
+/* Modal Footer */
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+  flex-shrink: 0;
+}
+
+/* Modal Button Styles */
+.modal-button {
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.modal-button:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.modal-button:active {
+  transform: scale(0.98);
+}
+
+.modal-button-cancel {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.modal-button-cancel:hover {
+  background-color: #d1d5db;
+}
+
+.modal-button-primary {
+  background-color: #2563eb;
+  color: white;
+}
+
+.modal-button-primary:hover {
+  background-color: #1d4ed8;
+}
+
+.modal-button-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-button-primary:disabled:hover {
+  background-color: #2563eb;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .modal-overlay {
+    padding: 0.5rem;
+  }
+
+  .modal-container {
+    border-radius: 0.5rem;
+    max-height: 95vh;
+  }
+
+  .modal-content-wrapper {
+    padding: 1rem;
+  }
+
+  .modal-header {
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .modal-title {
+    font-size: 1rem;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+
+  .modal-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Form Input Focus States */
+.modal-container input:focus,
+.modal-container textarea:focus,
+.modal-container select:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: #3b82f6;
+  transition: all 0.2s ease;
+}
+
+.modal-container input:hover,
+.modal-container textarea:hover,
+.modal-container select:hover {
+  border-color: #9ca3af;
+  transition: border-color 0.2s ease;
+}
+
+/* Smooth transitions for all interactive elements */
+.modal-container button,
+.modal-container input,
+.modal-container textarea,
+.modal-container select {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+/* Prevent text selection during modal interactions */
+.modal-overlay {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.modal-container {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+/* Loading state */
+.modal-loading {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Success/Error states */
+.modal-success {
+  border-left: 4px solid #10b981;
+}
+
+.modal-error {
+  border-left: 4px solid #ef4444;
+}
+
+.modal-warning {
+  border-left: 4px solid #f59e0b;
+}
+
+/* Ensure modal is completely isolated from navbar and sidebar */
+/* These rules override any parent container styles */
+.modal-overlay * {
+  box-sizing: border-box;
+}
+
+/* Prevent any parent container from affecting modal positioning */
+body:has(.modal-overlay) {
+  overflow: hidden !important;
+}
+
+/* Ensure sidebar and navbar don't interfere with modal */
+aside,
+nav,
+header,
+div[class*="sidebar"],
+div[class*="navbar"],
+div[class*="Sidebar"],
+div[class*="Navbar"] {
+  z-index: 1000 !important; /* Lower than modal z-index */
+}
+
+/* Ensure modal appears above everything */
+.modal-overlay,
+.modal-container {
+  position: fixed !important;
+  z-index: 9999 !important;
+}
+
+/* Prevent any transform or positioning from parent containers */
+.modal-overlay {
+  transform: none !important;
+  will-change: auto;
+}
+
+.modal-container {
+  transform: translateY(0) !important;
+  will-change: transform, opacity;
+}
+
+/* During animation, ensure proper positioning */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95) !important;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) !important;
+  }
+}
+

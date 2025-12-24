@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import { 
   Users, 
@@ -16,15 +17,17 @@ import {
   Key,
   Eye,
   EyeOff,
-  RefreshCw,
   Filter,
   X,
   Check,
   AlertTriangle,
   Lock,
-  Save
+  Save,
+  ChevronDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
 
 const AdminManagementContent = () => {
   const { user, logout } = useAuth();
@@ -37,6 +40,8 @@ const AdminManagementContent = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [adminToDelete, setAdminToDelete] = useState(null);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [permissions, setPermissions] = useState({});
   const [filters, setFilters] = useState({
@@ -44,6 +49,10 @@ const AdminManagementContent = () => {
     role: '',
     isActive: ''
   });
+  
+  // Use refs to track previous filter values to prevent unnecessary API calls
+  const prevFiltersRef = useRef({ search: '', role: '', isActive: '' });
+  const prevPageRef = useRef(1);
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -68,12 +77,14 @@ const AdminManagementContent = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isCreatingAdmin, setIsCreatingAdmin] = useState(false);
 
-  useEffect(() => {
-    fetchAdmins();
-    fetchSystemStats();
-  }, [filters, pagination.currentPage]);
+  // Use ref to prevent unnecessary API calls
+  const fetchInProgressRef = useRef(false);
 
-  const fetchAdmins = async () => {
+  const fetchAdmins = useCallback(async () => {
+    // Prevent multiple simultaneous calls
+    if (fetchInProgressRef.current) return;
+    fetchInProgressRef.current = true;
+
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -83,27 +94,66 @@ const AdminManagementContent = () => {
       });
       
       const response = await api.get(`/admin/admins?${params}`);
-      setAdmins(response.data.admins);
-      setPagination({
-        currentPage: response.data.currentPage,
-        totalPages: response.data.totalPages,
-        total: response.data.total
-      });
+      // Only log in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Admin API Response:', response.data);
+      }
+      // Handle both response.data.admins and response.data directly
+      const adminsData = response.data.admins || response.data || [];
+      setAdmins(Array.isArray(adminsData) ? adminsData : []);
+      setPagination(prev => ({
+        ...prev,
+        currentPage: response.data.currentPage || 1,
+        totalPages: response.data.totalPages || 1,
+        total: response.data.total || 0
+      }));
     } catch (error) {
       console.error('Error fetching admins:', error);
     } finally {
       setLoading(false);
+      fetchInProgressRef.current = false;
     }
-  };
+  }, [pagination.currentPage, filters.search, filters.role, filters.isActive]);
 
-  const fetchSystemStats = async () => {
+  const fetchSystemStats = useCallback(async () => {
     try {
       const response = await api.get('/admin/system-stats');
       setSystemStats(response.data);
     } catch (error) {
       console.error('Error fetching system stats:', error);
     }
-  };
+  }, []);
+
+  // Only fetch when filters or pagination actually change (not on every render)
+  useEffect(() => {
+    const filtersChanged = 
+      prevFiltersRef.current.search !== filters.search ||
+      prevFiltersRef.current.role !== filters.role ||
+      prevFiltersRef.current.isActive !== filters.isActive;
+    const pageChanged = prevPageRef.current !== pagination.currentPage;
+    
+    if (filtersChanged || pageChanged) {
+      prevFiltersRef.current = { ...filters };
+      prevPageRef.current = pagination.currentPage;
+      
+      // Only fetch if not already in progress
+      if (!fetchInProgressRef.current) {
+        fetchAdmins();
+      }
+    }
+  }, [filters.search, filters.role, filters.isActive, pagination.currentPage, fetchAdmins]);
+  
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchAdmins();
+    fetchSystemStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch system stats only on mount
+  useEffect(() => {
+    fetchSystemStats();
+  }, [fetchSystemStats]);
 
 
   const handleFilterChange = (key, value) => {
@@ -198,19 +248,24 @@ const AdminManagementContent = () => {
     }
   };
 
-  const handleDeleteAdmin = async (adminId) => {
-    if (!window.confirm('Are you sure you want to delete this admin?')) {
-      return;
-    }
+  const handleDeleteAdmin = async () => {
+    if (!adminToDelete) return;
 
     try {
-      await api.delete(`/admin/admins/${adminId}`);
+      await api.delete(`/admin/admins/${adminToDelete}`);
       fetchAdmins();
-      alert('Admin deleted successfully');
+      toast.success('Admin deleted successfully');
+      setShowDeleteModal(false);
+      setAdminToDelete(null);
     } catch (error) {
       console.error('Error deleting admin:', error);
-      alert('Error deleting admin');
+      toast.error(error.response?.data?.message || 'Error deleting admin');
     }
+  };
+
+  const openDeleteModal = (adminId) => {
+    setAdminToDelete(adminId);
+    setShowDeleteModal(true);
   };
 
   const openEditModal = (admin) => {
@@ -224,11 +279,11 @@ const AdminManagementContent = () => {
     setShowEditModal(true);
   };
 
-  const openPasswordModal = (admin) => {
+  const openPasswordModal = useCallback((admin) => {
     setSelectedAdmin(admin);
     setPasswordForm({ newPassword: '', confirmPassword: '' });
     setShowPasswordModal(true);
-  };
+  }, []);
 
   const openPermissionsModal = async (admin) => {
     // Only Super Admin can manage permissions
@@ -290,566 +345,510 @@ const AdminManagementContent = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex page-layout-stable">
-      {/* Sidebar */}
-      <FixedSidebar 
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        user={user}
-        logout={logout}
-        reminders={[]}
-      />
-
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } transition-all duration-300 overflow-x-hidden`}>
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0 py-3">
-              <div className="flex items-center">
-                <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-primary-600 mr-2" />
-                <h1 className="text-lg sm:text-xl font-bold text-gray-900">Admin Management</h1>
-              </div>
-              <div className="flex items-center space-x-2 sm:space-x-4">
-                <button
-                  onClick={fetchAdmins}
-                  className="flex items-center px-2 sm:px-3 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors text-sm sm:text-base"
-                >
-                  <RefreshCw className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Refresh</span>
-                </button>
-                {user?.role === 'super_admin' && (
-                  <button
-                    onClick={() => setShowCreateModal(true)}
-                    className="flex items-center px-3 sm:px-4 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-sm sm:text-base"
-                  >
-                    <Plus className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">Add Admin</span>
-                    <span className="sm:hidden">Add</span>
-                  </button>
-                )}
-              </div>
-            </div>
+    <PageLayout
+      sidebarComponent={FixedSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        reminders: []
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img 
+            src="/Crewdex.png?v=1" 
+            alt="Crewdex Logo" 
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Admin Management</h1>
+          <div className="ml-auto flex items-center space-x-2 sm:space-x-4">
+            {user?.role === 'super_admin' && (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="flex items-center px-3 sm:px-4 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-sm sm:text-base"
+              >
+                <Plus className="h-4 w-4 sm:mr-1" />
+                <span className="hidden sm:inline">Add Admin</span>
+                <span className="sm:hidden">Add</span>
+              </button>
+            )}
           </div>
-        </header>
-
-        <div className="flex-1 py-3 sm:py-4 overflow-y-auto">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+        </div>
+      }
+      className="page-layout-stable"
+    >
             {/* System Stats */}
             {systemStats && (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-                <div className="bg-white rounded-lg shadow p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                <Card className="hover:shadow-lg transition-shadow duration-200">
                   <div className="flex items-center">
-                    <div className="p-1.5 bg-blue-100 rounded-lg">
-                      <Users className="h-4 w-4 text-blue-600" />
+                    <div className="p-1 bg-blue-100 rounded-lg">
+                      <Users className="h-3 w-3 text-blue-600" />
                     </div>
-                    <div className="ml-3">
-                      <p className="text-xs font-medium text-gray-500">Total Crew</p>
-                      <p className="text-xl font-semibold text-gray-900">
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Total Crew</p>
+                      <p className="text-lg font-semibold text-gray-900">
                         {systemStats?.crewCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white rounded-lg shadow p-3">
+                <Card className="hover:shadow-lg transition-shadow duration-200">
                   <div className="flex items-center">
-                    <div className="p-1.5 bg-green-100 rounded-lg">
-                      <Users className="h-4 w-4 text-green-600" />
+                    <div className="p-1 bg-green-100 rounded-lg">
+                      <Users className="h-3 w-3 text-green-600" />
                     </div>
-                    <div className="ml-3">
-                      <p className="text-xs font-medium text-gray-500">Total Clients</p>
-                      <p className="text-xl font-semibold text-gray-900">
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Total Clients</p>
+                      <p className="text-lg font-semibold text-gray-900">
                         {systemStats?.clientCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white rounded-lg shadow p-3">
+                <Card className="hover:shadow-lg transition-shadow duration-200">
                   <div className="flex items-center">
-                    <div className="p-1.5 bg-purple-100 rounded-lg">
-                      <Shield className="h-4 w-4 text-purple-600" />
+                    <div className="p-1 bg-purple-100 rounded-lg">
+                      <Shield className="h-3 w-3 text-purple-600" />
                     </div>
-                    <div className="ml-3">
-                      <p className="text-xs font-medium text-gray-500">Admins</p>
-                      <p className="text-xl font-semibold text-gray-900">
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Admins</p>
+                      <p className="text-lg font-semibold text-gray-900">
                         {systemStats?.adminCount?.toLocaleString() || '0'}
                       </p>
                     </div>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white rounded-lg shadow p-3">
+                <Card className="hover:shadow-lg transition-shadow duration-200">
                   <div className="flex items-center">
-                    <div className="p-1.5 bg-orange-100 rounded-lg">
-                      <Check className="h-4 w-4 text-orange-600" />
+                    <div className="p-1 bg-orange-100 rounded-lg">
+                      <Check className="h-3 w-3 text-orange-600" />
                     </div>
-                    <div className="ml-3">
-                      <p className="text-xs font-medium text-gray-500">System Health</p>
-                      <p className="text-xl font-semibold text-gray-900 capitalize">
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">System Health</p>
+                      <p className="text-lg font-semibold text-gray-900 capitalize">
                         {systemStats?.systemHealth || 'Unknown'}
                       </p>
                     </div>
                   </div>
-                </div>
+                </Card>
               </div>
             )}
 
             {/* Filters */}
             <div className="bg-white rounded-lg shadow mb-3">
               <div className="p-3">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 mb-3">
-                  <div className="flex-1 max-w-md">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="Search admins..."
-                        value={filters.search}
-                        onChange={(e) => handleFilterChange('search', e.target.value)}
-                        className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-4">
-                  <div className="min-w-[120px]">
-                    <select
+                <div className="flex flex-wrap gap-2 items-center">
+                  {/* All Roles Dropdown */}
+                  <div className="relative w-full sm:w-auto min-w-[150px]">
+                    <Dropdown
                       value={filters.role}
-                      onChange={(e) => handleFilterChange('role', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    >
-                      <option value="">All Roles</option>
-                      <option value="super_admin">Super Admin</option>
-                      <option value="admin">Admin</option>
-                      <option value="moderator">Moderator</option>
-                    </select>
+                      onChange={(value) => handleFilterChange('role', value)}
+                      placeholder="All Roles"
+                      options={[
+                        { label: 'All Roles', value: '' },
+                        { label: 'Super Admin', value: 'super_admin' },
+                        { label: 'Admin', value: 'admin' },
+                        { label: 'Moderator', value: 'moderator' }
+                      ]}
+                      className="w-full"
+                    />
                   </div>
 
-                  <div className="min-w-[120px]">
-                    <select
+                  {/* All Status Dropdown */}
+                  <div className="relative w-full sm:w-auto min-w-[150px]">
+                    <Dropdown
                       value={filters.isActive}
-                      onChange={(e) => handleFilterChange('isActive', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    >
-                      <option value="">All Status</option>
-                      <option value="true">Active</option>
-                      <option value="false">Inactive</option>
-                    </select>
+                      onChange={(value) => handleFilterChange('isActive', value)}
+                      placeholder="All Status"
+                      options={[
+                        { label: 'All Status', value: '' },
+                        { label: 'Active', value: 'true' },
+                        { label: 'Inactive', value: 'false' }
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Search */}
+                  <div className="relative min-w-[200px] flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search admins..."
+                      value={filters.search}
+                      onChange={(e) => handleFilterChange('search', e.target.value)}
+                      className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm"
+                    />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Admins Table */}
-            <div className="bg-white rounded-lg shadow">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Admin Users</h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Admin
-                      </th>
-                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Role
-                      </th>
-                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Created
-                      </th>
-                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {admins && admins.length > 0 ? admins.map((admin) => (
-                      <tr key={admin._id} className="hover:bg-gray-50">
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                                <span className="text-xs sm:text-sm font-medium text-primary-600">
-                                  {(admin.fullName || admin.name) ? (admin.fullName || admin.name).split(' ').map(n => n[0]).join('').toUpperCase() : 'AD'}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="ml-2 sm:ml-4">
-                              <div className="text-xs sm:text-sm font-medium text-gray-900">{admin.fullName || admin.name || 'Unknown'}</div>
-                              <div className="text-xs sm:text-sm text-gray-500">{admin.email || 'No email'}</div>
+            {/* Admins Table - Using Common Table Component */}
+            <Card title="Admin Users">
+              <Table
+                columns={[
+                  {
+                    key: 'admin',
+                    label: 'Admin',
+                    sortable: true,
+                    render: (value, row) => {
+                      const admin = row;
+                      if (!admin) return <span>N/A</span>;
+                      const name = admin.fullName || admin.name || 'Unknown';
+                      const initials = name !== 'Unknown' ? name.split(' ').map(n => n[0]).join('').toUpperCase() : 'AD';
+                      return (
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
+                              <span className="text-xs sm:text-sm font-medium text-primary-600">
+                                {initials}
+                              </span>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs rounded-full ${getRoleBadge(admin.role)}`}>
-                            {admin.role ? admin.role.replace('_', ' ').toUpperCase() : 'UNKNOWN'}
-                          </span>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs rounded-full ${
-                            admin.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                          }`}>
-                            {admin.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-xs sm:text-sm text-gray-500">
+                          <div className="ml-2 sm:ml-4">
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">{name}</div>
+                            <div className="text-xs sm:text-sm text-gray-500">{admin.email || 'No email'}</div>
+                          </div>
+                        </div>
+                      );
+                    }
+                  },
+                  {
+                    key: 'role',
+                    label: 'Role',
+                    sortable: true,
+                    render: (value, row) => {
+                      const admin = row;
+                      if (!admin) return <span>N/A</span>;
+                      return (
+                        <span className={`px-2 py-1 text-xs rounded-full ${getRoleBadge(admin.role)}`}>
+                          {admin.role ? admin.role.replace('_', ' ').toUpperCase() : 'UNKNOWN'}
+                        </span>
+                      );
+                    }
+                  },
+                  {
+                    key: 'isActive',
+                    label: 'Status',
+                    sortable: true,
+                    render: (value, row) => {
+                      const admin = row;
+                      if (!admin) return <span>N/A</span>;
+                      return (
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          admin.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {admin.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      );
+                    }
+                  },
+                  {
+                    key: 'createdAt',
+                    label: 'Created',
+                    sortable: true,
+                    render: (value, row) => {
+                      const admin = row;
+                      if (!admin) return <span>N/A</span>;
+                      return (
+                        <span className="text-xs sm:text-sm text-gray-500">
                           {admin.createdAt ? new Date(admin.createdAt).toLocaleDateString() : 'Unknown'}
-                        </td>
-                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
-                          <div className="flex items-center justify-end space-x-2">
-                            {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
-                              <button
-                                onClick={() => openPermissionsModal(admin)}
-                                className="text-purple-600 hover:text-purple-900"
-                                title="Manage Permissions"
-                              >
-                                <Lock className="h-4 w-4" />
-                              </button>
-                            )}
+                        </span>
+                      );
+                    }
+                  },
+                  {
+                    key: 'actions',
+                    label: 'Actions',
+                    align: 'right',
+                    render: (value, row) => {
+                      const admin = row;
+                      if (!admin) return <span></span>;
+                      return (
+                        <div className="flex items-center justify-end space-x-2">
+                          {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
                             <button
-                              onClick={() => openEditModal(admin)}
-                              className="text-primary-600 hover:text-primary-900"
-                              title="Edit Admin"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openPermissionsModal(admin);
+                              }}
+                              className="text-purple-600 hover:text-purple-900"
+                              title="Manage Permissions"
                             >
-                              <Edit className="h-4 w-4" />
+                              <Lock className="h-4 w-4" />
                             </button>
-                            {user?.role === 'super_admin' && (
-                              <button
-                                onClick={() => openPasswordModal(admin)}
-                                className="text-yellow-600 hover:text-yellow-900"
-                                title="Change Password"
-                              >
-                                <Key className="h-4 w-4" />
-                              </button>
-                            )}
-                            {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
-                              <button
-                                onClick={() => handleDeleteAdmin(admin._id)}
-                                className="text-red-600 hover:text-red-900"
-                                title="Delete Admin"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )) : (
-                      <tr>
-                        <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
-                          No admins found
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          )}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(admin);
+                            }}
+                            className="text-primary-600 hover:text-primary-900"
+                            title="Edit Admin"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          {user?.role === 'super_admin' && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openPasswordModal(admin);
+                              }}
+                              className="text-yellow-600 hover:text-yellow-900"
+                              title="Change Password"
+                            >
+                              <Key className="h-4 w-4" />
+                            </button>
+                          )}
+                          {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openDeleteModal(admin._id);
+                              }}
+                              className="text-red-600 hover:text-red-900"
+                              title="Delete Admin"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+                  }
+                ]}
+                data={admins || []}
+                emptyMessage="No admins found"
+                footer={
+                  <TableFooter
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    total={pagination.total}
+                    onPageChange={(page) => setPagination(prev => ({ ...prev, currentPage: page }))}
+                    itemsPerPage={10}
+                  />
+                }
+              />
+            </Card>
 
-              {/* Pagination */}
-              <div className="px-6 py-3 border-t border-gray-200">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-gray-700">
-                    Showing {((pagination.currentPage - 1) * 10) + 1} to {Math.min(pagination.currentPage * 10, pagination.total)} of {pagination.total} results
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => setPagination(prev => ({ ...prev, currentPage: prev.currentPage - 1 }))}
-                      disabled={pagination.currentPage === 1}
-                      className="px-3 py-1 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={() => setPagination(prev => ({ ...prev, currentPage: prev.currentPage + 1 }))}
-                      disabled={pagination.currentPage === pagination.totalPages}
-                      className="px-3 py-1 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+      {/* Create Admin Modal - Using AddModal */}
+      <AddModal
+        isOpen={showCreateModal}
+        onClose={() => {
+          setShowCreateModal(false);
+          setNewAdmin({ name: '', email: '', password: '', role: 'admin' });
+        }}
+        onSave={handleCreateAdmin}
+        title="Create New Admin"
+        size="md"
+        saveLabel={isCreatingAdmin ? 'Creating...' : 'Create Admin'}
+        saveDisabled={isCreatingAdmin}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
+            <input
+              type="text"
+              value={newAdmin.name}
+              onChange={(e) => setNewAdmin(prev => ({ ...prev, name: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter admin name"
+              required
+            />
           </div>
-        </div>
-      </div>
 
-      {/* Create Admin Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Create New Admin</h3>
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
-                  <input
-                    type="text"
-                    value={newAdmin.name}
-                    onChange={(e) => setNewAdmin(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter admin name"
-                    required
-                  />
-                </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              value={newAdmin.email}
+              onChange={(e) => setNewAdmin(prev => ({ ...prev, email: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter email address"
+              required
+            />
+          </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    value={newAdmin.email}
-                    onChange={(e) => setNewAdmin(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={newAdmin.password}
-                      onChange={(e) => setNewAdmin(prev => ({ ...prev, password: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 pr-10"
-                      placeholder="Enter password"
-                      required
-                      minLength={6}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
-                  <select
-                    value={newAdmin.role}
-                    onChange={(e) => setNewAdmin(prev => ({ ...prev, role: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="moderator">Moderator</option>
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreateAdmin}
-                  disabled={isCreatingAdmin}
-                  className={`px-4 py-2 text-white rounded-lg ${
-                    isCreatingAdmin 
-                      ? 'bg-gray-400 cursor-not-allowed' 
-                      : 'bg-primary-600 hover:bg-primary-700'
-                  }`}
-                >
-                  {isCreatingAdmin ? 'Creating...' : 'Create Admin'}
-                </button>
-              </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={newAdmin.password}
+                onChange={(e) => setNewAdmin(prev => ({ ...prev, password: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 pr-10"
+                placeholder="Enter password"
+                required
+                minLength={6}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
+              </button>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Edit Admin Modal */}
-      {showEditModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Edit Admin</h3>
-                <button
-                  onClick={() => setShowEditModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
-                  <input
-                    type="text"
-                    value={editAdmin.name}
-                    onChange={(e) => setEditAdmin(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    value={editAdmin.email}
-                    onChange={(e) => setEditAdmin(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
-                  <select
-                    value={editAdmin.role}
-                    onChange={(e) => setEditAdmin(prev => ({ ...prev, role: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="moderator">Moderator</option>
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center">
-                  <input
-                    type="checkbox"
-                    id="isActive"
-                    checked={editAdmin.isActive}
-                    onChange={(e) => setEditAdmin(prev => ({ ...prev, isActive: e.target.checked }))}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
-                    Active
-                  </label>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowEditModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleEditAdmin}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-                >
-                  Update Admin
-                </button>
-              </div>
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
+            <Dropdown
+              value={newAdmin.role}
+              onChange={(value) => setNewAdmin(prev => ({ ...prev, role: value }))}
+              placeholder="Select role"
+              options={[
+                { label: 'Moderator', value: 'moderator' },
+                { label: 'Admin', value: 'admin' },
+                { label: 'Super Admin', value: 'super_admin' }
+              ]}
+              className="w-full"
+            />
           </div>
         </div>
-      )}
+      </AddModal>
 
-      {/* Change Password Modal */}
-      {showPasswordModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Change Password</h3>
-                <button
-                  onClick={() => setShowPasswordModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={passwordForm.newPassword}
-                      onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 pr-10"
-                      placeholder="Enter new password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
-                    </button>
-                  </div>
-                </div>
+      {/* Edit Admin Modal - Using EditModal */}
+      <EditModal
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        onSave={handleEditAdmin}
+        title="Edit Admin"
+        size="md"
+        saveLabel="Update Admin"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
+            <input
+              type="text"
+              value={editAdmin.name}
+              onChange={(e) => setEditAdmin(prev => ({ ...prev, name: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
-                  <input
-                    type="password"
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Confirm new password"
-                  />
-                </div>
-              </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              value={editAdmin.email}
+              onChange={(e) => setEditAdmin(prev => ({ ...prev, email: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
 
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowPasswordModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleChangePassword}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-                >
-                  Change Password
-                </button>
-              </div>
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
+            <Dropdown
+              value={editAdmin.role}
+              onChange={(value) => setEditAdmin(prev => ({ ...prev, role: value }))}
+              placeholder="Select role"
+              options={[
+                { label: 'Moderator', value: 'moderator' },
+                { label: 'Admin', value: 'admin' },
+                { label: 'Super Admin', value: 'super_admin' }
+              ]}
+              className="w-full"
+            />
+          </div>
+
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              id="isActive"
+              checked={editAdmin.isActive}
+              onChange={(e) => setEditAdmin(prev => ({ ...prev, isActive: e.target.checked }))}
+              className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+            />
+            <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
+              Active
+            </label>
           </div>
         </div>
-      )}
+      </EditModal>
 
-      {/* Permissions Modal */}
-      {showPermissionsModal && selectedAdmin && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-10 mx-auto p-5 border w-full max-w-3xl shadow-lg rounded-md bg-white max-h-[90vh] overflow-y-auto">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <div className="flex items-center gap-2">
-                  <Lock className="h-6 w-6 text-purple-600" />
-                  <h3 className="text-lg font-medium text-gray-900">Manage Permissions</h3>
-                </div>
-                <button
-                  onClick={() => setShowPermissionsModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
+      {/* Change Password Modal - Using EditModal */}
+      <EditModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+        onSave={handleChangePassword}
+        title="Change Password"
+        size="md"
+        saveLabel="Change Password"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={passwordForm.newPassword}
+                onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 pr-10"
+                placeholder="Enter new password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+            <input
+              type="password"
+              value={passwordForm.confirmPassword}
+              onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Confirm new password"
+            />
+          </div>
+        </div>
+      </EditModal>
+
+      {/* Permissions Modal - Using EditModal */}
+      <EditModal
+        isOpen={showPermissionsModal && !!selectedAdmin}
+        onClose={() => setShowPermissionsModal(false)}
+        onSave={handleUpdatePermissions}
+        title={
+          <div className="flex items-center gap-2">
+            <Lock className="h-6 w-6 text-purple-600" />
+            <span>Manage Permissions</span>
+          </div>
+        }
+        size="xl"
+        saveLabel="Save Permissions"
+        saveIcon={<Save className="h-4 w-4" />}
+        saveClassName="bg-purple-600 hover:bg-purple-700"
+      >
+        {selectedAdmin && (
+          <>
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold text-gray-900">Admin:</span> {selectedAdmin.fullName || selectedAdmin.name}
+              </p>
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold text-gray-900">Email:</span> {selectedAdmin.email}
+              </p>
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold text-gray-900">Role:</span> {selectedAdmin.role?.replace('_', ' ').toUpperCase()}
+              </p>
+            </div>
+
+            <div className="space-y-6">
 
               <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-sm text-gray-700">
@@ -1179,26 +1178,23 @@ const AdminManagementContent = () => {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowPermissionsModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleUpdatePermissions}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
-                >
-                  <Save className="h-4 w-4" />
-                  Save Permissions
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </>
+        )}
+      </EditModal>
+
+      {/* Delete Admin Modal - Using DeleteModal */}
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setAdminToDelete(null);
+        }}
+        onConfirm={handleDeleteAdmin}
+        title="Delete Admin"
+        message="Are you sure you want to delete this admin? This action cannot be undone."
+      />
+    </PageLayout>
   );
 };
 

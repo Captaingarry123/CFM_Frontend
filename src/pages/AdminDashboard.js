@@ -4,7 +4,10 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import PageLayout from '../components/PageLayout';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from 'recharts';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
 
 import { 
   Users, 
@@ -22,7 +25,6 @@ import {
   Settings,
   User,
   Shield,
-  RefreshCw,
   Home,
   Menu,
   Bell,
@@ -208,181 +210,154 @@ const AdminDashboardContent = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <FixedSidebar
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        user={user}
-        logout={logout}
-        reminders={reminders}
-      />
-
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } transition-all duration-300 overflow-x-hidden`}>
-      {/* Header */}
-      <header className="bg-white shadow">
-        <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-0 py-3">
-            <div className="flex items-center">
-            <div className="flex items-center justify-center rounded-full shadow-lg">
-              <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
-                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-              />
-            </div>
-              <h1 className="text-lg sm:text-xl ml-2 sm:ml-3 font-bold text-gray-900">CFM Group Admin</h1>
-            </div>
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              {/* Refresh Button */}
-              <button
-                onClick={handleRefreshData}
-                className="flex items-center text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2 sm:px-3 py-2 rounded-lg transition-colors text-sm sm:text-base"
-                title="Refresh Data"
-              >
-                <RefreshCw className="h-4 w-4 sm:mr-1" />
-                <span className="hidden sm:inline">Refresh</span>
-              </button>
-            </div>
-          </div>
+    <PageLayout
+      sidebarComponent={FixedSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        reminders
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img 
+            src="/Crewdex.png?v=1" 
+            alt="Crewdex Logo" 
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">CFM Group Admin</h1>
         </div>
-      </header>
-
-        <div className="flex-1 py-3 sm:py-4 overflow-y-auto">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+      }
+    >
         {/* Tab Content */}
         {activeTab === 'overview' && (
           <>
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
           <button
             onClick={() => navigate('/admin/crew')}
-            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             tabIndex={0}
           >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <div className="p-1.5 bg-blue-100 rounded-lg">
-                  <Users className="h-4 w-4 text-blue-600" />
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center">
+                <div className="p-1 bg-blue-100 rounded-lg">
+                  <Users className="h-3 w-3 text-blue-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-xs font-medium text-gray-600">Total Crew</p>
+                  <p className="text-lg font-semibold text-gray-900">{stats.total || 0}</p>
                 </div>
               </div>
-              <div className="ml-3">
-                <p className="text-xs font-medium text-gray-500">Total Crew</p>
-                <p className="text-xl font-semibold text-gray-900">{stats.total || 0}</p>
-              </div>
-            </div>
+            </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=pending')}
-            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
             tabIndex={0}
           >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <div className="p-1.5 bg-yellow-100 rounded-lg">
-                  <Clock className="h-4 w-4 text-yellow-600" />
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center">
+                <div className="p-1 bg-yellow-100 rounded-lg">
+                  <Clock className="h-3 w-3 text-yellow-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-xs font-medium text-gray-600">Pending Review</p>
+                  <p className="text-lg font-semibold text-gray-900">{stats.pending || 0}</p>
                 </div>
               </div>
-              <div className="ml-3">
-                <p className="text-xs font-medium text-gray-500">Pending Review</p>
-                <p className="text-xl font-semibold text-gray-900">{stats.pending || 0}</p>
-              </div>
-            </div>
+            </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=approved')}
-            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
             tabIndex={0}
           >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <div className="p-1.5 bg-green-100 rounded-lg">
-                  <UserCheck className="h-4 w-4 text-green-600" />
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center">
+                <div className="p-1 bg-green-100 rounded-lg">
+                  <UserCheck className="h-3 w-3 text-green-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-xs font-medium text-gray-600">Approved</p>
+                  <p className="text-lg font-semibold text-gray-900">{stats.approved || 0}</p>
                 </div>
               </div>
-              <div className="ml-3">
-                <p className="text-xs font-medium text-gray-500">Approved</p>
-                <p className="text-xl font-semibold text-gray-900">{stats.approved || 0}</p>
-              </div>
-            </div>
+            </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?filter=missingDocs')}
-            className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
             tabIndex={0}
           >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <div className="p-1.5 bg-red-100 rounded-lg">
-                  <AlertTriangle className="h-4 w-4 text-red-600" />
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center">
+                <div className="p-1 bg-red-100 rounded-lg">
+                  <AlertTriangle className="h-3 w-3 text-red-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-xs font-medium text-gray-600">Missing Docs</p>
+                  <p className="text-lg font-semibold text-gray-900">{stats.missingDocs || 0}</p>
                 </div>
               </div>
-              <div className="ml-3">
-                <p className="text-xs font-medium text-gray-500">Missing Docs</p>
-                <p className="text-xl font-semibold text-gray-900">{stats.missingDocs || 0}</p>
-              </div>
-            </div>
+            </Card>
           </button>
         </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow p-3 mb-3">
-              <h3 className="text-sm font-medium text-gray-900 mb-2">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Card className="p-2 mb-3">
+              <h3 className="text-xs font-medium text-gray-900 mb-1.5">Quick Actions</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <button
                   onClick={() => navigate('/admin/crew')}
-                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <FileText className="h-4 w-4 text-primary-600" />
+                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <FileText className="h-3 w-3 text-primary-600" />
                   </div>
-                  <div className="text-left ml-2.5">
-                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Manage Crew</p>
+                  <div className="text-left ml-2">
+                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Manage Crew</p>
                     <p className="text-xs text-gray-600">View and manage crew profiles</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/clients')}
-                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <Building className="h-4 w-4 text-primary-600" />
+                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <Building className="h-3 w-3 text-primary-600" />
                   </div>
-                  <div className="text-left ml-2.5">
-                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Manage Clients</p>
+                  <div className="text-left ml-2">
+                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Manage Clients</p>
                     <p className="text-xs text-gray-600">View and manage client accounts</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/requests')}
-                  className="flex items-center p-2.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
                 >
-                  <div className="p-1.5 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <MessageSquare className="h-4 w-4 text-primary-600" />
+                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
+                    <MessageSquare className="h-3 w-3 text-primary-600" />
                   </div>
-                  <div className="text-left ml-2.5">
-                    <p className="text-sm font-medium text-gray-900 group-hover:text-primary-700">Client Requests</p>
+                  <div className="text-left ml-2">
+                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Client Requests</p>
                     <p className="text-xs text-gray-600">Review and respond to requests</p>
                   </div>
                 </button>
               </div>
-            </div>
+            </Card>
           </>
         )}
 
         {activeTab === 'recent-crew' && (
-          <div className="bg-white rounded-lg shadow">
-            <div className="px-4 py-2 border-b border-gray-200">
-              <h3 className="text-sm font-medium text-gray-900">Recent Crew Submissions</h3>
-            </div>
+          <Card title="Recent Crew Submissions" padding={false}>
             <div className="p-3">
               {recentCrew.length > 0 ? (
                 <div className="max-h-64 overflow-y-auto space-y-2 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
@@ -424,7 +399,7 @@ const AdminDashboardContent = () => {
                 View all crew →
               </button>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* Urgent Crew Section - Always Visible */}
@@ -492,7 +467,7 @@ const AdminDashboardContent = () => {
         </div> */}
 
         {activeTab === 'reminders' && (
-          <div className="bg-white rounded-lg shadow">
+          <Card padding={false}>
             <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
               <h3 className="text-lg font-medium text-gray-900">Internal Reminders</h3>
               <button
@@ -545,11 +520,11 @@ const AdminDashboardContent = () => {
                 View all reminders →
               </button>
             </div>
-          </div>
+          </Card>
         )}
 
         {activeTab === 'client-requests' && (
-          <div className="bg-white rounded-lg shadow">
+          <Card padding={false}>
             <div className="px-6 py-4 border-b border-gray-200">
               <h3 className="text-lg font-medium text-gray-900">Pending Client Requests</h3>
             </div>
@@ -591,24 +566,36 @@ const AdminDashboardContent = () => {
                 View all requests →
               </button>
             </div>
-          </div>
+          </Card>
         )}
 
         {activeTab === 'urgent-crew' && (
-          <div className="bg-white rounded-lg shadow">
+          <Card padding={false}>
             <div className="px-6 py-4 border-b border-gray-200">
               <h3 className="text-lg font-medium text-gray-900 flex items-center">
-                <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
                 Urgent Crew (Next 7 Days)
               </h3>
             </div>
             <div className="p-6">
               {urgentCrew.length > 0 ? (
-                <div className="max-h-96 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                <div 
+                  className="max-h-96 overflow-y-auto space-y-3 pr-2"
+                  style={{
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none'
+                  }}
+                >
+                  <style>{`
+                    div[class*="max-h-96"]::-webkit-scrollbar {
+                      display: none;
+                      width: 0;
+                      height: 0;
+                    }
+                  `}</style>
                   {urgentCrew.map((crew, index) => {
                     const daysUntilAvailable = Math.ceil((new Date(crew.availabilityDate) - new Date()) / (1000 * 60 * 60 * 24));
                     return (
-                      <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border border-red-200 shadow-sm hover:shadow-md transition-all duration-200">
+                      <div key={index} className="flex items-center justify-between p-6 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border border-red-200 shadow-sm hover:shadow-md transition-all duration-200">
                         <div className="flex items-center flex-1">
                           <div className="mr-3">
                             <div className="text-xs font-medium text-gray-600">
@@ -656,93 +643,86 @@ const AdminDashboardContent = () => {
                 View all crew →
               </button>
             </div>
-          </div>
+          </Card>
         )}
 
         {activeTab === 'screening' && (
           <div className="space-y-6">
             {/* Screening Overview Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+              <Card className="hover:shadow-lg transition-shadow duration-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-2 sm:p-3 bg-blue-100 rounded-lg">
-                      <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
-                    </div>
+                  <div className="p-1 bg-blue-100 rounded-lg">
+                    <FileText className="h-3 w-3 text-blue-600" />
                   </div>
-                  <div className="ml-3 sm:ml-4">
-                    <p className="text-xs sm:text-sm font-medium text-gray-500">Total Screenings</p>
-                    <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                  <div className="ml-2">
+                    <p className="text-xs font-medium text-gray-600">Total Screenings</p>
+                    <p className="text-lg font-semibold text-gray-900">
                       {Object.values(screeningData.statusDistribution || {}).reduce((sum, count) => sum + count, 0)}
                     </p>
                   </div>
                 </div>
-              </div>
+              </Card>
 
-              <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+              <Card className="hover:shadow-lg transition-shadow duration-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-2 sm:p-3 bg-green-100 rounded-lg">
-                      <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
-                    </div>
+                  <div className="p-1 bg-green-100 rounded-lg">
+                    <CheckCircle className="h-3 w-3 text-green-600" />
                   </div>
-                  <div className="ml-3 sm:ml-4">
-                    <p className="text-xs sm:text-sm font-medium text-gray-500">Approved</p>
-                    <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                  <div className="ml-2">
+                    <p className="text-xs font-medium text-gray-600">Approved</p>
+                    <p className="text-lg font-semibold text-gray-900">
                       {screeningData.statusDistribution?.approved || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </Card>
 
-              <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+              <Card className="hover:shadow-lg transition-shadow duration-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-2 sm:p-3 bg-yellow-100 rounded-lg">
-                      <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
-                    </div>
+                  <div className="p-1 bg-yellow-100 rounded-lg">
+                    <Clock className="h-3 w-3 text-yellow-600" />
                   </div>
-                  <div className="ml-3 sm:ml-4">
-                    <p className="text-xs sm:text-sm font-medium text-gray-500">Pending</p>
-                    <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                  <div className="ml-2">
+                    <p className="text-xs font-medium text-gray-600">Pending</p>
+                    <p className="text-lg font-semibold text-gray-900">
                       {screeningData.statusDistribution?.pending || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </Card>
 
-              <div className="bg-white rounded-lg shadow p-4 sm:p-6 hover:shadow-lg transition-shadow duration-200">
+              <Card className="hover:shadow-lg transition-shadow duration-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-2 sm:p-3 bg-red-100 rounded-lg">
-                      <AlertCircle className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
-                    </div>
+                  <div className="p-1 bg-red-100 rounded-lg">
+                    <AlertCircle className="h-3 w-3 text-red-600" />
                   </div>
-                  <div className="ml-3 sm:ml-4">
-                    <p className="text-xs sm:text-sm font-medium text-gray-500">Rejected</p>
-                    <p className="text-xl sm:text-2xl font-semibold text-gray-900">
+                  <div className="ml-2">
+                    <p className="text-xs font-medium text-gray-600">Rejected</p>
+                    <p className="text-lg font-semibold text-gray-900">
                       {screeningData.statusDistribution?.rejected || 0}
                     </p>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* System Overview Section */}
             <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-              <h5 className="text-lg font-semibold text-gray-900 mb-4">System Overview</h5>
+              <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">System Overview</h5>
               {screeningLoading ? (
                 <div className="flex items-center justify-center h-64">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                 </div>
               ) : (
-                <div className="flex flex-col lg:flex-row items-center gap-6">
+                <div className="flex flex-col lg:flex-row items-center justify-center gap-6">
                   {/* Donut Chart */}
-                  <div className="w-full lg:w-1/2">
-                    <div className="relative w-full h-80 flex items-center justify-center">
+                  <div className="w-full lg:w-1/2 flex justify-center">
+                    <div className="relative w-full h-80 flex items-center justify-center max-w-sm">
                       <svg className="w-full h-full max-w-sm transform -rotate-90" viewBox="0 0 100 100">
                         {(() => {
                           // Sample data for the donut chart
+
                           const systemData = [
                             { label: 'Approved', value: 45, color: '#10B981' },
                             { label: 'Pending', value: 25, color: '#F59E0B' },
@@ -946,8 +926,8 @@ const AdminDashboardContent = () => {
               )}
             </div> */}
             <div className="bg-white border border-gray-200 rounded-lg p-6">
-                    <h5 className="text-lg font-semibold text-gray-900 mb-4">Weekly Crew Registration Comparison</h5>
-                    <div className="h-80">
+                    <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">Weekly Crew Registration Comparison</h5>
+                    <div className="h-80 flex items-center justify-center">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={lineChartData}>
                           <CartesianGrid strokeDasharray="3 3" />
@@ -977,15 +957,15 @@ const AdminDashboardContent = () => {
                   </div>
  {/* Screening Status Distribution Section */}
  <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-              <h5 className="text-lg font-semibold text-gray-900 mb-4">Screening Status Distribution</h5>
+              <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">Screening Status Distribution</h5>
               {screeningLoading ? (
                 <div className="flex items-center justify-center h-64">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                 </div>
               ) : (
-                <div className="h-64">
+                <div className="h-64 flex flex-col items-center justify-center">
                   {/* Pie Chart Visualization */}
-                  <div className="flex items-center justify-center mb-6">
+                  <div className="flex items-center justify-center mb-6 w-full">
                     <div className="relative w-48 h-48">
                       {/* Pie Chart Circle */}
                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
@@ -1090,89 +1070,67 @@ const AdminDashboardContent = () => {
             </div>
           </div>
         )}
-      </div>
 
-      {/* Reminder Modal */}
-      {showReminderModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-gray-900">Add Internal Reminder</h3>
-                <button
-                  onClick={() => setShowReminderModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
-                  <input
-                    type="text"
-                    value={reminderForm.title}
-                    onChange={(e) => setReminderForm(prev => ({ ...prev, title: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Enter reminder title"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                  <textarea
-                    value={reminderForm.description}
-                    onChange={(e) => setReminderForm(prev => ({ ...prev, description: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    rows="3"
-                    placeholder="Enter reminder description"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Due Date</label>
-                  <input
-                    type="datetime-local"
-                    value={reminderForm.dueDate}
-                    onChange={(e) => setReminderForm(prev => ({ ...prev, dueDate: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
-                  <select
-                    value={reminderForm.priority}
-                    onChange={(e) => setReminderForm(prev => ({ ...prev, priority: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowReminderModal(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCreateReminder}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-                >
-                  Create Reminder
-                </button>
-              </div>
-            </div>
+      {/* Reminder Modal - Using EditModal */}
+      <EditModal
+        isOpen={showReminderModal}
+        onClose={() => {
+          setShowReminderModal(false);
+          setReminderForm({ title: '', description: '', dueDate: '', priority: 'medium' });
+        }}
+        onSave={handleCreateReminder}
+        title="Add Internal Reminder"
+        size="md"
+        saveLabel="Create Reminder"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+            <input
+              type="text"
+              value={reminderForm.title}
+              onChange={(e) => setReminderForm(prev => ({ ...prev, title: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="Enter reminder title"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+            <textarea
+              value={reminderForm.description}
+              onChange={(e) => setReminderForm(prev => ({ ...prev, description: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              rows="3"
+              placeholder="Enter reminder description"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Due Date</label>
+            <input
+              type="datetime-local"
+              value={reminderForm.dueDate}
+              onChange={(e) => setReminderForm(prev => ({ ...prev, dueDate: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+            <Dropdown
+              value={reminderForm.priority}
+              onChange={(value) => setReminderForm(prev => ({ ...prev, priority: value }))}
+              placeholder="Select priority"
+              options={[
+                { label: 'Low', value: 'low' },
+                { label: 'Medium', value: 'medium' },
+                { label: 'High', value: 'high' },
+                { label: 'Urgent', value: 'urgent' }
+              ]}
+              className="w-full"
+            />
           </div>
         </div>
-      )}
-        </div>
-      </div>
-    </div>
+      </EditModal>
+    </PageLayout>
   );
 };
 

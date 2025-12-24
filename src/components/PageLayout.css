@@ -324,6 +324,163 @@ div[style*="position: fixed"][style*="left: 0"] {
   overflow-x: hidden !important;
 }
 
+/* Mobile: Force sidebar to always be on right side */
+@media (max-width: 1023px) {
+  div[style*="position: fixed"][class*="right-0"] {
+    right: 0 !important;
+    left: auto !important;
+  }
+  
+  /* Ensure sidebar opens from right on mobile */
+  div[class*="translate-x-full"] {
+    transform: translateX(100%) !important;
+  }
+  
+  div[class*="translate-x-0"] {
+    transform: translateX(0) !important;
+  }
+}
+
+/* Mobile Dropdown Fixes */
+@media (max-width: 1023px) {
+  /* Ensure native select elements are properly styled for mobile */
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    min-height: 44px !important; /* Better touch target on mobile */
+    font-size: 16px !important; /* Prevents zoom on iOS when focused */
+    padding-right: 2.5rem !important;
+    max-width: 100% !important; /* Prevent overflow */
+  }
+  
+  /* Native select dropdowns - they open natively on mobile, but ensure they're styled */
+  select:focus {
+    outline: 2px solid #3b82f6 !important;
+    outline-offset: 2px !important;
+  }
+  
+  /* Ensure select dropdowns are visible when opened - native selects open natively on mobile */
+  select:focus,
+  select:active {
+    z-index: 10000 !important;
+  }
+  
+  /* Custom dropdown component - ensure visibility and proper sizing on mobile */
+  div[class*="relative"] > div[class*="absolute"] {
+    position: absolute !important;
+    z-index: 9999 !important;
+    max-height: 40vh !important; /* Smaller on mobile - 40% of viewport height */
+    max-width: calc(100vw - 2rem) !important; /* Prevent horizontal overflow */
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
+  }
+  
+  /* Native select elements - ensure they don't take too much space */
+  select {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  
+  /* Dropdown menu items - compact on mobile */
+  div[class*="absolute"] button,
+  div[class*="absolute"] > button {
+    padding: 0.5rem 0.75rem !important; /* Smaller padding on mobile */
+    font-size: 14px !important;
+    min-height: 40px !important; /* Smaller than 44px but still touchable */
+  }
+  
+  /* Ensure dropdown containers have proper z-index stacking */
+  div[class*="relative"] {
+    position: relative !important;
+  }
+  
+  /* Dropdown container with higher z-index when dropdown is open */
+  div[class*="relative"]:has(> div[class*="absolute"]) {
+    z-index: 100 !important;
+  }
+  
+  /* Ensure select elements in relative containers are visible */
+  .relative select {
+    position: relative;
+    z-index: 1;
+  }
+  
+  .relative select:focus {
+    z-index: 10001 !important;
+  }
+  
+  /* Make sure dropdown menus are not clipped */
+  div[class*="absolute"][class*="z-"] {
+    position: absolute !important;
+    z-index: 9999 !important;
+  }
+  
+  /* Mobile Modal Optimizations */
+  .fixed.inset-0.z-50 {
+    padding: 0.5rem !important;
+  }
+  
+  /* Modal content - ensure proper scrolling on mobile and shift down for visibility */
+  .fixed.inset-0.z-50 > div {
+    padding: 0.5rem !important;
+    padding-top: 2rem !important; /* Shift modal down more on mobile for better visibility */
+    align-items: flex-start !important;
+  }
+  
+  /* Ensure modal panel is fully visible on mobile - shift it down */
+  .fixed.inset-0.z-50 > div > div[class*="inline-block"][class*="bg-white"] {
+    margin-top: 1rem !important; /* More top margin on mobile to ensure header is visible */
+    max-height: calc(100vh - 4rem) !important; /* Ensure it doesn't exceed viewport */
+  }
+  
+  /* Modal panel - full width on mobile with proper padding */
+  div[class*="inline-block"][class*="bg-white"][class*="rounded-lg"] {
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  
+  /* Modal header - compact on mobile */
+  div[class*="flex"][class*="items-center"][class*="justify-between"][class*="border-b"] {
+    padding: 0.75rem 0.75rem !important;
+  }
+  
+  /* Modal content area - compact padding on mobile */
+  div[class*="px-3"][class*="py-3"] {
+    padding: 0.75rem !important;
+  }
+  
+  /* Modal footer - compact on mobile */
+  div[class*="border-t"][class*="bg-gray-50"] {
+    padding: 0.75rem !important;
+  }
+  
+  /* Ensure buttons in modal footer stack on mobile */
+  div[class*="flex"][class*="justify-end"] {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+  
+  /* Text wrapping in modals */
+  .break-words {
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+  
+  /* Grid layouts in modals - single column on mobile */
+  .grid.grid-cols-1.lg\\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+  
+  /* Document grid - single column on mobile */
+  .grid.grid-cols-1.sm\\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* Crew Management specific styles */
 .crew-management-container {
   transform: translateZ(0);
@@ -355,4 +512,136 @@ body {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
+}
+
+/* PageLayout Common Component Styles */
+.page-layout-container {
+  overflow-x: hidden;
+  width: 100vw;
+  max-width: 100vw;
+}
+
+/* Ensure no extra spacing on sides - full width content */
+.page-layout-container > div[class*="flex flex-col"] {
+  overflow-x: hidden;
+  overflow-y: visible;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Mobile view - ensure no horizontal scroll and full width */
+@media (max-width: 1023px) {
+  .page-layout-container {
+    overflow-x: hidden !important;
+  }
+  
+  .page-layout-container > div[class*="flex flex-col"] {
+    margin-left: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+  
+  /* Remove any max-width constraints on mobile */
+  .page-layout-container .max-w-7xl,
+  .page-layout-container .max-w-6xl,
+  .page-layout-container .max-w-5xl {
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+}
+
+/* Mobile-specific fixes for PageLayout */
+@media (max-width: 1023px) {
+  /* On mobile, ensure content area is properly sized and transitions smoothly */
+  .flex.h-screen > div[class*="flex-1"] {
+    position: relative;
+    z-index: 1;
+    transition: margin-left 0.3s ease, width 0.3s ease !important;
+  }
+  
+  /* Force margin-left and width when sidebar is open on mobile */
+  .flex.h-screen > div[class*="flex-1"].mobile-content-shifted {
+    margin-left: 256px !important;
+    width: calc(100% - 256px) !important;
+    max-width: calc(100% - 256px) !important;
+  }
+  
+  /* Also target by inline style for double assurance */
+  .flex.h-screen > div[class*="flex-1"][style*="margin-left: 256px"] {
+    margin-left: 256px !important;
+    width: calc(100% - 256px) !important;
+    max-width: calc(100% - 256px) !important;
+  }
+  
+  /* When sidebar is closed, ensure full width */
+  .flex.h-screen > div[class*="flex-1"]:not(.mobile-content-shifted) {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  
+  /* Ensure content area is visible and doesn't get cut off */
+  .flex.h-screen > div[class*="flex-1"] > div[class*="overflow-y-auto"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    overflow-x: hidden !important;
+  }
+  
+  /* Prevent content from being hidden behind sidebar */
+  .flex.h-screen > div[class*="flex-1"] > div[class*="bg-white"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  
+  /* Ensure body content doesn't get cut off */
+  .flex.h-screen > div[class*="flex-1"] > div[class*="overflow-y-auto"] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  
+  /* Prevent horizontal overflow */
+  .flex.h-screen {
+    overflow-x: hidden !important;
+  }
+  
+  /* Ensure all child elements respect the container width */
+  .flex.h-screen > div[class*="flex-1"] * {
+    box-sizing: border-box;
+  }
+}
+
+/* Desktop view - proper sidebar spacing */
+@media (min-width: 1024px) {
+  .page-layout-container > div[class*="flex flex-col"] {
+    transition: margin-left 0.3s ease;
+  }
+}
+
+/* Ensure content area doesn't overflow and uses full width */
+.page-layout-container .flex-1[class*="overflow"] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  width: 100%;
+}
+
+/* Prevent horizontal scroll on mobile */
+@media (max-width: 640px) {
+  .page-layout-container {
+    overflow-x: hidden !important;
+  }
+  
+  .page-layout-container * {
+    max-width: 100%;
+  }
+  
+  /* Ensure padding doesn't cause overflow */
+  .page-layout-container .p-3,
+  .page-layout-container .p-4,
+  .page-layout-container .p-6 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
 }

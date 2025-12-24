@@ -1,9 +1,12 @@
 import {
     AlertCircle,
+    ArrowUp,
+    ArrowDown,
     Building,
     Calendar,
     Check,
     CheckCircle,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -13,7 +16,6 @@ import {
     FileText,
     MessageSquare,
     Plane,
-    RefreshCw,
     Search,
     Ship,
     Upload,
@@ -24,10 +26,12 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
-import '../components/PageLayout.css';
+import PageLayout from '../components/PageLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();
@@ -77,7 +81,24 @@ const ClientRequestsContent = () => {
         status: searchParams.get('status') || ''
     });
 
-    // Update filters when URL params change
+    // Sorting state
+    const [sortColumn, setSortColumn] = useState(null);
+    const [sortDirection, setSortDirection] = useState('asc');
+
+    // Handle sort
+    const handleSort = (column) => {
+        if (!column.sortable) return;
+        
+        if (sortColumn === column.key) {
+            // Toggle direction if same column
+            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+        } else {
+            // New column, default to ascending
+            setSortColumn(column.key);
+            setSortDirection('asc');
+        }
+    };
+ // Update filters when URL params change
     useEffect(() => {
         const statusParam = searchParams.get('status');
         if (statusParam) {
@@ -820,854 +841,760 @@ const ClientRequestsContent = () => {
         });
     };
 
-    return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Sidebar */}
-            <ClientSidebar
-                sidebarOpen={sidebarOpen}
-                setSidebarOpen={setSidebarOpen}
-                user={user}
-                logout={logout}
-                notifications={[]}
-            />
+    // Prepare table data from grouped requests
+    const getTableData = () => {
+        if (!requests || requests.length === 0) return [];
+        
+        // Group requests by crew member
+        const groupedByCrew = requests.reduce((acc, request) => {
+            const crewId = request.crew?._id || request.crew || 'unknown';
+            if (!acc[crewId]) {
+                acc[crewId] = {
+                    crewId,
+                    crew: request.crew,
+                    requests: []
+                };
+            }
+            acc[crewId].requests.push(request);
+            return acc;
+        }, {});
 
-            {/* Main Content */}
-            <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-                } overflow-x-hidden`}>
-                {/* Header */}
-                <header className="bg-white shadow">
-                    <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-                        <div className="flex items-center py-3">
-                            <img
-                                src="/Crewdex.png?v=1"
-                                alt="Crewdex Logo"
-                                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-                            />
-                            <h1 className="text-xl font-bold text-gray-900">
-                                My Requests
-                            </h1>
+        return Object.values(groupedByCrew).map((crewGroup) => {
+            const primaryRequest = crewGroup.requests[0];
+            const allRequestTypes = crewGroup.requests.map(r => r.requestType);
+            const allStatuses = crewGroup.requests.map(r => r.status);
+            const latestDate = crewGroup.requests.sort((a, b) => new Date(b.requestedAt || b.createdAt) - new Date(a.requestedAt || a.createdAt))[0]?.requestedAt || crewGroup.requests[0]?.createdAt;
+            
+            return {
+                _id: crewGroup.crewId,
+                company: user?.companyName || 'N/A',
+                contactPerson: user?.contactPerson || 'N/A',
+                crewName: primaryRequest.crew?.fullName || 'N/A',
+                crewRank: primaryRequest.crew?.rank || 'N/A',
+                crew: primaryRequest.crew,
+                tracking: allStatuses,
+                requestedAt: latestDate,
+                crewGroup: crewGroup // Store full group for actions
+            };
+        });
+    };
+
+    // Table columns definition
+    const requestTableColumns = [
+        {
+            key: 'company',
+            label: 'Company',
+            sortable: true,
+            render: (value, row) => (
+                <div className="flex items-center">
+                    <div className="flex-shrink-0 h-10 w-10">
+                        <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                            <Building className="h-5 w-5 text-blue-600" />
                         </div>
                     </div>
-                </header>
+                    <div className="ml-4">
+                        <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                        <div className="text-sm text-gray-500">{row.contactPerson || 'N/A'}</div>
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'crewName',
+            label: 'Crew Member',
+            sortable: true,
+            render: (value, row) => (
+                <div>
+                    <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                    <div className="text-sm text-gray-500">{row.crewRank || 'N/A'}</div>
+                </div>
+            )
+        },
+        {
+            key: 'tracking',
+            label: 'Tracking',
+            sortable: false,
+            align: 'center',
+            render: (value) => (
+                <div className="flex items-center justify-center">
+                    {getTrackingIcon(value)}
+                </div>
+            )
+        },
+        {
+            key: 'requestedAt',
+            label: 'Requested',
+            sortable: true,
+            render: (value) => (
+                <span className="text-sm text-gray-500">
+                    {value ? formatDate(value) : 'N/A'}
+                </span>
+            )
+        },
+        {
+            key: 'actions',
+            label: 'Actions',
+            sortable: false,
+            align: 'right',
+            render: (value, row) => {
+                const crewGroup = row.crewGroup;
+                return (
+                    <div className="flex justify-end space-x-2 flex-wrap gap-1">
+                        {crewGroup.requests.map((request) => (
+                            <div key={request._id} className="flex flex-col gap-1 items-center">
+                                <span className="text-xs text-gray-600 font-medium">{request.requestType}</span>
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        onClick={() => handleViewDetails(request._id)}
+                                        className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                                        title={`View ${request.requestType} Details`}
+                                    >
+                                        <Eye className="h-4 w-4" />
+                                    </button>
+                                    {request.status === 'approved_to_view' && request.requestType !== 'Interview Request' && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                e.preventDefault();
+                                                handleScheduleInterview(request._id);
+                                            }}
+                                            className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+                                            title="Schedule Interview Request"
+                                        >
+                                            <Calendar className="h-4 w-4" />
+                                        </button>
+                                    )}
+                                    {request.status === 'interview_scheduled' && (
+                                        <>
+                                            <button
+                                                onClick={() => handleMarkAsHired(request._id)}
+                                                className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                                                title="Mark as Hired"
+                                            >
+                                                <CheckCircle className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleMarkAsRejected(request._id)}
+                                                className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                                                title="Mark as Rejected"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        </>
+                                    )}
+                                    {request.status === 'contract_requested' && (
+                                        <button
+                                            onClick={() => handleContractUpload(request)}
+                                            className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
+                                            title="Upload Contract"
+                                        >
+                                            <Upload className="h-4 w-4" />
+                                        </button>
+                                    )}
+                                    {(() => {
+                                        const crewId = request.crew?._id || request.crew;
+                                        const crewIdStr = crewId?.toString();
+                                        const clientId = request.client?._id || request.client;
+                                        
+                                        // Try to find flight request by crewId
+                                        let flightRequest = flightRequestsMap[crewId] || flightRequestsMap[crewIdStr];
+                                        
+                                        // Check if ticket exists
+                                        const hasTicketFromRequest = !!(request.flightTicket && request.flightTicket.documentUrl);
+                                        const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                        const mightHaveTicket = request.status === 'onboarded' || request.status === 'booked';
+                                        const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
+                                        const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
+                                        const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
+                                        const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
 
-                <div className="flex-1 py-4">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        {/* Stats Bar */}
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-                            <div className="bg-white rounded-lg shadow p-3">
-                                <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-blue-100 rounded-lg">
-                                            <MessageSquare className="h-4 w-4 text-blue-600" />
-                                        </div>
-                                    </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Total Requests</p>
-                                        <p className="text-xl font-semibold text-gray-900">{total}</p>
-                                    </div>
+                                        return (
+                                            <>
+                                                {request.status === 'onboarded' && shouldShowTicket && (
+                                                    <button
+                                                        onClick={async (e) => {
+                                                            e.stopPropagation();
+                                                            // Use the same download logic from the existing code
+                                                            const forceDownload = async (url, filename) => {
+                                                                try {
+                                                                    const token = localStorage.getItem('token');
+                                                                    const response = await fetch(url, {
+                                                                        method: 'GET',
+                                                                        headers: { 'Authorization': `Bearer ${token}` }
+                                                                    });
+                                                                    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+                                                                    const blob = await response.blob();
+                                                                    const blobUrl = window.URL.createObjectURL(blob);
+                                                                    const link = document.createElement('a');
+                                                                    link.href = blobUrl;
+                                                                    link.download = filename || 'ticket.pdf';
+                                                                    document.body.appendChild(link);
+                                                                    link.click();
+                                                                    document.body.removeChild(link);
+                                                                    window.URL.revokeObjectURL(blobUrl);
+                                                                    toast.success('Ticket downloaded successfully!');
+                                                                } catch (error) {
+                                                                    console.error('Download failed:', error);
+                                                                    toast.error('Failed to download ticket. Please try again.');
+                                                                }
+                                                            };
+                                                            
+                                                            if (flightRequest && flightRequest._id) {
+                                                                const token = localStorage.getItem('token');
+                                                                const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                                await forceDownload(ticketUrl, flightRequest.ticket?.name || 'flight-ticket.pdf');
+                                                                return;
+                                                            }
+                                                            if (request.flightTicket && request.flightTicket.documentUrl) {
+                                                                await forceDownload(request.flightTicket.documentUrl, request.flightTicket.ticketNumber ? `ticket-${request.flightTicket.ticketNumber}.pdf` : 'flight-ticket.pdf');
+                                                                return;
+                                                            }
+                                                            toast.error('Ticket download is not available.');
+                                                        }}
+                                                        className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+                                                        title="Download Flight Ticket"
+                                                    >
+                                                        <Download className="h-4 w-4" />
+                                                    </button>
+                                                )}
+                                                {request.vesselAssignmentRequested && !request.vesselAssigned && (
+                                                    <button
+                                                        onClick={() => {
+                                                            setSelectedRequest(request);
+                                                            setAssignVesselForm({
+                                                                vesselId: '',
+                                                                joiningDate: new Date().toISOString().split('T')[0],
+                                                                joiningPort: '',
+                                                                joiningLocation: ''
+                                                            });
+                                                            setShowAssignVesselModal(true);
+                                                        }}
+                                                        className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                                                        title="Assign Vessel"
+                                                    >
+                                                        <Ship className="h-4 w-4" />
+                                                    </button>
+                                                )}
+                                            </>
+                                        );
+                                    })()}
+                                    <button
+                                        onClick={() => handleAddFollowUp(request)}
+                                        className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                                        title="Send Follow-up Message"
+                                    >
+                                        <MessageSquare className="h-4 w-4" />
+                                    </button>
                                 </div>
                             </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                        ))}
+                    </div>
+                );
+            }
+        }
+    ];
+
+    return (
+        <PageLayout
+            sidebarComponent={ClientSidebar}
+            sidebarProps={{
+                sidebarOpen,
+                setSidebarOpen,
+                user,
+                logout,
+                notifications: []
+            }}
+            sidebarOpen={sidebarOpen}
+            header={
+                <div className="flex items-center py-3">
+                    <img
+                        src="/Crewdex.png?v=1"
+                        alt="Crewdex Logo"
+                        className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+                    />
+                    <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+                        My Requests
+                    </h1>
+                </div>
+            }
+        >
+                        {/* Stats Bar */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-yellow-100 rounded-lg">
-                                            <Clock className="h-4 w-4 text-yellow-600" />
-                                        </div>
+                                    <div className="p-1 bg-blue-100 rounded-lg">
+                                        <MessageSquare className="h-3 w-3 text-blue-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Pending</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Total Requests</p>
+                                        <p className="text-lg font-semibold text-gray-900">{total}</p>
+                                    </div>
+                                </div>
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
+                                <div className="flex items-center">
+                                    <div className="p-1 bg-yellow-100 rounded-lg">
+                                        <Clock className="h-3 w-3 text-yellow-600" />
+                                    </div>
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Pending</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests?.filter(r => r.status === 'pending').length || 0}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-green-100 rounded-lg">
-                                            <Check className="h-4 w-4 text-green-600" />
-                                        </div>
+                                    <div className="p-1 bg-green-100 rounded-lg">
+                                        <Check className="h-3 w-3 text-green-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Approved</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Approved</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests?.filter(r => r.status === 'approved').length || 0}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="bg-white rounded-lg shadow p-3">
+                            </Card>
+                            <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
-                                    <div className="flex-shrink-0">
-                                        <div className="p-1.5 bg-red-100 rounded-lg">
-                                            <X className="h-4 w-4 text-red-600" />
-                                        </div>
+                                    <div className="p-1 bg-red-100 rounded-lg">
+                                        <X className="h-3 w-3 text-red-600" />
                                     </div>
-                                    <div className="ml-3">
-                                        <p className="text-xs font-medium text-gray-500">Rejected</p>
-                                        <p className="text-xl font-semibold text-gray-900">
+                                    <div className="ml-2">
+                                        <p className="text-xs font-medium text-gray-600">Rejected</p>
+                                        <p className="text-lg font-semibold text-gray-900">
                                             {requests?.filter(r => r.status === 'rejected').length || 0}
                                         </p>
                                     </div>
                                 </div>
-                            </div>
+                            </Card>
                         </div>
 
                         {/* Filters */}
-                        <div className="bg-white rounded-lg shadow mb-3">
+                        <Card className="mb-3" padding={false}>
                             <div className="p-3">
-                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0">
-                                    {/* Search */}
-                                    <div className="flex-1 max-w-md">
-                                        <div className="relative">
-                                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                            <input
-                                                type="text"
-                                                placeholder="Search requests..."
-                                                value={filters.search}
-                                                onChange={(e) => handleFilterChange('search', e.target.value)}
-                                                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Filters */}
-                                    <div className="flex flex-wrap gap-4">
-                                        <select
+                                {/* Search and Filters - Single Row */}
+                                <div className="flex flex-wrap gap-3 items-center">
+                                    {/* Status Filter */}
+                                    <div className="w-full sm:w-auto min-w-[150px]">
+                                        <Dropdown
                                             value={filters.status}
-                                            onChange={(e) => handleFilterChange('status', e.target.value)}
-                                            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                        >
-                                            <option value="">All Status</option>
-                                            {STATUS_OPTIONS.map(status => (
-                                                <option key={status.value} value={status.value}>
-                                                    {status.label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            onChange={(value) => handleFilterChange('status', value)}
+                                            placeholder="All Status"
+                                            options={[
+                                                { label: 'All Status', value: '' },
+                                                ...STATUS_OPTIONS.map(status => ({
+                                                    label: status.label,
+                                                    value: status.value
+                                                }))
+                                            ]}
+                                            className="w-full"
+                                        />
                                     </div>
 
-                                    {/* Actions */}
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={fetchRequests}
-                                            className="flex items-center px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200"
-                                        >
-                                            <RefreshCw className="h-4 w-4 mr-2" />
-                                            Refresh
-                                        </button>
+                                    {/* Search */}
+                                    <div className="relative min-w-[200px] flex-1">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <input
+                                            type="text"
+                                            placeholder="Search requests..."
+                                            value={filters.search}
+                                            onChange={(e) => handleFilterChange('search', e.target.value)}
+                                            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm hover:border-gray-400 transition-colors duration-200"
+                                        />
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </Card>
 
                         {/* Requests Table */}
-                        <div className="bg-white rounded-lg shadow overflow-hidden">
-                            <div className="px-4 py-2 border-b border-gray-200">
-                                <h3 className="text-sm font-medium text-gray-900">My Requests</h3>
-                            </div>
-                            <div className="overflow-x-auto max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                                <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50 sticky top-0 z-10">
-                                        <tr>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Company
-                                            </th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Crew Member
-                                            </th>
-                                            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Tracking
-                                            </th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Requested
-                                            </th>
-                                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
-                                        {loading ? (
-                                            <tr>
-                                                <td colSpan="5" className="px-6 py-12 text-center">
-                                                    <div className="flex justify-center">
-                                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ) : !requests || requests.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
-                                                    <div className="flex flex-col items-center">
-                                                        <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
-                                                        <p className="text-sm font-medium text-gray-900 mb-1">No requests found</p>
-                                                        <p className="text-xs text-gray-500">Try adjusting your search or filter criteria</p>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ) : (() => {
-                                            // Group requests by crew member
-                                            const groupedByCrew = requests.reduce((acc, request) => {
-                                                const crewId = request.crew?._id || request.crew || 'unknown';
-                                                if (!acc[crewId]) {
-                                                    acc[crewId] = {
-                                                        crewId,
-                                                        crew: request.crew,
-                                                        requests: []
-                                                    };
-                                                }
-                                                acc[crewId].requests.push(request);
-                                                return acc;
-                                            }, {});
-
-                                            return Object.values(groupedByCrew).map((crewGroup) => {
-                                                const primaryRequest = crewGroup.requests[0]; // Use first request for main display
-                                                const allRequestTypes = crewGroup.requests.map(r => r.requestType);
-                                                const allStatuses = crewGroup.requests.map(r => r.status);
-                                                const latestDate = crewGroup.requests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))[0]?.requestedAt;
-
-                                                return (
-                                                    <tr key={crewGroup.crewId} className="hover:bg-gray-50">
-                                                        <td className="px-6 py-4 whitespace-nowrap">
-                                                            <div className="flex items-center">
-                                                                <div className="flex-shrink-0 h-10 w-10">
-                                                                    <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                                                        <Building className="h-5 w-5 text-blue-600" />
-                                                                    </div>
-                                                                </div>
-                                                                <div className="ml-4">
-                                                                    <div className="text-sm font-medium text-gray-900">{user?.companyName || 'N/A'}</div>
-                                                                    <div className="text-sm text-gray-500">{user?.contactPerson || 'N/A'}</div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap">
-                                                            <div className="text-sm font-medium text-gray-900">{primaryRequest.crew?.fullName || 'N/A'}</div>
-                                                            <div className="text-sm text-gray-500">{primaryRequest.crew?.rank || 'N/A'}</div>
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                            <div className="flex items-center justify-center">
-                                                                {getTrackingIcon(allStatuses)}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                            {latestDate ? formatDate(latestDate) : 'N/A'}
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                            <div className="flex justify-end space-x-2 flex-wrap gap-1">
-                                                                {/* Show actions for all requests in the group */}
-                                                                {crewGroup.requests.map((request) => (
-                                                                    <div key={request._id} className="flex flex-col gap-1 items-center">
-                                                                        {/* Request Type Badge */}
-                                                                        <span className="text-xs text-gray-600 font-medium">{request.requestType}</span>
-
-                                                                        <div className="flex items-center gap-1">
-                                                                            <button
-                                                                                onClick={() => handleViewDetails(request._id)}
-                                                                                className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                                                                                title={`View ${request.requestType} Details`}
-                                                                            >
-                                                                                <Eye className="h-4 w-4" />
-                                                                            </button>
-                                                                            {request.status === 'approved_to_view' && request.requestType !== 'Interview Request' && (
-                                                                                <>
-                                                                                    {/* Hold Candidate button removed */}
-                                                                                    <button
-                                                                                        onClick={(e) => {
-                                                                                            e.stopPropagation();
-                                                                                            e.preventDefault();
-                                                                                            handleScheduleInterview(request._id);
-                                                                                        }}
-                                                                                        className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
-                                                                                        title="Schedule Interview Request"
-                                                                                    >
-                                                                                        <Calendar className="h-4 w-4" />
-                                                                                    </button>
-                                                                                </>
-                                                                            )}
-                                                                            {request.status === 'interview_scheduled' && (
-                                                                                <>
-                                                                                    <button
-                                                                                        onClick={() => handleMarkAsHired(request._id)}
-                                                                                        className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                                                                                        title="Mark as Hired"
-                                                                                    >
-                                                                                        <CheckCircle className="h-4 w-4" />
-                                                                                    </button>
-                                                                                    <button
-                                                                                        onClick={() => handleMarkAsRejected(request._id)}
-                                                                                        className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                                                                                        title="Mark as Rejected"
-                                                                                    >
-                                                                                        <X className="h-4 w-4" />
-                                                                                    </button>
-                                                                                </>
-                                                                            )}
-                                                                            {request.status === 'contract_requested' && (
-                                                                                <button
-                                                                                    onClick={() => handleContractUpload(request)}
-                                                                                    className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
-                                                                                    title="Upload Contract"
-                                                                                >
-                                                                                    <Upload className="h-4 w-4" />
-                                                                                </button>
-                                                                            )}
-                                                                            {/* Create Flight Request button removed - should not show in actions */}
-                                                                            
-                                                                            {/* Assign Vessel - Show ONLY when admin requests it */}
-                                                                            {request.vesselAssignmentRequested && !request.vesselAssigned && (
-                                                                                <button
-                                                                                    onClick={() => {
-                                                                                        setSelectedRequest(request);
-                                                                                        setAssignVesselForm({
-                                                                                            vesselId: '',
-                                                                                            joiningDate: new Date().toISOString().split('T')[0],
-                                                                                            joiningPort: '',
-                                                                                            joiningLocation: ''
-                                                                                        });
-                                                                                        setShowAssignVesselModal(true);
-                                                                                    }}
-                                                                                    className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                                                                                    title={request.vesselAssignmentRequested ? "Admin requested: Assign Vessel" : "Assign Vessel"}
-                                                                                >
-                                                                                    <Ship className="h-4 w-4" />
-                                                                                </button>
-                                                                            )}
-
-                                                                            {/* Download Ticket - Show when ticket exists (after admin uploads ticket) - LAST STEP */}
-                                                                            {(() => {
-                                                                                const crewId = request.crew?._id || request.crew;
-                                                                                const crewIdStr = crewId?.toString();
-                                                                                const clientId = request.client?._id || request.client;
-                                                                                
-                                                                                // Log flightRequestsMap for debugging
-                                                                                console.log('[CLIENT REQUESTS] Checking flightRequestsMap:', {
-                                                                                                    mapSize: Object.keys(flightRequestsMap).length,
-                                                                                                    mapKeys: Object.keys(flightRequestsMap),
-                                                                                                    crewId,
-                                                                                                    crewIdStr,
-                                                                                                    clientId
-                                                                                                });
-                                                                                
-                                                                                // Try to find flight request by crewId (exact match or string match)
-                                                                                let flightRequest = flightRequestsMap[crewId] || flightRequestsMap[crewIdStr];
-                                                                                                
-                                                                                                // Also try with crewId as string in different formats
-                                                                                                if (!flightRequest && crewId) {
-                                                                                                    const crewIdVariations = [
-                                                                                                        crewId.toString(),
-                                                                                                        crewIdStr,
-                                                                                                        crewId?._id?.toString(),
-                                                                                                        crewId?.toString?.()
-                                                                                                    ].filter(Boolean);
-                                                                                                    
-                                                                                                    for (const variation of crewIdVariations) {
-                                                                                                        if (flightRequestsMap[variation]) {
-                                                                                                            flightRequest = flightRequestsMap[variation];
-                                                                                                            console.log('[CLIENT REQUESTS] Found flight request using crewId variation:', variation);
-                                                                                                            break;
-                                                                                                        }
-                                                                                                    }
-                                                                                                }
-                                                                                
-                                                                                // If not found, try to find by clientId
-                                                                                                if (!flightRequest && clientId) {
-                                                                                                    const clientIdStr = clientId.toString();
-                                                                                                    const clientKey = `client_${clientIdStr}`;
-                                                                                                    if (Array.isArray(flightRequestsMap[clientKey])) {
-                                                                                                        flightRequest = flightRequestsMap[clientKey][0];
-                                                                                                        console.log('[CLIENT REQUESTS] Found flight request using clientKey:', clientKey);
-                                                                                                    }
-                                                                                                }
-                                                                                
-                                                                                                // If still not found, search all flight requests for matching crewId
-                                                                                                if (!flightRequest && crewIdStr) {
-                                                                                                    const allFlightRequests = Object.values(flightRequestsMap).filter(req => 
-                                                                                                        req && typeof req === 'object' && req.crewId && 
-                                                                                                        (req.crewId.toString() === crewIdStr || 
-                                                                                                         req.crewId.toString() === crewId?.toString() ||
-                                                                                                         (req.crewId._id && req.crewId._id.toString() === crewIdStr))
-                                                                                                    );
-                                                                                                    if (allFlightRequests.length > 0) {
-                                                                                                        flightRequest = allFlightRequests[0];
-                                                                                                        console.log('[CLIENT REQUESTS] Found flight request by searching all:', flightRequest._id);
-                                                                                                    }
-                                                                                                }
-
-                                                                                // Check if ticket exists in multiple ways
-                                                                                // 1. From ClientRequest.flightTicket.documentUrl (when admin marks as onboarded)
-                                                                                const hasTicketFromRequest = !!(request.flightTicket && request.flightTicket.documentUrl);
-                                                                                // 2. From CrewFlightRequest.ticket.url (when admin uploads ticket to flight request)
-                                                                                const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
-                                                                                // 3. Check if request status suggests ticket might be available (onboarded/booked)
-                                                                                // This helps when flightRequest is not in map yet but ticket exists
-                                                                                const mightHaveTicket = request.status === 'onboarded' || request.status === 'booked';
-                                                                                
-                                                                                // Ticket exists if we have an actual URL to download from
-                                                                                // OR if status suggests ticket might be available (we'll try to fetch it on click)
-                                                                                const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
-                                                                                const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
-                                                                                
-                                                                                const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
-                                                                                
-                                                                                // Show download button if we have ticket URL OR if status suggests ticket might exist
-                                                                                // The download logic will try to fetch flight request if not in map
-                                                                                const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
-
-                                                                                // Debug logging - log full object to see all values
-                                                                                const debugInfo = {
-                                                                                    requestId: request._id,
-                                                                                    crewName: request.crew?.fullName || 'N/A',
-                                                                                    crewId: crewId?.toString(),
-                                                                                    crewIdStr,
-                                                                                    clientId: clientId?.toString(),
-                                                                                    hasTicket,
-                                                                                    hasTicketFromRequest,
-                                                                                    hasTicketFromFlightRequest,
-                                                                                    flightRequestExists: !!flightRequest,
-                                                                                    flightRequestStatus: flightRequest?.status,
-                                                                                    flightRequestTicketUrl: flightRequest?.ticket?.url,
-                                                                                    requestFlightTicket: JSON.stringify(request.flightTicket || null),
-                                                                                    requestFlightTicketUrl: request.flightTicket?.documentUrl,
-                                                                                    requestStatus: request.status,
-                                                                                    vesselAssigned: request.vesselAssigned,
-                                                                                    isBookingProcess,
-                                                                                    shouldShowTicket,
-                                                                                    flightRequestsMapSize: Object.keys(flightRequestsMap).length
-                                                                                };
-                                                                                
-                                                                                // Always log for onboarded requests to debug
-                                                                                if (request.status === 'onboarded' || request.flightTicket || flightRequest || hasTicket || shouldShowTicket) {
-                                                                                    console.log('[CLIENT REQUESTS] Ticket check for request:', debugInfo);
-                                                                                    console.log('[CLIENT REQUESTS] shouldShowTicket result:', shouldShowTicket);
-                                                                                    // Also log the full request.flightTicket object
-                                                                                    if (request.flightTicket) {
-                                                                                        console.log('[CLIENT REQUESTS] Full flightTicket object:', JSON.parse(JSON.stringify(request.flightTicket)));
-                                                                                    }
-                                                                                    if (!shouldShowTicket && request.status === 'onboarded') {
-                                                                                        console.warn('[CLIENT REQUESTS] Onboarded request but button not showing!', {
-                                                                                            hasTicket,
-                                                                                            isBookingProcess,
-                                                                                            requestStatus: request.status
-                                                                                        });
-                                                                                    }
-                                                                                }
-
-                                                                                if (shouldShowTicket) {
-                                                                                    return (
-                                                                                        <button
-                                                                                            onClick={async (e) => {
-                                                                                                e.stopPropagation();
-                                                                                                if (isBookingProcess) {
-                                                                                                    toast('Ticket download is disabled while booking is under processing.', { icon: 'ℹ️' });
-                                                                                                    return;
-                                                                                                }
-
-                                                                                                console.log('[CLIENT REQUESTS] Download ticket clicked:', {
-                                                                                                    requestId: request._id,
-                                                                                                    crewId,
-                                                                                                    crewIdStr,
-                                                                                                    flightRequestExists: !!flightRequest,
-                                                                                                    flightRequestId: flightRequest?._id,
-                                                                                                    flightRequestTicketUrl: flightRequest?.ticket?.url,
-                                                                                                    flightRequestTicketName: flightRequest?.ticket?.name,
-                                                                                                    requestFlightTicket: request.flightTicket,
-                                                                                                    requestFlightTicketUrl: request.flightTicket?.documentUrl,
-                                                                                                    requestFlightTicketNumber: request.flightTicket?.ticketNumber,
-                                                                                                    requestStatus: request.status
-                                                                                                });
-
-                                                                                                // Helper function to force download
-                                                                                                const forceDownload = async (url, filename) => {
-                                                                                                    try {
-                                                                                                        const token = localStorage.getItem('token');
-                                                                                                        
-                                                                                                        // Always use fetch with blob for reliable download
-                                                                                                        const response = await fetch(url, {
-                                                                                                            method: 'GET',
-                                                                                                            headers: {
-                                                                                                                'Authorization': `Bearer ${token}`
-                                                                                                            }
-                                                                                                        });
-                                                                                                        
-                                                                                                        if (!response.ok) {
-                                                                                                            throw new Error(`Download failed: ${response.status} ${response.statusText}`);
-                                                                                                        }
-                                                                                                        
-                                                                                                        const blob = await response.blob();
-                                                                                                        const blobUrl = window.URL.createObjectURL(blob);
-                                                                                                        const link = document.createElement('a');
-                                                                                                        link.href = blobUrl;
-                                                                                                        link.download = filename || 'ticket.pdf';
-                                                                                                        document.body.appendChild(link);
-                                                                                                        link.click();
-                                                                                                        document.body.removeChild(link);
-                                                                                                        window.URL.revokeObjectURL(blobUrl);
-                                                                                                        
-                                                                                                        toast.success('Ticket downloaded successfully!');
-                                                                                                    } catch (error) {
-                                                                                                        console.error('[CLIENT REQUESTS] Download failed:', error);
-                                                                                                        toast.error('Failed to download ticket. Please try again.');
-                                                                                                        // Fallback: try opening in new tab
-                                                                                                        try {
-                                                                                                            window.open(url, '_blank');
-                                                                                                        } catch (openError) {
-                                                                                                            console.error('[CLIENT REQUESTS] Failed to open ticket:', openError);
-                                                                                                        }
-                                                                                                    }
-                                                                                                };
-
-                                                                                                // Strategy 1: Try flight request ticket first (from CrewFlightRequest map)
-                                                                                                if (flightRequest && flightRequest._id) {
-                                                                                                    const token = localStorage.getItem('token');
-                                                                                                    const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
-                                                                                                    const filename = flightRequest.ticket?.name || 'flight-ticket.pdf';
-                                                                                                    console.log('[CLIENT REQUESTS] Strategy 1: Downloading from flightRequest map, URL:', ticketUrl);
-                                                                                                    await forceDownload(ticketUrl, filename);
-                                                                                                    return;
-                                                                                                }
-                                                                                                console.log('[CLIENT REQUESTS] Strategy 1 failed: No flightRequest in map');
-
-                                                                                                // Strategy 2: Try request.flightTicket.documentUrl (from ClientRequest)
-                                                                                                if (request.flightTicket && request.flightTicket.documentUrl) {
-                                                                                                    const filename = request.flightTicket.ticketNumber 
-                                                                                                        ? `ticket-${request.flightTicket.ticketNumber}.pdf` 
-                                                                                                        : 'flight-ticket.pdf';
-                                                                                                    console.log('[CLIENT REQUESTS] Strategy 2: Downloading from request.flightTicket.documentUrl:', request.flightTicket.documentUrl);
-                                                                                                    await forceDownload(request.flightTicket.documentUrl, filename);
-                                                                                                    return;
-                                                                                                }
-                                                                                                console.log('[CLIENT REQUESTS] Strategy 2 failed: No documentUrl in request.flightTicket');
-
-                                                                                                // Strategy 3: Fetch all flight requests and find by crewId
-                                                                                                if (crewId) {
-                                                                                                    try {
-                                                                                                        console.log('[CLIENT REQUESTS] Strategy 3: Fetching all flight requests for crewId:', crewId);
-                                                                                                        const flightResponse = await api.get(`/flight-requests/my-requests?limit=1000`);
-                                                                                                        const flightRequests = flightResponse.data.requests || [];
-                                                                                                        console.log('[CLIENT REQUESTS] Found', flightRequests.length, 'flight requests');
-                                                                                                        
-                                                                                                        // Log all flight requests for debugging
-                                                                                                        console.log('[CLIENT REQUESTS] Flight requests details:', flightRequests.map(fr => ({
-                                                                                                            id: fr._id,
-                                                                                                            crewId: fr.crewId?.toString(),
-                                                                                                            crewName: fr.crewName,
-                                                                                                            hasTicket: !!(fr.ticket && fr.ticket.url),
-                                                                                                            ticketUrl: fr.ticket?.url,
-                                                                                                            status: fr.status
-                                                                                                        })));
-                                                                                                        
-                                                                                                        // Try multiple matching strategies
-                                                                                                        // Strategy 3a: Match by crewId (exact match)
-                                                                                                        let foundFlightRequest = flightRequests.find(fr => {
-                                                                                                            const frCrewId = fr.crewId?.toString();
-                                                                                                            const match = frCrewId && (frCrewId === crewId.toString() || frCrewId === crewIdStr);
-                                                                                                            if (match) {
-                                                                                                                console.log('[CLIENT REQUESTS] Strategy 3a: Found match by crewId:', fr._id, 'crewId:', frCrewId);
-                                                                                                            }
-                                                                                                            return match && fr.ticket && fr.ticket.url; // Only match if ticket exists
-                                                                                                        });
-                                                                                                        
-                                                                                                        // Strategy 3b: Match by crewName (if crewId doesn't match)
-                                                                                                        if (!foundFlightRequest && request.crew?.fullName) {
-                                                                                                            foundFlightRequest = flightRequests.find(fr => {
-                                                                                                                const nameMatch = fr.crewName && fr.crewName.toLowerCase().trim() === request.crew.fullName.toLowerCase().trim();
-                                                                                                                if (nameMatch) {
-                                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3b: Found match by crewName:', fr._id, 'crewName:', fr.crewName);
-                                                                                                                }
-                                                                                                                return nameMatch && fr.ticket && fr.ticket.url; // Only match if ticket exists
-                                                                                                            });
-                                                                                                        }
-                                                                                                        
-                                                                                                        // Strategy 3c: Try matching any flight request with ticket for this client
-                                                                                                        if (!foundFlightRequest) {
-                                                                                                            // Find any flight request with ticket that belongs to this client
-                                                                                                            foundFlightRequest = flightRequests.find(fr => {
-                                                                                                                const hasTicket = fr.ticket && fr.ticket.url;
-                                                                                                                const belongsToClient = fr.requestedBy && fr.requestedByModel === 'Client' && 
-                                                                                                                    fr.requestedBy.toString() === clientId?.toString();
-                                                                                                                if (hasTicket && belongsToClient) {
-                                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3c: Found match by client:', fr._id);
-                                                                                                                }
-                                                                                                                return hasTicket && belongsToClient;
-                                                                                                            });
-                                                                                                        }
-                                                                                                        
-                                                                                                        if (foundFlightRequest && foundFlightRequest._id) {
-                                                                                                            const token = localStorage.getItem('token');
-                                                                                                            const ticketUrl = `${getFullApiUrl(`/flight-requests/${foundFlightRequest._id}/ticket`)}?token=${token}&download=true`;
-                                                                                                            const filename = foundFlightRequest.ticket?.name || 
-                                                                                                                (request.flightTicket?.ticketNumber ? `ticket-${request.flightTicket.ticketNumber}.pdf` : 'flight-ticket.pdf');
-                                                                                                            console.log('[CLIENT REQUESTS] Strategy 3: Downloading from fetched flight request, URL:', ticketUrl);
-                                                                                                            await forceDownload(ticketUrl, filename);
-                                                                                                            return;
-                                                                                                        }
-                                                                                                        console.log('[CLIENT REQUESTS] Strategy 3 failed: No matching flight request found for crewId:', crewId, 'crewName:', request.crew?.fullName);
-                                                                                                    } catch (fetchError) {
-                                                                                                        console.error('[CLIENT REQUESTS] Strategy 3 error:', fetchError);
-                                                                                                    }
-                                                                                                } else {
-                                                                                                    console.log('[CLIENT REQUESTS] Strategy 3 skipped: No crewId');
-                                                                                                }
-
-                                                                                                // If no ticket found after all attempts, show detailed error
-                                                                                                console.warn('[CLIENT REQUESTS] All download strategies failed. Summary:', {
-                                                                                                    requestId: request._id,
-                                                                                                    crewId,
-                                                                                                    hasFlightRequest: !!flightRequest,
-                                                                                                    hasFlightTicket: !!request.flightTicket,
-                                                                                                    hasDocumentUrl: !!request.flightTicket?.documentUrl,
-                                                                                                    requestStatus: request.status
-                                                                                                });
-                                                                                                toast.error('Ticket download is not available. Please contact admin if ticket should be available.');
-                                                                                                // Still open details modal for user to see ticket information
-                                                                                                handleViewDetails(request._id);
-                                                                                            }}
-                                                                                            disabled={isBookingProcess}
-                                                                                            className={`p-1 rounded transition-colors ${isBookingProcess
-                                                                                                    ? 'text-gray-400 cursor-not-allowed opacity-50'
-                                                                                                    : 'text-green-600 hover:text-green-900 hover:bg-green-50'
-                                                                                                }`}
-                                                                                            title={isBookingProcess
-                                                                                                ? "Ticket download disabled - Booking under process"
-                                                                                                : "Download Ticket"}
-                                                                                        >
-                                                                                            <Download className="h-4 w-4" />
-                                                                                        </button>
-                                                                                    );
-                                                                                }
-                                                                                return null;
-                                                                            })()}
-                                                                            <button
-                                                                                onClick={() => handleAddFollowUp(request)}
-                                                                                className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                                                                                title="Add Follow-up"
-                                                                            >
-                                                                                <MessageSquare className="h-4 w-4" />
-                                                                            </button>
-                                                                        </div>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            });
-                                        })()}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <div className="bg-white px-3 py-2 flex items-center justify-between border-t border-gray-200 sm:px-4">
-                                    <div className="flex-1 flex justify-between sm:hidden">
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                            disabled={currentPage === 1}
-                                            className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                                        >
-                                            Previous
-                                        </button>
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                            disabled={currentPage === totalPages}
-                                            className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                                        >
-                                            Next
-                                        </button>
-                                    </div>
-                                    <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                                        <div>
-                                            <p className="text-xs text-gray-700">
-                                                Showing <span className="font-medium">{(currentPage - 1) * limit + 1}</span> to{' '}
-                                                <span className="font-medium">{Math.min(currentPage * limit, total)}</span> of{' '}
-                                                <span className="font-medium">{total}</span> results
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                                                <button
-                                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                                    disabled={currentPage === 1}
-                                                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                                                >
-                                                    <ChevronLeft className="h-5 w-5" />
-                                                </button>
-                                                {[...Array(totalPages)].map((_, i) => (
-                                                    <button
-                                                        key={i + 1}
-                                                        onClick={() => setCurrentPage(i + 1)}
-                                                        className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === i + 1
-                                                                ? 'z-10 bg-primary-50 border-primary-500 text-primary-600'
-                                                                : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                                                            }`}
-                                                    >
-                                                        {i + 1}
-                                                    </button>
-                                                ))}
-                                                <button
-                                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                                    disabled={currentPage === totalPages}
-                                                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                                                >
-                                                    <ChevronRight className="h-5 w-5" />
-                                                </button>
-                                            </nav>
-                                        </div>
-                                    </div>
+                        <Card title="My Requests">
+                            {loading ? (
+                                <div className="flex justify-center py-8">
+                                    <Loading message="Loading requests..." />
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                    <Table
+                                        columns={requestTableColumns}
+                                        data={getTableData()}
+                                        emptyMessage={
+                                            <div className="flex flex-col items-center py-8">
+                                                <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
+                                                <p className="text-sm font-medium text-gray-900 mb-1">No requests found</p>
+                                                <p className="text-xs text-gray-500">Try adjusting your search or filter criteria</p>
+                                            </div>
+                                        }
+                                        onSort={handleSort}
+                                        sortColumn={sortColumn}
+                                        sortDirection={sortDirection}
+                                    />
                                 </div>
                             )}
-                        </div>
-                    </div>
+                        </Card>
 
-                    {/* Request Detail Modal */}
-                    {showDetailModal && selectedRequest && (
-                        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-                            <div className="relative top-20 mx-auto p-4 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
-                                <div className="mt-2">
-                                    <div className="flex justify-between items-center mb-3">
-                                        <h3 className="text-base font-medium text-gray-900">Request Details</h3>
-                                        <button
-                                            onClick={() => {
-                                                setShowDetailModal(false);
-                                                setCrewDocuments(null); // Reset documents when modal closes
-                                                // Restore sidebar when modal closes
-                                                setSidebarOpen(true);
-                                            }}
-                                            className="text-gray-400 hover:text-gray-600"
+                        {/* Pagination - Using TableFooter Component */}
+                        {totalPages > 1 && (
+                            <div className="mt-3">
+                                <TableFooter
+                                    currentPage={currentPage}
+                                    totalPages={totalPages}
+                                    totalItems={total}
+                                    itemsPerPage={limit}
+                                    onPageChange={setCurrentPage}
+                                    itemsPerPageOptions={[10, 20, 50, 100]}
+                                />
+                            </div>
+                        )}
+
+                {/* Request Detail Modal - Using ViewModal */}
+                <ViewModal
+                    isOpen={showDetailModal && !!selectedRequest}
+                    onClose={() => {
+                        setShowDetailModal(false);
+                        setCrewDocuments(null); // Reset documents when modal closes
+                        // Restore sidebar when modal closes
+                        setSidebarOpen(true);
+                    }}
+                    title="Request Details"
+                    size="xl"
+                    footer={
+                        selectedRequest && (
+                            <div className="flex flex-col sm:flex-row justify-end gap-2 w-full">
+                                <div className="flex flex-col sm:flex-row gap-2 flex-wrap sm:justify-end">
+                                {/* Schedule Interview - For approved_to_view status, but not if already Interview Request */}
+                                {selectedRequest.status === 'approved_to_view' && selectedRequest.requestType !== 'Interview Request' && (
+                                    <Button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            e.preventDefault();
+                                            handleScheduleInterview(selectedRequest._id);
+                                        }}
+                                        variant="primary"
+                                            className="w-full sm:w-auto"
+                                    >
+                                        <Calendar className="h-3 w-3 mr-1" />
+                                            <span className="hidden sm:inline">Schedule Interview Request</span>
+                                            <span className="sm:hidden">Schedule Interview</span>
+                                    </Button>
+                                )}
+
+                                {/* Mark as Hired or Rejected - For interview_scheduled status */}
+                                {selectedRequest.status === 'interview_scheduled' && (
+                                    <>
+                                        <Button
+                                            onClick={() => handleMarkAsHired(selectedRequest._id)}
+                                            variant="primary"
+                                                className="w-full sm:w-auto"
                                         >
-                                            <X className="h-6 w-6" />
-                                        </button>
+                                            <CheckCircle className="h-3 w-3 mr-1" />
+                                            Mark as Hired
+                                        </Button>
+                                        <Button
+                                            onClick={() => handleMarkAsRejected(selectedRequest._id)}
+                                            variant="danger"
+                                                className="w-full sm:w-auto"
+                                        >
+                                            <X className="h-3 w-3 mr-1" />
+                                            Mark as Rejected
+                                        </Button>
+                                    </>
+                                )}
+
+                                {/* Upload Contract - For contract_requested status */}
+                                {selectedRequest.status === 'contract_requested' && (
+                                    <Button
+                                        onClick={() => handleContractUpload(selectedRequest)}
+                                        variant="primary"
+                                            className="w-full sm:w-auto"
+                                    >
+                                        <Upload className="h-3 w-3 mr-1" />
+                                        Upload Contract
+                                    </Button>
+                                )}
+
+                                {/* Assign Vessel - Show ONLY when admin requests it */}
+                                {selectedRequest.vesselAssignmentRequested && !selectedRequest.vesselAssigned && (
+                                    <Button
+                                        onClick={() => {
+                                            setAssignVesselForm({
+                                                vesselId: '',
+                                                joiningDate: new Date().toISOString().split('T')[0],
+                                                joiningPort: '',
+                                                joiningLocation: ''
+                                            });
+                                            setShowAssignVesselModal(true);
+                                        }}
+                                        variant="primary"
+                                            className="w-full sm:w-auto"
+                                    >
+                                        <Ship className="h-3 w-3 mr-1" />
+                                        Assign Vessel
+                                    </Button>
+                                )}
+
+                                {/* Download Ticket */}
+                                {(() => {
+                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                    const clientId = selectedRequest.client?._id || selectedRequest.client;
+                                    const flightRequest = flightRequestsMap[crewId] ||
+                                        (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
+                                            ? flightRequestsMap[`client_${clientId}`][0]
+                                            : null);
+                                    const hasTicketFromRequest = !!(selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl);
+                                    const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
+                                    const mightHaveTicket = selectedRequest.status === 'onboarded' || selectedRequest.status === 'booked';
+                                    const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
+                                    const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
+                                    const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
+                                    const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
+
+                                    if (shouldShowTicket) {
+                                        return (
+                                            <Button
+                                                onClick={async () => {
+                                                    const crewId = selectedRequest.crew?._id || selectedRequest.crew;
+                                                    const crewIdStr = crewId?.toString();
+                                                    const forceDownload = async (url, filename) => {
+                                                        try {
+                                                            const token = localStorage.getItem('token');
+                                                            const response = await fetch(url, {
+                                                                method: 'GET',
+                                                                headers: { 'Authorization': `Bearer ${token}` }
+                                                            });
+                                                            if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+                                                            const blob = await response.blob();
+                                                            const blobUrl = window.URL.createObjectURL(blob);
+                                                            const link = document.createElement('a');
+                                                            link.href = blobUrl;
+                                                            link.download = filename || 'ticket.pdf';
+                                                            document.body.appendChild(link);
+                                                            link.click();
+                                                            document.body.removeChild(link);
+                                                            window.URL.revokeObjectURL(blobUrl);
+                                                            toast.success('Ticket downloaded successfully!');
+                                                        } catch (error) {
+                                                            console.error('[CLIENT REQUESTS] Download failed:', error);
+                                                            toast.error('Failed to download ticket. Please try again.');
+                                                        }
+                                                    };
+                                                    if (flightRequest && flightRequest._id) {
+                                                        const token = localStorage.getItem('token');
+                                                        const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
+                                                        await forceDownload(ticketUrl, flightRequest.ticket?.name || 'flight-ticket.pdf');
+                                                        return;
+                                                    }
+                                                    if (selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl) {
+                                                        const filename = selectedRequest.flightTicket.ticketNumber 
+                                                            ? `ticket-${selectedRequest.flightTicket.ticketNumber}.pdf` 
+                                                            : 'flight-ticket.pdf';
+                                                        await forceDownload(selectedRequest.flightTicket.documentUrl, filename);
+                                                        return;
+                                                    }
+                                                    toast.error('Ticket download is not available.');
+                                                }}
+                                                variant="primary"
+                                                    className="w-full sm:w-auto"
+                                            >
+                                                <Download className="h-3 w-3 mr-1" />
+                                                Download Ticket
+                                            </Button>
+                                        );
+                                    }
+                                    return null;
+                                })()}
+                                
+                                {/* Close Button */}
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => {
+                                        setShowDetailModal(false);
+                                        setCrewDocuments(null);
+                                        setSidebarOpen(true);
+                                    }}
+                                        className="w-full sm:w-auto"
+                                >
+                                    Close
+                                </Button>
+                                </div>
+                            </div>
+                        )
+                    }
+                >
+                    {selectedRequest && (
+                        <div className="space-y-4">
+                            {/* Client Information */}
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
+                                <div className="space-y-1.5">
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Company:</span>
+                                        <span className="text-gray-900">{selectedRequest.client?.companyName || 'N/A'}</span>
                                     </div>
-
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                                        {/* Client Information */}
-                                        <div>
-                                            <h4 className="text-sm font-semibold text-gray-900 mb-2">Client Information</h4>
-                                            <div className="space-y-1.5">
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Company:</span>
-                                                    <span className="text-gray-900">{selectedRequest.client.companyName}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Contact:</span>
-                                                    <span className="text-gray-900">{selectedRequest.client.contactPerson}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Email:</span>
-                                                    <span className="text-gray-900">{selectedRequest.client.email}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Phone:</span>
-                                                    <span className="text-gray-900">{selectedRequest.client.phone}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Crew Information */}
-                                        <div>
-                                            <h4 className="text-sm font-semibold text-gray-900 mb-2">Crew Information</h4>
-                                            <div className="space-y-1.5">
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Name:</span>
-                                                    <span className="text-gray-900">{selectedRequest.crew.fullName}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Rank:</span>
-                                                    <span className="text-gray-900">{selectedRequest.crew.rank}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Nationality:</span>
-                                                    <span className="text-gray-900">{selectedRequest.crew.nationality}</span>
-                                                </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-32">Email:</span>
-                                                    <span className="text-gray-900">{selectedRequest.crew.email}</span>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Contact:</span>
+                                        <span className="text-gray-900">{selectedRequest.client?.contactPerson || 'N/A'}</span>
                                     </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Email:</span>
+                                        <span className="text-gray-900">{selectedRequest.client?.email || 'N/A'}</span>
+                                    </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Phone:</span>
+                                        <span className="text-gray-900">{selectedRequest.client?.phone || 'N/A'}</span>
+                                    </div>
+                                </div>
+                            </div>
 
-                                    {/* Request Details */}
-                                    <div className="mt-4">
-                                        <h4 className="text-sm font-semibold text-gray-900 mb-2">Request Details</h4>
-                                        <div className="space-y-2">
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                <div>
-                                                    <label className="block text-sm font-medium text-gray-700">Request Type</label>
-                                                    <p className="mt-1 text-sm text-gray-900">{selectedRequest.requestType}</p>
-                                                </div>
-                                                <div>
-                                                    <label className="block text-sm font-medium text-gray-700">Status</label>
-                                                    <div className="mt-1">
-                                                        {getStatusBadge(selectedRequest.status)}
+                            {/* Crew Information */}
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-900 mb-2">Crew Information</h4>
+                                <div className="space-y-1.5">
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Name:</span>
+                                        <span className="text-gray-900">{selectedRequest.crew?.fullName || 'N/A'}</span>
+                                    </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Rank:</span>
+                                        <span className="text-gray-900">{selectedRequest.crew?.rank || 'N/A'}</span>
+                                    </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Nationality:</span>
+                                        <span className="text-gray-900">{selectedRequest.crew?.nationality || 'N/A'}</span>
+                                    </div>
+                                </div>
+
+                                {/* Contract Document Section */}
+                                <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                    <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
+                                        <FileText className="h-4 w-4 mr-2 text-blue-600" />
+                                        Contract Document
+                                    </h5>
+                                    {(() => {
+                                        const requestContract = selectedRequest.contractDocument;
+                                        const crewContract = selectedRequest.crew?.documents?.contract;
+                                        
+                                        const hasRequestContract = requestContract && 
+                                            typeof requestContract === 'object' &&
+                                            requestContract !== null &&
+                                            !Array.isArray(requestContract) &&
+                                            (
+                                                requestContract.name || 
+                                                requestContract.url || 
+                                                requestContract.mimetype || 
+                                                requestContract.size ||
+                                                requestContract.data ||
+                                                requestContract.uploadedAt ||
+                                                (Object.keys(requestContract).length > 0 && Object.values(requestContract).some(v => v !== null && v !== undefined))
+                                            );
+                                        const hasCrewContract = crewContract && 
+                                            typeof crewContract === 'object' &&
+                                            crewContract !== null &&
+                                            !Array.isArray(crewContract) &&
+                                            (
+                                                crewContract.name || 
+                                                crewContract.url || 
+                                                crewContract.mimetype || 
+                                                crewContract.size ||
+                                                crewContract.data ||
+                                                crewContract.uploadedAt ||
+                                                (Object.keys(crewContract).length > 0 && Object.values(crewContract).some(v => v !== null && v !== undefined))
+                                            );
+                                        const contract = hasRequestContract ? requestContract : (hasCrewContract ? crewContract : null);
+                                        
+                                        return contract ? (
+                                            <div className="space-y-2">
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        <CheckCircle className="h-4 w-4 text-green-600" />
+                                                        <span className="text-sm text-gray-700">
+                                                            {contract.name || 'Contract Document'}
+                                                        </span>
                                                     </div>
+                                                    <span className="text-xs text-gray-500">
+                                                        {contract.uploadedAt
+                                                            ? new Date(contract.uploadedAt).toLocaleDateString()
+                                                            : 'N/A'}
+                                                    </span>
                                                 </div>
-                                                <div>
-                                                    <label className="block text-sm font-medium text-gray-700">Requested At</label>
-                                                    <p className="mt-1 text-sm text-gray-900">{formatDate(selectedRequest.requestedAt)}</p>
-                                                </div>
-                                                {selectedRequest.respondedAt && (
-                                                    <div>
-                                                        <label className="block text-sm font-medium text-gray-700">Responded At</label>
-                                                        <p className="mt-1 text-sm text-gray-900">{formatDate(selectedRequest.respondedAt)}</p>
-                                                    </div>
-                                                )}
                                             </div>
+                                        ) : (
+                                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                                                <AlertCircle className="h-4 w-4 text-yellow-600" />
+                                                <span>Contract document not uploaded yet</span>
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+                            </div>
 
-                                            {selectedRequest.message && (
-                                                <div>
-                                                    <label className="block text-sm font-medium text-gray-700">Message</label>
-                                                    <p className="mt-1 text-sm text-gray-900 bg-gray-50 p-3 rounded">{selectedRequest.message}</p>
-                                                </div>
-                                            )}
-
-                                            {selectedRequest.adminResponse && (
-                                                <div>
-                                                    <label className="block text-sm font-medium text-gray-700">Admin Response</label>
-                                                    <p className="mt-1 text-sm text-gray-900 bg-gray-50 p-3 rounded">{selectedRequest.adminResponse}</p>
-                                                </div>
-                                            )}
-                                        </div>
+                            {/* Request Details */}
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-900 mb-2">Request Details</h4>
+                                <div className="space-y-1.5">
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Type:</span>
+                                        <span className="text-gray-900">{selectedRequest.requestType || 'N/A'}</span>
                                     </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Status:</span>
+                                        <span className="text-gray-900">{getStatusBadge(selectedRequest.status)}</span>
+                                    </div>
+                                    <div className="flex">
+                                        <span className="font-medium text-gray-700 w-32">Date:</span>
+                                        <span className="text-gray-900">{formatDate(selectedRequest.requestedAt)}</span>
+                                    </div>
+                                    {selectedRequest.message && (
+                                        <div>
+                                            <span className="font-medium text-gray-700 block mb-2">Message:</span>
+                                            <p className="text-gray-900 bg-gray-50 p-3 rounded">{selectedRequest.message}</p>
+                                        </div>
+                                    )}
+                                    {selectedRequest.adminResponse && (
+                                        <div>
+                                            <span className="font-medium text-gray-700 block mb-2">Admin Response:</span>
+                                            <p className="text-gray-900 bg-blue-50 p-3 rounded">{selectedRequest.adminResponse}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
 
                                     {/* Meeting Information */}
                                     {selectedRequest.interviewScheduled && selectedRequest.meetingLink && (
-                                        <div className="mt-4 p-3 bg-purple-50 rounded-lg border border-purple-200">
+                                        <div className="p-2 sm:p-3 bg-purple-50 rounded-lg border border-purple-200">
                                             <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
-                                                <Calendar className="h-4 w-4 mr-2 text-purple-600" />
-                                                Interview Meeting Scheduled
+                                                <Calendar className="h-4 w-4 mr-2 text-purple-600 flex-shrink-0" />
+                                                <span className="break-words">Interview Meeting Scheduled</span>
                                             </h5>
-                                            <div className="space-y-1.5 text-sm">
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-24">Platform:</span>
-                                                    <span className="text-gray-900">{selectedRequest.meetingPlatform || 'N/A'}</span>
+                                            <div className="space-y-2 text-xs sm:text-sm">
+                                                <div className="flex flex-col sm:flex-row sm:items-start">
+                                                    <span className="font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0 mb-1 sm:mb-0">Platform:</span>
+                                                    <span className="text-gray-900 break-words">{selectedRequest.meetingPlatform || 'N/A'}</span>
                                                 </div>
                                                 {selectedRequest.interviewDate && (
-                                                    <div className="flex">
-                                                        <span className="font-medium text-gray-700 w-24">Date:</span>
-                                                        <span className="text-gray-900">{new Date(selectedRequest.interviewDate).toLocaleDateString()}</span>
+                                                    <div className="flex flex-col sm:flex-row sm:items-start">
+                                                        <span className="font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0 mb-1 sm:mb-0">Date:</span>
+                                                        <span className="text-gray-900 break-words">{new Date(selectedRequest.interviewDate).toLocaleDateString()}</span>
                                                     </div>
                                                 )}
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-24">Link:</span>
+                                                <div className="flex flex-col sm:flex-row sm:items-start">
+                                                    <span className="font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0 mb-1 sm:mb-0">Link:</span>
                                                     <a
                                                         href={selectedRequest.meetingLink}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-blue-600 hover:text-blue-800 underline break-all flex items-center"
+                                                        className="text-blue-600 hover:text-blue-800 underline break-all flex items-start sm:items-center"
                                                     >
-                                                        {selectedRequest.meetingLink}
-                                                        <ExternalLink className="h-3 w-3 ml-1" />
+                                                        <span className="break-all">{selectedRequest.meetingLink}</span>
+                                                        <ExternalLink className="h-3 w-3 ml-1 flex-shrink-0 mt-0.5 sm:mt-0" />
                                                     </a>
                                                 </div>
                                                 {selectedRequest.meetingNotes && (
                                                     <div>
                                                         <span className="font-medium text-gray-700 block mb-1">Notes:</span>
-                                                        <p className="text-gray-900">{selectedRequest.meetingNotes}</p>
+                                                        <p className="text-gray-900 break-words">{selectedRequest.meetingNotes}</p>
                                                     </div>
                                                 )}
                                             </div>
@@ -1676,104 +1603,81 @@ const ClientRequestsContent = () => {
 
                                     {/* Flight Ticket Information */}
                                     {selectedRequest.flightTicket && selectedRequest.flightTicket.ticketNumber && (
-                                        <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
-                                            <div className="flex justify-between items-center mb-2">
+                                        <div className="p-2 sm:p-3 bg-green-50 rounded-lg border border-green-200">
+                                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-2 gap-2">
                                                 <h5 className="text-xs font-semibold text-gray-900 flex items-center">
-                                                    <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
-                                                    Flight Ticket Details
+                                                    <CheckCircle className="h-4 w-4 mr-2 text-green-600 flex-shrink-0" />
+                                                    <span className="break-words">Flight Ticket Details</span>
                                                 </h5>
                                                 {selectedRequest.flightTicket.documentUrl ? (
                                                     <a
                                                         href={selectedRequest.flightTicket.documentUrl}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 transition-colors"
+                                                        className="inline-flex items-center px-2 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 transition-colors self-start sm:self-auto"
                                                         title="Download Flight Ticket"
                                                     >
                                                         <Download className="h-3 w-3 mr-1" />
                                                         Download Ticket
                                                     </a>
                                                 ) : (
-                                                    <span className="text-xs text-gray-500 italic">Ticket document not available</span>
+                                                    <span className="text-xs text-gray-500 italic self-start sm:self-auto">Ticket document not available</span>
                                                 )}
                                             </div>
-                                            <div className="space-y-1.5 text-sm">
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-28">Ticket #:</span>
-                                                    <span className="text-gray-900">{selectedRequest.flightTicket.ticketNumber}</span>
+                                            <div className="space-y-2 text-xs sm:text-sm">
+                                                <div className="flex flex-col sm:flex-row sm:items-start">
+                                                    <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">Ticket #:</span>
+                                                    <span className="text-gray-900 break-words">{selectedRequest.flightTicket.ticketNumber}</span>
                                                 </div>
-                                                <div className="flex">
-                                                    <span className="font-medium text-gray-700 w-28">Airline:</span>
-                                                    <span className="text-gray-900">{selectedRequest.flightTicket.airline || 'N/A'}</span>
+                                                <div className="flex flex-col sm:flex-row sm:items-start">
+                                                    <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">Airline:</span>
+                                                    <span className="text-gray-900 break-words">{selectedRequest.flightTicket.airline || 'N/A'}</span>
                                                 </div>
                                                 {selectedRequest.flightTicket.departureDate && (
-                                                    <div className="flex">
-                                                        <span className="font-medium text-gray-700 w-28">Departure:</span>
-                                                        <span className="text-gray-900">
+                                                    <div className="flex flex-col sm:flex-row sm:items-start">
+                                                        <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">Departure:</span>
+                                                        <span className="text-gray-900 break-words">
                                                             {new Date(selectedRequest.flightTicket.departureDate).toLocaleDateString()}
                                                             {selectedRequest.flightTicket.departureTime && ` at ${selectedRequest.flightTicket.departureTime}`}
                                                         </span>
                                                     </div>
                                                 )}
                                                 {selectedRequest.flightTicket.arrivalDate && (
-                                                    <div className="flex">
-                                                        <span className="font-medium text-gray-700 w-28">Arrival:</span>
-                                                        <span className="text-gray-900">
+                                                    <div className="flex flex-col sm:flex-row sm:items-start">
+                                                        <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">Arrival:</span>
+                                                        <span className="text-gray-900 break-words">
                                                             {new Date(selectedRequest.flightTicket.arrivalDate).toLocaleDateString()}
                                                             {selectedRequest.flightTicket.arrivalTime && ` at ${selectedRequest.flightTicket.arrivalTime}`}
                                                         </span>
                                                     </div>
                                                 )}
                                                 {selectedRequest.flightTicket.departureAirport && (
-                                                    <div className="flex">
-                                                        <span className="font-medium text-gray-700 w-28">From:</span>
-                                                        <span className="text-gray-900">{selectedRequest.flightTicket.departureAirport}</span>
+                                                    <div className="flex flex-col sm:flex-row sm:items-start">
+                                                        <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">From:</span>
+                                                        <span className="text-gray-900 break-words">{selectedRequest.flightTicket.departureAirport}</span>
                                                     </div>
                                                 )}
                                                 {selectedRequest.flightTicket.arrivalAirport && (
-                                                    <div className="flex">
-                                                        <span className="font-medium text-gray-700 w-28">To:</span>
-                                                        <span className="text-gray-900">{selectedRequest.flightTicket.arrivalAirport}</span>
+                                                    <div className="flex flex-col sm:flex-row sm:items-start">
+                                                        <span className="font-medium text-gray-700 w-24 sm:w-28 flex-shrink-0 mb-1 sm:mb-0">To:</span>
+                                                        <span className="text-gray-900 break-words">{selectedRequest.flightTicket.arrivalAirport}</span>
                                                     </div>
                                                 )}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Contract Document Section */}
-                                    {selectedRequest.contractDocument && (
-                                        <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                                            <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center">
-                                                <FileText className="h-4 w-4 mr-2 text-blue-600" />
-                                                Contract Document
-                                            </h5>
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                                    <span className="text-sm text-gray-700">
-                                                        {selectedRequest.contractDocument.name || 'Contract Document'}
-                                                    </span>
-                                                </div>
-                                                <span className="text-xs text-gray-500">
-                                                    {selectedRequest.contractDocument.uploadedAt
-                                                        ? new Date(selectedRequest.contractDocument.uploadedAt).toLocaleDateString()
-                                                        : 'N/A'}
-                                                </span>
                                             </div>
                                         </div>
                                     )}
 
                                     {/* Crew Documents Section - Show for all requests, but disable buttons until approved */}
                                     {selectedRequest.crew?._id && (
-                                        <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                                            <h5 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-                                                <FileText className="h-4 w-4 mr-2 text-blue-600" />
-                                                Available Documents
+                                        <div className="p-3 sm:p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                            <h5 className="text-xs sm:text-sm font-semibold text-gray-900 mb-3 flex flex-wrap items-center gap-1">
+                                                <FileText className="h-4 w-4 mr-2 text-blue-600 flex-shrink-0" />
+                                                <span className="break-words">Available Documents</span>
                                                 {(() => {
                                                     const approvedStatuses = ['approved_to_view', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
                                                     const isApproved = approvedStatuses.includes(selectedRequest.status);
                                                     return !isApproved && (
-                                                        <span className="ml-2 text-xs text-orange-600 font-normal">
+                                                        <span className="text-xs text-orange-600 font-normal break-words">
                                                             (CV only until admin approval)
                                                         </span>
                                                     );
@@ -1784,7 +1688,7 @@ const ClientRequestsContent = () => {
                                                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
                                                 </div>
                                             ) : crewDocuments && Object.keys(crewDocuments).length > 0 ? (
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                                                     {Object.entries(crewDocuments)
                                                         .filter(([docType, doc]) => {
                                                             // Only show documents that actually exist and have data
@@ -1823,19 +1727,19 @@ const ClientRequestsContent = () => {
                                                             return (
                                                                 <div
                                                                     key={docType}
-                                                                    className={`flex items-center justify-between p-2 bg-white rounded border transition-colors ${
+                                                                    className={`flex flex-col sm:flex-row sm:items-center sm:justify-between p-2 bg-white rounded border transition-colors gap-2 ${
                                                                         isEnabled 
                                                                             ? 'border-gray-200 hover:border-blue-300' 
                                                                             : 'border-gray-200 opacity-60'
                                                                     }`}
                                                                 >
-                                                                    <div className="flex items-center gap-2">
-                                                                        <FileText className={`h-4 w-4 ${isEnabled ? 'text-gray-500' : 'text-gray-300'}`} />
-                                                                        <span className={`text-sm font-medium ${isEnabled ? 'text-gray-700' : 'text-gray-400'}`}>
+                                                                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                                        <FileText className={`h-4 w-4 flex-shrink-0 ${isEnabled ? 'text-gray-500' : 'text-gray-300'}`} />
+                                                                        <span className={`text-xs sm:text-sm font-medium truncate ${isEnabled ? 'text-gray-700' : 'text-gray-400'}`}>
                                                                             {label}
                                                                         </span>
                                                                         {!isEnabled && (
-                                                                            <span className="text-xs text-orange-500 ml-1">(Locked)</span>
+                                                                            <span className="text-xs text-orange-500 ml-1 flex-shrink-0">(Locked)</span>
                                                                         )}
                                                                     </div>
                                                                     <button
@@ -1847,7 +1751,7 @@ const ClientRequestsContent = () => {
                                                                             }
                                                                         }}
                                                                         disabled={!isEnabled}
-                                                                        className={`px-3 py-1 text-xs font-medium rounded flex items-center gap-1 transition-colors ${
+                                                                        className={`px-3 py-1.5 text-xs font-medium rounded flex items-center justify-center gap-1 transition-colors w-full sm:w-auto flex-shrink-0 ${
                                                                             isEnabled
                                                                                 ? 'text-white bg-blue-600 hover:bg-blue-700 cursor-pointer'
                                                                                 : 'text-gray-400 bg-gray-300 cursor-not-allowed'
@@ -1868,269 +1772,11 @@ const ClientRequestsContent = () => {
                                             )}
                                         </div>
                                     )}
-
-                                    {/* Action Buttons */}
-                                    <div className="mt-4 flex justify-end space-x-2 flex-wrap gap-2">
-                                        {/* Schedule Interview - For approved_to_view status, but not if already Interview Request */}
-                                        {selectedRequest.status === 'approved_to_view' && selectedRequest.requestType !== 'Interview Request' && (
-                                            <>
-                                                {/* Hold Candidate button removed */}
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        e.preventDefault();
-                                                        handleScheduleInterview(selectedRequest._id);
-                                                    }}
-                                                    className="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"
-                                                >
-                                                    <Calendar className="h-3 w-3 mr-1" />
-                                                    Schedule Interview Request
-                                                </button>
-                                            </>
-                                        )}
-
-                                        {/* Mark as Hired or Rejected - For interview_scheduled status */}
-                                        {selectedRequest.status === 'interview_scheduled' && (
-                                            <>
-                                                <button
-                                                    onClick={() => handleMarkAsHired(selectedRequest._id)}
-                                                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                                                >
-                                                    <CheckCircle className="h-3 w-3 mr-1" />
-                                                    Mark as Hired
-                                                </button>
-                                                <button
-                                                    onClick={() => handleMarkAsRejected(selectedRequest._id)}
-                                                    className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center"
-                                                >
-                                                    <X className="h-3 w-3 mr-1" />
-                                                    Mark as Rejected
-                                                </button>
-                                            </>
-                                        )}
-
-                                        {/* Upload Contract - For contract_requested status */}
-                                        {selectedRequest.status === 'contract_requested' && (
-                                            <button
-                                                onClick={() => handleContractUpload(selectedRequest)}
-                                                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
-                                            >
-                                                <Upload className="h-3 w-3 mr-1" />
-                                                Upload Contract
-                                            </button>
-                                        )}
-
-                                        {/* Create Flight Request button removed - should not show in modal actions */}
-                                        
-                                        {/* Assign Vessel - Show ONLY when admin requests it */}
-                                        {selectedRequest.vesselAssignmentRequested && !selectedRequest.vesselAssigned && (
-                                            <button
-                                                onClick={() => {
-                                                    setAssignVesselForm({
-                                                        vesselId: '',
-                                                        joiningDate: new Date().toISOString().split('T')[0],
-                                                        joiningPort: '',
-                                                        joiningLocation: ''
-                                                    });
-                                                    setShowAssignVesselModal(true);
-                                                }}
-                                                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
-                                                title={selectedRequest.vesselAssignmentRequested ? "Admin requested: Assign Vessel" : "Assign Vessel"}
-                                            >
-                                                <Ship className="h-3 w-3 mr-1" />
-                                                Assign Vessel
-                                            </button>
-                                        )}
-
-                                        {/* Download Ticket - Show when ticket exists (after admin uploads ticket) - LAST STEP */}
-                                        {(() => {
-                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
-                                            const clientId = selectedRequest.client?._id || selectedRequest.client;
-                                            // Try to find flight request by crewId or clientId
-                                            const flightRequest = flightRequestsMap[crewId] ||
-                                                (clientId && Array.isArray(flightRequestsMap[`client_${clientId}`])
-                                                    ? flightRequestsMap[`client_${clientId}`][0]
-                                                    : null);
-                                            
-                                            // Check if ticket exists in multiple ways
-                                            const hasTicketFromRequest = !!(selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl);
-                                            const hasTicketFromFlightRequest = !!(flightRequest && flightRequest.ticket && flightRequest.ticket.url);
-                                            // Check if request status suggests ticket might be available
-                                            const mightHaveTicket = selectedRequest.status === 'onboarded' || selectedRequest.status === 'booked';
-                                            
-                                            // Ticket exists if we have an actual URL to download from
-                                            // OR if status suggests ticket might be available (we'll try to fetch it on click)
-                                            const hasTicket = hasTicketFromRequest || hasTicketFromFlightRequest;
-                                            const shouldTryToFindTicket = hasTicket || (mightHaveTicket && crewId);
-                                            
-                                            const isBookingProcess = flightRequest && flightRequest.status === 'booking_under_processing';
-                                            
-                                            // Show download button if we have ticket URL OR if status suggests ticket might exist
-                                            const shouldShowTicket = shouldTryToFindTicket && !isBookingProcess;
-                                            
-                                            if (shouldShowTicket) {
-                                                return (
-                                                    <button
-                                                        onClick={async () => {
-                                                            const crewId = selectedRequest.crew?._id || selectedRequest.crew;
-                                                            const crewIdStr = crewId?.toString();
-                                                            
-                                                            console.log('[CLIENT REQUESTS] Download ticket from modal:', {
-                                                                requestId: selectedRequest._id,
-                                                                crewId,
-                                                                crewIdStr,
-                                                                flightRequestExists: !!flightRequest,
-                                                                flightRequestId: flightRequest?._id,
-                                                                flightRequestTicketUrl: flightRequest?.ticket?.url,
-                                                                flightRequestTicketName: flightRequest?.ticket?.name,
-                                                                selectedRequestFlightTicket: selectedRequest.flightTicket,
-                                                                selectedRequestFlightTicketUrl: selectedRequest.flightTicket?.documentUrl,
-                                                                selectedRequestFlightTicketNumber: selectedRequest.flightTicket?.ticketNumber,
-                                                                requestStatus: selectedRequest.status
-                                                            });
-
-                                                            // Helper function to force download
-                                                            const forceDownload = async (url, filename) => {
-                                                                try {
-                                                                    const token = localStorage.getItem('token');
-                                                                    
-                                                                    // Always use fetch with blob for reliable download
-                                                                    const response = await fetch(url, {
-                                                                        method: 'GET',
-                                                                        headers: {
-                                                                            'Authorization': `Bearer ${token}`
-                                                                        }
-                                                                    });
-                                                                    
-                                                                    if (!response.ok) {
-                                                                        throw new Error(`Download failed: ${response.status} ${response.statusText}`);
-                                                                    }
-                                                                    
-                                                                    const blob = await response.blob();
-                                                                    const blobUrl = window.URL.createObjectURL(blob);
-                                                                    const link = document.createElement('a');
-                                                                    link.href = blobUrl;
-                                                                    link.download = filename || 'ticket.pdf';
-                                                                    document.body.appendChild(link);
-                                                                    link.click();
-                                                                    document.body.removeChild(link);
-                                                                    window.URL.revokeObjectURL(blobUrl);
-                                                                    
-                                                                    toast.success('Ticket downloaded successfully!');
-                                                                } catch (error) {
-                                                                    console.error('[CLIENT REQUESTS] Download failed:', error);
-                                                                    toast.error('Failed to download ticket. Please try again.');
-                                                                    // Fallback: try opening in new tab
-                                                                    try {
-                                                                        window.open(url, '_blank');
-                                                                    } catch (openError) {
-                                                                        console.error('[CLIENT REQUESTS] Failed to open ticket:', openError);
-                                                                    }
-                                                                }
-                                                            };
-
-                                                            // Strategy 1: Try flight request ticket first (from CrewFlightRequest map)
-                                                            if (flightRequest && flightRequest._id) {
-                                                                const token = localStorage.getItem('token');
-                                                                const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
-                                                                const filename = flightRequest.ticket?.name || 'flight-ticket.pdf';
-                                                                console.log('[CLIENT REQUESTS] Modal Strategy 1: Downloading from flightRequest map, URL:', ticketUrl);
-                                                                await forceDownload(ticketUrl, filename);
-                                                                return;
-                                                            }
-                                                            console.log('[CLIENT REQUESTS] Modal Strategy 1 failed: No flightRequest in map');
-
-                                                            // Strategy 2: Try selectedRequest.flightTicket.documentUrl (from ClientRequest)
-                                                            if (selectedRequest.flightTicket && selectedRequest.flightTicket.documentUrl) {
-                                                                const filename = selectedRequest.flightTicket.ticketNumber 
-                                                                    ? `ticket-${selectedRequest.flightTicket.ticketNumber}.pdf` 
-                                                                    : 'flight-ticket.pdf';
-                                                                console.log('[CLIENT REQUESTS] Modal Strategy 2: Downloading from selectedRequest.flightTicket.documentUrl:', selectedRequest.flightTicket.documentUrl);
-                                                                await forceDownload(selectedRequest.flightTicket.documentUrl, filename);
-                                                                return;
-                                                            }
-                                                            console.log('[CLIENT REQUESTS] Modal Strategy 2 failed: No documentUrl in selectedRequest.flightTicket');
-
-                                                            // Strategy 3: Fetch all flight requests and find by crewId
-                                                            if (crewId) {
-                                                                try {
-                                                                    console.log('[CLIENT REQUESTS] Modal Strategy 3: Fetching all flight requests for crewId:', crewId);
-                                                                    const flightResponse = await api.get(`/flight-requests/my-requests?limit=1000`);
-                                                                    const flightRequests = flightResponse.data.requests || [];
-                                                                    console.log('[CLIENT REQUESTS] Modal: Found', flightRequests.length, 'flight requests');
-                                                                    
-                                                                    // Try multiple matching strategies
-                                                                    let foundFlightRequest = flightRequests.find(fr => {
-                                                                        const frCrewId = fr.crewId?.toString();
-                                                                        return frCrewId && (frCrewId === crewId.toString() || frCrewId === crewIdStr);
-                                                                    });
-                                                                    
-                                                                    // If not found, try with request crew ID
-                                                                    if (!foundFlightRequest) {
-                                                                        const reqCrewId = (selectedRequest.crew?._id || selectedRequest.crew)?.toString();
-                                                                        foundFlightRequest = flightRequests.find(fr => {
-                                                                            const frCrewId = fr.crewId?.toString();
-                                                                            return frCrewId && reqCrewId && frCrewId === reqCrewId;
-                                                                        });
-                                                                    }
-                                                                    
-                                                                    if (foundFlightRequest && foundFlightRequest._id) {
-                                                                        const token = localStorage.getItem('token');
-                                                                        const ticketUrl = `${getFullApiUrl(`/flight-requests/${foundFlightRequest._id}/ticket`)}?token=${token}&download=true`;
-                                                                        const filename = foundFlightRequest.ticket?.name || 
-                                                                            (selectedRequest.flightTicket?.ticketNumber ? `ticket-${selectedRequest.flightTicket.ticketNumber}.pdf` : 'flight-ticket.pdf');
-                                                                        console.log('[CLIENT REQUESTS] Modal Strategy 3: Downloading from fetched flight request, URL:', ticketUrl);
-                                                                        await forceDownload(ticketUrl, filename);
-                                                                        return;
-                                                                    }
-                                                                    console.log('[CLIENT REQUESTS] Modal Strategy 3 failed: No matching flight request found for crewId:', crewId);
-                                                                } catch (fetchError) {
-                                                                    console.error('[CLIENT REQUESTS] Modal Strategy 3 error:', fetchError);
-                                                                }
-                                                            } else {
-                                                                console.log('[CLIENT REQUESTS] Modal Strategy 3 skipped: No crewId');
-                                                            }
-
-                                                            // If no ticket found after all attempts
-                                                            console.warn('[CLIENT REQUESTS] Modal: All download strategies failed. Summary:', {
-                                                                requestId: selectedRequest._id,
-                                                                crewId,
-                                                                hasFlightRequest: !!flightRequest,
-                                                                hasFlightTicket: !!selectedRequest.flightTicket,
-                                                                hasDocumentUrl: !!selectedRequest.flightTicket?.documentUrl,
-                                                                requestStatus: selectedRequest.status
-                                                            });
-                                                            toast.error('Ticket download is not available. Please contact admin if ticket should be available.');
-                                                        }}
-                                                        className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
-                                                        title="Download Ticket"
-                                                    >
-                                                        <Download className="h-3 w-3 mr-1" />
-                                                        Download Ticket
-                                                    </button>
-                                                );
-                                            }
-                                            return null;
-                                        })()}
-
-                                        <button
-                                            onClick={() => {
-                                                setShowDetailModal(false);
-                                                setCrewDocuments(null); // Reset documents when modal closes
-                                                setSidebarOpen(true);
-                                            }}
-                                            className="px-3 py-1.5 text-sm bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                                        >
-                                            Close
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     )}
+                </ViewModal>
 
-
-                    {/* Assign Vessel Modal */}
+                {/* Assign Vessel Modal */}
                     {showAssignVesselModal && selectedRequest && (
                         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
                             <div className="relative top-20 mx-auto p-4 border w-96 shadow-lg rounded-md bg-white">
@@ -2153,18 +1799,20 @@ const ClientRequestsContent = () => {
                                             <label className="block text-xs font-medium text-gray-700 mb-1.5">
                                                 Select Vessel <span className="text-red-500">*</span>
                                             </label>
-                                            <select
+                                            <Dropdown
                                                 value={assignVesselForm.vesselId}
-                                                onChange={(e) => setAssignVesselForm({ ...assignVesselForm, vesselId: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                            >
-                                                <option value="">Select a vessel</option>
-                                                {vessels.map((vessel) => (
-                                                    <option key={vessel._id} value={vessel._id}>
-                                                        {vessel.name} {vessel.vesselId ? `(${vessel.vesselId})` : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                                onChange={(value) => setAssignVesselForm({ ...assignVesselForm, vesselId: value })}
+                                                placeholder="Select a vessel"
+                                                options={[
+                                                    { label: 'Select a vessel', value: '' },
+                                                    ...vessels.map((vessel) => ({
+                                                        label: `${vessel.name}${vessel.vesselId ? ` (${vessel.vesselId})` : ''}`,
+                                                        value: vessel._id
+                                                    }))
+                                                ]}
+                                                className="w-full"
+                                                required
+                                            />
                                         </div>
                                         <div>
                                             <label className="block text-xs font-medium text-gray-700 mb-1.5">
@@ -2642,14 +2290,24 @@ const ClientRequestsContent = () => {
                             </div>
                         </div>
                     )}
-                </div>
-            </div>
-        </div>
+        </PageLayout>
     );
 };
 
 const ClientRequests = () => {
-    return <ClientRequestsContent />;
+    try {
+        return <ClientRequestsContent />;
+    } catch (error) {
+        console.error('Error rendering ClientRequests:', error);
+        return (
+            <div className="flex items-center justify-center h-screen">
+                <div className="text-center">
+                    <h1 className="text-2xl font-bold text-red-600 mb-2">Error Loading Page</h1>
+                    <p className="text-gray-600">{error.message}</p>
+                </div>
+            </div>
+        );
+    }
 };
 
 export default ClientRequests;

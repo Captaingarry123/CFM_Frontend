@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
-import '../components/PageLayout.css';
+import PageLayout from '../components/PageLayout';
 import { 
   Ship, 
   LogOut, 
@@ -19,6 +19,8 @@ import {
   TrendingUp,
   Activity
 } from 'lucide-react';
+// Common Components
+import { Loading, Card, Badge, Table, Button } from '../components/common';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
@@ -88,69 +90,79 @@ const ClientDashboardContent = () => {
     });
   };
 
-  const getStatusColor = (status) => {
+  // Get status badge variant
+  const getStatusVariant = (status) => {
     switch (status) {
-      case 'approved': return 'text-green-600 bg-green-100';
-      case 'pending': return 'text-yellow-600 bg-yellow-100';
-      case 'rejected': return 'text-red-600 bg-red-100';
-      case 'completed': return 'text-blue-600 bg-blue-100';
-      default: return 'text-gray-600 bg-gray-100';
+      case 'approved': return 'success';
+      case 'pending': return 'warning';
+      case 'rejected': return 'danger';
+      case 'completed': return 'info';
+      default: return 'default';
     }
   };
 
-  const getUrgencyColor = (urgency) => {
-    switch (urgency) {
-      case 'urgent': return 'text-red-600 bg-red-100';
-      case 'asap': return 'text-orange-600 bg-orange-100';
-      default: return 'text-gray-600 bg-gray-100';
+  // Table columns for Recent Requests
+  const recentRequestsColumns = [
+    {
+      key: 'crew',
+      label: 'Crew Member',
+      sortable: true,
+      render: (value, row) => (
+        <div>
+          <p className="text-sm font-medium text-gray-900">{row.crew?.fullName || 'N/A'}</p>
+          <p className="text-xs text-gray-600">{row.crew?.rank || ''} • {row.requestType || ''}</p>
+        </div>
+      )
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      render: (value) => (
+        <Badge variant={getStatusVariant(value)} size="sm">
+          {value || 'N/A'}
+        </Badge>
+      )
+    },
+    {
+      key: 'requestedAt',
+      label: 'Date',
+      sortable: true,
+      render: (value) => (
+        <span className="text-xs text-gray-500">{formatDate(value)}</span>
+      )
     }
-  };
+  ];
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
-        </div>
-      </div>
-    );
+    return <Loading message="Loading dashboard..." fullScreen size="lg" />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Sidebar */}
-      <ClientSidebar 
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        user={user}
-        logout={logout}
-        notifications={notifications}
-      />
-
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } overflow-x-hidden`}>
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
-            <div className="flex items-center py-3">
-            <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
-                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-              />
-              <h1 className="text-xl font-bold text-gray-900">Client Dashboard</h1>
-            </div>
-          </div>
-        </header>
-
-        <div className="flex-1 py-4">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            {/* Welcome Section */}
+    <PageLayout
+      sidebarComponent={ClientSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        notifications
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img 
+            src="/Crewdex.png?v=1" 
+            alt="Crewdex Logo" 
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Client Dashboard</h1>
+        </div>
+      }
+    >
+            {/* Welcome Section - Using Card Component */}
             <div className="mb-3">
-              <div className="bg-white rounded-lg shadow p-3">
+              <Card className="p-3" shadow={true}>
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-semibold text-gray-900 mb-0.5">
@@ -166,91 +178,94 @@ const ClientDashboardContent = () => {
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
               <button
                 onClick={() => navigate('/client/portal')}
-                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+                className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                tabIndex={0}
               >
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-1.5 bg-blue-100 rounded-lg">
-                      <Users className="h-4 w-4 text-blue-600" />
+                <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+                  <div className="flex items-center">
+                    <div className="p-1 bg-blue-100 rounded-lg">
+                      <Users className="h-3 w-3 text-blue-600" />
+                    </div>
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Available Crew</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {dashboardData.availableCrewCount || 0}
+                      </p>
                     </div>
                   </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-500">Available Crew</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {dashboardData.availableCrewCount || 0}
-                    </p>
-                  </div>
-                </div>
+                </Card>
               </button>
 
               <button
                 onClick={() => navigate('/client/portal?tab=shortlisted')}
-                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+                className="w-full text-left focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2"
+                tabIndex={0}
               >
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-1.5 bg-pink-100 rounded-lg">
-                      <Heart className="h-4 w-4 text-pink-600" />
+                <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+                  <div className="flex items-center">
+                    <div className="p-1 bg-pink-100 rounded-lg">
+                      <Heart className="h-3 w-3 text-pink-600" />
+                    </div>
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Shortlisted</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {dashboardData.shortlistedCount || 0}
+                      </p>
                     </div>
                   </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-500">Shortlisted</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {dashboardData.shortlistedCount || 0}
-                    </p>
-                  </div>
-                </div>
+                </Card>
               </button>
 
               <button
                 onClick={() => navigate('/client/requests')}
-                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+                className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                tabIndex={0}
               >
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-1.5 bg-green-100 rounded-lg">
-                      <MessageSquare className="h-4 w-4 text-green-600" />
+                <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+                  <div className="flex items-center">
+                    <div className="p-1 bg-green-100 rounded-lg">
+                      <MessageSquare className="h-3 w-3 text-green-600" />
+                    </div>
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Total Requests</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {dashboardData.requestsCount || 0}
+                      </p>
                     </div>
                   </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-500">Total Requests</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {dashboardData.requestsCount || 0}
-                    </p>
-                  </div>
-                </div>
+                </Card>
               </button>
 
               <button
                 onClick={() => navigate('/client/requests?status=approved')}
-                className="bg-white rounded-lg shadow p-3 hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 text-left w-full"
+                className="w-full text-left focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+                tabIndex={0}
               >
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="p-1.5 bg-purple-100 rounded-lg">
-                      <CheckCircle className="h-4 w-4 text-purple-600" />
+                <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+                  <div className="flex items-center">
+                    <div className="p-1 bg-purple-100 rounded-lg">
+                      <CheckCircle className="h-3 w-3 text-purple-600" />
+                    </div>
+                    <div className="ml-2">
+                      <p className="text-xs font-medium text-gray-600">Approved</p>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {dashboardData.approvedRequestsCount || 0}
+                      </p>
                     </div>
                   </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-500">Approved</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {dashboardData.approvedRequestsCount || 0}
-                    </p>
-                  </div>
-                </div>
+                </Card>
               </button>
             </div>
 
-            {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow p-3 mb-3">
-              <h3 className="text-sm font-medium text-gray-900 mb-2">Quick Actions</h3>
+            {/* Quick Actions - Using Card Component */}
+            <Card title="Quick Actions" className="mb-3" padding={true}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <button
                   onClick={() => navigate('/client/portal')}
@@ -278,53 +293,33 @@ const ClientDashboardContent = () => {
                   </div>
                 </button>
               </div>
-            </div>
+            </Card>
 
-            {/* Recent Requests */}
-            <div className="bg-white rounded-lg shadow">
-              <div className="px-4 py-2 border-b border-gray-200">
-                <h3 className="text-sm font-medium text-gray-900">Recent Requests</h3>
-              </div>
-              <div className="p-3">
-                {dashboardData.recentRequests && dashboardData.recentRequests.length > 0 ? (
-                  <div className="max-h-64 overflow-y-auto space-y-2 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                    {dashboardData.recentRequests.map((request) => (
-                      <div key={request._id} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{request.crew?.fullName}</p>
-                          <p className="text-xs text-gray-600">{request.crew?.rank} • {request.requestType}</p>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-0.5 text-xs rounded-full ${
-                            request.status === 'approved' ? 'bg-green-100 text-green-800' :
-                            request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                            request.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {request.status}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {formatDate(request.requestedAt)}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-4">
-                    <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-500">No requests yet</p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      Start browsing crew to make your first request
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            {/* Recent Requests - Using Table Component */}
+            <Card title="Recent Requests" className="overflow-hidden">
+              {dashboardData.recentRequests && dashboardData.recentRequests.length > 0 ? (
+                <div className="max-h-64 overflow-y-auto">
+                  <Table
+                    columns={recentRequestsColumns}
+                    data={dashboardData.recentRequests}
+                    onRowClick={(row) => {
+                      // Navigate to requests page with filter
+                      navigate(`/client/requests?requestId=${row._id}`);
+                    }}
+                    className="border-0"
+                  />
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">No requests yet</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Start browsing crew to make your first request
+                  </p>
+                </div>
+              )}
+            </Card>
+    </PageLayout>
   );
 };
 

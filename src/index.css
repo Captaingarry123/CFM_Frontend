@@ -12,7 +12,7 @@
 
 @layer components {
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-gradient-primary-light hover:bg-primary-600 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 shadow-blue-soft hover:shadow-blue-medium;
   }
   
   .btn-secondary {
@@ -20,11 +20,19 @@
   }
   
   .input-field {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+    @apply w-full px-3 py-2 border border-primary-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-400 transition-all duration-200;
   }
   
   .card {
-    @apply bg-white rounded-lg shadow-md border border-gray-200;
+    @apply bg-white rounded-lg shadow-md border border-gray-200 hover:border-primary-200 hover:shadow-blue-soft transition-all duration-200;
+  }
+  
+  .card-header {
+    @apply bg-gradient-primary text-white rounded-t-lg;
+  }
+  
+  .card-primary {
+    @apply bg-gradient-primary-soft border-primary-200;
   }
   
   /* Hide scrollbar for horizontal scroll */
@@ -34,6 +42,16 @@
   }
   
   .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Hide scrollbar class */
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
   

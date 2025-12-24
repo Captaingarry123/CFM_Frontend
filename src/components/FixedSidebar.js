@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUrgentCrew } from '../contexts/UrgentCrewContext';
 import { useNotifications } from '../contexts/NotificationContext';
@@ -16,13 +16,15 @@ import {
   Menu,
   TrendingUp,
   AlertTriangle,
-  Plane
+  Plane,
+  X
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { urgentCrew } = useUrgentCrew();
+  const [isMobile, setIsMobile] = useState(false);
   let unreadCount = 0;
   try {
     const notifications = useNotifications();
@@ -81,12 +83,27 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
   }, [location.pathname, location.search]);
 
   const handleNavigation = useCallback((path) => {
+    // Close sidebar on mobile after navigation
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
     navigate(path);
-  }, [navigate]);
+  }, [navigate, setSidebarOpen]);
 
   const handleSidebarToggle = useCallback(() => {
     setSidebarOpen(prev => !prev);
   }, [setSidebarOpen]);
+
+  // Check if mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Hide scrollbar but keep scrolling functionality
   useEffect(() => {
@@ -116,129 +133,173 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
   }, []);
 
   return (
-    <div 
-      className={`fixed left-0 top-0 h-full ${sidebarOpen ? 'w-64' : 'w-16'} shadow-lg transition-all duration-300 flex flex-col z-50`}
-      style={{ 
-        position: 'fixed',
-        left: 0,
-        top: 0,
-        height: '100vh',
-        zIndex: 1000,
-        backgroundColor: '#1e293b',
-        color: '#ffffff'
-      }}
-    >
-      {/* Sidebar Header */}
-      <div className="p-4 border-b border-gray-200" style={{ backgroundColor: '#ffffff' }}>
-        <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
-          {sidebarOpen && (
-            <div className="flex items-center">
-              <img 
-                src="/logo-main1.png" 
-                alt="CFM Logo" 
-                className="h-8 w-auto"
-              />
-              <div className="ml-3">
-                <h2 className="text-lg font-bold text-gray-900">Admin Panel</h2>
-                <p className="text-xs text-gray-500">CFM Management</p>
+    <>
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={handleSidebarToggle}
+          style={{ zIndex: 999 }}
+        />
+      )}
+      <div 
+        className={`fixed top-0 h-full shadow-lg transition-all duration-300 flex flex-col ${
+          // Mobile: right side, completely hidden when closed
+          'right-0'
+        } ${
+          // Mobile: toggleable - hidden when closed, visible when open
+          sidebarOpen ? 'w-64 translate-x-0' : 'w-0 translate-x-full'
+        } ${
+          // Desktop: left side, collapsed (icons only) when closed, expanded when open
+          'lg:left-0 lg:right-auto lg:translate-x-0'
+        } ${
+          // Desktop width: collapsed (w-16) or expanded (w-64)
+          sidebarOpen ? 'lg:w-64' : 'lg:w-16'
+        }`}
+        style={{ 
+          position: 'fixed',
+          top: 0,
+          // Mobile: always right side
+          ...(isMobile ? {
+            right: 0,
+            left: 'auto'
+          } : {
+            // Desktop: left side
+            left: 0,
+            right: 'auto'
+          }),
+          height: '100vh',
+          zIndex: 1000, // Higher than content to appear on top
+          backgroundColor: '#1e293b',
+          color: '#ffffff',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Sidebar Header */}
+        <div className="p-4 border-b border-gray-200" style={{ backgroundColor: '#ffffff' }}>
+          <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
+            {sidebarOpen && (
+              <div className="flex items-center">
+                <img 
+                  src="/logo-main1.png" 
+                  alt="CFM Logo" 
+                  className="h-8 w-auto"
+                />
+                <div className="ml-3">
+                  <h2 className="text-lg font-bold text-gray-900">Admin Panel</h2>
+                  <p className="text-xs text-gray-500">CFM Management</p>
+                </div>
+              </div>
+            )}
+            {!sidebarOpen && (
+              <button
+                onClick={handleSidebarToggle}
+                className="p-2 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center w-10 h-10"
+                title="Open Sidebar"
+                style={{ color: '#000000' }}
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+            {sidebarOpen && (
+              <button
+                onClick={handleSidebarToggle}
+                className="p-2 rounded-lg hover:bg-gray-200 transition-colors"
+                style={{ color: '#000000' }}
+                title="Toggle Sidebar"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar Navigation */}
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          {filteredMenuItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.path);
+            
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavigation(item.path)}
+                className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${
+                  active
+                    ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
+                    : ''
+                }`}
+                style={active ? {
+                  backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',
+                  color: '#ffffff',
+                  borderRight: sidebarOpen ? '2px solid #60a5fa' : 'none'
+                } : {
+                  backgroundColor: 'transparent',
+                  color: '#cbd5e1'
+                }}
+                onMouseEnter={(e) => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = '#334155';
+                    e.currentTarget.style.color = '#ffffff';
+                    const icon = e.currentTarget.querySelector('svg');
+                    const text = e.currentTarget.querySelector('span');
+                    if (icon) icon.style.color = '#ffffff';
+                    if (text) text.style.color = '#ffffff';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = '#cbd5e1';
+                    const icon = e.currentTarget.querySelector('svg');
+                    const text = e.currentTarget.querySelector('span');
+                    if (icon) icon.style.color = '#cbd5e1';
+                    if (text) text.style.color = '#cbd5e1';
+                  }
+                }}
+              >
+                <Icon className="h-5 w-5 flex-shrink-0" style={{ color: active ? '#ffffff' : '#cbd5e1' }} />
+                {sidebarOpen && (
+                  <>
+                    <span className="ml-3 font-medium whitespace-nowrap" style={{ color: active ? '#ffffff' : '#cbd5e1' }}>{item.label}</span>
+                    {item.badge && item.badge > 0 && (
+                      <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar Footer */}
+        <div className="p-4 border-t" style={{ borderColor: '#334155', backgroundColor: '#1e293b' }}>
+          <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
+            <div className="flex-shrink-0">
+              <div className="h-8 w-8 bg-primary-600 rounded-full flex items-center justify-center">
+                <User className="h-5 w-5 text-white" />
               </div>
             </div>
-          )}
-          <button
-            onClick={handleSidebarToggle}
-            className={`p-2 rounded-lg hover:bg-gray-200 transition-colors ${!sidebarOpen ? 'w-10 h-10 flex items-center justify-center' : ''}`}
-            style={{ color: '#000000' }}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Sidebar Navigation */}
-      <nav className="flex-1 p-4 space-y-2 overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-        {filteredMenuItems.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.path);
-          
-          return (
+            {sidebarOpen && (
+              <div className="ml-3 flex-1">
+                <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.fullName || 'Admin'}</p>
+                <p className="text-xs" style={{ color: '#cbd5e1' }}>Administrator</p>
+              </div>
+            )}
             <button
-              key={item.id}
-              onClick={() => handleNavigation(item.path)}
-              className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${
-                active
-                  ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
-                  : ''
-              }`}
-              style={active ? {
-                backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',
-                color: '#ffffff',
-                borderRight: sidebarOpen ? '2px solid #60a5fa' : 'none'
-              } : {
-                backgroundColor: 'transparent',
-                color: '#cbd5e1'
-              }}
-              onMouseEnter={(e) => {
-                if (!active) {
-                  e.currentTarget.style.backgroundColor = '#334155';
-                  e.currentTarget.style.color = '#ffffff';
-                  const icon = e.currentTarget.querySelector('svg');
-                  const text = e.currentTarget.querySelector('span');
-                  if (icon) icon.style.color = '#ffffff';
-                  if (text) text.style.color = '#ffffff';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!active) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = '#cbd5e1';
-                  const icon = e.currentTarget.querySelector('svg');
-                  const text = e.currentTarget.querySelector('span');
-                  if (icon) icon.style.color = '#cbd5e1';
-                  if (text) text.style.color = '#cbd5e1';
-                }
-              }}
+              onClick={logout}
+              className={`p-1 rounded-lg hover:bg-gray-700 transition-colors ${sidebarOpen ? 'ml-2' : 'ml-0'}`}
+              title="Logout"
+              style={{ color: '#ffffff' }}
             >
-              <Icon className="h-5 w-5 flex-shrink-0" style={{ color: active ? '#ffffff' : '#cbd5e1' }} />
-              {sidebarOpen && (
-                <>
-                  <span className="ml-3 font-medium whitespace-nowrap" style={{ color: active ? '#1e293b' : '#cbd5e1' }}>{item.label}</span>
-                  {item.badge && item.badge > 0 && (
-                    <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                      {item.badge}
-                    </span>
-                  )}
-                </>
-              )}
+              <LogOut className="h-4 w-4" />
             </button>
-          );
-        })}
-      </nav>
-
-      {/* Sidebar Footer */}
-      <div className="p-4 border-t" style={{ borderColor: '#334155', backgroundColor: '#1e293b' }}>
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <div className="h-8 w-8 bg-primary-600 rounded-full flex items-center justify-center">
-              <User className="h-5 w-5 text-white" />
-            </div>
           </div>
-          {sidebarOpen && (
-            <div className="ml-3 flex-1">
-              <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.fullName || 'Admin'}</p>
-              <p className="text-xs" style={{ color: '#cbd5e1' }}>Administrator</p>
-            </div>
-          )}
-          <button
-            onClick={logout}
-            className="ml-2 p-1 rounded-lg hover:bg-gray-700 transition-colors"
-            title="Logout"
-            style={{ color: '#ffffff' }}
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 });
 

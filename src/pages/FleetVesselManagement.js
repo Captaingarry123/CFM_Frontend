@@ -6,6 +6,8 @@ import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import '../components/PageLayout.css';
 import toast from 'react-hot-toast';
+// Common Components
+import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
 import { 
   Ship, 
   Anchor,
@@ -15,7 +17,6 @@ import {
   Trash2,
   X,
   Building,
-  RefreshCw,
   Filter,
   Check,
   XCircle,
@@ -245,14 +246,24 @@ const FleetVesselManagementContent = () => {
     }
   };
 
-  const handleDeleteFleet = async (fleetId) => {
-    if (!window.confirm('Are you sure you want to delete this fleet? This will also delete all vessels in this fleet.')) {
-      return;
-    }
+  const [showDeleteFleetModal, setShowDeleteFleetModal] = useState(false);
+  const [showDeleteVesselModal, setShowDeleteVesselModal] = useState(false);
+  const [fleetToDelete, setFleetToDelete] = useState(null);
+  const [vesselToDelete, setVesselToDelete] = useState(null);
+
+  const handleDeleteFleet = (fleetId) => {
+    setFleetToDelete(fleetId);
+    setShowDeleteFleetModal(true);
+  };
+
+  const confirmDeleteFleet = async () => {
+    if (!fleetToDelete) return;
 
     try {
-      await api.delete(`/admin/fleets/${fleetId}`);
+      await api.delete(`/admin/fleets/${fleetToDelete}`);
       toast.success('Fleet deleted successfully!');
+      setShowDeleteFleetModal(false);
+      setFleetToDelete(null);
       fetchFleets();
     } catch (error) {
       console.error('Error deleting fleet:', error);
@@ -260,14 +271,19 @@ const FleetVesselManagementContent = () => {
     }
   };
 
-  const handleDeleteVessel = async (vesselId) => {
-    if (!window.confirm('Are you sure you want to delete this vessel?')) {
-      return;
-    }
+  const handleDeleteVessel = (vesselId) => {
+    setVesselToDelete(vesselId);
+    setShowDeleteVesselModal(true);
+  };
+
+  const confirmDeleteVessel = async () => {
+    if (!vesselToDelete) return;
 
     try {
-      await api.delete(`/admin/vessels/${vesselId}`);
+      await api.delete(`/admin/vessels/${vesselToDelete}`);
       toast.success('Vessel deleted successfully!');
+      setShowDeleteVesselModal(false);
+      setVesselToDelete(null);
       fetchVessels();
     } catch (error) {
       console.error('Error deleting vessel:', error);
@@ -330,16 +346,6 @@ const FleetVesselManagementContent = () => {
                 <Anchor className="h-6 w-6 text-primary-600 mr-2" />
                 <h1 className="text-xl font-bold text-gray-900">Fleet & Vessel Setup</h1>
               </div>
-              <button
-                onClick={() => {
-                  if (activeTab === 'fleets') fetchFleets();
-                  else fetchVessels();
-                }}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-                title="Refresh"
-              >
-                <RefreshCw className="h-5 w-5 text-gray-600" />
-              </button>
             </div>
           </div>
         </header>
@@ -392,7 +398,7 @@ const FleetVesselManagementContent = () => {
                   <select
                     value={fleetFilters.clientId}
                     onChange={(e) => setFleetFilters({ ...fleetFilters, clientId: e.target.value })}
-                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base w-full sm:w-auto min-w-[120px]"
                   >
                     <option value="">All Clients</option>
                     {clients.map(client => (
@@ -420,51 +426,78 @@ const FleetVesselManagementContent = () => {
                     <p className="text-gray-600">No fleets found</p>
                   </div>
                 ) : (
-                  <div className="bg-white rounded-lg shadow overflow-hidden">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Country</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {fleets.map((fleet) => (
-                          <tr key={fleet._id} className="hover:bg-gray-50">
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">{fleet.country}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{fleet.client?.companyName || 'N/A'}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                              }`}>
-                                {fleet.isActive ? 'Active' : 'Inactive'}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <Card>
+                    <Table
+                      columns={[
+                        {
+                          key: 'country',
+                          label: 'Country',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'client',
+                          label: 'Client',
+                          sortable: true,
+                          render: (value, row) => (
+                            <div className="text-sm text-gray-900">{row.client?.companyName || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'isActive',
+                          label: 'Status',
+                          sortable: true,
+                          render: (value) => (
+                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {value ? 'Active' : 'Inactive'}
+                            </span>
+                          )
+                        },
+                        {
+                          key: 'actions',
+                          label: 'Actions',
+                          sortable: false,
+                          align: 'right',
+                          render: (value, row) => (
+                            <div className="flex justify-end space-x-2">
                               <button
-                                onClick={() => openEditFleetModal(fleet)}
-                                className="text-primary-600 hover:text-primary-900 mr-4"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditFleetModal(row);
+                                }}
+                                className="text-primary-600 hover:text-primary-900"
+                                title="Edit Fleet"
                               >
                                 <Edit className="h-5 w-5" />
                               </button>
                               <button
-                                onClick={() => handleDeleteFleet(fleet._id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteFleet(row._id);
+                                }}
                                 className="text-red-600 hover:text-red-900"
+                                title="Delete Fleet"
                               >
                                 <Trash2 className="h-5 w-5" />
                               </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            </div>
+                          )
+                        }
+                      ]}
+                      data={fleets}
+                      emptyMessage={
+                        <div className="flex flex-col items-center py-8">
+                          <Ship className="h-8 w-8 text-gray-400 mb-2" />
+                          <p className="text-sm text-gray-500">No fleets found</p>
+                        </div>
+                      }
+                      loading={loading}
+                    />
+                  </Card>
                 )}
               </>
             )}
@@ -487,7 +520,7 @@ const FleetVesselManagementContent = () => {
                   <select
                     value={vesselFilters.fleetId}
                     onChange={(e) => setVesselFilters({ ...vesselFilters, fleetId: e.target.value })}
-                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base w-full sm:w-auto min-w-[120px]"
                   >
                     <option value="">All Fleets</option>
                     {fleets.map(fleet => (
@@ -497,7 +530,7 @@ const FleetVesselManagementContent = () => {
                   <select
                     value={vesselFilters.status}
                     onChange={(e) => setVesselFilters({ ...vesselFilters, status: e.target.value })}
-                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    className="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base w-full sm:w-auto min-w-[120px]"
                   >
                     <option value="">All Status</option>
                     <option value="Active">Active</option>
@@ -525,57 +558,92 @@ const FleetVesselManagementContent = () => {
                     <p className="text-gray-600">No vessels found</p>
                   </div>
                 ) : (
-                  <div className="bg-white rounded-lg shadow overflow-hidden">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vessel Name</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fleet</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vessel ID</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IMO</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {vessels.map((vessel) => (
-                          <tr key={vessel._id} className="hover:bg-gray-50">
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">{vessel.name}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{vessel.fleet?.country || 'N/A'}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-500">{vessel.vesselId || '-'}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-500">{vessel.imo || '-'}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(vessel.status)}`}>
-                                {vessel.status}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <Card>
+                    <Table
+                      columns={[
+                        {
+                          key: 'name',
+                          label: 'Vessel Name',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'fleet',
+                          label: 'Fleet',
+                          sortable: true,
+                          render: (value, row) => (
+                            <div className="text-sm text-gray-900">{row.fleet?.country || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'vesselId',
+                          label: 'Vessel ID',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-sm text-gray-500">{value || '-'}</div>
+                          )
+                        },
+                        {
+                          key: 'imo',
+                          label: 'IMO',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-sm text-gray-500">{value || '-'}</div>
+                          )
+                        },
+                        {
+                          key: 'status',
+                          label: 'Status',
+                          sortable: true,
+                          render: (value) => (
+                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(value)}`}>
+                              {value || 'N/A'}
+                            </span>
+                          )
+                        },
+                        {
+                          key: 'actions',
+                          label: 'Actions',
+                          sortable: false,
+                          align: 'right',
+                          render: (value, row) => (
+                            <div className="flex justify-end space-x-2">
                               <button
-                                onClick={() => openEditVesselModal(vessel)}
-                                className="text-primary-600 hover:text-primary-900 mr-4"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditVesselModal(row);
+                                }}
+                                className="text-primary-600 hover:text-primary-900"
+                                title="Edit Vessel"
                               >
                                 <Edit className="h-5 w-5" />
                               </button>
                               <button
-                                onClick={() => handleDeleteVessel(vessel._id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteVessel(row._id);
+                                }}
                                 className="text-red-600 hover:text-red-900"
+                                title="Delete Vessel"
                               >
                                 <Trash2 className="h-5 w-5" />
                               </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            </div>
+                          )
+                        }
+                      ]}
+                      data={vessels}
+                      emptyMessage={
+                        <div className="flex flex-col items-center py-8">
+                          <Anchor className="h-8 w-8 text-gray-400 mb-2" />
+                          <p className="text-sm text-gray-500">No vessels found</p>
+                        </div>
+                      }
+                      loading={loading}
+                    />
+                  </Card>
                 )}
               </>
             )}
@@ -828,6 +896,32 @@ const FleetVesselManagementContent = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Fleet Modal - Using DeleteModal */}
+      <DeleteModal
+        isOpen={showDeleteFleetModal}
+        onClose={() => {
+          setShowDeleteFleetModal(false);
+          setFleetToDelete(null);
+        }}
+        onConfirm={confirmDeleteFleet}
+        title="Delete Fleet"
+        itemName="this fleet"
+        warningMessage="Are you sure you want to delete this fleet? This will also delete all vessels in this fleet. This action cannot be undone."
+      />
+
+      {/* Delete Vessel Modal - Using DeleteModal */}
+      <DeleteModal
+        isOpen={showDeleteVesselModal}
+        onClose={() => {
+          setShowDeleteVesselModal(false);
+          setVesselToDelete(null);
+        }}
+        onConfirm={confirmDeleteVessel}
+        title="Delete Vessel"
+        itemName="this vessel"
+        warningMessage="Are you sure you want to delete this vessel? This action cannot be undone."
+      />
     </div>
   );
 };

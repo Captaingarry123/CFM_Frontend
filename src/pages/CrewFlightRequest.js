@@ -9,6 +9,8 @@ import { Plane, User, FileText, Calendar, MapPin, CheckCircle, ArrowLeft } from 
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 import '../components/PageLayout.css';
+// Common Components
+import { Loading, Card, Button, Input, Modal } from '../components/common';
 
 const CrewFlightRequest = () => {
   const { user, logout } = useAuth();

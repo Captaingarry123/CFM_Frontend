@@ -3,9 +3,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import { useNavigate } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
+import PageLayout from '../components/PageLayout';
 import { useSidebar } from '../contexts/SidebarContext';
 import '../components/PageLayout.css';
 import toast from 'react-hot-toast';
+import styles from './ClientNotifications.module.css';
+// Common Components
+import { Loading, Card, Badge, Button, Dropdown } from '../components/common';
 import { 
   Bell, 
   Check, 
@@ -116,85 +120,64 @@ const ClientNotificationsContent = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <ClientSidebar 
-        sidebarOpen={sidebarOpen} 
-        setSidebarOpen={setSidebarOpen} 
-        user={user} 
-        logout={logout} 
-      />
-      
-      <div className={`flex-1 transition-all duration-300 ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } overflow-x-hidden`}>
-        <div className="p-3 sm:p-4 lg:p-6 overflow-y-auto">
-          {/* Header */}
-          <div className="mb-4 sm:mb-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
-              <div>
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 flex items-center">
-                  <Bell className="h-5 w-5 sm:h-6 sm:w-6 mr-2 text-blue-600" />
-                  Notifications
-                </h1>
-                <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">
-                  {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                {unreadCount > 0 && (
-                  <button
-                    onClick={handleMarkAllAsRead}
-                    className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 text-sm sm:text-base transition-colors"
-                  >
-                    <CheckCheck className="h-4 w-4" />
-                    <span className="hidden sm:inline">Mark All Read</span>
-                    <span className="sm:hidden">Mark All</span>
-                  </button>
-                )}
-                <button
-                  onClick={handleDeleteAllRead}
-                  className="px-3 sm:px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 flex items-center justify-center gap-2 text-sm sm:text-base transition-colors"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span className="hidden sm:inline">Delete Read</span>
-                  <span className="sm:hidden">Delete</span>
-                </button>
-              </div>
-            </div>
+    <PageLayout
+      sidebarComponent={ClientSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout,
+        notifications: []
+      }}
+      sidebarOpen={sidebarOpen}
+      header={
+        <div className="flex items-center py-3">
+          <img
+            src="/Crewdex.png?v=1"
+            alt="Crewdex Logo"
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+          />
+          <div className="flex-1">
+            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+              Notifications
+            </h1>
+            {/* <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">
+              {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
+            </p> */}
           </div>
-
-          {/* Filters */}
-          <div className="mb-4 sm:mb-6 flex flex-wrap gap-2">
+          <div className={styles.headerActions}>
             <button
+              onClick={handleDeleteAllRead}
+              className={styles.deleteButton}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Delete Read</span>
+              <span className="sm:hidden">Delete</span>
+            </button>
+          </div>
+        </div>
+      }
+    >
+      {/* Filters */}
+          <div className={styles.filterContainer}>
+            <button
+              className={`${styles.filterButton} ${filter === 'all' ? styles.active : ''}`}
               onClick={() => setFilter('all')}
-              className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm sm:text-base transition-colors ${
-                filter === 'all' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-              }`}
             >
               <Filter className="h-4 w-4" />
               <span>All</span>
               <span>({notifications.length})</span>
             </button>
             <button
+              className={`${styles.filterButton} ${filter === 'unread' ? styles.active : ''}`}
               onClick={() => setFilter('unread')}
-              className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm sm:text-base transition-colors ${
-                filter === 'unread' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-              }`}
             >
               <span>Unread</span>
               <span>({unreadCount})</span>
             </button>
             <button
+              className={`${styles.filterButton} ${filter === 'read' ? styles.active : ''}`}
               onClick={() => setFilter('read')}
-              className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm sm:text-base transition-colors ${
-                filter === 'read' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-              }`}
             >
               <span>Read</span>
               <span>({notifications.length - unreadCount})</span>
@@ -203,60 +186,51 @@ const ClientNotificationsContent = () => {
 
           {/* Notifications List */}
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            </div>
+            <Loading message="Loading notifications..." />
           ) : filteredNotifications.length === 0 ? (
-            <div className="bg-white rounded-lg shadow p-6 sm:p-12 text-center">
-              <Bell className="h-12 w-12 sm:h-16 sm:w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">No notifications</h3>
-              <p className="text-sm sm:text-base text-gray-600">
+            <div className={styles.emptyState}>
+              <Bell className={`${styles.emptyStateIcon} h-12 w-12 sm:h-16 sm:w-16`} />
+              <h3 className={styles.emptyStateTitle}>No notifications</h3>
+              <p className={styles.emptyStateMessage}>
                 {filter === 'unread' 
                   ? "You're all caught up! No unread notifications." 
                   : "You don't have any notifications yet."}
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className={`${styles.notificationsList} space-y-3`}>
               {filteredNotifications.map((notification) => (
                 <div
                   key={notification._id}
-                  className={`bg-white rounded-lg shadow p-3 sm:p-4 cursor-pointer transition-all hover:shadow-md ${
-                    !notification.isRead ? 'border-l-4 border-blue-600' : ''
-                  }`}
+                  className={`${styles.notificationCard} ${!notification.isRead ? styles.unread : ''}`}
                   onClick={() => handleNotificationClick(notification)}
                 >
-                  <div className="flex items-start justify-between gap-2 sm:gap-3">
-                    <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
-                      <div className="flex-shrink-0 mt-0.5">
-                        {getNotificationIcon(notification.type, notification.priority)}
+                  <div className={styles.notificationContent}>
+                    <div className={styles.notificationMain}>
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <h3 className={`${styles.notificationTitle} ${!notification.isRead ? styles.unread : styles.read}`}>
+                          {notification.title}
+                        </h3>
+                        {!notification.isRead && (
+                          <span className={styles.unreadDot}></span>
+                        )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h3 className={`font-semibold text-sm sm:text-base break-words ${!notification.isRead ? 'text-gray-900' : 'text-gray-600'}`}>
-                            {notification.title}
-                          </h3>
-                          {!notification.isRead && (
-                            <span className="h-2 w-2 bg-blue-600 rounded-full flex-shrink-0"></span>
-                          )}
-                        </div>
-                        <p className="text-gray-600 text-xs sm:text-sm mb-2 break-words">{notification.message}</p>
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {formatDate(notification.createdAt)}
-                          </span>
-                        </div>
+                      <p className={styles.notificationMessage}>{notification.message}</p>
+                      <div className={styles.notificationMeta}>
+                        <span className={styles.notificationMetaItem}>
+                          <Clock className="h-3 w-3" />
+                          {formatDate(notification.createdAt)}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                    <div className={styles.notificationActions}>
                       {!notification.isRead && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             handleMarkAsRead(notification._id);
                           }}
-                          className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                          className={styles.actionButton}
                           title="Mark as read"
                         >
                           <Check className="h-4 w-4 text-gray-500" />
@@ -267,10 +241,10 @@ const ClientNotificationsContent = () => {
                           e.stopPropagation();
                           handleDelete(notification._id);
                         }}
-                        className="p-1.5 sm:p-2 hover:bg-red-50 rounded-lg transition-colors"
+                        className={`${styles.actionButton} ${styles.delete}`}
                         title="Delete"
                       >
-                        <Trash2 className="h-4 w-4 text-gray-500 hover:text-red-600" />
+                        <Trash2 className="h-4 w-4 text-red-600" />
                       </button>
                     </div>
                   </div>
@@ -278,9 +252,7 @@ const ClientNotificationsContent = () => {
               ))}
             </div>
           )}
-        </div>
-      </div>
-    </div>
+    </PageLayout>
   );
 };
 
