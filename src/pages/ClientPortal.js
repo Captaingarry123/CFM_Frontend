@@ -1054,9 +1054,9 @@ const ClientPortal = () => {
             return;
         }
 
-        // Validate file size (10MB limit)
-        if (file.size > 10 * 1024 * 1024) {
-            toast.error('File size must be less than 10MB');
+        // Validate file size (5MB limit)
+        if (file.size > 5 * 1024 * 1024) {
+            toast.error('File size must be less than 5MB');
             return;
         }
 
@@ -1750,8 +1750,9 @@ const ClientPortal = () => {
                 </div>
             }
         >
+            <div className={styles.clientPortalContainer}>
                         {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3 max-w-[78vw]">
                             <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
                                     <div className="p-1 bg-blue-100 rounded-lg">
@@ -1801,8 +1802,8 @@ const ClientPortal = () => {
                         </div>
 
                         {/* Search and Filters - Single Row */}
-                        <Card className="mb-3" padding={false}>
-                            <div className="p-3">
+                        <Card className="max-w-[78vw] padding={false}">
+                            <div className='padding={false}'>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
                                     {/* Vessel Type Dropdown */}
                                     <Dropdown
@@ -1822,19 +1823,18 @@ const ClientPortal = () => {
 
                                     {/* Availability Date */}
                                     <div className="relative dateInputWrapper">
-                                        <Calendar className="absolute left-2 sm:left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 pointer-events-none calendarIcon" />
                                         <input
                                             type="date"
-                                            placeholder="Availability Date"
+                                            placeholder="mm/dd/yyyy"
                                             value={filters.availabilityDate}
                                             onChange={(e) => handleFilterChange('availabilityDate', e.target.value)}
-                                            className="w-full pl-8 sm:pl-10 pr-3 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-gray-400 transition-colors duration-200 date-input-responsive"
+                                            className="w-full pl-3 pr-10 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-gray-400 transition-colors duration-200 date-input-responsive"
                                         />
                                     </div>
 
                                     {/* Search Bar */}
                                     <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none z-10" />
                                         <input
                                             type="text"
                                             placeholder="Search..."
@@ -1848,7 +1848,7 @@ const ClientPortal = () => {
                         </Card>
 
                         {/* Crew Table */}
-                        <div className="mb-3">
+                        <div className="mb-3 max-w-[78vw]">
                             {/* Tab Switcher */}
                             <Card className="mb-3" padding={false}>
                                 <div className="border-b border-gray-200">
@@ -3207,15 +3207,12 @@ const ClientPortal = () => {
                     width: 100%;
                 }
 
-                /* Calendar Icon - Responsive */
-                .calendarIcon {
-                    z-index: 1;
-                }
-
                 /* Date Input Base Styles */
                 .date-input-responsive {
                     min-height: 36px;
                     font-size: 14px;
+                    padding-left: 0.75rem;
+                    padding-right: 2.5rem;
                 }
 
                 /* Desktop View (1024px+) */
@@ -3223,13 +3220,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 40px;
                         font-size: 14px;
-                        padding-left: 2.5rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.75rem;
-                        height: 1rem;
-                        width: 1rem;
+                        padding-left: 0.75rem;
+                        padding-right: 2.5rem;
                     }
                 }
 
@@ -3238,13 +3230,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 38px;
                         font-size: 13px;
-                        padding-left: 2.25rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.625rem;
-                        height: 0.875rem;
-                        width: 0.875rem;
+                        padding-left: 0.75rem;
+                        padding-right: 2.5rem;
                     }
                 }
 
@@ -3253,13 +3240,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 36px;
                         font-size: 16px !important; /* Prevents auto-zoom on iOS */
-                        padding-left: 2rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.5rem;
-                        height: 0.875rem;
-                        width: 0.875rem;
+                        padding-left: 0.75rem;
+                        padding-right: 2.5rem;
                     }
 
                     /* Ensure calendar popup is positioned correctly on mobile */
@@ -3282,13 +3264,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 36px;
                         font-size: 16px !important;
-                        padding-left: 1.75rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.5rem;
-                        height: 0.75rem;
-                        width: 0.75rem;
+                        padding-left: 0.75rem;
+                        padding-right: 2.5rem;
                     }
                 }
 
@@ -3297,13 +3274,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 36px;
                         font-size: 16px !important;
-                        padding-left: 1.5rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.375rem;
-                        height: 0.75rem;
-                        width: 0.75rem;
+                        padding-left: 0.5rem;
+                        padding-right: 2.25rem;
                     }
                 }
 
@@ -3312,13 +3284,8 @@ const ClientPortal = () => {
                     .date-input-responsive {
                         min-height: 36px;
                         font-size: 16px !important;
-                        padding-left: 1.25rem;
-                    }
-                    
-                    .calendarIcon {
-                        left: 0.25rem;
-                        height: 0.625rem;
-                        width: 0.625rem;
+                        padding-left: 0.5rem;
+                        padding-right: 2rem;
                     }
                 }
 
@@ -3334,6 +3301,8 @@ const ClientPortal = () => {
                 input[type="date"]::-webkit-calendar-picker-indicator {
                     cursor: pointer;
                     opacity: 1;
+                    position: absolute;
+                    right: 0.5rem;
                 }
 
                 /* Ensure calendar popup doesn't overflow on small screens */
@@ -3357,6 +3326,7 @@ const ClientPortal = () => {
                     }
                 }
             `}</style>
+            </div>
         </PageLayout>
     );
 };

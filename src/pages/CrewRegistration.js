@@ -100,7 +100,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024 // 10MB
+    maxSize: 5 * 1024 * 1024 // 5MB
   });
 
   const passportDropzone = useDropzone({
@@ -109,7 +109,7 @@ const CrewRegistration = () => {
       'application/pdf': ['.pdf']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const stcwDropzone = useDropzone({
@@ -118,7 +118,7 @@ const CrewRegistration = () => {
       'application/pdf': ['.pdf']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const cocDropzone = useDropzone({
@@ -129,7 +129,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const seamanBookDropzone = useDropzone({
@@ -138,7 +138,7 @@ const CrewRegistration = () => {
       'application/pdf': ['.pdf']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const visaDropzone = useDropzone({
@@ -149,7 +149,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const photoDropzone = useDropzone({
@@ -160,7 +160,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   // Additional optional documents dropzones
@@ -172,7 +172,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const lastAppraisalsDropzone = useDropzone({
@@ -183,7 +183,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const additionalVisasDropzone = useDropzone({
@@ -194,7 +194,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const adnocApproveLetterDropzone = useDropzone({
@@ -205,7 +205,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const marlinsScoreCardDropzone = useDropzone({
@@ -216,7 +216,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   // Safety Officer additional documents dropzones
@@ -228,7 +228,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const poshSafetyDropzone = useDropzone({
@@ -239,7 +239,7 @@ const CrewRegistration = () => {
       'image/png': ['.png']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const renderDropzone = (dropzone, fieldName, required = false) => {
@@ -248,10 +248,10 @@ const CrewRegistration = () => {
     // Different accepted formats text for different fields
     const pdfOnlyFields = ['passport', 'stcw', 'seamanBook'];
     const acceptedFormats = fieldName === 'cv' 
-      ? 'PDF, DOC, DOCX, JPG, PNG up to 10MB'
+      ? 'PDF, DOC, DOCX, JPG, PNG up to 5MB'
       : pdfOnlyFields.includes(fieldName)
-      ? 'PDF only up to 10MB'
-      : 'PDF, JPG, PNG up to 10MB';
+      ? 'PDF only up to 5MB'
+      : 'PDF, JPG, PNG up to 5MB';
     
     return (
       <div

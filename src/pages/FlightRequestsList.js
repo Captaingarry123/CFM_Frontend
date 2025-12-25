@@ -776,6 +776,7 @@ const FlightRequestsList = () => {
 
             {/* Requests Table */}
             <Card 
+              className="flight-requests-card"
               header={
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold text-gray-900">
@@ -793,11 +794,11 @@ const FlightRequestsList = () => {
               }
             >
               {loading ? (
-                <div className="flex justify-center py-8">
+                <div className="flex justify-center">
                   <Loading message="Loading flight requests..." />
                 </div>
               ) : (
-                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                <div className="flight-requests-table-wrapper max-h-96">
                   <Table
                     columns={flightRequestColumns}
                     data={requests}
@@ -1423,7 +1424,7 @@ const FlightRequestsList = () => {
                   onChange={(e) => setTicketFile(e.target.files[0])}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                 />
-                <p className="text-xs text-gray-500 mt-1">Accepted formats: PDF, JPG, JPEG, PNG (Max 10MB)</p>
+                <p className="text-xs text-gray-500 mt-1">Accepted formats: PDF, JPG, JPEG, PNG (Max 5MB)</p>
                 {ticketFile && (
                   <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
                     <p className="text-sm text-green-800">Selected: {ticketFile.name}</p>
@@ -1527,6 +1528,79 @@ const FlightRequestsList = () => {
         
         .flight-request-view-modal .modal-content-wrapper::-webkit-scrollbar-thumb:hover,
         .flight-request-add-modal .modal-content-wrapper::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        
+        /* Card padding - minimized spacing */
+        .flight-requests-card > div:last-child {
+          padding: 0.5rem !important;
+        }
+        
+        .flight-requests-card > div:first-child {
+          padding: 0.75rem 1rem !important;
+        }
+        
+        /* Table width constraints - increased width */
+        .flight-requests-table-wrapper {
+          width: 100% !important;
+          max-width: 100% !important;
+          overflow-x: auto !important;
+          overflow-y: auto !important;
+        }
+        
+        .flight-requests-table-wrapper .responsive-table-container {
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+        
+        .flight-requests-table-wrapper .responsive-table {
+          width: 100% !important;
+          min-width: 100% !important;
+          table-layout: auto !important;
+        }
+        
+        /* Table cell padding - minimized spacing */
+        .flight-requests-table-wrapper .responsive-table thead th {
+          padding: 0.5rem 0.75rem !important;
+          font-size: 0.8rem !important;
+          line-height: 1.2 !important;
+        }
+        
+        .flight-requests-table-wrapper .responsive-table tbody td {
+          padding: 0.5rem 0.75rem !important;
+          font-size: 0.8rem !important;
+          line-height: 1.3 !important;
+        }
+        
+        /* Allow text wrapping for better width usage */
+        .flight-requests-table-wrapper .responsive-table th,
+        .flight-requests-table-wrapper .responsive-table td {
+          white-space: normal !important;
+        }
+        
+        /* Minimize table row height */
+        .flight-requests-table-wrapper .responsive-table tbody tr {
+          height: auto !important;
+          min-height: 2.5rem !important;
+        }
+        
+        /* Custom scrollbar for table */
+        .flight-requests-table-wrapper::-webkit-scrollbar {
+          height: 8px;
+          width: 8px;
+        }
+        
+        .flight-requests-table-wrapper::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 4px;
+        }
+        
+        .flight-requests-table-wrapper::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        
+        .flight-requests-table-wrapper::-webkit-scrollbar-thumb:hover {
           background: #94a3b8;
         }
         

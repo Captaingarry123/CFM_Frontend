@@ -2245,7 +2245,7 @@ const AdminRequests = () => {
                                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                                         required
                                     />
-                                    <p className="text-xs text-gray-500 mt-1">Allowed formats: PDF, JPG, JPEG, PNG (Max 10MB)</p>
+                                    <p className="text-xs text-gray-500 mt-1">Allowed formats: PDF, JPG, JPEG, PNG (Max 5MB)</p>
                                 </div>
                             </div>
 

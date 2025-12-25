@@ -49,7 +49,8 @@ const AdminAssignmentsContent = () => {
     clientId: '',
     vesselId: '',
     status: '',
-    assignmentType: ''
+    assignmentType: '',
+    search: ''
   });
 
   useEffect(() => {
@@ -277,23 +278,6 @@ const AdminAssignmentsContent = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <Dropdown
-                    label="Filter by Client"
-                      value={filters.clientId}
-                    onChange={(value) => handleFilterChange('clientId', value)}
-                    placeholder="All Clients"
-                    options={[
-                      { label: 'All Clients', value: '' },
-                      ...clients.map(client => ({
-                        label: client.companyName,
-                        value: client._id
-                      }))
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Dropdown
-                    label="Filter by Vessel"
                       value={filters.vesselId}
                     onChange={(value) => handleFilterChange('vesselId', value)}
                     placeholder="All Vessels"
@@ -309,7 +293,6 @@ const AdminAssignmentsContent = () => {
                 </div>
                 <div>
                   <Dropdown
-                    label="Filter by Status"
                       value={filters.status}
                     onChange={(value) => handleFilterChange('status', value)}
                     placeholder="All Status"
@@ -326,7 +309,6 @@ const AdminAssignmentsContent = () => {
                 </div>
                 <div>
                   <Dropdown
-                    label="Filter by Type"
                       value={filters.assignmentType}
                     onChange={(value) => handleFilterChange('assignmentType', value)}
                     placeholder="All Types"
@@ -337,6 +319,18 @@ const AdminAssignmentsContent = () => {
                     ]}
                     className="w-full"
                   />
+                </div>
+                <div>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none z-10" />
+                    <input
+                      type="text"
+                      placeholder="Search by client..."
+                      value={filters.search}
+                      onChange={(e) => handleFilterChange('search', e.target.value)}
+                      className="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full appearance-none hover:border-gray-400 transition-colors duration-200"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

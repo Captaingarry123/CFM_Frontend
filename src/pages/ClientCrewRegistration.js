@@ -71,7 +71,11 @@ const ClientCrewRegistration = () => {
   const vesselId = location.state?.vesselId;
   const { register, handleSubmit, formState: { errors }, watch, reset, trigger } = useForm({
     mode: 'onChange', // Validate on change for real-time validation
-    reValidateMode: 'onChange' // Re-validate on change
+    reValidateMode: 'onChange', // Re-validate on change
+    defaultValues: {
+      phoneCountryCode: '+1',
+      nextOfKinPhoneCountryCode: '+1'
+    }
   });
   const [uploadedFiles, setUploadedFiles] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -252,7 +256,7 @@ const ClientCrewRegistration = () => {
           }
         }
       } else if (rejection.errors.some(e => e.code === 'file-too-large')) {
-        toast.error(`File is too large. Maximum size is 10MB.`);
+        toast.error(`File is too large. Maximum size is 5MB.`);
       } else {
         toast.error(`File rejected. Please check the file format and size.`);
       }
@@ -266,7 +270,7 @@ const ClientCrewRegistration = () => {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
     },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024,
+    maxSize: 5 * 1024 * 1024,
     multiple: false
   });
 
@@ -274,42 +278,42 @@ const ClientCrewRegistration = () => {
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'passport'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const stcwDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'stcw'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const cocDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'coc'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const seamanBookDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'seamanBook'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const visaDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'visa'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const photoDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'photo'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   // Additional optional documents dropzones - PDF only
@@ -317,35 +321,35 @@ const ClientCrewRegistration = () => {
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'aramcoApproveLetter'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const lastAppraisalsDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'lastAppraisals'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const additionalVisasDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'additionalVisas'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const adnocApproveLetterDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'adnocApproveLetter'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const marlinsScoreCardDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'marlinsScoreCard'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   // Safety Officer additional documents dropzones - PDF only
@@ -353,14 +357,14 @@ const ClientCrewRegistration = () => {
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'nebosh'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const poshSafetyDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'poshSafety'),
     accept: { 'application/pdf': ['.pdf'] },
     maxFiles: 1,
-    maxSize: 10 * 1024 * 1024
+    maxSize: 5 * 1024 * 1024
   });
 
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
@@ -452,7 +456,10 @@ const ClientCrewRegistration = () => {
 
       const formData = new FormData();
       Object.keys(data).forEach(key => {
-        if (data[key] !== undefined && data[key] !== '') {
+        // Always include country codes even if they're default values
+        if (key === 'phoneCountryCode' || key === 'nextOfKinPhoneCountryCode') {
+          formData.append(key, data[key] || '+1');
+        } else if (data[key] !== undefined && data[key] !== '') {
           // Validate preferredVesselType - only send if it's a valid enum value
           if (key === 'preferredVesselType') {
             const validValues = ['Tanker', 'AHTS', 'Yacht', 'Barge', 'Container', 'Bulk Carrier', 'Offshore', 'Other'];
@@ -696,175 +703,12 @@ const ClientCrewRegistration = () => {
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
                         <div className="flex gap-2">
-                          <select
+                          <input
+                            type="text"
                             {...register('phoneCountryCode', { required: 'Country code is required' })}
-                            className="w-20 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            defaultValue="+1"
-                          >
-                          <option value="+1">+1</option>
-                          <option value="+44">+44</option>
-                          <option value="+91">+91</option>
-                          <option value="+86">+86</option>
-                          <option value="+81">+81</option>
-                          <option value="+49">+49</option>
-                          <option value="+33">+33</option>
-                          <option value="+39">+39</option>
-                          <option value="+34">+34</option>
-                          <option value="+7">+7</option>
-                          <option value="+61">+61</option>
-                          <option value="+82">+82</option>
-                          <option value="+971">+971</option>
-                          <option value="+966">+966</option>
-                          <option value="+974">+974</option>
-                          <option value="+965">+965</option>
-                          <option value="+973">+973</option>
-                          <option value="+968">+968</option>
-                          <option value="+961">+961</option>
-                          <option value="+962">+962</option>
-                          <option value="+20">+20</option>
-                          <option value="+27">+27</option>
-                          <option value="+234">+234</option>
-                          <option value="+254">+254</option>
-                          <option value="+92">+92</option>
-                          <option value="+880">+880</option>
-                          <option value="+94">+94</option>
-                          <option value="+95">+95</option>
-                          <option value="+66">+66</option>
-                          <option value="+60">+60</option>
-                          <option value="+65">+65</option>
-                          <option value="+62">+62</option>
-                          <option value="+63">+63</option>
-                          <option value="+84">+84</option>
-                          <option value="+852">+852</option>
-                          <option value="+853">+853</option>
-                          <option value="+886">+886</option>
-                          <option value="+90">+90</option>
-                          <option value="+98">+98</option>
-                          <option value="+964">+964</option>
-                          <option value="+961">+961</option>
-                          <option value="+972">+972</option>
-                          <option value="+212">+212</option>
-                          <option value="+213">+213</option>
-                          <option value="+216">+216</option>
-                          <option value="+218">+218</option>
-                          <option value="+249">+249</option>
-                          <option value="+251">+251</option>
-                          <option value="+254">+254</option>
-                          <option value="+256">+256</option>
-                          <option value="+260">+260</option>
-                          <option value="+263">+263</option>
-                          <option value="+264">+264</option>
-                          <option value="+267">+267</option>
-                          <option value="+268">+268</option>
-                          <option value="+269">+269</option>
-                          <option value="+290">+290</option>
-                          <option value="+291">+291</option>
-                          <option value="+297">+297</option>
-                          <option value="+298">+298</option>
-                          <option value="+299">+299</option>
-                          <option value="+350">+350</option>
-                          <option value="+351">+351</option>
-                          <option value="+352">+352</option>
-                          <option value="+353">+353</option>
-                          <option value="+354">+354</option>
-                          <option value="+355">+355</option>
-                          <option value="+356">+356</option>
-                          <option value="+357">+357</option>
-                          <option value="+358">+358</option>
-                          <option value="+359">+359</option>
-                          <option value="+370">+370</option>
-                          <option value="+371">+371</option>
-                          <option value="+372">+372</option>
-                          <option value="+373">+373</option>
-                          <option value="+374">+374</option>
-                          <option value="+375">+375</option>
-                          <option value="+376">+376</option>
-                          <option value="+377">+377</option>
-                          <option value="+378">+378</option>
-                          <option value="+380">+380</option>
-                          <option value="+381">+381</option>
-                          <option value="+382">+382</option>
-                          <option value="+383">+383</option>
-                          <option value="+385">+385</option>
-                          <option value="+386">+386</option>
-                          <option value="+387">+387</option>
-                          <option value="+389">+389</option>
-                          <option value="+420">+420</option>
-                          <option value="+421">+421</option>
-                          <option value="+423">+423</option>
-                          <option value="+500">+500</option>
-                          <option value="+501">+501</option>
-                          <option value="+502">+502</option>
-                          <option value="+503">+503</option>
-                          <option value="+504">+504</option>
-                          <option value="+505">+505</option>
-                          <option value="+506">+506</option>
-                          <option value="+507">+507</option>
-                          <option value="+508">+508</option>
-                          <option value="+509">+509</option>
-                          <option value="+590">+590</option>
-                          <option value="+591">+591</option>
-                          <option value="+592">+592</option>
-                          <option value="+593">+593</option>
-                          <option value="+594">+594</option>
-                          <option value="+595">+595</option>
-                          <option value="+596">+596</option>
-                          <option value="+597">+597</option>
-                          <option value="+598">+598</option>
-                          <option value="+599">+599</option>
-                          <option value="+670">+670</option>
-                          <option value="+672">+672</option>
-                          <option value="+673">+673</option>
-                          <option value="+674">+674</option>
-                          <option value="+675">+675</option>
-                          <option value="+676">+676</option>
-                          <option value="+677">+677</option>
-                          <option value="+678">+678</option>
-                          <option value="+679">+679</option>
-                          <option value="+680">+680</option>
-                          <option value="+681">+681</option>
-                          <option value="+682">+682</option>
-                          <option value="+683">+683</option>
-                          <option value="+684">+684</option>
-                          <option value="+685">+685</option>
-                          <option value="+686">+686</option>
-                          <option value="+687">+687</option>
-                          <option value="+688">+688</option>
-                          <option value="+689">+689</option>
-                          <option value="+690">+690</option>
-                          <option value="+691">+691</option>
-                          <option value="+692">+692</option>
-                          <option value="+850">+850</option>
-                          <option value="+852">+852</option>
-                          <option value="+853">+853</option>
-                          <option value="+855">+855</option>
-                          <option value="+856">+856</option>
-                          <option value="+880">+880</option>
-                          <option value="+886">+886</option>
-                          <option value="+960">+960</option>
-                          <option value="+961">+961</option>
-                          <option value="+962">+962</option>
-                          <option value="+963">+963</option>
-                          <option value="+964">+964</option>
-                          <option value="+965">+965</option>
-                          <option value="+966">+966</option>
-                          <option value="+967">+967</option>
-                          <option value="+968">+968</option>
-                          <option value="+970">+970</option>
-                          <option value="+971">+971</option>
-                          <option value="+972">+972</option>
-                          <option value="+973">+973</option>
-                          <option value="+974">+974</option>
-                          <option value="+975">+975</option>
-                          <option value="+976">+976</option>
-                          <option value="+977">+977</option>
-                          <option value="+992">+992</option>
-                          <option value="+993">+993</option>
-                          <option value="+994">+994</option>
-                          <option value="+995">+995</option>
-                          <option value="+996">+996</option>
-                          <option value="+998">+998</option>
-                        </select>
+                            className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            placeholder="+1"
+                          />
                         <input
                           type="tel"
                           {...register('phone', { required: 'Required' })}
@@ -971,175 +815,12 @@ const ClientCrewRegistration = () => {
                           <div>
                             <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number *</label>
                             <div className="flex gap-2">
-                              <select
+                              <input
+                                type="text"
                                 {...register('nextOfKinPhoneCountryCode', { required: 'Country code is required' })}
-                                className="w-14 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                defaultValue="+1"
-                              >
-                                <option value="+1">+1</option>
-                                <option value="+44">+44</option>
-                                <option value="+91">+91</option>
-                                <option value="+86">+86</option>
-                                <option value="+81">+81</option>
-                                <option value="+49">+49</option>
-                                <option value="+33">+33</option>
-                                <option value="+39">+39</option>
-                                <option value="+34">+34</option>
-                                <option value="+7">+7</option>
-                                <option value="+61">+61</option>
-                                <option value="+82">+82</option>
-                                <option value="+971">+971</option>
-                                <option value="+966">+966</option>
-                                <option value="+974">+974</option>
-                                <option value="+965">+965</option>
-                                <option value="+973">+973</option>
-                                <option value="+968">+968</option>
-                                <option value="+961">+961</option>
-                                <option value="+962">+962</option>
-                                <option value="+20">+20</option>
-                                <option value="+27">+27</option>
-                                <option value="+234">+234</option>
-                                <option value="+254">+254</option>
-                                <option value="+92">+92</option>
-                                <option value="+880">+880</option>
-                                <option value="+94">+94</option>
-                                <option value="+95">+95</option>
-                                <option value="+66">+66</option>
-                                <option value="+60">+60</option>
-                                <option value="+65">+65</option>
-                                <option value="+62">+62</option>
-                                <option value="+63">+63</option>
-                                <option value="+84">+84</option>
-                                <option value="+852">+852</option>
-                                <option value="+853">+853</option>
-                                <option value="+886">+886</option>
-                                <option value="+90">+90</option>
-                                <option value="+98">+98</option>
-                                <option value="+964">+964</option>
-                                <option value="+961">+961</option>
-                                <option value="+972">+972</option>
-                                <option value="+212">+212</option>
-                                <option value="+213">+213</option>
-                                <option value="+216">+216</option>
-                                <option value="+218">+218</option>
-                                <option value="+249">+249</option>
-                                <option value="+251">+251</option>
-                                <option value="+254">+254</option>
-                                <option value="+256">+256</option>
-                                <option value="+260">+260</option>
-                                <option value="+263">+263</option>
-                                <option value="+264">+264</option>
-                                <option value="+267">+267</option>
-                                <option value="+268">+268</option>
-                                <option value="+269">+269</option>
-                                <option value="+290">+290</option>
-                                <option value="+291">+291</option>
-                                <option value="+297">+297</option>
-                                <option value="+298">+298</option>
-                                <option value="+299">+299</option>
-                                <option value="+350">+350</option>
-                                <option value="+351">+351</option>
-                                <option value="+352">+352</option>
-                                <option value="+353">+353</option>
-                                <option value="+354">+354</option>
-                                <option value="+355">+355</option>
-                                <option value="+356">+356</option>
-                                <option value="+357">+357</option>
-                                <option value="+358">+358</option>
-                                <option value="+359">+359</option>
-                                <option value="+370">+370</option>
-                                <option value="+371">+371</option>
-                                <option value="+372">+372</option>
-                                <option value="+373">+373</option>
-                                <option value="+374">+374</option>
-                                <option value="+375">+375</option>
-                                <option value="+376">+376</option>
-                                <option value="+377">+377</option>
-                                <option value="+378">+378</option>
-                                <option value="+380">+380</option>
-                                <option value="+381">+381</option>
-                                <option value="+382">+382</option>
-                                <option value="+383">+383</option>
-                                <option value="+385">+385</option>
-                                <option value="+386">+386</option>
-                                <option value="+387">+387</option>
-                                <option value="+389">+389</option>
-                                <option value="+420">+420</option>
-                                <option value="+421">+421</option>
-                                <option value="+423">+423</option>
-                                <option value="+500">+500</option>
-                                <option value="+501">+501</option>
-                                <option value="+502">+502</option>
-                                <option value="+503">+503</option>
-                                <option value="+504">+504</option>
-                                <option value="+505">+505</option>
-                                <option value="+506">+506</option>
-                                <option value="+507">+507</option>
-                                <option value="+508">+508</option>
-                                <option value="+509">+509</option>
-                                <option value="+590">+590</option>
-                                <option value="+591">+591</option>
-                                <option value="+592">+592</option>
-                                <option value="+593">+593</option>
-                                <option value="+594">+594</option>
-                                <option value="+595">+595</option>
-                                <option value="+596">+596</option>
-                                <option value="+597">+597</option>
-                                <option value="+598">+598</option>
-                                <option value="+599">+599</option>
-                                <option value="+670">+670</option>
-                                <option value="+672">+672</option>
-                                <option value="+673">+673</option>
-                                <option value="+674">+674</option>
-                                <option value="+675">+675</option>
-                                <option value="+676">+676</option>
-                                <option value="+677">+677</option>
-                                <option value="+678">+678</option>
-                                <option value="+679">+679</option>
-                                <option value="+680">+680</option>
-                                <option value="+681">+681</option>
-                                <option value="+682">+682</option>
-                                <option value="+683">+683</option>
-                                <option value="+684">+684</option>
-                                <option value="+685">+685</option>
-                                <option value="+686">+686</option>
-                                <option value="+687">+687</option>
-                                <option value="+688">+688</option>
-                                <option value="+689">+689</option>
-                                <option value="+690">+690</option>
-                                <option value="+691">+691</option>
-                                <option value="+692">+692</option>
-                                <option value="+850">+850</option>
-                                <option value="+852">+852</option>
-                                <option value="+853">+853</option>
-                                <option value="+855">+855</option>
-                                <option value="+856">+856</option>
-                                <option value="+880">+880</option>
-                                <option value="+886">+886</option>
-                                <option value="+960">+960</option>
-                                <option value="+961">+961</option>
-                                <option value="+962">+962</option>
-                                <option value="+963">+963</option>
-                                <option value="+964">+964</option>
-                                <option value="+965">+965</option>
-                                <option value="+966">+966</option>
-                                <option value="+967">+967</option>
-                                <option value="+968">+968</option>
-                                <option value="+970">+970</option>
-                                <option value="+971">+971</option>
-                                <option value="+972">+972</option>
-                                <option value="+973">+973</option>
-                                <option value="+974">+974</option>
-                                <option value="+975">+975</option>
-                                <option value="+976">+976</option>
-                                <option value="+977">+977</option>
-                                <option value="+992">+992</option>
-                                <option value="+993">+993</option>
-                                <option value="+994">+994</option>
-                                <option value="+995">+995</option>
-                                <option value="+996">+996</option>
-                                <option value="+998">+998</option>
-                              </select>
+                                className="w-14 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="+1"
+                              />
                               <input
                                 type="tel"
                                 {...register('nextOfKinPhone', { required: 'Required' })}

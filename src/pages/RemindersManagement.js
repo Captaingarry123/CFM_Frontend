@@ -129,142 +129,140 @@ const RemindersManagementContent = () => {
       }
     >
             {/* Header Actions */}
-            <div className="mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <div>
-                <h2 className="text-base font-bold text-gray-900">All Reminders</h2>
-                <p className="text-xs text-gray-600">Manage your internal reminders and tasks</p>
-              </div>
+            <div className="mb-2 flex flex-col sm:flex-row sm:justify-end sm:items-center gap-2">
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center justify-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm sm:text-base w-full sm:w-auto"
+                className="flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-xs sm:text-sm w-full sm:w-auto ml-auto sm:ml-0"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-3 w-3 mr-1.5" />
                 Add Reminder
               </button>
             </div>
 
             {/* Reminders Table */}
-            <Card>
-              <Table
-                columns={[
-                  {
-                    key: 'title',
-                    label: 'Title',
-                    sortable: true,
-                    render: (value, row) => (
-                      <div className="font-medium text-gray-900">{value}</div>
-                    )
-                  },
-                  {
-                    key: 'description',
-                    label: 'Description',
-                    sortable: true,
-                    render: (value, row) => (
-                      <div className="text-sm text-gray-600 max-w-xs truncate" title={value}>
-                        {value || '-'}
-                      </div>
-                    )
-                  },
-                  {
-                    key: 'priority',
-                    label: 'Priority',
-                    sortable: true,
-                    render: (value, row) => (
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[value] || PRIORITY_COLORS.medium}`}>
-                        {value || 'medium'}
-                      </span>
-                    )
-                  },
-                  {
-                    key: 'status',
-                    label: 'Status',
-                    sortable: true,
-                    render: (value, row) => (
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[value] || STATUS_COLORS.pending}`}>
-                        {value || 'pending'}
-                      </span>
-                    )
-                  },
-                  {
-                    key: 'dueDate',
-                    label: 'Due Date',
-                    sortable: true,
-                    render: (value, row) => (
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Calendar className="h-4 w-4 mr-1" />
-                        {value ? new Date(value).toLocaleDateString() : '-'}
-                      </div>
-                    )
-                  },
-                  {
-                    key: 'crewId',
-                    label: 'Crew/Client',
-                    sortable: false,
-                    render: (value, row) => {
-                      if (value && value.fullName) {
-                        return <span className="text-sm text-gray-600">Crew: {value.fullName}</span>;
+            <Card className="reminders-table-card">
+              <div className="reminders-table-wrapper max-h-[70vh] w-full">
+                <Table
+                  columns={[
+                    {
+                      key: 'title',
+                      label: 'Title',
+                      sortable: true,
+                      render: (value, row) => (
+                        <div className="font-medium text-gray-900 text-xs">{value}</div>
+                      )
+                    },
+                    {
+                      key: 'description',
+                      label: 'Description',
+                      sortable: true,
+                      render: (value, row) => (
+                        <div className="text-xs text-gray-600 max-w-xs truncate" title={value}>
+                          {value || '-'}
+                        </div>
+                      )
+                    },
+                    {
+                      key: 'priority',
+                      label: 'Priority',
+                      sortable: true,
+                      render: (value, row) => (
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_COLORS[value] || PRIORITY_COLORS.medium}`}>
+                          {value || 'medium'}
+                        </span>
+                      )
+                    },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      sortable: true,
+                      render: (value, row) => (
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[value] || STATUS_COLORS.pending}`}>
+                          {value || 'pending'}
+                        </span>
+                      )
+                    },
+                    {
+                      key: 'dueDate',
+                      label: 'Due Date',
+                      sortable: true,
+                      render: (value, row) => (
+                        <div className="flex items-center text-xs text-gray-600">
+                          <Calendar className="h-3 w-3 mr-1" />
+                          {value ? new Date(value).toLocaleDateString() : '-'}
+                        </div>
+                      )
+                    },
+                    {
+                      key: 'crewId',
+                      label: 'Crew/Client',
+                      sortable: false,
+                      render: (value, row) => {
+                        if (value && value.fullName) {
+                          return <span className="text-xs text-gray-600">Crew: {value.fullName}</span>;
+                        }
+                        if (row.clientId && row.clientId.companyName) {
+                          return <span className="text-xs text-gray-600">Client: {row.clientId.companyName}</span>;
+                        }
+                        return <span className="text-xs text-gray-400">-</span>;
                       }
-                      if (row.clientId && row.clientId.companyName) {
-                        return <span className="text-sm text-gray-600">Client: {row.clientId.companyName}</span>;
-                      }
-                      return <span className="text-sm text-gray-400">-</span>;
+                    },
+                    {
+                      key: 'actions',
+                      label: 'Actions',
+                      sortable: false,
+                      align: 'right',
+                      render: (value, row) => (
+                        <div className="flex items-center justify-end space-x-1">
+                          {row.status === 'pending' && (
+                            <>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUpdateStatus(row._id, 'completed');
+                                }}
+                                className="p-1 text-green-600 hover:text-green-800 hover:bg-green-50 rounded transition-colors"
+                                title="Mark as completed"
+                              >
+                                <Check className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUpdateStatus(row._id, 'cancelled');
+                                }}
+                                className="p-1 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded transition-colors"
+                                title="Cancel"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteReminder(row._id);
+                            }}
+                            className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors"
+                            title="Delete"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )
                     }
-                  },
-                  {
-                    key: 'actions',
-                    label: 'Actions',
-                    sortable: false,
-                    align: 'right',
-                    render: (value, row) => (
-                      <div className="flex items-center justify-end space-x-2">
-                        {row.status === 'pending' && (
-                          <>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleUpdateStatus(row._id, 'completed');
-                              }}
-                              className="p-2 text-green-600 hover:text-green-800 hover:bg-green-50 rounded transition-colors"
-                              title="Mark as completed"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleUpdateStatus(row._id, 'cancelled');
-                              }}
-                              className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded transition-colors"
-                              title="Cancel"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteReminder(row._id);
-                          }}
-                          className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    )
+                  ]}
+                  data={reminders}
+                  emptyMessage={
+                    <div className="text-center py-12">
+                      <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+                      <h3 className="mt-2 text-sm font-medium text-gray-900">No reminders</h3>
+                      <p className="mt-1 text-sm text-gray-500">Get started by creating a new reminder.</p>
+                    </div>
                   }
-                ]}
-                data={reminders}
-                emptyMessage={
-                  <div className="text-center py-12">
-                    <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-                    <h3 className="mt-2 text-sm font-medium text-gray-900">No reminders</h3>
-                    <p className="mt-1 text-sm text-gray-500">Get started by creating a new reminder.</p>
-                  </div>
-                }
-                headerBgColor="#00AADB"
-              />
+                  headerBgColor="#00AADB"
+                />
+              </div>
             </Card>
 
       {/* Create Reminder Modal */}
@@ -347,6 +345,81 @@ const RemindersManagementContent = () => {
           </div>
         </div>
       )}
+      <style>{`
+        /* Card padding - increased for better spacing and centered */
+        .reminders-table-card {
+          margin: 0 auto !important;
+          max-width: 100% !important;
+        }
+        
+        .reminders-table-card > div:last-child {
+          padding: 0.75rem !important;
+        }
+        
+        .reminders-table-card > div:first-child {
+          padding: 1rem 1.25rem !important;
+        }
+        
+        /* Table width constraints - increased width and centered */
+        .reminders-table-wrapper {
+          width: 100% !important;
+          max-width: 100% !important;
+          overflow-x: auto !important;
+          overflow-y: auto !important;
+          margin: 0 auto !important;
+          /* Hide scrollbar but keep functionality */
+          scrollbar-width: none !important; /* Firefox */
+          -ms-overflow-style: none !important; /* IE and Edge */
+        }
+        
+        .reminders-table-wrapper::-webkit-scrollbar {
+          display: none !important; /* Chrome, Safari, Opera */
+        }
+        
+        .reminders-table-wrapper .responsive-table-container {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 auto !important;
+        }
+        
+        .reminders-table-wrapper .responsive-table {
+          width: 100% !important;
+          min-width: 100% !important;
+          table-layout: auto !important;
+          margin: 0 auto !important;
+        }
+        
+        /* Table cell padding - increased for better spacing */
+        .reminders-table-wrapper .responsive-table thead th {
+          padding: 0.75rem 1rem !important;
+          font-size: 0.875rem !important;
+          line-height: 1.4 !important;
+        }
+        
+        .reminders-table-wrapper .responsive-table tbody td {
+          padding: 0.75rem 1rem !important;
+          font-size: 0.875rem !important;
+          line-height: 1.5 !important;
+        }
+        
+        /* Allow text wrapping for better width usage */
+        .reminders-table-wrapper .responsive-table th,
+        .reminders-table-wrapper .responsive-table td {
+          white-space: normal !important;
+        }
+        
+        /* Increase table row height */
+        .reminders-table-wrapper .responsive-table tbody tr {
+          height: auto !important;
+          min-height: 3rem !important;
+        }
+        
+        /* Badge styling */
+        .reminders-table-wrapper .responsive-table tbody td span[class*="rounded-full"] {
+          padding: 0.25rem 0.75rem !important;
+          font-size: 0.75rem !important;
+        }
+      `}</style>
     </PageLayout>
   );
 };
