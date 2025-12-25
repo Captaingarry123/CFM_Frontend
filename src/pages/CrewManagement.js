@@ -166,7 +166,6 @@ const CrewManagementContent = () => {
     status: '',
     submissionDateFrom: '',
     submissionDateTo: '',
-    vesselExperience: '',
     visaAvailability: '',
     priority: '',
     tags: '',
@@ -347,7 +346,6 @@ const CrewManagementContent = () => {
     return () => clearTimeout(timeoutId);
   }, [
     filters.status, 
-    filters.vesselExperience, 
     filters.submissionDateFrom, 
     filters.submissionDateTo,
     filters.search,
@@ -1210,32 +1208,12 @@ const CrewManagementContent = () => {
                   />
                 </div>
 
-                <div className="relative w-full sm:w-auto sm:min-w-[130px] flex-shrink-0" style={{ zIndex: 10 }}>
-                  <Dropdown
-                    value={filters.vesselExperience}
-                    onChange={(value) => handleFilterChange('vesselExperience', value)}
-                    placeholder="All Vessel Types"
-                    options={[
-                      { label: 'All Vessel Types', value: '' },
-                      { label: 'Tanker', value: 'Tanker' },
-                      { label: 'AHTS', value: 'AHTS' },
-                      { label: 'Yacht', value: 'Yacht' },
-                      { label: 'Barge', value: 'Barge' },
-                      { label: 'Container', value: 'Container' },
-                      { label: 'Bulk Carrier', value: 'Bulk Carrier' },
-                      { label: 'Offshore', value: 'Offshore' },
-                      { label: 'Other', value: 'Other' }
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-
                 {/* Search */}
                 <div className="relative flex-1 w-full sm:min-w-[200px] sm:max-w-none">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search by name, email, or phone..."
+                    placeholder="Search by name, email, phone, or vessel..."
                     value={filters.search}
                     onChange={(e) => handleFilterChange('search', e.target.value)}
                     className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full hover:border-gray-400 transition-colors duration-200 text-sm"
@@ -2027,7 +2005,8 @@ const CrewManagementContent = () => {
                                     setDocumentContentType(blobType); // Store content type for proper rendering
                                     setDocumentModalLoading(false);
                                     setDocumentError(false);
-                                    setShowDocumentModal(true);
+                                    setShowDetailModal(false); // Close Crew Details modal
+                                    setShowDocumentModal(true); // Open PDF viewer
                                     
                                     console.log('[DEBUG] Modal opened with:', {
                                       docType,
@@ -2830,51 +2809,76 @@ const CrewManagementContent = () => {
 
       {/* Document Viewer Modal */}
       {showDocumentModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center" onClick={() => {
-          if (documentUrl && documentUrl.startsWith('blob:')) {
-            window.URL.revokeObjectURL(documentUrl);
-          }
-          setShowDocumentModal(false);
-          setDocumentUrl('');
-        }}>
-          <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <FileText className="h-5 w-5" />
-                <h3 className="text-base font-bold capitalize">{documentType} Document</h3>
+        <>
+          <style>{`
+            .document-viewer-scrollbar-hide {
+              scrollbar-width: none; /* Firefox */
+              -ms-overflow-style: none; /* IE and Edge */
+            }
+            .document-viewer-scrollbar-hide::-webkit-scrollbar {
+              display: none; /* Chrome, Safari, Opera */
+            }
+            .document-viewer-scrollbar-hide iframe {
+              scrollbar-width: none; /* Firefox */
+              -ms-overflow-style: none; /* IE and Edge */
+            }
+            .document-viewer-scrollbar-hide iframe::-webkit-scrollbar {
+              display: none; /* Chrome, Safari, Opera */
+            }
+          `}</style>
+          <div 
+            className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-2 sm:p-4" 
+            style={{ zIndex: 9999 }}
+            onClick={() => {
+              if (documentUrl && documentUrl.startsWith('blob:')) {
+                window.URL.revokeObjectURL(documentUrl);
+              }
+              setShowDocumentModal(false);
+              setDocumentUrl('');
+            }}
+          >
+            <div 
+              className="bg-white rounded-lg sm:rounded-xl shadow-2xl w-full max-w-7xl max-h-[80vh] sm:max-h-[100vh] md:max-h-[85vh] flex flex-col overflow-hidden flex-shrink-0 mt-0 sm:mt-8 md:mt-16" 
+              style={{ zIndex: 10000 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-2 sm:p-3 md:p-4 flex items-center justify-between flex-shrink-0 relative z-10">
+                <div className="flex items-center space-x-1 sm:space-x-2">
+                  <FileText className="h-4 w-3 sm:h-5 sm:w-5" />
+                  <h3 className="text-sm sm:text-base font-bold capitalize truncate">{documentType} Document</h3>
+                </div>
+                <button
+                  onClick={() => {
+                    if (documentUrl && documentUrl.startsWith('blob:')) {
+                      window.URL.revokeObjectURL(documentUrl);
+                    }
+                    setShowDocumentModal(false);
+                    setDocumentUrl('');
+                  }}
+                  className="text-white hover:text-red-200 transition-colors p-1 sm:p-1.5 rounded-lg hover:bg-white hover:bg-opacity-20 flex-shrink-0"
+                >
+                  <X className="h-4 w-4 sm:h-5 sm:w-5" />
+                </button>
               </div>
-              <button
-                onClick={() => {
-                  if (documentUrl && documentUrl.startsWith('blob:')) {
-                    window.URL.revokeObjectURL(documentUrl);
-                  }
-                  setShowDocumentModal(false);
-                  setDocumentUrl('');
-                }}
-                className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
 
-            {/* Document Viewer */}
-            <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
-              <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
+              {/* Document Viewer */}
+              <div className="flex-1 bg-gray-100 p-2 sm:p-3 md:p-4 overflow-hidden min-h-0 flex flex-col">
+                <div className="bg-white rounded-lg shadow-lg w-full h-full overflow-y-auto border border-gray-300 flex items-center justify-center relative document-viewer-scrollbar-hide">
                 {documentModalLoading && !documentError && (
                   <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
-                    <div className="text-center">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                      <p className="text-gray-600">Loading document...</p>
+                    <div className="text-center px-4">
+                      <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-b-2 border-blue-600 mx-auto mb-2 sm:mb-4"></div>
+                      <p className="text-sm sm:text-base text-gray-600">Loading document...</p>
                     </div>
                   </div>
                 )}
 
                 {documentError ? (
-                  <div className="text-center p-8">
-                    <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-                    <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
-                    <p className="text-sm text-gray-600 mb-4">
+                  <div className="text-center p-4 sm:p-6 md:p-8">
+                    <AlertCircle className="h-12 w-12 sm:h-16 sm:w-16 text-red-500 mx-auto mb-3 sm:mb-4" />
+                    <p className="text-base sm:text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
+                    <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4 px-2">
                       Unable to load the document. Please try again.
                     </p>
                     <button
@@ -2885,7 +2889,7 @@ const CrewManagementContent = () => {
                         setDocumentUrl('');
                         setTimeout(() => setDocumentUrl(currentUrl), 100);
                       }}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                      className="px-3 py-1.5 sm:px-4 sm:py-2 bg-blue-600 text-white text-sm sm:text-base rounded-lg hover:bg-blue-700 transition-colors"
                     >
                       Retry
                     </button>
@@ -2909,12 +2913,12 @@ const CrewManagementContent = () => {
                       if (isImage) {
                         // Render as image
                         return (
-                          <div className="w-full h-full flex items-center justify-center p-4">
+                          <div className="w-full h-full flex items-start justify-center p-2 sm:p-4 min-h-[300px] sm:min-h-[400px] md:min-h-[500px] overflow-y-auto document-viewer-scrollbar-hide">
                             <img
                               key={documentUrl}
                               src={documentUrl}
                               alt={`${documentType} document`}
-                              className="max-w-full max-h-full object-contain"
+                              className="max-w-full object-contain shadow-lg"
                               onLoad={() => {
                                 console.log('[DEBUG] Image loaded successfully');
                                 setDocumentModalLoading(false);
@@ -2951,12 +2955,11 @@ const CrewManagementContent = () => {
                       } else {
                         // Render as PDF in iframe
                         return (
-                          <div className="w-full h-full relative">
+                          <div className="w-full h-full relative min-h-[400px] sm:min-h-[500px] md:min-h-[600px] document-viewer-scrollbar-hide">
                             <iframe
                               key={documentUrl}
                               src={documentUrl}
-                              className="w-full h-full border-none"
-                              style={{ minHeight: '600px' }}
+                              className="w-full h-full border-none absolute inset-0 document-viewer-scrollbar-hide"
                               title={`${documentType} document viewer`}
                               onLoad={() => {
                                 console.log('[DEBUG] PDF iframe loaded successfully');
@@ -2978,29 +2981,30 @@ const CrewManagementContent = () => {
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
-              <div className="flex items-center space-x-4 text-xs text-gray-600">
-                <div className="flex items-center space-x-1">
-                  <Check className="h-3 w-3 text-green-600" />
-                  <span>Verified & Approved</span>
+              {/* Footer */}
+              <div className="bg-gray-50 border-t border-gray-200 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
+                <div className="flex items-center space-x-2 sm:space-x-4 text-xs sm:text-sm text-gray-600">
+                  <div className="flex items-center space-x-1">
+                    <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-green-600" />
+                    <span className="whitespace-nowrap">Verified & Approved</span>
+                  </div>
                 </div>
+                <button
+                  onClick={() => {
+                    if (documentUrl && documentUrl.startsWith('blob:')) {
+                      window.URL.revokeObjectURL(documentUrl);
+                    }
+                    setShowDocumentModal(false);
+                    setDocumentUrl('');
+                  }}
+                  className="w-full sm:w-auto px-3 py-1.5 sm:px-4 sm:py-2 bg-gray-600 text-white text-xs sm:text-sm rounded-lg hover:bg-gray-700 transition-colors font-medium"
+                >
+                  Close Viewer
+                </button>
               </div>
-              <button
-                onClick={() => {
-                  if (documentUrl && documentUrl.startsWith('blob:')) {
-                    window.URL.revokeObjectURL(documentUrl);
-                  }
-                  setShowDocumentModal(false);
-                  setDocumentUrl('');
-                }}
-                className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                Close Viewer
-              </button>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Delete Confirmation Modal */}
