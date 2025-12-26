@@ -1853,7 +1853,10 @@ const CrewManagementContent = () => {
                                   <span>Raw CV</span>
                                 </button>
                                 <button
-                                  onClick={() => setShowCVFormatModal(true)}
+                                  onClick={() => {
+                                    setShowDetailModal(false); // Close Crew Details modal
+                                    setShowCVFormatModal(true); // Open Format CV modal
+                                  }}
                                   className="flex items-center space-x-1 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium"
                                   title="Format CV"
                                 >
@@ -1861,7 +1864,10 @@ const CrewManagementContent = () => {
                                   <span>Format</span>
                                 </button>
                                 <button
-                                  onClick={() => setShowCVReuploadModal(true)}
+                                  onClick={() => {
+                                    setShowDetailModal(false);
+                                    setShowCVReuploadModal(true);
+                                  }}
                                   className="flex items-center space-x-1 px-3 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-xs font-medium"
                                   title="Reupload CV"
                                 >
@@ -2311,176 +2317,167 @@ const CrewManagementContent = () => {
       )}
 
       {/* CV Formatting Modal */}
-      {showCVFormatModal && selectedCrew && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-10 mx-auto p-0 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">Format CV</h3>
-                <button
-                  onClick={() => {
-                    setShowCVFormatModal(false);
-                    // Restore sidebar when modal closes
-                    setSidebarOpen(true);
-                  }}
-                  className="text-gray-400 hover:text-gray-600"
+      <ViewModal
+        isOpen={showCVFormatModal && selectedCrew !== null}
+        onClose={() => {
+          setShowCVFormatModal(false);
+          // Restore sidebar when modal closes
+          setSidebarOpen(true);
+        }}
+        title="Format CV"
+        size="xl"
+        footer={
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => {
+                setShowCVFormatModal(false);
+                // Restore sidebar when modal closes
+                setSidebarOpen(true);
+              }}
+              className="modal-button modal-button-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => handleDownloadFormattedCV(selectedCrew._id)}
+              className="modal-button modal-button-primary flex items-center gap-2"
+            >
+              <Download className="h-4 w-4" />
+              Download Formatted CV
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {/* Crew Info */}
+          <div>
+            <p className="text-sm text-gray-600 mb-2">Formatting CV for:</p>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="font-medium text-gray-900">{selectedCrew?.fullName}</p>
+              <p className="text-sm text-gray-600">{selectedCrew?.rank} • {selectedCrew?.nationality}</p>
+            </div>
+          </div>
+          
+          {/* Template Selection */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">Choose Template</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {cvTemplates.map(template => (
+                <div
+                  key={template.id}
+                  className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
+                    cvFormatOptions.template === template.id
+                      ? 'border-primary-500 bg-primary-50 shadow-md'
+                      : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
+                  }`}
+                  onClick={() => setCvFormatOptions(prev => ({ ...prev, template: template.id }))}
                 >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-              
-              <div className="mb-6">
-                <p className="text-sm text-gray-600 mb-2">Formatting CV for:</p>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="font-medium text-gray-900">{selectedCrew.fullName}</p>
-                  <p className="text-sm text-gray-600">{selectedCrew.rank} • {selectedCrew.nationality}</p>
-                </div>
-              </div>
-              
-              <div className="space-y-6">
-                {/* Template Selection */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">Choose Template</label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {cvTemplates.map(template => (
-                      <div
-                        key={template.id}
-                        className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
-                          cvFormatOptions.template === template.id
-                            ? 'border-primary-500 bg-primary-50 shadow-md'
-                            : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
-                        }`}
-                        onClick={() => setCvFormatOptions(prev => ({ ...prev, template: template.id }))}
-                      >
-                        <div className="flex items-start">
-                          <input
-                            type="radio"
-                            name="template"
-                            value={template.id}
-                            checked={cvFormatOptions.template === template.id}
-                            onChange={() => setCvFormatOptions(prev => ({ ...prev, template: template.id }))}
-                            className="mt-1 h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-                          />
-                          <div className="ml-3 flex-1">
-                            <div className="flex items-center justify-between">
-                              <h4 className="text-sm font-medium text-gray-900">{template.name}</h4>
-                              <div 
-                                className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: template.color }}
-                              ></div>
-                            </div>
-                            <p className="text-sm text-gray-600 mt-1">{template.description}</p>
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {template.features.map((feature, index) => (
-                                <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
-                                  {feature}
-                                </span>
-                              ))}
-                            </div>
-                            <div className="mt-2">
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                template.category === 'professional' ? 'bg-blue-100 text-blue-800' :
-                                template.category === 'simple' ? 'bg-gray-100 text-gray-800' :
-                                template.category === 'modern' ? 'bg-green-100 text-green-800' :
-                                template.category === 'executive' ? 'bg-purple-100 text-purple-800' :
-                                'bg-orange-100 text-orange-800'
-                              }`}>
-                                {template.category.charAt(0).toUpperCase() + template.category.slice(1)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                  <div className="flex items-start">
+                    <input
+                      type="radio"
+                      name="template"
+                      value={template.id}
+                      checked={cvFormatOptions.template === template.id}
+                      onChange={() => setCvFormatOptions(prev => ({ ...prev, template: template.id }))}
+                      className="mt-1 h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
+                    />
+                    <div className="ml-3 flex-1">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-sm font-medium text-gray-900">{template.name}</h4>
+                        <div 
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: template.color }}
+                        ></div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Formatting Options */}
-                <div className="border-t pt-6">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Formatting Options</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-3">
-                      <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          id="includeLogo"
-                          checked={cvFormatOptions.includeLogo}
-                          onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeLogo: e.target.checked }))}
-                          className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                        />
-                        <label htmlFor="includeLogo" className="ml-2 block text-sm text-gray-700">
-                          Include CFM Group Logo
-                        </label>
+                      <p className="text-sm text-gray-600 mt-1">{template.description}</p>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {template.features.map((feature, index) => (
+                          <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
+                            {feature}
+                          </span>
+                        ))}
                       </div>
-
-                      <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          id="addWatermark"
-                          checked={cvFormatOptions.addWatermark}
-                          onChange={(e) => setCvFormatOptions(prev => ({ ...prev, addWatermark: e.target.checked }))}
-                          className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                        />
-                        <label htmlFor="addWatermark" className="ml-2 block text-sm text-gray-700">
-                          Add Confidential Watermark
-                        </label>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          id="includeContactInfo"
-                          checked={cvFormatOptions.includeContactInfo}
-                          onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeContactInfo: e.target.checked }))}
-                          className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                        />
-                        <label htmlFor="includeContactInfo" className="ml-2 block text-sm text-gray-700">
-                          Include Contact Information
-                        </label>
-                      </div>
-
-                      <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          id="includeCompanyDetails"
-                          checked={cvFormatOptions.includeCompanyDetails}
-                          onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeCompanyDetails: e.target.checked }))}
-                          className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                        />
-                        <label htmlFor="includeCompanyDetails" className="ml-2 block text-sm text-gray-700">
-                          Include Company Details
-                        </label>
+                      <div className="mt-2">
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          template.category === 'professional' ? 'bg-blue-100 text-blue-800' :
+                          template.category === 'simple' ? 'bg-gray-100 text-gray-800' :
+                          template.category === 'modern' ? 'bg-green-100 text-green-800' :
+                          template.category === 'executive' ? 'bg-purple-100 text-purple-800' :
+                          'bg-orange-100 text-orange-800'
+                        }`}>
+                          {template.category.charAt(0).toUpperCase() + template.category.slice(1)}
+                        </span>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
+          </div>
 
-              <div className="mt-8 flex justify-end space-x-3">
-                <button
-                  onClick={() => {
-                    setShowCVFormatModal(false);
-                    // Restore sidebar when modal closes
-                    setSidebarOpen(true);
-                  }}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => handleDownloadFormattedCV(selectedCrew._id)}
-                  className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center"
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Download Formatted CV
-                </button>
+          {/* Formatting Options */}
+          <div className="border-t pt-6">
+            <h4 className="text-sm font-medium text-gray-700 mb-3">Formatting Options</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="includeLogo"
+                    checked={cvFormatOptions.includeLogo}
+                    onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeLogo: e.target.checked }))}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="includeLogo" className="ml-2 block text-sm text-gray-700">
+                    Include CFM Group Logo
+                  </label>
+                </div>
+
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="addWatermark"
+                    checked={cvFormatOptions.addWatermark}
+                    onChange={(e) => setCvFormatOptions(prev => ({ ...prev, addWatermark: e.target.checked }))}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="addWatermark" className="ml-2 block text-sm text-gray-700">
+                    Add Confidential Watermark
+                  </label>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="includeContactInfo"
+                    checked={cvFormatOptions.includeContactInfo}
+                    onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeContactInfo: e.target.checked }))}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="includeContactInfo" className="ml-2 block text-sm text-gray-700">
+                    Include Contact Information
+                  </label>
+                </div>
+
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="includeCompanyDetails"
+                    checked={cvFormatOptions.includeCompanyDetails}
+                    onChange={(e) => setCvFormatOptions(prev => ({ ...prev, includeCompanyDetails: e.target.checked }))}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="includeCompanyDetails" className="ml-2 block text-sm text-gray-700">
+                    Include Company Details
+                  </label>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      )}
+      </ViewModal>
 
       {/* Client Assignment Modal */}
       {showClientAssignmentModal && selectedCrew && (
@@ -2827,7 +2824,7 @@ const CrewManagementContent = () => {
             }
           `}</style>
           <div 
-            className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-2 sm:p-4" 
+            className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-0 sm:p-2 md:p-4 lg:p-6" 
             style={{ zIndex: 9999 }}
             onClick={() => {
               if (documentUrl && documentUrl.startsWith('blob:')) {
@@ -2838,15 +2835,15 @@ const CrewManagementContent = () => {
             }}
           >
             <div 
-              className="bg-white rounded-lg sm:rounded-xl shadow-2xl w-full max-w-7xl max-h-[80vh] sm:max-h-[100vh] md:max-h-[85vh] flex flex-col overflow-hidden flex-shrink-0 mt-0 sm:mt-8 md:mt-16" 
+              className="bg-white rounded-none sm:rounded-lg md:rounded-xl shadow-2xl w-full h-full sm:w-[95vw] sm:max-w-7xl sm:h-[95vh] sm:max-h-[95vh] md:h-[85vh] md:max-h-[85vh] lg:h-[80vh] lg:max-h-[80vh] flex flex-col overflow-hidden flex-shrink-0" 
               style={{ zIndex: 10000 }}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-2 sm:p-3 md:p-4 flex items-center justify-between flex-shrink-0 relative z-10">
-                <div className="flex items-center space-x-1 sm:space-x-2">
-                  <FileText className="h-4 w-3 sm:h-5 sm:w-5" />
-                  <h3 className="text-sm sm:text-base font-bold capitalize truncate">{documentType} Document</h3>
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 sm:p-3 md:p-4 lg:p-5 flex items-center justify-between flex-shrink-0 relative z-10">
+                <div className="flex items-center space-x-2 min-w-0 flex-1 pr-2">
+                  <FileText className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 flex-shrink-0" />
+                  <h3 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold capitalize truncate">{documentType} Document</h3>
                 </div>
                 <button
                   onClick={() => {
@@ -2856,15 +2853,16 @@ const CrewManagementContent = () => {
                     setShowDocumentModal(false);
                     setDocumentUrl('');
                   }}
-                  className="text-white hover:text-red-200 transition-colors p-1 sm:p-1.5 rounded-lg hover:bg-white hover:bg-opacity-20 flex-shrink-0"
+                  className="text-white hover:text-red-200 active:text-red-300 transition-colors p-1.5 sm:p-2 md:p-2.5 rounded-lg hover:bg-white hover:bg-opacity-20 active:bg-opacity-30 flex-shrink-0 touch-manipulation"
+                  aria-label="Close viewer"
                 >
-                  <X className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <X className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7" />
                 </button>
               </div>
 
               {/* Document Viewer */}
-              <div className="flex-1 bg-gray-100 p-2 sm:p-3 md:p-4 overflow-hidden min-h-0 flex flex-col">
-                <div className="bg-white rounded-lg shadow-lg w-full h-full overflow-y-auto border border-gray-300 flex items-center justify-center relative document-viewer-scrollbar-hide">
+              <div className="flex-1 bg-gray-100 p-1 sm:p-2 md:p-3 lg:p-4 overflow-hidden min-h-0 flex flex-col">
+                <div className="bg-white rounded-none sm:rounded-lg shadow-lg w-full h-full overflow-y-auto overflow-x-auto border border-gray-300 flex items-center justify-center relative document-viewer-scrollbar-hide">
                 {documentModalLoading && !documentError && (
                   <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
                     <div className="text-center px-4">
@@ -2913,12 +2911,13 @@ const CrewManagementContent = () => {
                       if (isImage) {
                         // Render as image
                         return (
-                          <div className="w-full h-full flex items-start justify-center p-2 sm:p-4 min-h-[300px] sm:min-h-[400px] md:min-h-[500px] overflow-y-auto document-viewer-scrollbar-hide">
+                          <div className="w-full h-full flex items-start justify-center p-2 sm:p-3 md:p-4 lg:p-6 min-h-[200px] sm:min-h-[300px] md:min-h-[400px] lg:min-h-[500px] overflow-y-auto overflow-x-auto document-viewer-scrollbar-hide">
                             <img
                               key={documentUrl}
                               src={documentUrl}
                               alt={`${documentType} document`}
-                              className="max-w-full object-contain shadow-lg"
+                              className="max-w-full max-h-full w-auto h-auto object-contain shadow-lg"
+                              style={{ maxWidth: '100%', maxHeight: '100%' }}
                               onLoad={() => {
                                 console.log('[DEBUG] Image loaded successfully');
                                 setDocumentModalLoading(false);
@@ -2955,12 +2954,18 @@ const CrewManagementContent = () => {
                       } else {
                         // Render as PDF in iframe
                         return (
-                          <div className="w-full h-full relative min-h-[400px] sm:min-h-[500px] md:min-h-[600px] document-viewer-scrollbar-hide">
+                          <div className="w-full h-full relative min-h-[250px] sm:min-h-[350px] md:min-h-[450px] lg:min-h-[550px] xl:min-h-[600px] document-viewer-scrollbar-hide">
                             <iframe
                               key={documentUrl}
                               src={documentUrl}
                               className="w-full h-full border-none absolute inset-0 document-viewer-scrollbar-hide"
                               title={`${documentType} document viewer`}
+                              style={{ 
+                                minHeight: '100%',
+                                width: '100%',
+                                height: '100%'
+                              }}
+                              allow="fullscreen"
                               onLoad={() => {
                                 console.log('[DEBUG] PDF iframe loaded successfully');
                                 setDocumentModalLoading(false);
@@ -2982,11 +2987,11 @@ const CrewManagementContent = () => {
             </div>
 
               {/* Footer */}
-              <div className="bg-gray-50 border-t border-gray-200 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
-                <div className="flex items-center space-x-2 sm:space-x-4 text-xs sm:text-sm text-gray-600">
-                  <div className="flex items-center space-x-1">
-                    <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-green-600" />
-                    <span className="whitespace-nowrap">Verified & Approved</span>
+              <div className="bg-gray-50 border-t border-gray-200 px-3 sm:px-4 md:px-5 lg:px-6 py-2.5 sm:py-3 md:py-3.5 lg:py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 md:gap-4 flex-shrink-0">
+                <div className="flex items-center space-x-2 text-xs sm:text-sm md:text-base text-gray-600 w-full sm:w-auto justify-center sm:justify-start order-2 sm:order-1">
+                  <div className="flex items-center space-x-1.5 sm:space-x-2">
+                    <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-green-600 flex-shrink-0" />
+                    <span className="whitespace-nowrap text-xs sm:text-sm md:text-base">Verified & Approved</span>
                   </div>
                 </div>
                 <button
@@ -2997,7 +3002,7 @@ const CrewManagementContent = () => {
                     setShowDocumentModal(false);
                     setDocumentUrl('');
                   }}
-                  className="w-full sm:w-auto px-3 py-1.5 sm:px-4 sm:py-2 bg-gray-600 text-white text-xs sm:text-sm rounded-lg hover:bg-gray-700 transition-colors font-medium"
+                  className="w-full sm:w-auto px-4 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 bg-gray-600 text-white text-xs sm:text-sm md:text-base rounded-lg hover:bg-gray-700 active:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium shadow-sm sm:shadow touch-manipulation order-1 sm:order-2"
                 >
                   Close Viewer
                 </button>

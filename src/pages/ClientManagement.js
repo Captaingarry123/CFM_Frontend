@@ -128,6 +128,8 @@ const ClientManagementContent = () => {
   const [showVesselModal, setShowVesselModal] = useState(false);
   const [selectedFleetClient, setSelectedFleetClient] = useState(null);
   const [selectedFleetForVessel, setSelectedFleetForVessel] = useState(null);
+  const [selectedStaffForVessel, setSelectedStaffForVessel] = useState(null);
+  const [selectedStaffForFiltering, setSelectedStaffForFiltering] = useState(null);
   const [shouldReopenVesselModal, setShouldReopenVesselModal] = useState(false);
   
   // Delete confirmation modals
@@ -146,7 +148,8 @@ const ClientManagementContent = () => {
     imo: '',
     vesselType: '',
     status: 'Active',
-    selectedFleetId: ''
+    selectedFleetId: '',
+    fleet: ''
   });    
 
   // All vessel types from crew registration form
@@ -656,9 +659,18 @@ const ClientManagementContent = () => {
         fleets.map(async (fleet) => {
           try {
             const vesselsResponse = await api.get(`/admin/vessels?fleetId=${fleet._id}`);
+            const vessels = vesselsResponse.data.vessels || [];
+            // Debug: Log vessels to check if createdBy is present
+            if (vessels.length > 0) {
+              console.log(`Fetched ${vessels.length} vessels for fleet ${fleet.country}:`, vessels.map(v => ({
+                name: v.name,
+                createdBy: v.createdBy,
+                createdByType: typeof v.createdBy
+              })));
+            }
             return {
               ...fleet,
-              vessels: vesselsResponse.data.vessels || []
+              vessels
             };
           } catch (error) {
             console.error(`Error fetching vessels for fleet ${fleet._id}:`, error);
@@ -666,6 +678,41 @@ const ClientManagementContent = () => {
           }
         })
       );
+
+      // Fetch vessels without fleet for this client
+      try {
+        const vesselsWithoutFleetResponse = await api.get(`/admin/vessels?clientId=${clientId}`);
+        const allVessels = vesselsWithoutFleetResponse.data.vessels || [];
+        // Filter vessels that don't have a fleet
+        // When fleet is populated by backend: null/undefined = no fleet, object = fleet exists
+        const vesselsWithoutFleet = allVessels.filter(vessel => {
+          // Check if fleet is null, undefined, or if it's an object without _id
+          return vessel.fleet === null || vessel.fleet === undefined || 
+                 (typeof vessel.fleet === 'object' && !vessel.fleet._id);
+        });
+        
+        if (vesselsWithoutFleet.length > 0) {
+          console.log(`Fetched ${vesselsWithoutFleet.length} vessels without fleet for client:`, vesselsWithoutFleet.map(v => ({
+            name: v.name,
+            createdBy: v.createdBy,
+            createdByType: typeof v.createdBy
+          })));
+          
+          // Add a special "fleet" entry for vessels without fleet
+          const noFleetGroup = {
+            _id: 'no-fleet',
+            country: 'Vessels without Fleet',
+            client: clientId,
+            vessels: vesselsWithoutFleet,
+            isNoFleetGroup: true // Flag to identify this special group
+          };
+          fleetsWithVessels.push(noFleetGroup);
+        }
+      } catch (error) {
+        console.error('Error fetching vessels without fleet:', error);
+        // Don't show error toast, just log it
+      }
+
       setClientFleets(prev => ({
         ...prev,
         [clientId]: fleetsWithVessels
@@ -929,6 +976,7 @@ const ClientManagementContent = () => {
   const handleOpenVesselModal = (fleet, client) => {
     setSelectedFleetForVessel(fleet);
     setSelectedFleetClient(client);
+    setSelectedStaffForVessel(null); // Clear staff selection when opening from fleet
     setEditingVessel(null);
     setVesselForm({ 
       name: '', 
@@ -936,15 +984,26 @@ const ClientManagementContent = () => {
       imo: '', 
       vesselType: '', 
       status: 'Active',
-      selectedFleetId: fleet ? fleet._id : ''
+      selectedFleetId: fleet ? fleet._id : '',
+      fleet: fleet ? fleet.country : ''
     });
     setShowVesselModal(true);
   };
 
-  const handleOpenVesselModalForStaff = (staff, client) => {
+  const handleOpenVesselModalForStaff = async (staff, client) => {
+    // Ensure staff list is loaded for this client
+    if (!clientStaff[client._id]) {
+      await fetchClientStaff(client._id);
+    }
     // Open vessel modal - user can select fleet from dropdown or add new one
     setSelectedFleetForVessel(null);
     setSelectedFleetClient(client);
+    setSelectedStaffForVessel(staff);
+    console.log('[FRONTEND] Opening vessel modal for staff:', {
+      staffName: staff.fullName,
+      staffId: staff._id,
+      clientId: client._id
+    });
     setEditingVessel(null);
     setVesselForm({ 
       name: '', 
@@ -952,7 +1011,8 @@ const ClientManagementContent = () => {
       imo: '', 
       vesselType: '', 
       status: 'Active',
-      selectedFleetId: ''
+      selectedFleetId: '',
+      fleet: ''
     });
     setShowVesselModal(true);
   };
@@ -960,6 +1020,19 @@ const ClientManagementContent = () => {
   const handleEditVessel = (vessel, fleet, client) => {
     setSelectedFleetForVessel(fleet);
     setSelectedFleetClient(client);
+    // If vessel has createdBy, try to find the staff member to pre-select
+    if (vessel.createdBy) {
+      // Try to find staff member from client staff list
+      const staffList = clientStaff[client._id] || [];
+      const staffMember = staffList.find(s => {
+        const staffId = normalizeIdForComparison(s._id);
+        const createdById = normalizeIdForComparison(vessel.createdBy);
+        return staffId === createdById;
+      });
+      setSelectedStaffForVessel(staffMember || null);
+    } else {
+      setSelectedStaffForVessel(null);
+    }
     setEditingVessel(vessel);
     setVesselForm({
       name: vessel.name,
@@ -967,7 +1040,8 @@ const ClientManagementContent = () => {
       imo: vessel.imo || '',
       vesselType: vessel.vesselType || '',
       status: vessel.status || 'Active',
-      selectedFleetId: fleet._id
+      selectedFleetId: fleet._id,
+      fleet: fleet.country || ''
     });
     setShowVesselModal(true);
   };
@@ -982,29 +1056,94 @@ const ClientManagementContent = () => {
         return;
       }
       
-      // Get the selected fleet ID from form or from selectedFleetForVessel
-      const fleetId = vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : null);
+      // Find fleet by name or use existing selectedFleetId (optional)
+      let fleetId = vesselForm.selectedFleetId;
       
-      if (!fleetId) {
-        toast.error('Please select a fleet');
-        return;
+      // If fleet is provided, try to find or create it
+      if (vesselForm.fleet && vesselForm.fleet.trim()) {
+        // If no fleetId, try to find fleet by name
+        if (!fleetId && selectedFleetClient) {
+          const fleets = clientFleets[selectedFleetClient._id] || [];
+          const foundFleet = fleets.find(f => f.country && f.country.toLowerCase() === vesselForm.fleet.trim().toLowerCase());
+          if (foundFleet) {
+            fleetId = foundFleet._id;
+          } else {
+            // Create new fleet if not found
+            try {
+              const fleetResponse = await api.post('/admin/fleets', {
+                country: vesselForm.fleet.trim(),
+                clientId: selectedFleetClient._id
+              });
+              fleetId = fleetResponse.data.fleet._id;
+            } catch (error) {
+              console.error('Error creating fleet:', error);
+              toast.error('Failed to create fleet. Please try again.');
+              return;
+            }
+          }
+        }
       }
       
       if (editingVessel) {
-        await api.patch(`/admin/vessels/${editingVessel._id}`, vesselForm);
+        const updatePayload = { ...vesselForm };
+        // Update createdBy based on staff selection
+        if (selectedStaffForVessel && selectedStaffForVessel._id) {
+          updatePayload.createdBy = selectedStaffForVessel._id;
+          console.log('Updating vessel with createdBy:', {
+            vesselId: editingVessel._id,
+            staffName: selectedStaffForVessel.fullName,
+            staffId: selectedStaffForVessel._id
+          });
+        } else {
+          // If no staff is selected, set createdBy to null to clear it
+          updatePayload.createdBy = null;
+          console.log('Clearing createdBy for vessel:', editingVessel._id);
+        }
+        await api.patch(`/admin/vessels/${editingVessel._id}`, updatePayload);
         toast.success('Vessel updated successfully');
       } else {
-        const { selectedFleetId, ...vesselData } = vesselForm;
-        await api.post('/admin/vessels', {
-          ...vesselData,
-          fleetId: fleetId
+        const { selectedFleetId, fleet, ...vesselData } = vesselForm;
+        const vesselPayload = {
+          ...vesselData
+        };
+        // Only include fleetId if it exists
+        if (fleetId) {
+          vesselPayload.fleetId = fleetId;
+        } else if (selectedFleetClient && selectedFleetClient._id) {
+          // If no fleetId, send clientId instead
+          vesselPayload.clientId = selectedFleetClient._id;
+        }
+        // Add staff ID if vessel is being created by a staff member
+        console.log('[FRONTEND] Before adding createdBy:', {
+          selectedStaffForVessel: selectedStaffForVessel,
+          hasSelectedStaff: !!selectedStaffForVessel,
+          staffId: selectedStaffForVessel?._id
         });
+        
+        if (selectedStaffForVessel && selectedStaffForVessel._id) {
+          vesselPayload.createdBy = selectedStaffForVessel._id;
+          console.log('[FRONTEND] Creating vessel with createdBy:', {
+            staffName: selectedStaffForVessel.fullName,
+            staffId: selectedStaffForVessel._id,
+            vesselPayload
+          });
+        } else {
+          console.warn('[FRONTEND] No staff selected for vessel creation');
+        }
+        
+        console.log('[FRONTEND] Final vessel payload being sent:', JSON.stringify(vesselPayload, null, 2));
+        console.log('[FRONTEND] createdBy in payload:', vesselPayload.createdBy);
+        const response = await api.post('/admin/vessels', vesselPayload);
+        console.log('Vessel created response:', response.data);
+        console.log('Vessel createdBy in response:', response.data?.vessel?.createdBy);
+        console.log('Full vessel object:', JSON.stringify(response.data?.vessel, null, 2));
         toast.success('Vessel created successfully');
       }
       setShowVesselModal(false);
       await fetchClientFleets(selectedFleetClient._id);
-      setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
+      setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '' });
       setEditingVessel(null);
+      setSelectedStaffForVessel(null);
     } catch (error) {
       console.error('Error saving vessel:', error);
       toast.error(error.response?.data?.message || 'Failed to save vessel');
@@ -1054,6 +1193,81 @@ const ClientManagementContent = () => {
     } catch (error) {
       console.error('Error transferring vessel:', error);
       toast.error(error.response?.data?.message || 'Failed to transfer vessel');
+    }
+  };
+
+  // Shared function to normalize IDs for comparison
+  const normalizeIdForComparison = (id) => {
+    if (!id && id !== 0) return null;
+    // If it's an object with _id property (populated object)
+    if (typeof id === 'object' && id !== null) {
+      if (id._id) return String(id._id).trim().toLowerCase();
+      // If it's an ObjectId with toString method
+      if (typeof id.toString === 'function') {
+        const str = id.toString();
+        return str ? str.trim().toLowerCase() : null;
+      }
+      // Fallback - try to convert to string
+      try {
+        return String(id).trim().toLowerCase();
+      } catch (e) {
+        return null;
+      }
+    }
+    // If it's already a string or primitive
+    const str = String(id);
+    return str ? str.trim().toLowerCase() : null;
+  };
+
+  const handleViewStaffFleet = (staff, client) => {
+    // Set the staff member for filtering vessels
+    if (selectedStaffForFiltering && selectedStaffForFiltering.staff._id === staff._id) {
+      // If already filtering by this staff, clear the filter
+      setSelectedStaffForFiltering(null);
+    } else {
+      // Set the staff member to filter vessels
+      setSelectedStaffForFiltering({ staff, client });
+      
+      // Debug: Log all vessels to see which ones have createdBy
+      const allVessels = [];
+      if (clientFleets[client._id]) {
+        clientFleets[client._id].forEach(fleet => {
+          if (fleet.vessels) {
+            fleet.vessels.forEach(vessel => {
+              const createdByIdNormalized = normalizeIdForComparison(vessel.createdBy);
+              allVessels.push({
+                name: vessel.name,
+                createdBy: vessel.createdBy,
+                createdByType: typeof vessel.createdBy,
+                createdByIdNormalized: createdByIdNormalized,
+                createdByRaw: vessel.createdBy ? JSON.stringify(vessel.createdBy) : null,
+                vesselId: vessel._id
+              });
+            });
+          }
+        });
+      }
+      const staffIdNormalized = normalizeIdForComparison(staff._id);
+      console.log('=== VIEWING FLEET FOR STAFF ===');
+      console.log('Staff Name:', staff.fullName);
+      console.log('Staff ID (raw):', staff._id);
+      console.log('Staff ID (normalized):', staffIdNormalized);
+      console.log('Total vessels found:', allVessels.length);
+      console.log('All vessels details:', allVessels);
+      console.log('Vessels with createdBy:', allVessels.filter(v => v.createdBy).length);
+      console.log('Vessels without createdBy:', allVessels.filter(v => !v.createdBy).length);
+      console.log('Vessels with createdBy values (normalized):', allVessels.map(v => ({
+        name: v.name,
+        hasCreatedBy: !!v.createdBy,
+        createdByIdNormalized: v.createdByIdNormalized,
+        createdByType: v.createdByType,
+        createdByRaw: v.createdByRaw,
+        staffIdToMatch: staffIdNormalized,
+        matches: v.createdByIdNormalized === staffIdNormalized
+      })));
+      const matchingVessels = allVessels.filter(v => v.createdByIdNormalized === staffIdNormalized);
+      console.log('Vessels matching staff ID:', matchingVessels.length, matchingVessels);
+      console.log('=== END FLEET VIEW ===');
     }
   };
 
@@ -1466,6 +1680,16 @@ const ClientManagementContent = () => {
                                             <button
                                               onClick={(e) => {
                                                 e.stopPropagation();
+                                                handleViewStaffFleet(staff, client);
+                                              }}
+                                              className="text-cyan-600 hover:text-cyan-900"
+                                              title="View Your Fleet"
+                                            >
+                                              <Eye className="h-3 w-3" />
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
                                                 handleOpenVesselModalForStaff(staff, client);
                                               }}
                                               className="text-green-600 hover:text-green-900"
@@ -1524,17 +1748,135 @@ const ClientManagementContent = () => {
                                 <h4 className="text-sm font-semibold text-gray-900 flex items-center">
                                   <Ship className="h-4 w-4 mr-2" />
                                   Fleet & Vessel ({clientFleets[client._id]?.length || 0})
+                                  {selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id && (
+                                    <span className="ml-2 px-2 py-1 bg-cyan-100 text-cyan-800 text-xs rounded-full">
+                                      Filtered by: {selectedStaffForFiltering.staff.fullName}
+                                      <button
+                                        onClick={() => setSelectedStaffForFiltering(null)}
+                                        className="ml-2 text-cyan-600 hover:text-cyan-800"
+                                        title="Clear filter"
+                                      >
+                                        <X className="h-3 w-3 inline" />
+                                      </button>
+                                    </span>
+                                  )}
                                 </h4>
                               </div>
                               {clientFleets[client._id] && clientFleets[client._id].length > 0 ? (
                                 <div className="space-y-4">
-                                  {clientFleets[client._id].map((fleet) => (
+                                  {(() => {
+                                    // First, get all fleets and filter vessels
+                                    const fleetsWithFilteredVessels = clientFleets[client._id].map((fleet) => {
+                                      // Filter vessels by staff if filter is active
+                                      let filteredVessels = fleet.vessels || [];
+                                      if (selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id) {
+                                        const staffId = selectedStaffForFiltering.staff._id;
+                                        const staffIdNormalized = normalizeIdForComparison(staffId);
+                                        
+                                        if (!staffIdNormalized) {
+                                          console.error('Failed to normalize staff ID:', staffId);
+                                        }
+                                        
+                                        filteredVessels = (fleet.vessels || []).filter(vessel => {
+                                          if (!vessel.createdBy) {
+                                            // Vessel doesn't have createdBy - skip it (vessels created before this feature)
+                                            return false;
+                                          }
+                                          
+                                          // Normalize the createdBy ID using the same function
+                                          const createdByIdNormalized = normalizeIdForComparison(vessel.createdBy);
+                                          
+                                          if (!createdByIdNormalized) {
+                                            // Couldn't normalize createdBy ID - skip this vessel
+                                            console.warn('Could not normalize createdBy for vessel:', vessel.name, vessel.createdBy);
+                                            return false;
+                                          }
+                                          
+                                          // Compare normalized IDs (already lowercased and trimmed)
+                                          const matches = createdByIdNormalized === staffIdNormalized;
+                                          
+                                          // Debug logging for all vessels when filtering (to help diagnose)
+                                          console.log('Vessel filter check:', {
+                                            vesselName: vessel.name,
+                                            createdByIdNormalized,
+                                            staffIdNormalized,
+                                            matches,
+                                            createdByRaw: vessel.createdBy,
+                                            createdByType: typeof vessel.createdBy,
+                                            staffIdRaw: staffId,
+                                            staffIdType: typeof staffId
+                                          });
+                                          
+                                          return matches;
+                                        });
+                                      }
+                                      return { ...fleet, filteredVessels };
+                                    });
+                                    
+                                    // Filter out fleets with no vessels when filtering is active
+                                    const visibleFleets = fleetsWithFilteredVessels.filter(fleet => {
+                                      if (selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id) {
+                                        return fleet.filteredVessels.length > 0;
+                                      }
+                                      return true;
+                                    });
+                                    
+                                    // Debug: Log filtering summary
+                                    if (selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id) {
+                                      const totalVessels = fleetsWithFilteredVessels.reduce((sum, fleet) => sum + (fleet.vessels?.length || 0), 0);
+                                      const filteredCount = visibleFleets.reduce((sum, fleet) => sum + fleet.filteredVessels.length, 0);
+                                      console.log('Filtering summary:', {
+                                        staffName: selectedStaffForFiltering.staff.fullName,
+                                        staffId: selectedStaffForFiltering.staff._id,
+                                        totalVessels,
+                                        filteredCount,
+                                        visibleFleets: visibleFleets.length
+                                      });
+                                    }
+                                    
+                                    // Show message if filtering but no vessels found
+                                    if (selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id && visibleFleets.length === 0) {
+                                      // Check if there are vessels but they don't have createdBy
+                                      const totalVesselsCount = fleetsWithFilteredVessels.reduce((sum, fleet) => sum + (fleet.vessels?.length || 0), 0);
+                                      const hasVesselsWithoutCreatedBy = totalVesselsCount > 0;
+                                      
+                                      return (
+                                        <div className="text-center py-8 text-sm text-gray-500">
+                                          <Ship className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                                          <p className="font-medium">No vessels found for {selectedStaffForFiltering.staff.fullName}</p>
+                                          {hasVesselsWithoutCreatedBy ? (
+                                            <>
+                                              <p className="text-xs mt-2 text-gray-600">
+                                                There are {totalVesselsCount} vessel{totalVesselsCount !== 1 ? 's' : ''} in this client's fleet, but none are assigned to this staff member.
+                                              </p>
+                                              <p className="text-xs mt-2 text-gray-500">
+                                                To assign existing vessels to this staff member, edit the vessels and select this staff member, or create new vessels using the "Add Vessel" icon (ship) in the staff actions column.
+                                              </p>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <p className="text-xs mt-1">This staff member hasn't created any vessels yet.</p>
+                                              <p className="text-xs mt-2 text-gray-400">To create a vessel for this staff member, click the "Add Vessel" icon (ship) in their actions column.</p>
+                                            </>
+                                          )}
+                                        </div>
+                                      );
+                                    }
+                                    
+                                    return visibleFleets.map((fleet) => {
+                                      const filteredVessels = fleet.filteredVessels || [];
+                                      const originalVessels = fleet.vessels || [];
+                                    
+                                    return (
                                     <div key={fleet._id} className="border border-gray-200 rounded-lg p-3 bg-white">
                                       <div className="flex items-start justify-between mb-2">
                                         <div className="flex-1">
                                           <h5 className="font-semibold text-sm text-gray-900">{fleet.country}</h5>
                                           <p className="text-xs text-gray-400 mt-1">
-                                            {fleet.vessels?.length || 0} vessel{fleet.vessels?.length !== 1 ? 's' : ''}
+                                            {filteredVessels.length || 0} vessel{filteredVessels.length !== 1 ? 's' : ''}
+                                            {selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id && originalVessels.length > filteredVessels.length && (
+                                              <span className="text-gray-500"> (of {originalVessels.length} total)</span>
+                                            )}
                                           </p>
                                         </div>
                                         {/* <div className="flex items-center space-x-2">
@@ -1573,7 +1915,7 @@ const ClientManagementContent = () => {
                                       </div>
                                       
                                       {/* Vessels List */}
-                                      {fleet.vessels && fleet.vessels.length > 0 && (
+                                      {filteredVessels && filteredVessels.length > 0 && (
                                         <div className="mt-3 pt-3 border-t border-gray-100">
                                           <Table
                                             columns={[
@@ -1701,14 +2043,16 @@ const ClientManagementContent = () => {
                                                 }
                                               }
                                             ]}
-                                            data={fleet.vessels}
+                                            data={filteredVessels}
                                             headerBgColor="#00AADB"
                                             emptyMessage="No vessels found"
                                           />
                                         </div>
                                       )}
                                     </div>
-                                  ))}
+                                    );
+                                  });
+                                  })()}
                                 </div>
                               ) : (
                                 <div className="text-center py-4 text-sm text-gray-500">
@@ -2638,16 +2982,15 @@ const ClientManagementContent = () => {
             <form onSubmit={handleCreateFleet} className="p-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Country *</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">(optional)</label>
                   <input
                     type="text"
-                    required
                     value={fleetForm.country}
                     onChange={(e) => {
                       setFleetForm(prev => ({ ...prev, country: e.target.value }));
                     }}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                    placeholder="Enter country name"
+                    placeholder="Enter Fleet name"
                   />
                 </div>
               </div>
@@ -2686,7 +3029,8 @@ const ClientManagementContent = () => {
             setSelectedFleetForVessel(null);
             setSelectedFleetClient(null);
             setEditingVessel(null);
-            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
+            setSelectedStaffForVessel(null);
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '' });
           }}
           onSave={() => {
             handleCreateVessel({ preventDefault: () => {} });
@@ -2697,42 +3041,14 @@ const ClientManagementContent = () => {
         >
           <form onSubmit={handleCreateVessel} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
-              <div className="flex gap-2">
-                <select
-                  required
-                  value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
-                  onChange={(e) => {
-                    const selectedId = e.target.value;
-                    if (selectedId === 'add_new') {
-                      // Mark that we should reopen vessel modal after fleet creation
-                      setShouldReopenVesselModal(true);
-                      // Open fleet modal
-                      setShowVesselModal(false);
-                      handleOpenFleetModal(selectedFleetClient);
-                    } else {
-                      // Find and set the selected fleet
-                      const fleets = clientFleets[selectedFleetClient._id] || [];
-                      const selectedFleet = fleets.find(f => f._id === selectedId);
-                      if (selectedFleet) {
-                        setSelectedFleetForVessel(selectedFleet);
-                        setVesselForm(prev => ({ ...prev, selectedFleetId: selectedId }));
-                      }
-                    }
-                  }}
-                  className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                >
-                  <option value="">Select Fleet</option>
-                  {clientFleets[selectedFleetClient?._id]?.map((fleet) => (
-                    <option key={fleet._id} value={fleet._id}>
-                      {fleet.country}
-                    </option>
-                  ))}
-                  <option value="add_new" className="font-semibold text-primary-600">
-                    + Add New Fleet
-                  </option>
-                </select>
-              </div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet</label>
+              <input
+                type="text"
+                value={vesselForm.fleet || (selectedFleetForVessel ? selectedFleetForVessel.country : '')}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, fleet: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                placeholder="Enter fleet name (optional)"
+              />
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Name *</label>
@@ -2748,18 +3064,13 @@ const ClientManagementContent = () => {
 
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
-              <select
+              <input
+                type="text"
                 value={vesselForm.vesselType}
                 onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-              >
-                <option value="">Select Vessel Type</option>
-                {ALL_VESSEL_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                placeholder="Enter vessel type (optional)"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2798,6 +3109,54 @@ const ClientManagementContent = () => {
                 <option value="Archived">Archived</option>
               </select>
             </div>
+
+            {selectedFleetClient && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Assigned Staff Member <span className="text-gray-400 text-xs">(optional)</span>
+                  {selectedStaffForVessel && (
+                    <span className="ml-2 text-xs text-green-600 font-medium">
+                      ✓ Pre-selected: {selectedStaffForVessel.fullName}
+                    </span>
+                  )}
+                </label>
+                <select
+                  value={selectedStaffForVessel ? selectedStaffForVessel._id : ''}
+                  onChange={(e) => {
+                    const staffId = e.target.value;
+                    console.log('[FRONTEND] Staff selection changed:', {
+                      staffId,
+                      selectedStaffForVessel: selectedStaffForVessel?._id
+                    });
+                    if (staffId) {
+                      const staffList = clientStaff[selectedFleetClient._id] || [];
+                      const staff = staffList.find(s => s._id === staffId);
+                      setSelectedStaffForVessel(staff || null);
+                      console.log('[FRONTEND] Staff selected:', staff);
+                    } else {
+                      setSelectedStaffForVessel(null);
+                      console.log('[FRONTEND] Staff selection cleared');
+                    }
+                  }}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                >
+                  <option value="">No staff member assigned</option>
+                  {(clientStaff[selectedFleetClient._id] || []).map(staff => (
+                    <option key={staff._id} value={staff._id}>
+                      {staff.fullName} ({staff.email})
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-gray-500">
+                  Select a staff member to assign this vessel to. This allows filtering vessels by staff member.
+                  {selectedStaffForVessel && (
+                    <span className="block mt-1 text-green-600 font-medium">
+                      ✓ Vessel will be assigned to: {selectedStaffForVessel.fullName}
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
           </form>
         </AddModal>
       ) : (
@@ -2808,7 +3167,8 @@ const ClientManagementContent = () => {
             setSelectedFleetForVessel(null);
             setSelectedFleetClient(null);
             setEditingVessel(null);
-            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '' });
+            setSelectedStaffForVessel(null);
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '' });
           }}
           onSave={() => {
             handleCreateVessel({ preventDefault: () => {} });
@@ -2820,18 +3180,14 @@ const ClientManagementContent = () => {
           <form onSubmit={handleCreateVessel} className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Fleet *</label>
-              <div className="flex gap-2">
-                <select
-                  required
-                  value={vesselForm.selectedFleetId || (selectedFleetForVessel ? selectedFleetForVessel._id : '')}
-                  disabled={true}
-                  className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-gray-100 text-gray-700 cursor-not-allowed"
-                >
-                  <option value={selectedFleetForVessel?._id}>
-                    {selectedFleetForVessel?.country || 'Select Fleet'}
-                  </option>
-                </select>
-              </div>
+              <input
+                type="text"
+                required
+                value={vesselForm.fleet || (selectedFleetForVessel ? selectedFleetForVessel.country : '')}
+                disabled={true}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-gray-100 text-gray-700 cursor-not-allowed"
+                placeholder="Fleet name"
+              />
               <p className="mt-1 text-xs text-gray-500">Fleet cannot be changed when editing</p>
             </div>
             <div>
@@ -2848,18 +3204,13 @@ const ClientManagementContent = () => {
 
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Vessel Type</label>
-              <select
+              <input
+                type="text"
                 value={vesselForm.vesselType}
                 onChange={(e) => setVesselForm(prev => ({ ...prev, vesselType: e.target.value }))}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-              >
-                <option value="">Select Vessel Type</option>
-                {ALL_VESSEL_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                placeholder="Enter vessel type (optional)"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2898,6 +3249,43 @@ const ClientManagementContent = () => {
                 <option value="Archived">Archived</option>
               </select>
             </div>
+
+            {selectedFleetClient && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Assigned Staff Member <span className="text-gray-400 text-xs">(optional)</span>
+                </label>
+                <select
+                  value={selectedStaffForVessel ? selectedStaffForVessel._id : ''}
+                  onChange={(e) => {
+                    const staffId = e.target.value;
+                    if (staffId) {
+                      const staffList = clientStaff[selectedFleetClient._id] || [];
+                      const staff = staffList.find(s => s._id === staffId);
+                      setSelectedStaffForVessel(staff || null);
+                    } else {
+                      setSelectedStaffForVessel(null);
+                    }
+                  }}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                >
+                  <option value="">No staff member assigned</option>
+                  {(clientStaff[selectedFleetClient._id] || []).map(staff => (
+                    <option key={staff._id} value={staff._id}>
+                      {staff.fullName} ({staff.email})
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-gray-500">
+                  Select a staff member to assign this vessel to. This allows filtering vessels by staff member.
+                  {selectedStaffForVessel && (
+                    <span className="block mt-1 text-green-600">
+                      Currently assigned to: {selectedStaffForVessel.fullName}
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
           </form>
         </EditModal>
       )}

@@ -33,7 +33,8 @@ import {
   Building,
   Upload,
   Download,
-  FileSpreadsheet
+  FileSpreadsheet,
+  ExternalLink
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -1053,6 +1054,66 @@ const FlightRequestsList = () => {
         saveDisabled={isSubmitting}
         saveIcon={isSubmitting ? null : <CheckCircle className="h-4 w-4" />}
         className="flight-request-add-modal"
+        footer={
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => {
+                setShowCreateModal(false);
+                reset({
+                  crewName: '',
+                  passportNumber: '',
+                  passportExpiryDate: '',
+                  departureFrom: '',
+                  destinationTo: '',
+                  departureDate: '',
+                  fareType: 'seafarer',
+                  additionalNotes: ''
+                });
+              }}
+              className="modal-button modal-button-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                handleSubmit(onSubmitFlightRequest)();
+              }}
+              disabled={isSubmitting}
+              className={`modal-button modal-button-primary ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Submit Request
+                </>
+              )}
+            </button>
+            <button
+              onClick={() => {
+                window.open('https://crewdex.com.au/', '_blank');
+              }}
+              className="modal-button flex items-center gap-2"
+              style={{
+                backgroundColor: '#4b5563',
+                color: 'white'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#374151';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#4b5563';
+              }}
+            >
+              <Plane className="h-4 w-4" />
+              Book your flight
+            </button>
+          </div>
+        }
       >
         <form onSubmit={(e) => {
           e.preventDefault();

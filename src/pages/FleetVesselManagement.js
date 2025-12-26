@@ -663,7 +663,7 @@ const FleetVesselManagementContent = () => {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Country *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Country (optional)</label>
                 <input
                   type="text"
                   value={fleetForm.country}
@@ -801,7 +801,7 @@ const FleetVesselManagementContent = () => {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Country *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Country (optional)</label>
                 <input
                   type="text"
                   value={fleetForm.country}

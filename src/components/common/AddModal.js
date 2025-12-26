@@ -16,6 +16,7 @@ import Button from './Button';
  * @param {React.ReactNode} props.saveIcon - Icon for save button
  * @param {string} props.saveClassName - Additional CSS classes for save button
  * @param {boolean} props.saveDisabled - Whether save button is disabled
+ * @param {React.ReactNode} props.footer - Custom footer content (overrides default footer)
  * @param {string} props.className - Additional CSS classes
  */
 const AddModal = ({
@@ -29,6 +30,7 @@ const AddModal = ({
   saveIcon = null,
   saveClassName = '',
   saveDisabled = false,
+  footer = null,
   className = ''
 }) => {
   const defaultFooter = (
@@ -61,7 +63,7 @@ const AddModal = ({
         </div>
       }
       size={size}
-      footer={defaultFooter}
+      footer={footer !== null ? footer : defaultFooter}
       className={className}
     >
       {children}
