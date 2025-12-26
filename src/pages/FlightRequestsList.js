@@ -1095,7 +1095,7 @@ const FlightRequestsList = () => {
             </button>
             <button
               onClick={() => {
-                window.open('https://crewdex.com.au/', '_blank');
+                window.open('https://sky-nav.net/', '_blank');
               }}
               className="modal-button flex items-center gap-2"
               style={{

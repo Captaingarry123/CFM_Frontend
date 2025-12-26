@@ -2824,7 +2824,7 @@ const CrewManagementContent = () => {
             }
           `}</style>
           <div 
-            className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-0 sm:p-2 md:p-4 lg:p-6" 
+            className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4" 
             style={{ zIndex: 9999 }}
             onClick={() => {
               if (documentUrl && documentUrl.startsWith('blob:')) {
@@ -2832,18 +2832,19 @@ const CrewManagementContent = () => {
               }
               setShowDocumentModal(false);
               setDocumentUrl('');
+              setShowDetailModal(true); // Reopen Crew Details modal
             }}
           >
             <div 
-              className="bg-white rounded-none sm:rounded-lg md:rounded-xl shadow-2xl w-full h-full sm:w-[95vw] sm:max-w-7xl sm:h-[95vh] sm:max-h-[95vh] md:h-[85vh] md:max-h-[85vh] lg:h-[80vh] lg:max-h-[80vh] flex flex-col overflow-hidden flex-shrink-0" 
+              className="bg-white rounded-lg shadow-2xl w-[95vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden" 
               style={{ zIndex: 10000 }}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 sm:p-3 md:p-4 lg:p-5 flex items-center justify-between flex-shrink-0 relative z-10">
-                <div className="flex items-center space-x-2 min-w-0 flex-1 pr-2">
-                  <FileText className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 flex-shrink-0" />
-                  <h3 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold capitalize truncate">{documentType} Document</h3>
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0">
+                <div className="flex items-center space-x-2 flex-1 min-w-0 pr-3">
+                  <FileText className="h-5 w-5 flex-shrink-0" />
+                  <h3 className="text-base font-bold capitalize truncate">{documentType} Document</h3>
                 </div>
                 <button
                   onClick={() => {
@@ -2852,17 +2853,18 @@ const CrewManagementContent = () => {
                     }
                     setShowDocumentModal(false);
                     setDocumentUrl('');
+                    setShowDetailModal(true); // Reopen Crew Details modal
                   }}
-                  className="text-white hover:text-red-200 active:text-red-300 transition-colors p-1.5 sm:p-2 md:p-2.5 rounded-lg hover:bg-white hover:bg-opacity-20 active:bg-opacity-30 flex-shrink-0 touch-manipulation"
+                  className="text-white hover:text-red-200 transition-colors p-1.5 rounded-lg hover:bg-white hover:bg-opacity-20 flex-shrink-0"
                   aria-label="Close viewer"
                 >
-                  <X className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* Document Viewer */}
-              <div className="flex-1 bg-gray-100 p-1 sm:p-2 md:p-3 lg:p-4 overflow-hidden min-h-0 flex flex-col">
-                <div className="bg-white rounded-none sm:rounded-lg shadow-lg w-full h-full overflow-y-auto overflow-x-auto border border-gray-300 flex items-center justify-center relative document-viewer-scrollbar-hide">
+              <div className="flex-1 bg-gray-50 overflow-hidden min-h-0 flex flex-col relative">
+                <div className="bg-white w-full h-full overflow-auto border-0 flex items-center justify-center relative document-viewer-scrollbar-hide px-0">
                 {documentModalLoading && !documentError && (
                   <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
                     <div className="text-center px-4">
@@ -2911,13 +2913,17 @@ const CrewManagementContent = () => {
                       if (isImage) {
                         // Render as image
                         return (
-                          <div className="w-full h-full flex items-start justify-center p-2 sm:p-3 md:p-4 lg:p-6 min-h-[200px] sm:min-h-[300px] md:min-h-[400px] lg:min-h-[500px] overflow-y-auto overflow-x-auto document-viewer-scrollbar-hide">
+                          <div className="w-full h-full flex items-center justify-center p-2 overflow-auto document-viewer-scrollbar-hide">
                             <img
                               key={documentUrl}
                               src={documentUrl}
                               alt={`${documentType} document`}
-                              className="max-w-full max-h-full w-auto h-auto object-contain shadow-lg"
-                              style={{ maxWidth: '100%', maxHeight: '100%' }}
+                              className="max-w-full max-h-full w-auto h-auto object-contain"
+                              style={{ 
+                                maxWidth: '100%', 
+                                maxHeight: '100%',
+                                display: 'block'
+                              }}
                               onLoad={() => {
                                 console.log('[DEBUG] Image loaded successfully');
                                 setDocumentModalLoading(false);
@@ -2954,16 +2960,16 @@ const CrewManagementContent = () => {
                       } else {
                         // Render as PDF in iframe
                         return (
-                          <div className="w-full h-full relative min-h-[250px] sm:min-h-[350px] md:min-h-[450px] lg:min-h-[550px] xl:min-h-[600px] document-viewer-scrollbar-hide">
+                          <div className="w-full h-full relative document-viewer-scrollbar-hide">
                             <iframe
                               key={documentUrl}
                               src={documentUrl}
-                              className="w-full h-full border-none absolute inset-0 document-viewer-scrollbar-hide"
+                              className="w-full h-full border-none document-viewer-scrollbar-hide"
                               title={`${documentType} document viewer`}
                               style={{ 
-                                minHeight: '100%',
                                 width: '100%',
-                                height: '100%'
+                                height: '100%',
+                                display: 'block'
                               }}
                               allow="fullscreen"
                               onLoad={() => {
@@ -2983,16 +2989,14 @@ const CrewManagementContent = () => {
                     })()}
                   </>
                 )}
+                </div>
               </div>
-            </div>
 
               {/* Footer */}
-              <div className="bg-gray-50 border-t border-gray-200 px-3 sm:px-4 md:px-5 lg:px-6 py-2.5 sm:py-3 md:py-3.5 lg:py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 md:gap-4 flex-shrink-0">
-                <div className="flex items-center space-x-2 text-xs sm:text-sm md:text-base text-gray-600 w-full sm:w-auto justify-center sm:justify-start order-2 sm:order-1">
-                  <div className="flex items-center space-x-1.5 sm:space-x-2">
-                    <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-green-600 flex-shrink-0" />
-                    <span className="whitespace-nowrap text-xs sm:text-sm md:text-base">Verified & Approved</span>
-                  </div>
+              <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex flex-row items-center justify-between flex-shrink-0">
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Check className="h-4 w-4 text-green-600" />
+                  <span>Verified & Approved</span>
                 </div>
                 <button
                   onClick={() => {
@@ -3001,8 +3005,9 @@ const CrewManagementContent = () => {
                     }
                     setShowDocumentModal(false);
                     setDocumentUrl('');
+                    setShowDetailModal(true); // Reopen Crew Details modal
                   }}
-                  className="w-full sm:w-auto px-4 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 bg-gray-600 text-white text-xs sm:text-sm md:text-base rounded-lg hover:bg-gray-700 active:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium shadow-sm sm:shadow touch-manipulation order-1 sm:order-2"
+                  className="px-4 py-1.5 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium"
                 >
                   Close Viewer
                 </button>
