@@ -22,7 +22,7 @@ import {
     Users,
     X
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
@@ -55,6 +55,9 @@ const ClientPortal = () => {
     const [selectedCrew, setSelectedCrew] = useState(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [showRequestModal, setShowRequestModal] = useState(false);
+    const [showBookingModal, setShowBookingModal] = useState(false);
+    const [bookingNotes, setBookingNotes] = useState('');
+    const [bookingCrewId, setBookingCrewId] = useState(null);
     const [shortlistedCrew, setShortlistedCrew] = useState([]);
     const [requestHistory, setRequestHistory] = useState([]);
     const [vessels, setVessels] = useState([]);
@@ -836,7 +839,7 @@ const ClientPortal = () => {
         }
     };
 
-    const handleBooking = async (crewId) => {
+    const handleBooking = (crewId) => {
         // Check if booking request already exists
         const existingRequest = hasBookingRequest(crewId);
         if (existingRequest) {
@@ -844,13 +847,31 @@ const ClientPortal = () => {
             return;
         }
 
+        // Open booking modal to allow user to add notes
+        const crewIdStr = String(crewId);
+        setBookingCrewId(crewIdStr);
+        setBookingNotes('');
+        setShowBookingModal(true);
+    };
+
+    const handleSubmitBooking = async () => {
+        if (!bookingCrewId) {
+            toast.error('Crew ID is missing');
+            return;
+        }
+
         try {
             const response = await api.post('/client/booking', {
-                crewId,
-                message: 'Client wants to book this candidate',
+                crewId: bookingCrewId,
+                message: bookingNotes.trim() || 'Client wants to book this candidate',
                 urgency: 'normal'
             });
             toast.success('Booking request submitted successfully! Admin will review and respond soon.');
+            
+            // Close modal
+            setShowBookingModal(false);
+            setBookingNotes('');
+            setBookingCrewId(null);
             
             // Reset to page 1 to ensure we see updated list
             setCurrentPage(1);
@@ -2618,6 +2639,82 @@ const ClientPortal = () => {
                                     })()}`}
                                 >
                                     Send Request
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Booking Modal */}
+            {showBookingModal && (
+                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-[9999] flex items-center justify-center p-4" onClick={(e) => {
+                    if (e.target === e.currentTarget) {
+                        setShowBookingModal(false);
+                        setBookingNotes('');
+                        setBookingCrewId(null);
+                    }
+                }}>
+                    <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white" onClick={(e) => e.stopPropagation()}>
+                        <div className="mt-3">
+                            <div className="flex justify-between items-center mb-4">
+                                <h3 className="text-lg font-medium text-gray-900">Booking Request</h3>
+                                <button
+                                    onClick={() => {
+                                        setShowBookingModal(false);
+                                        setBookingNotes('');
+                                        setBookingCrewId(null);
+                                    }}
+                                    className="text-gray-400 hover:text-gray-600"
+                                >
+                                    <X className="h-6 w-6" />
+                                </button>
+                            </div>
+
+                            <div className="mb-4">
+                                {(() => {
+                                    const crewIdStr = bookingCrewId ? String(bookingCrewId) : null;
+                                    const crewForBooking = crewIdStr ? (
+                                        crews.find(c => String(c._id) === crewIdStr) || 
+                                        shortlistedCrew.find(c => String(c._id) === crewIdStr)
+                                    ) : null;
+                                    return (
+                                        <p className="text-sm text-gray-600">Booking request for: <strong>{crewForBooking?.fullName || 'Crew Member'}</strong></p>
+                                    );
+                                })()}
+                            </div>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Notes <span className="text-gray-500 text-xs">(Optional)</span>
+                                    </label>
+                                    <textarea
+                                        value={bookingNotes}
+                                        onChange={(e) => setBookingNotes(e.target.value)}
+                                        rows={4}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                                        placeholder="Add any additional notes or requirements for this booking request..."
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="mt-6 flex justify-end space-x-3">
+                                <button
+                                    onClick={() => {
+                                        setShowBookingModal(false);
+                                        setBookingNotes('');
+                                        setBookingCrewId(null);
+                                    }}
+                                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSubmitBooking}
+                                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                                >
+                                    Submit Booking Request
                                 </button>
                             </div>
                         </div>
