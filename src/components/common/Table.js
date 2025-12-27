@@ -257,7 +257,7 @@ const Table = ({
           
           .responsive-table thead th {
             font-size: 0.65rem;
-            padding: 0.5rem 0.375rem;
+            /* Padding handled by Tailwind classes: px-2 sm:px-3 md:px-4 py-2 sm:py-3 */
           }
           
           .responsive-table tbody td {

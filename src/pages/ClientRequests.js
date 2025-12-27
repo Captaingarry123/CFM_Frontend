@@ -436,7 +436,8 @@ const ClientRequestsContent = () => {
             setCurrentCrewId(crewId);
             setDocumentLoading(false);
             setDocumentError(false);
-            setShowDocumentModal(true);
+            setShowDetailModal(false); // Close Request Details modal
+            setShowDocumentModal(true); // Open document viewer
             
             console.log('[DEBUG] PDF loaded:', { 
                 size: blob.size, 
@@ -2017,6 +2018,7 @@ const ClientRequestsContent = () => {
                             setDocumentUrl('');
                             setDocumentContentType('');
                             setCurrentCrewId(null);
+                            setShowDetailModal(true); // Reopen Request Details modal
                         }}>
                             <div className="bg-white rounded-xl shadow-2xl w-[95%] h-[90%] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
                                 {/* Header */}
@@ -2035,6 +2037,7 @@ const ClientRequestsContent = () => {
                                             setDocumentUrl('');
                                             setDocumentContentType('');
                                             setCurrentCrewId(null);
+                                            setShowDetailModal(true); // Reopen Request Details modal
                                         }}
                                         className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
                                     >
@@ -2281,6 +2284,7 @@ const ClientRequestsContent = () => {
                                             setDocumentUrl('');
                                             setDocumentContentType('');
                                             setCurrentCrewId(null);
+                                            setShowDetailModal(true); // Reopen Request Details modal
                                         }}
                                         className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
                                     >

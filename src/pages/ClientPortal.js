@@ -27,6 +27,7 @@ import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
+import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
@@ -1749,10 +1750,11 @@ const ClientPortal = () => {
                     <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Client Portal</h1>
                 </div>
             }
+            className="client-portal-container page-layout-stable"
         >
             <div className={styles.clientPortalContainer}>
                         {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3 max-w-[78vw]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
                             <Card className="hover:shadow-lg transition-shadow duration-200">
                                 <div className="flex items-center">
                                     <div className="p-1 bg-blue-100 rounded-lg">
@@ -1802,8 +1804,8 @@ const ClientPortal = () => {
                         </div>
 
                         {/* Search and Filters - Single Row */}
-                        <Card className="max-w-[78vw] padding={false}">
-                            <div className='padding={false}'>
+                        <Card padding={false}>
+                            <div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
                                     {/* Vessel Type Dropdown */}
                                     <Dropdown
@@ -1848,7 +1850,7 @@ const ClientPortal = () => {
                         </Card>
 
                         {/* Crew Table */}
-                        <div className="mb-3 max-w-[78vw]">
+                        <div className="mb-3">
                             {/* Tab Switcher */}
                             <Card className="mb-3" padding={false}>
                                 <div className="border-b border-gray-200">
@@ -1941,33 +1943,33 @@ const ClientPortal = () => {
                                             </div>
                                         </div>
                                     ) : (
-                                    <Card title={activeTab === 'shortlisted' ? 'Shortlisted Crew Members' : 'Available Crew Members'}>
-                                            <Table
-                                                columns={crewTableColumns}
-                                                data={getDisplayedCrews()}
-                                                emptyMessage="No crew members found"
-                                                onRowClick={(row) => handleViewDetails(row._id)}
+                                    <Card className="overflow-hidden">
+                                        <Table
+                                            columns={crewTableColumns}
+                                            data={getDisplayedCrews()}
+                                            emptyMessage="No crew members found"
+                                            onRowClick={(row) => handleViewDetails(row._id)}
                                             headerBgColor="#00AADB"
-                                                onSort={handleSort}
-                                            />
+                                            onSort={handleSort}
+                                        />
                                     </Card>
                                     );
                                 })()}
 
                                 {/* Requests Tab View */}
                                 {activeTab === 'requests' && (
-                                    <Card title="My Requests">
-                                            <Table
-                                                columns={requestTableColumns}
-                                                data={Array.isArray(requestHistory) ? requestHistory : []}
-                                                emptyMessage={
-                                                    <div className="text-center py-8">
-                                                        <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                                                        <p className="text-sm text-gray-500">No requests found</p>
-                                                    </div>
-                                                }
+                                    <Card className="overflow-hidden">
+                                        <Table
+                                            columns={requestTableColumns}
+                                            data={Array.isArray(requestHistory) ? requestHistory : []}
+                                            emptyMessage={
+                                                <div className="text-center py-8">
+                                                    <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                                                    <p className="text-sm text-gray-500">No requests found</p>
+                                                </div>
+                                            }
                                             headerBgColor="#00AADB"
-                                            />
+                                        />
                                     </Card>
                                 )}
                             </div>
@@ -2135,37 +2137,17 @@ const ClientPortal = () => {
                             </div>
                         </div>
 
-                        {/* Pagination */}
+                        {/* Pagination - Using TableFooter Component */}
                         {totalPages > 1 && (
-                            <div className="mt-3 flex justify-center">
-                                <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                                    <button
-                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                        disabled={currentPage === 1}
-                                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                                    >
-                                        <ChevronLeft className="h-5 w-5" />
-                                    </button>
-                                    {[...Array(totalPages)].map((_, i) => (
-                                        <button
-                                            key={i + 1}
-                                            onClick={() => setCurrentPage(i + 1)}
-                                            className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === i + 1
-                                                    ? 'z-10 bg-primary-50 border-primary-500 text-primary-600'
-                                                    : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                                                }`}
-                                        >
-                                            {i + 1}
-                                        </button>
-                                    ))}
-                                    <button
-                                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                        disabled={currentPage === totalPages}
-                                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                                    >
-                                        <ChevronRight className="h-5 w-5" />
-                                    </button>
-                                </nav>
+                            <div className="mt-3">
+                                <TableFooter
+                                    currentPage={currentPage}
+                                    totalPages={totalPages}
+                                    totalItems={total}
+                                    itemsPerPage={limit}
+                                    onPageChange={setCurrentPage}
+                                    itemsPerPageOptions={[10, 12, 20, 50]}
+                                />
                             </div>
                         )}
 

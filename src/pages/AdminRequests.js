@@ -621,12 +621,6 @@ const AdminRequests = () => {
 
     const handleDownloadContract = async (requestId, crewId, contractName, crewName, useRequestSpecific = false) => {
         try {
-        const token = localStorage.getItem('token');
-        const endpointPath = useRequestSpecific && requestId
-            ? `/admin/requests/${requestId}/contract`
-            : `/admin/crew/${crewId}/contract`;
-        const endpoint = `${getFullApiUrl(endpointPath)}?download=true`;
-
             if (!useRequestSpecific && !crewId) {
                 toast.error('Crew ID is missing');
                 return;
@@ -635,6 +629,14 @@ const AdminRequests = () => {
                 toast.error('Request ID is missing');
                 return;
             }
+
+            const token = localStorage.getItem('token');
+            const endpointPath = useRequestSpecific && requestId
+                ? `/admin/requests/${requestId}/contract`
+                : `/admin/crew/${crewId}/contract`;
+            const endpoint = `${getFullApiUrl(endpointPath)}?download=true`;
+
+            toast.loading('Downloading contract document...', { id: 'download-contract' });
 
             // Use fetch to download with authentication
             const response = await fetch(endpoint, {
@@ -645,25 +647,55 @@ const AdminRequests = () => {
             });
 
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({ message: 'Download failed' }));
+                // Try to get error message
+                let errorMessage = 'Download failed';
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.message || errorMessage;
+                } catch (e) {
+                    errorMessage = `Download failed: ${response.status} ${response.statusText}`;
+                }
+                throw new Error(errorMessage);
+            }
+
+            // Check if response is actually a blob
+            const contentType = response.headers.get('content-type') || 'application/pdf';
+            
+            // Check if it's an error JSON response
+            if (contentType.includes('application/json')) {
+                const errorData = await response.json();
                 throw new Error(errorData.message || 'Download failed');
             }
 
             // Get blob from response
             const blob = await response.blob();
+            
+            // Validate blob
+            if (!blob || blob.size === 0) {
+                throw new Error('Downloaded file is empty or corrupted');
+            }
+
+            // Create download link
             const downloadUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = downloadUrl;
             const fileName = contractName || `Contract_${crewName?.replace(/\s+/g, '_') || 'crew'}.pdf`;
             link.setAttribute('download', fileName);
+            link.style.display = 'none';
             document.body.appendChild(link);
             link.click();
-            link.remove();
-            window.URL.revokeObjectURL(downloadUrl);
+            
+            // Clean up after a delay to ensure download starts
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(downloadUrl);
+            }, 100);
 
+            toast.dismiss('download-contract');
             toast.success('Contract document downloaded successfully');
         } catch (error) {
             console.error('Error downloading contract:', error);
+            toast.dismiss('download-contract');
             toast.error(error.message || 'Error downloading contract. Please try again.');
         }
     };
@@ -689,26 +721,59 @@ const AdminRequests = () => {
 
             // Fetch the file as blob using the API service (which includes auth headers)
             const response = await api.get(endpoint, {
-                responseType: 'blob'
+                responseType: 'blob',
+                timeout: 60000 // 60 second timeout for large files
             });
 
             // Get content type from response headers
             const contentType = response.headers['content-type'] || 'application/pdf';
 
-            // Create a blob URL and open it in a new tab
-            const blob = new Blob([response.data], { type: contentType });
+            // Quick validation - check if it's JSON error
+            if (contentType.includes('application/json')) {
+                try {
+                    const clonedBlob = response.data.slice(0, 500); // Only check first 500 bytes
+                    const text = await clonedBlob.text();
+                    const errorData = JSON.parse(text);
+                    throw new Error(errorData.message || 'Failed to load contract document');
+                } catch (parseError) {
+                    if (parseError.name !== 'SyntaxError' && parseError.message) {
+                        throw parseError;
+                    }
+                    // If parsing fails, might not be JSON - continue
+                }
+            }
+
+            // Validate that we have actual blob data
+            if (!response.data || !(response.data instanceof Blob)) {
+                throw new Error('Invalid document data received');
+            }
+
+            // Quick size check
+            if (response.data.size === 0) {
+                throw new Error('Document is empty or corrupted');
+            }
+
+            // Create blob with proper MIME type
+            const blobType = contentType.includes('pdf') 
+                ? 'application/pdf' 
+                : contentType.includes('image') 
+                    ? contentType 
+                    : 'application/pdf';
+            
+            const blob = new Blob([response.data], { type: blobType });
             const url = window.URL.createObjectURL(blob);
-            const newWindow = window.open(url, '_blank');
 
             // Dismiss loading toast
             toast.dismiss('view-contract');
 
-            // Clean up the URL after the window is closed or after a delay
+            // Open in new window with proper handling
+            const newWindow = window.open(url, '_blank');
+            
             if (newWindow) {
-                // Clean up after a delay to ensure the file is loaded
+                // Clean up the URL after a longer delay to ensure the file is fully loaded
                 setTimeout(() => {
                     window.URL.revokeObjectURL(url);
-                }, 5000); // Give more time for the file to load
+                }, 30000); // 30 seconds - enough time for PDF to load
             } else {
                 // If popup was blocked, clean up immediately
                 window.URL.revokeObjectURL(url);
