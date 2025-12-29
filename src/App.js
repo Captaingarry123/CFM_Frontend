@@ -31,6 +31,7 @@ import FlightRequestsList from './pages/FlightRequestsList';
 import MyFleet from './pages/MyFleet';
 import VesselCrewList from './pages/VesselCrewList';
 import ClientCrewRegistration from './pages/ClientCrewRegistration';
+import TrackApplication from './pages/TrackApplication';
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -130,6 +131,7 @@ function App() {
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/register" element={<Navigate to="/" replace />} />
+            <Route path="/track-application" element={<TrackApplication />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/client/login" element={<ClientLogin />} />
             

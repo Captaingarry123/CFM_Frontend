@@ -3,25 +3,10 @@ import { useForm } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Ship, Users, Shield, FileText, ArrowRight, CheckCircle, Globe, Award, Rocket, TrendingUp, Bell, MapPin, Brain, CreditCard, UserCheck, Mail, Instagram, Upload, User, FileCheck, Plus, ChevronDown, ChevronUp, Menu, X, Shirt } from 'lucide-react';
+import { Ship, Users, Shield, FileText, ArrowRight, CheckCircle, Globe, Award, Rocket, TrendingUp, Bell, MapPin, Brain, CreditCard, UserCheck, Mail, Instagram, Upload, User, FileCheck, Plus, ChevronDown, ChevronUp, Menu, X, Shirt, Search, Clock, XCircle, AlertCircle, Calendar, Briefcase, Eye } from 'lucide-react';
 import { api, BACKEND_HOST_URL } from '../utils/api';
+import Modal from '../components/common/Modal';
 
-const RANKS = [
-  'Master / Captain', 'Chief Officer', '2nd Officer', '3rd Officer',
-  'Chief Engineer', '2nd Engineer', 'ETO', 'AB (Able Seaman)',
-  'OS (Ordinary Seaman)', 'Bosun', 'Motorman', 'Oiler',
-  'Cook / Chief Cook', 'Messman', 'Deck Cadet', 'Engine Cadet',
-  'Welder / Fitter', 'Rigger', 'Crane Operator', 'HLO / HDA',
-  'Marine Electrician', 'Safety Officer', 'Yacht Skipper / Delivery Crew',
-  'Project Engineer', 'Marine Surveyor', 'Others'
-];
-
-const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']
-
-const TANKERS_ENERGY_VESSELS = ['VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO'];
-const CARGO_CONTAINER_BULK_VESSELS = ['BC', 'OBC', 'GBC', 'GCV', 'MPP', 'CON', 'RORO', 'ROPAX', 'LOLO', 'HC', 'HLCV', 'PC', 'LASH', 'FEEDER', 'PCC', 'PCTC', 'REEFER'];
-const SPECIAL_PURPOSE_RESEARCH_VESSELS = ['RV', 'SV', 'SSV', 'DSRV', 'ASV', 'USV', 'DPV', 'PLSV', 'SRV', 'HYV', 'POLV', 'T-ATF', 'T-ARS'];
-const PASSENGER_SERVICE_VESSELS = ['FERRY', 'CRS', 'HSC', 'CAT', 'YACHT', 'MEV'];
 
 const COUNTRIES = [
   'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia',
@@ -78,6 +63,13 @@ const HomePage = () => {
   const [visibleCards, setVisibleCards] = useState(new Set());
   const [currentSection, setCurrentSection] = useState(0);
   const formContainerRef = React.useRef(null);
+  
+  // Track Application Modal State
+  const [showTrackModal, setShowTrackModal] = useState(false);
+  const [trackCrewId, setTrackCrewId] = useState('');
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackCrewData, setTrackCrewData] = useState(null);
+  const [trackError, setTrackError] = useState(null);
 
   // Function to validate current section before moving to next
   const validateCurrentSection = async () => {
@@ -201,6 +193,192 @@ const HomePage = () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showSignUpDropdown, showMobileMenu]);
+
+  // Check URL params for crewId and open tracking modal
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const crewIdParam = urlParams.get('crewId');
+    if (crewIdParam) {
+      setTrackCrewId(crewIdParam);
+      setShowTrackModal(true);
+      // Auto-track if crewId is in URL
+      setTimeout(() => {
+        handleTrackApplication();
+      }, 100);
+    }
+  }, []);
+
+  // Track Application Functions
+  const handleTrackApplication = async () => {
+    if (!trackCrewId.trim()) {
+      toast.error('Please enter your Crew ID');
+      return;
+    }
+
+    setTrackLoading(true);
+    setTrackError(null);
+    setTrackCrewData(null);
+
+    try {
+      const response = await api.get(`/crew/track/${trackCrewId.trim()}`);
+      setTrackCrewData(response.data.crew);
+      toast.success('Application found!');
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || 'Crew application not found. Please check your Crew ID.';
+      setTrackError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'approved':
+        return <CheckCircle className="h-8 w-8 text-green-500" />;
+      case 'pending':
+        return <Clock className="h-8 w-8 text-yellow-500" />;
+      case 'rejected':
+        return <XCircle className="h-8 w-8 text-red-500" />;
+      case 'missing_docs':
+        return <AlertCircle className="h-8 w-8 text-orange-500" />;
+      default:
+        return <Clock className="h-8 w-8 text-gray-500" />;
+    }
+  };
+
+  const formatDate = (date) => {
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  // Get progress timeline based on status (similar to AdminRequests)
+  const getTrackingTimeline = (statuses) => {
+    if (!statuses || statuses.length === 0) {
+      return null;
+    }
+
+    // Priority order: onboarded > hired > contract_uploaded > contract_requested > approved_to_view > interview_scheduled > hold > pending > rejected
+    const statusPriority = {
+      'onboarded': 7,
+      'hired': 6,
+      'contract_uploaded': 5,
+      'contract_requested': 4,
+      'approved_to_view': 3,
+      'interview_scheduled': 2,
+      'hold': 1,
+      'pending': 0,
+      'rejected': -1
+    };
+
+    // Get the highest priority status
+    const primaryStatus = statuses.reduce((prev, curr) => {
+      const prevPriority = statusPriority[prev] || -1;
+      const currPriority = statusPriority[curr] || -1;
+      return currPriority > prevPriority ? curr : prev;
+    }, statuses[0]);
+
+    // Define status flow with icons
+    const statusFlow = [
+      { status: 'pending', icon: Clock, color: 'yellow', label: 'Application Submitted' },
+      { status: 'approved_to_view', icon: Eye, color: 'blue', label: 'Approved for Viewing' },
+      { status: 'interview_scheduled', icon: Calendar, color: 'purple', label: 'Interview Scheduled' },
+      { status: 'hired', icon: UserCheck, color: 'green', label: 'Hired' },
+      { status: 'contract_requested', icon: FileText, color: 'yellow', label: 'Contract Requested' },
+      { status: 'contract_uploaded', icon: Upload, color: 'blue', label: 'Contract Uploaded' },
+      { status: 'onboarded', icon: CheckCircle, color: 'green', label: 'Onboarded' }
+    ];
+
+    // Find current status index
+    const currentIndex = statusFlow.findIndex(s => s.status === primaryStatus);
+    const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+
+    // Color mapping
+    const colorMap = {
+      yellow: { active: 'text-yellow-600 bg-yellow-50 border-yellow-500', inactive: 'text-gray-400 bg-gray-50 border-gray-300', line: 'bg-yellow-500' },
+      blue: { active: 'text-blue-600 bg-blue-50 border-blue-500', inactive: 'text-gray-400 bg-gray-50 border-gray-300', line: 'bg-blue-500' },
+      purple: { active: 'text-purple-600 bg-purple-50 border-purple-500', inactive: 'text-gray-400 bg-gray-50 border-gray-300', line: 'bg-purple-500' },
+      green: { active: 'text-green-600 bg-green-50 border-green-500', inactive: 'text-gray-400 bg-gray-50 border-gray-300', line: 'bg-green-500' },
+      red: { active: 'text-red-600 bg-red-50 border-red-500', inactive: 'text-gray-400 bg-gray-50 border-gray-300', line: 'bg-red-500' }
+    };
+
+    // Handle rejected status
+    if (primaryStatus === 'rejected') {
+      return (
+        <div className="flex items-center justify-center py-4">
+          <div className="flex items-center gap-2 text-red-600">
+            <AlertCircle className="h-5 w-5" />
+            <span className="font-medium">Application Rejected</span>
+          </div>
+        </div>
+      );
+    }
+
+    // Render timeline with all steps
+    return (
+      <div className="py-6">
+        <h4 className="text-sm font-semibold text-gray-700 mb-4 text-center">Application Progress</h4>
+        <div className="flex items-center justify-center gap-1 sm:gap-2 flex-wrap max-w-full">
+          {statusFlow.map((step, index) => {
+            const isActive = index <= activeIndex;
+            const colors = colorMap[step.color] || colorMap.yellow;
+            const IconComponent = step.icon;
+            const isLast = index === statusFlow.length - 1;
+
+            return (
+              <div key={step.status} className="flex items-center flex-shrink-0">
+                {/* Step circle with icon */}
+                <div className="flex flex-col items-center">
+                  <div
+                    className={`flex items-center justify-center rounded-full border-2 transition-all ${
+                      isActive ? colors.active : colors.inactive
+                    } ${isActive ? 'scale-100' : 'scale-90'}`}
+                    style={{ 
+                      width: '32px',
+                      height: '32px'
+                    }}
+                    title={`${step.label}${isActive ? ' (Completed)' : ' (Pending)'}`}
+                  >
+                    <IconComponent className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isActive ? 'opacity-100' : 'opacity-40'}`} />
+                  </div>
+                  {/* Step label */}
+                  <span className={`text-[10px] sm:text-xs mt-1.5 text-center max-w-[50px] sm:max-w-[60px] leading-tight ${isActive ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+                    {step.label.split(' ')[0]}
+                  </span>
+                </div>
+                {/* Connecting line */}
+                {!isLast && (
+                  <div
+                    className={`h-0.5 sm:h-1 w-4 sm:w-6 transition-all ${
+                      index < activeIndex ? colors.line : 'bg-gray-300'
+                    }`}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const handleCloseTrackModal = () => {
+    setShowTrackModal(false);
+    setTrackCrewId('');
+    setTrackCrewData(null);
+    setTrackError(null);
+    // Remove crewId from URL if present
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('crewId')) {
+      urlParams.delete('crewId');
+      const newUrl = window.location.pathname + (urlParams.toString() ? `?${urlParams.toString()}` : '');
+      window.history.replaceState({}, '', newUrl);
+    }
+  };
 
   // Scroll animations with Intersection Observer
   useEffect(() => {
@@ -658,7 +836,14 @@ const HomePage = () => {
             </div>
             
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-8">
+            <nav className="hidden md:flex items-center space-x-4">
+              <button
+                onClick={() => setShowTrackModal(true)}
+                className="bg-white text-primary-600 border-2 border-primary-600 px-6 py-2 rounded-lg font-medium hover:bg-primary-50 transition-all duration-300 flex items-center shadow-md"
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Track Application
+              </button>
               <div className="relative signup-dropdown-container">
                 <button
                   onClick={() => setShowSignUpDropdown(!showSignUpDropdown)}
@@ -713,7 +898,17 @@ const HomePage = () => {
 
           {/* Mobile Menu */}
           {showMobileMenu && (
-            <div className="md:hidden border-t border-gray-200 py-4">
+            <div className="md:hidden border-t border-gray-200 py-4 space-y-3">
+              <button
+                onClick={() => {
+                  setShowTrackModal(true);
+                  setShowMobileMenu(false);
+                }}
+                className="w-full bg-white text-primary-600 border-2 border-primary-600 px-4 py-2.5 rounded-lg font-medium hover:bg-primary-50 transition-all duration-300 flex items-center justify-center shadow-md"
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Track Application
+              </button>
               <div className="relative signup-dropdown-container">
                 <button
                   onClick={() => setShowSignUpDropdown(!showSignUpDropdown)}
@@ -2565,6 +2760,232 @@ const HomePage = () => {
           opacity: 0.5;
         }
       `}</style>
+
+      {/* Track Application Modal */}
+      <Modal
+        isOpen={showTrackModal}
+        onClose={handleCloseTrackModal}
+        title="Track Application Status"
+        size="lg"
+      >
+        <div className="space-y-6">
+          {/* Search Form */}
+          <div>
+            <label htmlFor="trackCrewId" className="block text-sm font-medium text-gray-700 mb-2">
+              Crew ID
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="trackCrewId"
+                type="text"
+                value={trackCrewId}
+                onChange={(e) => setTrackCrewId(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleTrackApplication()}
+                placeholder="Enter your Crew ID"
+                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
+              <button
+                onClick={handleTrackApplication}
+                disabled={trackLoading}
+                className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {trackLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    <span>Searching...</span>
+                  </>
+                ) : (
+                  <>
+                    <Search className="h-5 w-5" />
+                    <span>Track</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Error Message */}
+          {trackError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-red-500" />
+                <p className="text-red-700">{trackError}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Application Details */}
+          {trackCrewData && (
+            <div className="bg-gray-50 rounded-lg overflow-hidden">
+              {/* Status Header */}
+              <div 
+                className="px-6 py-6 text-center"
+                style={{ backgroundColor: `${trackCrewData.statusColor}15` }}
+              >
+                <div className="flex justify-center mb-4">
+                  {getStatusIcon(trackCrewData.status)}
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  {trackCrewData.statusLabel}
+                </h3>
+                <p className="text-gray-600 text-sm">{trackCrewData.statusDescription}</p>
+              </div>
+
+              {/* Application Information */}
+              {/* Progress Timeline */}
+              {trackCrewData.requestStatuses && trackCrewData.requestStatuses.length > 0 && (
+                <div className="px-6 py-4 border-t border-gray-200 bg-white">
+                  {getTrackingTimeline(trackCrewData.requestStatuses)}
+                </div>
+              )}
+
+              {/* Interview & Booking Status */}
+              {/* {(trackCrewData.hasInterview || trackCrewData.hasBooking) && (
+                <div className="px-6 py-4 border-t border-gray-200 bg-white">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Current Status</h4>
+                  
+                  {trackCrewData.hasInterview && (
+                    <div className="mb-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
+                      <div className="flex items-start gap-3">
+                        <Calendar className="h-5 w-5 text-purple-600 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="font-semibold text-purple-900 mb-1">Interview Scheduled</p>
+                          {trackCrewData.interviewDate && (
+                            <p className="text-sm text-purple-700 mb-2">
+                              Date: {formatDate(trackCrewData.interviewDate)}
+                            </p>
+                          )}
+                          {trackCrewData.meetingLink && (
+                            <div className="mt-2">
+                              <p className="text-sm text-purple-700 mb-1">
+                                Platform: {trackCrewData.meetingPlatform || 'Online Meeting'}
+                              </p>
+                              <a 
+                                href={trackCrewData.meetingLink} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-sm text-purple-600 hover:text-purple-800 underline"
+                              >
+                                Join Meeting Link →
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {trackCrewData.hasBooking && (
+                    <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                      <div className="flex items-start gap-3">
+                        <UserCheck className="h-5 w-5 text-green-600 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="font-semibold text-green-900 mb-1">Booking Status</p>
+                          {trackCrewData.hiredAt && (
+                            <p className="text-sm text-green-700 mb-1">
+                              Hired on: {formatDate(trackCrewData.hiredAt)}
+                            </p>
+                          )}
+                          {trackCrewData.contractUploaded && (
+                            <p className="text-sm text-green-700 mb-1">
+                              ✓ Contract has been uploaded
+                            </p>
+                          )}
+                          {trackCrewData.onboardedAt && (
+                            <p className="text-sm text-green-700 font-medium">
+                              ✓ Onboarded on: {formatDate(trackCrewData.onboardedAt)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )} */}
+
+              <div className="px-6 py-4 border-t border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Application Details</h4>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <User className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Full Name</p>
+                      <p className="text-base font-medium text-gray-900">{trackCrewData.fullName}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Briefcase className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Rank</p>
+                      <p className="text-base font-medium text-gray-900">{trackCrewData.rank}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <MapPin className="h-5 w-5 text-purple-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Nationality</p>
+                      <p className="text-base font-medium text-gray-900">{trackCrewData.nationality}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-orange-100 rounded-lg">
+                      <Calendar className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Availability Date</p>
+                      <p className="text-base font-medium text-gray-900">
+                        {formatDate(trackCrewData.availabilityDate)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-gray-100 rounded-lg">
+                      <Calendar className="h-5 w-5 text-gray-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Application Submitted</p>
+                      <p className="text-base font-medium text-gray-900">
+                        {formatDate(trackCrewData.submittedAt)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-indigo-100 rounded-lg">
+                      <Search className="h-5 w-5 text-indigo-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Crew ID</p>
+                      <p className="text-base font-medium text-gray-900 font-mono">{trackCrewData.crewId}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Note */}
+              <div className="px-6 py-4 bg-white border-t border-gray-200">
+                <p className="text-sm text-gray-600 text-center">
+                  If you have any questions about your application, please contact us at{' '}
+                  <a href="mailto:hello@charterfleetmarine.com.au" className="text-primary-600 hover:underline">
+                  crewing@charterfleetmarine.com.au
+                  </a>
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };
