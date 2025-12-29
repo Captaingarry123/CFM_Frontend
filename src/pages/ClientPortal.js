@@ -451,8 +451,10 @@ const ClientPortal = () => {
                 return updatedCrews;
             });
 
-            setTotalPages(response.data?.totalPages || 1);
-            setTotal(response.data?.total || 0);
+            const totalCount = response.data?.total || 0;
+            const calculatedTotalPages = response.data?.totalPages || Math.ceil(totalCount / limit);
+            setTotalPages(calculatedTotalPages);
+            setTotal(totalCount);
         } catch (error) {
             console.error('Error fetching approved crew:', error);
             // Show user-friendly error message
@@ -2000,6 +2002,19 @@ const ClientPortal = () => {
                         <div className={styles.shortlistedRecentSection}>
                             <div className={styles.shortlistedRecentHeader}>
                                 <h3 className={styles.shortlistedRecentTitle}>Shortlisted & Recent</h3>
+                                {/* Pagination on Right Side - Show for All Crew tab when there are more items than limit */}
+                                {activeTab === 'all' && total > limit && (
+                                    <div className="flex items-center">
+                                        <TableFooter
+                                            currentPage={currentPage}
+                                            totalPages={totalPages || Math.ceil(total / limit)}
+                                            totalItems={total}
+                                            itemsPerPage={limit}
+                                            onPageChange={setCurrentPage}
+                                            itemsPerPageOptions={[10, 12, 20, 50]}
+                                        />
+                                    </div>
+                                )}
                             </div>
                             <div className={styles.shortlistedRecentContainer}>
                                 {/* Gradient overlays for smooth scroll effect */}
@@ -2157,20 +2172,6 @@ const ClientPortal = () => {
                                 </div>
                             </div>
                         </div>
-
-                        {/* Pagination - Using TableFooter Component */}
-                        {totalPages > 1 && (
-                            <div className="mt-3">
-                                <TableFooter
-                                    currentPage={currentPage}
-                                    totalPages={totalPages}
-                                    totalItems={total}
-                                    itemsPerPage={limit}
-                                    onPageChange={setCurrentPage}
-                                    itemsPerPageOptions={[10, 12, 20, 50]}
-                                />
-                            </div>
-                        )}
 
             {/* Crew Detail Modal */}
             {showDetailModal && (
