@@ -2339,9 +2339,11 @@ const ClientPortal = () => {
                                                                         </>
                                                                     ) : (
                                                                         <>
-                                                                            <p className="text-sm font-semibold text-gray-900 break-all">{doc ? doc.name : 'Not Available'}</p>
+                                                                            <p className="text-sm font-semibold text-gray-900 break-all">
+                                                                                {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'}
+                                                                            </p>
                                                                             <p className="text-xs text-gray-600">
-                                                                                {doc ? 'Optional Document' : 'Not Available'}
+                                                                                {doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available'}
                                                                             </p>
                                                                         </>
                                                                     )}
@@ -2398,14 +2400,29 @@ const ClientPortal = () => {
                                                                     </div>
                                                                 )
                                                             ) : doc ? (
-                                                                <button
-                                                                    onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                                                    className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                                                    title="View Document (Watermarked)"
-                                                                >
-                                                                    <Eye className="h-3 w-3" />
-                                                                    <span>View</span>
-                                                                </button>
+                                                                // Check if document has S3 URL - use it directly
+                                                                doc.url ? (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            // Open S3 URL in new tab
+                                                                            window.open(doc.url, '_blank', 'noopener,noreferrer');
+                                                                        }}
+                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                        title="View File (Opens in new tab)"
+                                                                    >
+                                                                        <Eye className="h-3 w-3" />
+                                                                        <span>View File</span>
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        onClick={() => handleViewCertificate(selectedCrew._id, docType)}
+                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                        title="View Document (Watermarked)"
+                                                                    >
+                                                                        <Eye className="h-3 w-3" />
+                                                                        <span>View</span>
+                                                                    </button>
+                                                                )
                                                             ) : (
                                                                 <div className="text-center">
                                                                     <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
