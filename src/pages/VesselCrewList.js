@@ -1108,7 +1108,7 @@ const VesselCrewList = () => {
                         </div>
                       )}
                       <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Available:</span>
+                        <span className="font-medium text-gray-700 w-32">Joining Date:</span>
                         <span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span>
                       </div>
                       {viewedCrewDetails.email && (
