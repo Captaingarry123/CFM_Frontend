@@ -17,7 +17,8 @@ import {
   TrendingUp,
   AlertTriangle,
   Plane,
-  X
+  X,
+  DollarSign
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -25,6 +26,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
   const location = useLocation();
   const { urgentCrew } = useUrgentCrew();
   const [isMobile, setIsMobile] = useState(false);
+  const [expandedMenus, setExpandedMenus] = useState({});
   let unreadCount = 0;
   try {
     const notifications = useNotifications();
@@ -47,12 +49,39 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     return user.permissions.flightView !== false;
   };
 
+  // Check if user has payroll permission
+  const hasPayrollPermission = () => {
+    // Super Admin has all permissions
+    if (user?.role === 'super_admin') {
+      return true;
+    }
+    // If permissions object doesn't exist or payrollView is not explicitly false, show it
+    if (!user?.permissions || user.permissions.payrollView === undefined) {
+      return true;
+    }
+    // Only hide if explicitly set to false
+    return user.permissions.payrollView !== false;
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
+    { 
+      id: 'payroll', 
+      label: 'Payroll', 
+      icon: DollarSign, 
+      path: '/admin/payroll', 
+      requiresPermission: 'payrollView',
+      submenu: [
+        { id: 'payroll-dashboard', label: 'Dashboard', path: '/admin/payroll' },
+        { id: 'payroll-profiles', label: 'Employee Profiles', path: '/admin/payroll/profiles' },
+        { id: 'payroll-analysis', label: 'Advanced Analysis', path: '/admin/payroll/analysis' },
+        { id: 'payroll-settings', label: 'Payroll Settings', path: '/admin/payroll/settings' }
+      ]
+    },
     { id: 'assignments', label: 'Crew Assignments', icon: Users, path: '/admin/assignments' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: unreadCount },
@@ -69,6 +98,9 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     if (item.requiresPermission === 'flightView') {
       return hasFlightPermission();
     }
+    if (item.requiresPermission === 'payrollView') {
+      return hasPayrollPermission();
+    }
     return true;
   });
 
@@ -78,6 +110,10 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
       const tab = urlParams.get('tab');
       const basePath = path.split('?')[0];
       return location.pathname === basePath && tab === path.split('tab=')[1];
+    }
+    // For payroll, check if current path starts with payroll path
+    if (path === '/admin/payroll') {
+      return location.pathname.startsWith('/admin/payroll');
     }
     return location.pathname === path;
   }, [location.pathname, location.search]);
@@ -219,57 +255,108 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
           {filteredMenuItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+            const hasSubmenu = item.submenu && sidebarOpen;
+            const isExpanded = expandedMenus[item.id] || (active && hasSubmenu);
             
             return (
-              <button
-                key={item.id}
-                onClick={() => handleNavigation(item.path)}
-                className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${
-                  active
-                    ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
-                    : ''
-                }`}
-                style={active ? {
-                  backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',
-                  color: '#ffffff',
-                  borderRight: sidebarOpen ? '2px solid #60a5fa' : 'none'
-                } : {
-                  backgroundColor: 'transparent',
-                  color: '#cbd5e1'
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = '#334155';
-                    e.currentTarget.style.color = '#ffffff';
-                    const icon = e.currentTarget.querySelector('svg');
-                    const text = e.currentTarget.querySelector('span');
-                    if (icon) icon.style.color = '#ffffff';
-                    if (text) text.style.color = '#ffffff';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = '#cbd5e1';
-                    const icon = e.currentTarget.querySelector('svg');
-                    const text = e.currentTarget.querySelector('span');
-                    if (icon) icon.style.color = '#cbd5e1';
-                    if (text) text.style.color = '#cbd5e1';
-                  }
-                }}
-              >
-                <Icon className="h-5 w-5 flex-shrink-0" style={{ color: active ? '#ffffff' : '#cbd5e1' }} />
-                {sidebarOpen && (
-                  <>
-                    <span className="ml-3 font-medium whitespace-nowrap" style={{ color: active ? '#ffffff' : '#cbd5e1' }}>{item.label}</span>
-                    {item.badge && item.badge > 0 && (
-                      <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
+              <div key={item.id} className="space-y-1">
+                <button
+                  onClick={() => {
+                    if (hasSubmenu) {
+                      setExpandedMenus(prev => ({ ...prev, [item.id]: !prev[item.id] }));
+                    } else {
+                      handleNavigation(item.path);
+                    }
+                  }}
+                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${
+                    active
+                      ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
+                      : ''
+                  }`}
+                  style={active ? {
+                    backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',
+                    color: '#ffffff',
+                    borderRight: sidebarOpen ? '2px solid #60a5fa' : 'none'
+                  } : {
+                    backgroundColor: 'transparent',
+                    color: '#cbd5e1'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor = '#334155';
+                      e.currentTarget.style.color = '#ffffff';
+                      const icon = e.currentTarget.querySelector('svg');
+                      const text = e.currentTarget.querySelector('span');
+                      if (icon) icon.style.color = '#ffffff';
+                      if (text) text.style.color = '#ffffff';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!active) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                      e.currentTarget.style.color = '#cbd5e1';
+                      const icon = e.currentTarget.querySelector('svg');
+                      const text = e.currentTarget.querySelector('span');
+                      if (icon) icon.style.color = '#cbd5e1';
+                      if (text) text.style.color = '#cbd5e1';
+                    }
+                  }}
+                >
+                  <Icon className="h-5 w-5 flex-shrink-0" style={{ color: active ? '#ffffff' : '#cbd5e1' }} />
+                  {sidebarOpen && (
+                    <>
+                      <span className="ml-3 font-medium whitespace-nowrap flex-1 text-left" style={{ color: active ? '#ffffff' : '#cbd5e1' }}>{item.label}</span>
+                      {hasSubmenu && (
+                        <span className="text-xs" style={{ color: active ? '#ffffff' : '#cbd5e1' }}>
+                          {isExpanded ? '▼' : '▶'}
+                        </span>
+                      )}
+                      {item.badge && item.badge > 0 && (
+                        <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+                
+                {/* Submenu */}
+                {hasSubmenu && isExpanded && (
+                  <div className="ml-8 space-y-1">
+                    {item.submenu.map((subItem) => {
+                      const subActive = isActive(subItem.path);
+                      return (
+                        <button
+                          key={subItem.id}
+                          onClick={() => handleNavigation(subItem.path)}
+                          className="w-full flex items-center px-3 py-1.5 rounded-lg transition-colors text-sm"
+                          style={subActive ? {
+                            backgroundColor: '#2563eb',
+                            color: '#ffffff'
+                          } : {
+                            backgroundColor: 'transparent',
+                            color: '#94a3b8'
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!subActive) {
+                              e.currentTarget.style.backgroundColor = '#334155';
+                              e.currentTarget.style.color = '#ffffff';
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!subActive) {
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                              e.currentTarget.style.color = '#94a3b8';
+                            }
+                          }}
+                        >
+                          <span style={{ color: subActive ? '#ffffff' : '#94a3b8' }}>{subItem.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
-              </button>
+              </div>
             );
           })}
         </nav>

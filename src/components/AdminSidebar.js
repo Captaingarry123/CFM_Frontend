@@ -12,7 +12,8 @@ import {
   User, 
   LogOut,
   Menu,
-  Plane
+  Plane,
+  DollarSign
 } from 'lucide-react';
 /////////////////
 
@@ -42,12 +43,28 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     return user.permissions.flightView !== false;
   };
 
+  // Check if user has payroll permission
+  const hasPayrollPermission = () => {
+    // Super Admin has all permissions
+    if (user?.role === 'super_admin') {
+      return true;
+    }
+    // If permissions object doesn't exist or payrollView is not explicitly false, show it
+    // (similar to flightView - show by default)
+    if (!user?.permissions || user.permissions.payrollView === undefined) {
+      return true;
+    }
+    // Only hide if explicitly set to false
+    return user.permissions.payrollView !== false;
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
+    { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
@@ -58,6 +75,9 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     // Filter out items that require permissions the user doesn't have
     if (item.requiresPermission === 'flightView') {
       return hasFlightPermission();
+    }
+    if (item.requiresPermission === 'payrollView') {
+      return hasPayrollPermission();
     }
     return true;
   });

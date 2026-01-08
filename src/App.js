@@ -33,6 +33,17 @@ import VesselCrewList from './pages/VesselCrewList';
 import ClientCrewRegistration from './pages/ClientCrewRegistration';
 import TrackApplication from './pages/TrackApplication';
 
+// Payroll Module Pages
+import PayrollDashboard from './modules/payroll/pages/PayrollDashboard';
+import EmployeePayrollProfiles from './modules/payroll/pages/EmployeePayrollProfiles';
+import PayrollRuns from './modules/payroll/pages/PayrollRuns';
+import PayrollRunDetail from './modules/payroll/pages/PayrollRunDetail';
+import Payslips from './modules/payroll/pages/Payslips';
+import PayrollReports from './modules/payroll/pages/PayrollReports';
+import PayrollSettings from './modules/payroll/pages/PayrollSettings';
+import PayrollAdvancedAnalysis from './modules/payroll/pages/PayrollAdvancedAnalysis';
+import EmployeeSelfService from './modules/payroll/pages/EmployeeSelfService';
+
 // Admin Routes Component
 const AdminRoutes = () => {
   return (
@@ -50,6 +61,17 @@ const AdminRoutes = () => {
       <Route path="/reports" element={<Reports />} />
       <Route path="/admin-management" element={<AdminManagement />} />
       <Route path="/settings" element={<Settings />} />
+      {/* Payroll Routes */}
+      <Route path="/payroll" element={<PayrollDashboard />} />
+      <Route path="/payroll/dashboard" element={<PayrollDashboard />} />
+      <Route path="/payroll/profiles" element={<EmployeePayrollProfiles />} />
+      <Route path="/payroll/runs" element={<PayrollRuns />} />
+      <Route path="/payroll/runs/:id" element={<PayrollRunDetail />} />
+      <Route path="/payroll/payslips" element={<Payslips />} />
+      <Route path="/payroll/reports" element={<PayrollReports />} />
+      <Route path="/payroll/settings" element={<PayrollSettings />} />
+      <Route path="/payroll/analysis" element={<PayrollAdvancedAnalysis />} />
+      <Route path="/payroll/employee" element={<EmployeeSelfService />} />
       <Route path="*" element={<Navigate to="/admin/dashboard" />} />
     </Routes>
   );
@@ -69,6 +91,16 @@ const ClientRoutes = () => {
       <Route path="/flight-requests" element={<FlightRequestsList />} />
       <Route path="/flight-request" element={<CrewFlightRequest />} />
       <Route path="/notifications" element={<ClientNotifications />} />
+      {/* Client Payroll Routes */}
+      <Route path="/payroll" element={<PayrollDashboard />} />
+      <Route path="/payroll/dashboard" element={<PayrollDashboard />} />
+      <Route path="/payroll/profiles" element={<EmployeePayrollProfiles />} />
+      <Route path="/payroll/runs" element={<PayrollRuns />} />
+      <Route path="/payroll/runs/:id" element={<PayrollRunDetail />} />
+      <Route path="/payroll/payslips" element={<Payslips />} />
+      <Route path="/payroll/reports" element={<PayrollReports />} />
+      <Route path="/payroll/settings" element={<PayrollSettings />} />
+      <Route path="/payroll/employee" element={<EmployeeSelfService />} />
       <Route path="*" element={<Navigate to="/client/portal" />} />
     </Routes>
   );
@@ -118,11 +150,35 @@ function App() {
         <div className="min-h-screen bg-gray-50">
           <Toaster 
             position="top-right"
+            containerStyle={{
+              zIndex: 10001,
+              position: 'fixed',
+            }}
             toastOptions={{
-              duration: 4000,
+              duration: 5000,
               style: {
                 background: '#363636',
                 color: '#fff',
+                zIndex: 10001,
+                position: 'relative',
+              },
+              error: {
+                duration: 6000,
+                style: {
+                  background: '#dc2626',
+                  color: '#fff',
+                  zIndex: 10001,
+                  position: 'relative',
+                },
+              },
+              success: {
+                duration: 4000,
+                style: {
+                  background: '#10b981',
+                  color: '#fff',
+                  zIndex: 10001,
+                  position: 'relative',
+                },
               },
             }}
           />
@@ -175,4 +231,5 @@ function App() {
 }
 
 export default App;
+
 

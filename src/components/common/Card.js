@@ -10,6 +10,7 @@ import React from 'react';
  * @param {string} props.className - Additional CSS classes
  * @param {boolean} props.shadow - Show shadow
  * @param {boolean} props.padding - Add padding
+ * @param {Function} props.onClick - Click handler
  */
 const Card = ({
   title = '',
@@ -18,16 +19,21 @@ const Card = ({
   footer = null,
   className = '',
   shadow = true,
-  padding = true
+  padding = true,
+  onClick,
+  ...props
 }) => {
   return (
     <div
+      onClick={onClick}
       className={`
         bg-white rounded-lg border border-gray-200
         hover:border-primary-300 hover:shadow-blue-soft transition-all duration-200
         ${shadow ? 'shadow-sm' : ''}
+        ${onClick ? 'cursor-pointer' : ''}
         ${className}
       `}
+      {...props}
     >
       {(title || header) && (
         <div className="px-4 py-3">

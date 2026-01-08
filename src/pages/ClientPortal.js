@@ -57,6 +57,7 @@ const ClientPortal = () => {
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [showBookingModal, setShowBookingModal] = useState(false);
     const [bookingNotes, setBookingNotes] = useState('');
+    
     const [bookingCrewId, setBookingCrewId] = useState(null);
     const [shortlistedCrew, setShortlistedCrew] = useState([]);
     const [requestHistory, setRequestHistory] = useState([]);

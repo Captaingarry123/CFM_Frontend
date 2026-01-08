@@ -69,6 +69,12 @@ const ClientManagementContent = () => {
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [selectedStaffForPermissions, setSelectedStaffForPermissions] = useState(null);
   const [staffPermissions, setStaffPermissions] = useState({});
+  const [clientPayrollPermissions, setClientPayrollPermissions] = useState({
+    payrollView: true,
+    payrollManage: false,
+    payrollExport: false,
+    payslipView: true
+  });
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -387,6 +393,24 @@ const ClientManagementContent = () => {
         industry: client.industry || ''
       });
       
+      // Load payroll permissions
+      if (client.permissions) {
+        setClientPayrollPermissions({
+          payrollView: client.permissions.payrollView !== undefined ? client.permissions.payrollView : true,
+          payrollManage: client.permissions.payrollManage !== undefined ? client.permissions.payrollManage : false,
+          payrollExport: client.permissions.payrollExport !== undefined ? client.permissions.payrollExport : false,
+          payslipView: client.permissions.payslipView !== undefined ? client.permissions.payslipView : true
+        });
+      } else {
+        // Default values if permissions don't exist
+        setClientPayrollPermissions({
+          payrollView: true,
+          payrollManage: false,
+          payrollExport: false,
+          payslipView: true
+        });
+      }
+      
       setShowEditModal(true);
       
       // Force clear password field after a small delay to override browser autofill
@@ -448,6 +472,15 @@ const ClientManagementContent = () => {
       const response = await api.put(`/admin/clients/${editingClient._id}`, updateData);
       console.log('Client update response:', response.data);
       
+      // Update payroll permissions separately
+      try {
+        await api.put(`/admin/clients/${editingClient._id}/payroll-permissions`, clientPayrollPermissions);
+        console.log('Payroll permissions updated successfully');
+      } catch (permError) {
+        console.error('Error updating payroll permissions:', permError);
+        toast.error('Client updated but failed to update payroll permissions');
+      }
+      
       toast.success('Client updated successfully!');
       setShowEditModal(false);
       setEditingClient(null);
@@ -460,6 +493,12 @@ const ClientManagementContent = () => {
         phone: '',
         address: '',
         industry: ''
+      });
+      setClientPayrollPermissions({
+        payrollView: true,
+        payrollManage: false,
+        payrollExport: false,
+        payslipView: true
       });
       
       // Force refresh immediately using current state values
@@ -2184,6 +2223,12 @@ const ClientManagementContent = () => {
             address: '',
             industry: ''
           });
+          setClientPayrollPermissions({
+            payrollView: true,
+            payrollManage: false,
+            payrollExport: false,
+            payslipView: true
+          });
         }}
         title="Edit Client"
         size="lg"
@@ -2340,6 +2385,67 @@ const ClientManagementContent = () => {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 resize-none transition-all"
                   placeholder="Enter company address"
                 />
+              </div>
+
+              {/* Payroll Permissions Section */}
+              <div className="mt-8 pt-6 border-t border-gray-200">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Shield className="h-4 w-4" />
+                  Payroll Permissions
+                </h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  Control which payroll features this client can access. Payroll system is only available for client-created crew.
+                </p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">View Payroll</label>
+                      <p className="text-xs text-gray-500">Access payroll dashboard and view payroll data</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientPayrollPermissions.payrollView}
+                      onChange={(e) => setClientPayrollPermissions(prev => ({ ...prev, payrollView: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Manage Payroll</label>
+                      <p className="text-xs text-gray-500">Create and edit payroll profiles</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientPayrollPermissions.payrollManage}
+                      onChange={(e) => setClientPayrollPermissions(prev => ({ ...prev, payrollManage: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Export Payroll</label>
+                      <p className="text-xs text-gray-500">Export payroll reports and data</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientPayrollPermissions.payrollExport}
+                      onChange={(e) => setClientPayrollPermissions(prev => ({ ...prev, payrollExport: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">View Payslips</label>
+                      <p className="text-xs text-gray-500">View and download employee payslips</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientPayrollPermissions.payslipView}
+                      onChange={(e) => setClientPayrollPermissions(prev => ({ ...prev, payslipView: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                </div>
               </div>
           </>
         )}

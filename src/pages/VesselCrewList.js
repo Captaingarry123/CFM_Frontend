@@ -5,18 +5,29 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Loading, Card, Badge, Table, ViewModal } from '../components/common';
+import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
+import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
+import EmployeeProfileForm from '../modules/payroll/components/EmployeeProfileForm';
 
 const VesselCrewList = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, userType } = useAuth();
   const navigate = useNavigate();
   const { vesselId } = useParams();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [vessel, setVessel] = useState(null);
   const [crew, setCrew] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // Check payroll permissions
+  // Default to true if undefined (backward compatibility), but respect explicit false
+  const hasPayrollView = user?.permissions?.payrollView !== undefined 
+    ? user.permissions.payrollView 
+    : true;
+  const hasPayrollManage = user?.permissions?.payrollManage !== undefined 
+    ? user.permissions.payrollManage 
+    : false;
   const [showRelieverModal, setShowRelieverModal] = useState(false);
   const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
   const [showSignOffModal, setShowSignOffModal] = useState(false);
@@ -34,18 +45,72 @@ const VesselCrewList = () => {
     swapReason: '',
     effectiveDate: new Date().toISOString().split('T')[0]
   });
+  const [showPayrollModal, setShowPayrollModal] = useState(false);
+  const [payrollCountries, setPayrollCountries] = useState([]);
+  const [crewPayrollProfiles, setCrewPayrollProfiles] = useState({}); // Map of crewId -> payroll profile
+  const [payrollFormData, setPayrollFormData] = useState({
+    crew: '',
+    payrollCountry: '',
+    nationality: 'Saudi',
+    iqamaNumber: '',
+    passportNumber: '',
+    iban: '',
+    basicSalary: '',
+    joinDate: '',
+    eosEligible: true,
+    allowances: []
+  });
 
   useEffect(() => {
     console.log('VesselCrewList mounted, vesselId:', vesselId);
     if (vesselId) {
       fetchCrewList();
       fetchVessels();
+      fetchPayrollCountries();
     } else {
       console.error('Vessel ID is missing in URL params');
       toast.error('Vessel ID is missing');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vesselId]);
+
+  useEffect(() => {
+    // Check payroll profiles for all crew members
+    if (crew.length > 0 && payrollCountries.length > 0) {
+      checkPayrollProfiles();
+    }
+  }, [crew, payrollCountries]);
+
+  const fetchPayrollCountries = async () => {
+    try {
+      const response = await getPayrollCountries();
+      setPayrollCountries(response.data || []);
+    } catch (error) {
+      console.error('Error fetching payroll countries:', error);
+    }
+  };
+
+  const checkPayrollProfiles = async () => {
+    const profilesMap = {};
+    for (const crewMember of crew) {
+      const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
+      if (crewId) {
+        try {
+          // Try to get payroll profile for this crew
+          const saudiCountry = payrollCountries.find(c => c.code === 'SA');
+          if (saudiCountry) {
+            const profileRes = await getPayrollProfileByCrew(crewId, saudiCountry._id).catch(() => null);
+            if (profileRes?.data) {
+              profilesMap[crewId] = profileRes.data;
+            }
+          }
+        } catch (error) {
+          // Profile doesn't exist, that's okay
+        }
+      }
+    }
+    setCrewPayrollProfiles(profilesMap);
+  };
 
   const fetchVessels = async () => {
     try {
@@ -230,7 +295,7 @@ const VesselCrewList = () => {
     }
   };
 
-  const handleActionClick = (crewMember, action) => {
+  const handleActionClick = async (crewMember, action) => {
     setSelectedCrew(crewMember);
     
     if (action === 'viewCrew') {
@@ -256,6 +321,78 @@ const VesselCrewList = () => {
         effectiveDate: new Date().toISOString().split('T')[0]
       });
       setShowSwapModal(true);
+    } else if (action === 'createPayroll') {
+      // Check permissions
+      if (!hasPayrollManage) {
+        toast.error('You do not have permission to create payroll profiles');
+        return;
+      }
+      
+      // Check if crew is client-created
+      if (crewMember.crew?.clientCreated !== true) {
+        toast.error('Payroll profiles can only be created for client-created crew');
+        return;
+      }
+      
+      console.log('Create Payroll Profile clicked for crew:', crewMember);
+      const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
+      console.log('Crew ID:', crewId, 'Payroll Countries:', payrollCountries);
+      
+      if (!crewId) {
+        toast.error('Crew ID not found');
+        return;
+      }
+      
+      // If payroll countries not loaded yet, fetch them first
+      if (payrollCountries.length === 0) {
+        const loadingToast = toast.loading('Loading payroll countries...');
+        try {
+          const response = await getPayrollCountries();
+          const countries = response.data || [];
+          setPayrollCountries(countries);
+          const saudiCountry = countries.find(c => c.code === 'SA');
+          
+          setPayrollFormData({
+            crew: crewId,
+            payrollCountry: saudiCountry?._id || '',
+            nationality: crewMember.crew?.nationality === 'Saudi Arabia' ? 'Saudi' : 'Expat',
+            iqamaNumber: '',
+            passportNumber: crewMember.crew?.documents?.passport?.name || '',
+            iban: '',
+            basicSalary: '',
+            joinDate: crewMember.joiningDate ? new Date(crewMember.joiningDate).toISOString().split('T')[0] : '',
+            terminationDate: crewMember.signOffDate ? new Date(crewMember.signOffDate).toISOString().split('T')[0] : '',
+            eosEligible: true,
+            allowances: []
+          });
+          toast.dismiss(loadingToast);
+          setShowPayrollModal(true);
+        } catch (error) {
+          console.error('Error fetching payroll countries:', error);
+          toast.dismiss(loadingToast);
+          toast.error('Failed to load payroll countries');
+        }
+      } else {
+        const saudiCountry = payrollCountries.find(c => c.code === 'SA');
+        setPayrollFormData({
+          crew: crewId,
+          payrollCountry: saudiCountry?._id || '',
+          nationality: crewMember.crew?.nationality === 'Saudi Arabia' ? 'Saudi' : 'Expat',
+          iqamaNumber: '',
+          passportNumber: crewMember.crew?.documents?.passport?.name || '',
+          iban: '',
+          basicSalary: '',
+          joinDate: crewMember.joiningDate ? new Date(crewMember.joiningDate).toISOString().split('T')[0] : '',
+          terminationDate: crewMember.signOffDate ? new Date(crewMember.signOffDate).toISOString().split('T')[0] : '',
+          eosEligible: true,
+          allowances: []
+        });
+        console.log('Setting showPayrollModal to true');
+        setShowPayrollModal(true);
+      }
+    } else if (action === 'viewPayroll') {
+      const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
+      navigate(`/client/payroll/profiles?crew=${crewId}`);
     }
   };
 
@@ -682,6 +819,35 @@ const VesselCrewList = () => {
                         </div>
                       )
                     },
+                    ...(hasPayrollView ? [{
+                      key: 'payrollStatus',
+                      label: 'Payroll',
+                      sortable: false,
+                      render: (value, row) => {
+                        // Only show payroll status for client-created crew
+                        const isClientCreated = row.crew?.clientCreated === true;
+                        if (!isClientCreated) {
+                          return <span className="text-xs text-gray-400">-</span>;
+                        }
+                        
+                        const crewId = row.crew?._id || row.crewId || row.crew;
+                        const hasProfile = crewPayrollProfiles[crewId];
+                        return (
+                          <div className="flex items-center gap-2">
+                            {hasProfile ? (
+                              <Badge variant="success" className="text-xs">
+                                <DollarSign className="h-3 w-3 mr-1 inline" />
+                                Profile
+                              </Badge>
+                            ) : (
+                              <Badge variant="default" className="text-xs">
+                                No Profile
+                              </Badge>
+                            )}
+                          </div>
+                        );
+                      }
+                    }] : []),
                     ...(crew.some(m => !m.signOffDate) ? [{
                       key: 'certifications',
                       label: 'Certification Details',
@@ -752,6 +918,49 @@ const VesselCrewList = () => {
                               >
                                 <option value="">Select Action</option>
                                 <option value="viewCrew">View Crew</option>
+                                {(() => {
+                                  // Only show payroll options if:
+                                  // 1. User has payrollView permission
+                                  // 2. Crew is client-created (clientCreated: true)
+                                  // 3. User has payrollManage permission (for creating)
+                                  const isClientCreated = member.crew?.clientCreated === true;
+                                  
+                                  // Debug logging
+                                  if (hasPayrollView) {
+                                    console.log('Payroll Debug for crew:', member.crew?.fullName || member.crew?.name, {
+                                      hasPayrollView,
+                                      hasPayrollManage,
+                                      isClientCreated,
+                                      clientCreated: member.crew?.clientCreated,
+                                      crewData: member.crew
+                                    });
+                                  }
+                                  
+                                  if (!hasPayrollView) {
+                                    console.log('Payroll option hidden: No payrollView permission');
+                                    return null;
+                                  }
+                                  
+                                  if (!isClientCreated) {
+                                    console.log('Payroll option hidden: Crew is not client-created', {
+                                      clientCreated: member.crew?.clientCreated,
+                                      crewId: member.crew?._id
+                                    });
+                                    return null;
+                                  }
+                                  
+                                  const crewId = member.crew?._id || member.crewId || member.crew;
+                                  const hasPayrollProfile = crewPayrollProfiles[crewId];
+                                  
+                                  if (hasPayrollProfile) {
+                                    return <option value="viewPayroll">View Payroll Profile</option>;
+                                  } else if (hasPayrollManage) {
+                                    return <option value="createPayroll">Create Payroll Profile</option>;
+                                  } else {
+                                    console.log('Payroll option hidden: No payrollManage permission');
+                                    return null;
+                                  }
+                                })()}
                                 <option value="relieverName">Reliever Name</option>
                                 <option value="workExtended">Work Extended</option>
                                 <option value="swap">Swap</option>
@@ -1414,6 +1623,60 @@ const VesselCrewList = () => {
           }
         }
       `}</style>
+
+      {/* Create Payroll Profile Modal */}
+      <Modal
+        isOpen={showPayrollModal && !!selectedCrew}
+        title="Create Payroll Profile"
+        onClose={() => {
+            setShowPayrollModal(false);
+            setSelectedCrew(null);
+            setPayrollFormData({
+              crew: '',
+              payrollCountry: '',
+              nationality: 'Saudi',
+              iqamaNumber: '',
+              passportNumber: '',
+              iban: '',
+              basicSalary: '',
+              joinDate: '',
+              terminationDate: '',
+              eosEligible: true,
+              allowances: []
+            });
+          }}
+        >
+          <EmployeeProfileForm
+            profile={payrollFormData}
+            onSubmit={async (data) => {
+              try {
+                if (userType === 'client') {
+                  await createClientPayrollProfile(data);
+                } else {
+                  await createPayrollProfile(data);
+                }
+                toast.success('Payroll profile created successfully');
+                setShowPayrollModal(false);
+                setSelectedCrew(null);
+                // Refresh crew list to update payroll status
+                await fetchCrewList();
+                await checkPayrollProfiles();
+              } catch (error) {
+                console.error('Error creating payroll profile:', error);
+                const errorMessage = error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to create payroll profile';
+                const errorDetails = error.response?.data?.errors || error.response?.data?.details;
+                if (errorDetails) {
+                  console.error('Validation errors:', errorDetails);
+                }
+                toast.error(errorMessage);
+              }
+            }}
+            onCancel={() => {
+              setShowPayrollModal(false);
+              setSelectedCrew(null);
+            }}
+          />
+      </Modal>
     </div>
   );
 };

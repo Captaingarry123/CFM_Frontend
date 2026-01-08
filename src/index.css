@@ -65,3 +65,43 @@
     display: none;
   }
 }
+
+/* Toast Notifications - Ensure they appear above modals (z-index: 10001 > modal z-index: 9999) */
+/* React Hot Toast Container - Target all possible container variations */
+div[class*="react-hot-toast"],
+div[id*="react-hot-toast"],
+body > div[class*="react-hot-toast"],
+body > div[id*="react-hot-toast"],
+div[data-react-hot-toast],
+div[data-react-hot-toast-container] {
+  z-index: 10001 !important;
+  position: fixed !important;
+  pointer-events: none !important;
+}
+
+/* Individual toast notifications and all nested divs */
+div[class*="react-hot-toast"] > *,
+div[id*="react-hot-toast"] > *,
+div[class*="react-hot-toast"] div,
+div[id*="react-hot-toast"] div,
+div[class*="react-hot-toast"] > div,
+div[id*="react-hot-toast"] > div,
+div[class*="react-hot-toast"] > div > div {
+  z-index: 10001 !important;
+  position: relative !important;
+  pointer-events: auto !important;
+}
+
+/* Ensure toast appears above modal overlay - higher specificity */
+.modal-overlay ~ div[class*="react-hot-toast"],
+.modal-overlay ~ div[id*="react-hot-toast"],
+body > div[class*="react-hot-toast"]:not(.modal-overlay),
+body > div[id*="react-hot-toast"]:not(.modal-overlay) {
+  z-index: 10001 !important;
+}
+
+/* Override any modal z-index for toast container */
+body > div[class*="react-hot-toast"] {
+  z-index: 10001 !important;
+  position: fixed !important;
+}

@@ -36,6 +36,7 @@ const Dropdown = ({
   const [dropdownPosition, setDropdownPosition] = useState('bottom');
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [menuStyle, setMenuStyle] = useState({});
+  const [isInModal, setIsInModal] = useState(false);
   const dropdownRef = useRef(null);
   const dropdownMenuRef = useRef(null);
   const justOpenedRef = useRef(false);
@@ -111,7 +112,22 @@ const Dropdown = ({
       
       // For table dropdowns, always use fixed positioning to render outside table
       // On mobile or when overflow would occur, use fixed positioning
-      if (isInTable || isMobile || wouldOverflowRight || wouldOverflowLeft || wouldOverflowBottom || shouldOpenAbove) {
+      const modalCheck = dropdownRef.current.closest('[role="dialog"], .modal, .modal-overlay, .modal-container');
+      setIsInModal(!!modalCheck);
+      
+      // For modals, use absolute positioning relative to the dropdown container
+      // This ensures proper alignment and prevents the dropdown from appearing on the right side
+      if (modalCheck && !isInTable) {
+        // Use absolute positioning for modals - it will align properly with the button
+        setMenuStyle({
+          width: '100%',
+          position: 'absolute',
+          left: '0',
+          right: 'auto',
+          top: 'auto',
+          bottom: 'auto'
+        });
+      } else if (isInTable || isMobile || wouldOverflowRight || wouldOverflowLeft || wouldOverflowBottom || shouldOpenAbove) {
         useFixed = true;
         
         // Calculate left position - always align to left edge of button by default
@@ -178,6 +194,7 @@ const Dropdown = ({
     } else {
       // Reset style when closed
       setMenuStyle({});
+      setIsInModal(false);
     }
   }, [isOpen, isMobile, dropdownPosition]);
 
@@ -376,7 +393,7 @@ const Dropdown = ({
           `}
           style={{
             ...menuStyle,
-            zIndex: 9999,
+            zIndex: isInModal ? 10001 : 9999, // Higher z-index for modals
             maxHeight: isMobile ? '50vh' : '300px',
             overflowY: 'auto',
             overflowX: 'hidden',
