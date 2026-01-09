@@ -78,8 +78,9 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
       submenu: [
         { id: 'payroll-dashboard', label: 'Dashboard', path: '/admin/payroll' },
         { id: 'payroll-profiles', label: 'Employee Profiles', path: '/admin/payroll/profiles' },
+        { id: 'payroll-salary-structures', label: 'Salary Structures', path: '/admin/payroll/salary-structures' },
         { id: 'payroll-analysis', label: 'Advanced Analysis', path: '/admin/payroll/analysis' },
-        { id: 'payroll-settings', label: 'Payroll Settings', path: '/admin/payroll/settings' }
+        { id: 'payroll-countries', label: 'Payroll Countries', path: '/admin/payroll/countries' }
       ]
     },
     { id: 'assignments', label: 'Crew Assignments', icon: Users, path: '/admin/assignments' },

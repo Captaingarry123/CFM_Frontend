@@ -273,6 +273,24 @@ const Payslips = () => {
                     {formatCurrency(selectedPayslip.payrollRunEmployee?.grossSalary || 0)}
                   </p>
                 </div>
+                {selectedPayslip.payrollRunEmployee?.waitingDays && selectedPayslip.payrollRunEmployee.waitingDays.days > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Waiting Days</label>
+                    <div className="text-gray-900">
+                      <div className="font-medium">{selectedPayslip.payrollRunEmployee.waitingDays.days} days</div>
+                      <div className="text-sm text-gray-600">
+                        {selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'full_basic' ? 'Full Basic' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'partial_basic' ? 'Partial Basic (%)' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'fixed_daily_rate' ? 'Fixed Daily Rate' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'unpaid' ? 'Unpaid (Count Days, Pay Zero)' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode}
+                      </div>
+                      <div className={`font-medium ${selectedPayslip.payrollRunEmployee.waitingDays.amount > 0 ? 'text-green-600' : 'text-gray-400'}`}>
+                        {formatCurrency(selectedPayslip.payrollRunEmployee.waitingDays.amount || 0)}
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">GOSI Employee</label>
                   <p className="text-gray-900">

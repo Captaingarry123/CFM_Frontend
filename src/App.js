@@ -41,6 +41,8 @@ import PayrollRunDetail from './modules/payroll/pages/PayrollRunDetail';
 import Payslips from './modules/payroll/pages/Payslips';
 import PayrollReports from './modules/payroll/pages/PayrollReports';
 import PayrollSettings from './modules/payroll/pages/PayrollSettings';
+import PayrollCountryManagement from './modules/payroll/pages/PayrollCountryManagement';
+import SalaryStructures from './modules/payroll/pages/SalaryStructures';
 import PayrollAdvancedAnalysis from './modules/payroll/pages/PayrollAdvancedAnalysis';
 import EmployeeSelfService from './modules/payroll/pages/EmployeeSelfService';
 
@@ -69,7 +71,8 @@ const AdminRoutes = () => {
       <Route path="/payroll/runs/:id" element={<PayrollRunDetail />} />
       <Route path="/payroll/payslips" element={<Payslips />} />
       <Route path="/payroll/reports" element={<PayrollReports />} />
-      <Route path="/payroll/settings" element={<PayrollSettings />} />
+      <Route path="/payroll/countries" element={<PayrollCountryManagement />} />
+      <Route path="/payroll/salary-structures" element={<SalaryStructures />} />
       <Route path="/payroll/analysis" element={<PayrollAdvancedAnalysis />} />
       <Route path="/payroll/employee" element={<EmployeeSelfService />} />
       <Route path="*" element={<Navigate to="/admin/dashboard" />} />
@@ -100,6 +103,7 @@ const ClientRoutes = () => {
       <Route path="/payroll/payslips" element={<Payslips />} />
       <Route path="/payroll/reports" element={<PayrollReports />} />
       <Route path="/payroll/settings" element={<PayrollSettings />} />
+      <Route path="/payroll/salary-structures" element={<SalaryStructures />} />
       <Route path="/payroll/employee" element={<EmployeeSelfService />} />
       <Route path="*" element={<Navigate to="/client/portal" />} />
     </Routes>

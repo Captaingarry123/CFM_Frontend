@@ -5,7 +5,7 @@ import { useSidebar } from '../../../contexts/SidebarContext';
 import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
-import { Card, Table, Button, Badge, Loading, Modal } from '../../../components/common';
+import { Card, Table, Button, Badge, Loading, Modal, Input, Dropdown } from '../../../components/common';
 import { 
   ArrowLeft, 
   CheckCircle, 
@@ -13,7 +13,9 @@ import {
   FileText, 
   Download,
   Calculator,
-  AlertCircle
+  AlertCircle,
+  Edit,
+  X
 } from 'lucide-react';
 import { 
   getPayrollRun,
@@ -24,7 +26,8 @@ import {
   generatePayslips,
   validateWPSExport,
   exportWPS,
-  downloadWPS
+  downloadWPS,
+  updateEmployeeWaitingDays
 } from '../services/payrollApi';
 import { formatCurrency, formatDate, getStatusBadgeVariant } from '../utils/payrollConstants';
 import { MONTHS } from '../utils/payrollConstants';
@@ -46,9 +49,8 @@ const PayrollRunDetail = () => {
   }, [isClient, navigate]);
   
   // Check payroll permissions for clients
-  const hasPayrollManage = isClient && (user?.permissions?.payrollManage !== undefined 
-    ? user.permissions.payrollManage 
-    : false);
+  // Default to true for backward compatibility (if permission is undefined, allow access)
+  const hasPayrollManage = isClient && (user?.permissions?.payrollManage !== false);
   
   const [loading, setLoading] = useState(true);
   const [run, setRun] = useState(null);
@@ -56,6 +58,13 @@ const PayrollRunDetail = () => {
   const [showWPSModal, setShowWPSModal] = useState(false);
   const [wpsValidation, setWpsValidation] = useState(null);
   const [validationErrors, setValidationErrors] = useState(null);
+  const [showWaitingDaysModal, setShowWaitingDaysModal] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [waitingDaysForm, setWaitingDaysForm] = useState({
+    days: 0,
+    payMode: 'unpaid',
+    amount: 0
+  });
 
   useEffect(() => {
     fetchRunDetails();
@@ -69,7 +78,15 @@ const PayrollRunDetail = () => {
         getPayrollRunEmployees(id)
       ]);
       setRun(runResponse.data);
-      setEmployees(employeesResponse.data.employees || []);
+      const employeesData = employeesResponse.data.employees || [];
+      
+      // Debug: Log waiting days data
+      console.log('Employees with Waiting Days:', employeesData.map(emp => ({
+        name: emp.employeeProfile?.crew?.fullName,
+        waitingDays: emp.waitingDays
+      })));
+      
+      setEmployees(employeesData);
       
       // Load validation errors from run if they exist
       if (runResponse.data?.validationErrors && runResponse.data.validationErrors.length > 0) {
@@ -191,6 +208,52 @@ const PayrollRunDetail = () => {
     }
   };
 
+  const handleEditWaitingDays = (employee) => {
+    setSelectedEmployee(employee);
+    const waitingDays = employee.waitingDays || { days: 0, payMode: 'unpaid', amount: 0 };
+    setWaitingDaysForm({
+      days: waitingDays.days || 0,
+      payMode: waitingDays.payMode || 'unpaid',
+      amount: waitingDays.amount || 0
+    });
+    setShowWaitingDaysModal(true);
+  };
+
+  const handleSaveWaitingDays = async () => {
+    if (!selectedEmployee) return;
+    
+    try {
+      const days = Number(waitingDaysForm.days || 0);
+      const amount = Number(waitingDaysForm.amount || 0);
+      
+      if (days < 0) {
+        toast.error('Days cannot be negative');
+        return;
+      }
+      
+      if (waitingDaysForm.payMode !== 'unpaid' && amount <= 0) {
+        toast.error('Amount must be greater than 0 for paid waiting days');
+        return;
+      }
+      
+      await updateEmployeeWaitingDays(id, selectedEmployee._id, {
+        days: days,
+        payMode: waitingDaysForm.payMode,
+        amount: amount,
+        includedInGross: waitingDaysForm.payMode !== 'unpaid'
+      });
+      
+      toast.success('Waiting days updated successfully');
+      setShowWaitingDaysModal(false);
+      setSelectedEmployee(null);
+      setWaitingDaysForm({ days: 0, payMode: 'unpaid', amount: 0 });
+      fetchRunDetails(); // Refresh data
+    } catch (error) {
+      console.error('Error updating waiting days:', error);
+      toast.error(error.response?.data?.message || 'Failed to update waiting days');
+    }
+  };
+
   const employeeColumns = [
     {
       key: 'employeeProfile',
@@ -215,6 +278,64 @@ const PayrollRunDetail = () => {
       key: 'allowances',
       label: 'Allowances',
       render: (value) => formatCurrency(value || 0)
+    },
+    {
+      key: 'waitingDays',
+      label: 'Waiting Days',
+      render: (value, row) => {
+        const days = Number(value?.days || 0);
+        const payModeLabels = {
+          'full_basic': 'Full Basic',
+          'partial_basic': 'Partial Basic (%)',
+          'fixed_daily_rate': 'Fixed Daily Rate',
+          'unpaid': 'Unpaid (Count Days, Pay Zero)'
+        };
+        const payModeLabel = payModeLabels[value?.payMode] || value?.payMode || 'Unpaid';
+        const amount = Number(value?.amount || 0);
+        const canEdit = hasPayrollManage && run && (run.status === 'draft' || run.status === 'approved');
+        
+        // Debug log (remove after testing)
+        if (!canEdit && run) {
+          console.log('Edit button hidden:', {
+            hasPayrollManage,
+            runStatus: run.status,
+            isClient,
+            permissions: user?.permissions
+          });
+        }
+        
+        return (
+          <div className="text-sm text-left min-w-[120px]">
+            {days > 0 ? (
+              <>
+                <div className="font-medium text-gray-900">{days} days</div>
+                <div className="text-gray-500 text-xs mt-0.5">{payModeLabel}</div>
+                <div className={`mt-1 font-medium ${amount > 0 ? 'text-green-600' : 'text-gray-400'}`}>
+                  {formatCurrency(amount)}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <span className="text-gray-400">-</span>
+              </div>
+            )}
+            {canEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  handleEditWaitingDays(row);
+                }}
+                className="mt-2 w-full text-blue-600 hover:text-blue-800 hover:bg-blue-100 text-xs flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border-2 border-blue-400 bg-blue-50 transition-all font-medium shadow-sm hover:shadow-md"
+                title="Edit Waiting Days"
+              >
+                <Edit className="h-4 w-4" />
+                <span className="font-semibold">Edit</span>
+              </button>
+            )}
+          </div>
+        );
+      }
     },
     {
       key: 'grossSalary',
@@ -524,6 +645,116 @@ const PayrollRunDetail = () => {
                     Download WPS File
                   </Button>
                 )}
+              </div>
+            </div>
+          )}
+        </Modal>
+
+        {/* Edit Waiting Days Modal */}
+        <Modal
+          isOpen={showWaitingDaysModal}
+          title="Edit Waiting Days"
+          onClose={() => {
+            setShowWaitingDaysModal(false);
+            setSelectedEmployee(null);
+            setWaitingDaysForm({ days: 0, payMode: 'unpaid', amount: 0 });
+          }}
+          size="md"
+        >
+          {selectedEmployee && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Employee
+                </label>
+                <p className="text-gray-900">
+                  {selectedEmployee.employeeProfile?.crew?.fullName || 'N/A'}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Days *
+                </label>
+                <Input
+                  type="number"
+                  value={waitingDaysForm.days}
+                  onChange={(e) => {
+                    const days = parseInt(e.target.value) || 0;
+                    setWaitingDaysForm({ ...waitingDaysForm, days });
+                  }}
+                  min="0"
+                  placeholder="Enter number of waiting days"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Pay Mode *
+                </label>
+                <Dropdown
+                  value={waitingDaysForm.payMode}
+                  onChange={(value) => {
+                    setWaitingDaysForm({ ...waitingDaysForm, payMode: value });
+                  }}
+                  options={[
+                    { label: 'Full Basic', value: 'full_basic' },
+                    { label: 'Partial Basic (%)', value: 'partial_basic' },
+                    { label: 'Fixed Daily Rate', value: 'fixed_daily_rate' },
+                    { label: 'Unpaid (Count Days, Pay Zero)', value: 'unpaid' }
+                  ]}
+                  required
+                />
+              </div>
+
+              {waitingDaysForm.payMode !== 'unpaid' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Amount (SAR) *
+                  </label>
+                  <Input
+                    type="number"
+                    value={waitingDaysForm.amount}
+                    onChange={(e) => {
+                      setWaitingDaysForm({ 
+                        ...waitingDaysForm, 
+                        amount: parseFloat(e.target.value) || 0 
+                      });
+                    }}
+                    min="0"
+                    step="0.01"
+                    placeholder="Enter amount"
+                    required
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    {waitingDaysForm.payMode === 'full_basic' && 'Full basic salary rate will be calculated automatically'}
+                    {waitingDaysForm.payMode === 'partial_basic' && 'Partial percentage will be applied from settings'}
+                    {waitingDaysForm.payMode === 'fixed_daily_rate' && 'Fixed daily rate from settings will be used'}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setShowWaitingDaysModal(false);
+                    setSelectedEmployee(null);
+                    setWaitingDaysForm({ days: 0, payMode: 'unpaid', amount: 0 });
+                  }}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleSaveWaitingDays}
+                  disabled={waitingDaysForm.days < 0 || (waitingDaysForm.payMode !== 'unpaid' && waitingDaysForm.amount <= 0)}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Save
+                </Button>
               </div>
             </div>
           )}

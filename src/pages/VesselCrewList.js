@@ -46,6 +46,8 @@ const VesselCrewList = () => {
     effectiveDate: new Date().toISOString().split('T')[0]
   });
   const [showPayrollModal, setShowPayrollModal] = useState(false);
+  const [showUpdateCrewModal, setShowUpdateCrewModal] = useState(false);
+  const [updatingCrew, setUpdatingCrew] = useState(false);
   const [payrollCountries, setPayrollCountries] = useState([]);
   const [crewPayrollProfiles, setCrewPayrollProfiles] = useState({}); // Map of crewId -> payroll profile
   const [payrollFormData, setPayrollFormData] = useState({
@@ -1306,6 +1308,12 @@ const VesselCrewList = () => {
                         <span className="font-medium text-gray-700 w-32">Rank:</span>
                         <span className="text-gray-900">{viewedCrewDetails.rank}</span>
                       </div>
+                      {viewedCrewDetails.employeePosition && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-32">Employee Position:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.employeePosition}</span>
+                        </div>
+                      )}
                       <div className="flex">
                         <span className="font-medium text-gray-700 w-32">Nationality:</span>
                         <span className="text-gray-900">{viewedCrewDetails.nationality}</span>
@@ -1535,6 +1543,73 @@ const VesselCrewList = () => {
                     </div>
                   </div>
                 )}
+
+                {/* Bank Account Details */}
+                {viewedCrewDetails.bankAccount && (
+                  <div className="mt-6 px-5">
+                    <h4 className="text-md font-semibold text-gray-900 mb-3">Bank Account Details</h4>
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {viewedCrewDetails.bankAccount.holderName && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Account Holder Name:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.bankAccount.accountNumber && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Account Number:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.bankAccount.swiftCode && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Swift Code:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.bankAccount.bankName && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Bank Name:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.bankAccount.bankAddress && (
+                          <div className="flex md:col-span-2">
+                            <span className="font-medium text-gray-700 w-40">Bank Address:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Update Button */}
+                <div className="mt-6 px-5 pb-4 border-t pt-4">
+                  <button
+                    onClick={async () => {
+                      try {
+                        // Fetch full crew data (with email and phone) for update form
+                        if (viewedCrewDetails?._id) {
+                          const response = await api.get(`/crew/${viewedCrewDetails._id}`);
+                          setViewedCrewDetails(response.data);
+                        }
+                        setShowCrewDetailModal(false);
+                        setShowUpdateCrewModal(true);
+                      } catch (error) {
+                        console.error('Error fetching full crew data:', error);
+                        toast.error('Failed to load crew data for update');
+                      }
+                    }}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Update Crew Details
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="text-center py-8">
@@ -1677,7 +1752,457 @@ const VesselCrewList = () => {
             }}
           />
       </Modal>
+
+      {/* Update Crew Modal */}
+      <Modal
+        isOpen={showUpdateCrewModal && !!viewedCrewDetails}
+        title="Update Crew Details"
+        onClose={() => {
+          setShowUpdateCrewModal(false);
+        }}
+        size="xl"
+      >
+        {viewedCrewDetails && (
+          <UpdateCrewForm
+            crew={viewedCrewDetails}
+            onUpdate={async (updatedData) => {
+              try {
+                setUpdatingCrew(true);
+                await api.put(`/crew/${viewedCrewDetails._id}`, updatedData);
+                toast.success('Crew details updated successfully');
+                setShowUpdateCrewModal(false);
+                // Refresh crew details
+                if (viewedCrewDetails._id) {
+                  const response = await api.get(`/crew/${viewedCrewDetails._id}`);
+                  setViewedCrewDetails(response.data);
+                }
+                // Refresh crew list
+                await fetchCrewList();
+              } catch (error) {
+                console.error('Error updating crew:', error);
+                const errorMessage = error.response?.data?.message || 'Failed to update crew details';
+                toast.error(errorMessage);
+              } finally {
+                setUpdatingCrew(false);
+              }
+            }}
+            onCancel={() => setShowUpdateCrewModal(false)}
+            updating={updatingCrew}
+          />
+        )}
+      </Modal>
     </div>
+  );
+};
+
+// Update Crew Form Component
+const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
+  // Helper function to initialize form data from crew object
+  const initializeFormData = (crewData) => {
+    if (!crewData) return {};
+    
+    return {
+      fullName: crewData.fullName || '',
+      email: crewData.email || '',
+      phone: crewData.phone || '',
+      phoneCountryCode: crewData.phoneCountryCode || '+91',
+      rank: crewData.rank || '',
+      employeePosition: crewData.employeePosition || '',
+      nationality: crewData.nationality || '',
+      dateOfBirth: crewData.dateOfBirth ? new Date(crewData.dateOfBirth).toISOString().split('T')[0] : '',
+      availabilityDate: crewData.availabilityDate ? new Date(crewData.availabilityDate).toISOString().split('T')[0] : '',
+      vesselType: crewData.vesselType || '',
+      preferredVesselType: crewData.preferredVesselType || '',
+      seaTimeSummary: crewData.seaTimeSummary || '',
+      additionalNotes: crewData.additionalNotes || '',
+      // Next of Kin
+      nextOfKinFullName: crewData.nextOfKin?.fullName || '',
+      nextOfKinRelationship: crewData.nextOfKin?.relationship || '',
+      nextOfKinPhone: crewData.nextOfKin?.phone || '',
+      nextOfKinPhoneCountryCode: crewData.nextOfKin?.phoneCountryCode || '+91',
+      nextOfKinEmail: crewData.nextOfKin?.email || '',
+      nextOfKinAddress: crewData.nextOfKin?.address || '',
+      // Uniform Details
+      coverallSize: crewData.uniformDetails?.coverallSize || '',
+      shoeSize: crewData.uniformDetails?.shoeSize || '',
+      // Bank Account
+      bankAccountHolderName: crewData.bankAccount?.holderName || '',
+      bankAccountNumber: crewData.bankAccount?.accountNumber || '',
+      bankSwiftCode: crewData.bankAccount?.swiftCode || '',
+      bankName: crewData.bankAccount?.bankName || '',
+      bankAddress: crewData.bankAccount?.bankAddress || ''
+    };
+  };
+
+  const [formData, setFormData] = useState(() => initializeFormData(crew));
+
+  // Update formData when crew prop changes
+  useEffect(() => {
+    if (crew) {
+      setFormData(initializeFormData(crew));
+    }
+  }, [crew]);
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onUpdate(formData);
+  };
+
+  const RANKS = [
+    'Master / Captain', 'Chief Officer', '2nd Officer', '3rd Officer',
+    'Chief Engineer', '2nd Engineer', 'ETO', 'AB (Able Seaman)',
+    'OS (Ordinary Seaman)', 'Bosun', 'Motorman', 'Oiler',
+    'Cook / Chief Cook', 'Messman', 'Deck Cadet', 'Engine Cadet',
+    'Welder / Fitter', 'Rigger', 'Crane Operator', 'HLO / HDA',
+    'Marine Electrician', 'Safety Officer', 'Yacht Skipper / Delivery Crew',
+    'Project Engineer', 'Marine Surveyor', 'Others'
+  ];
+
+  const EMPLOYEE_POSITIONS = [
+    'Master',
+    'Chief officer',
+    'Chief engineer',
+    'Second engineer',
+    'Second officer',
+    'Third engineer',
+    'Third officer',
+    'Welder',
+    'Fitter',
+    'Oiler',
+    'Bosun',
+    'Ab',
+    'Deck cadet'
+  ];
+
+  const COUNTRIES = [
+    'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia',
+    'Australia', 'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium',
+    'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria',
+    'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad',
+    'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus', 'Czech Republic',
+    'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea',
+    'Eritrea', 'Estonia', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana',
+    'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland',
+    'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan',
+    'Kenya', 'Kiribati', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya',
+    'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta',
+    'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia',
+    'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand',
+    'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau',
+    'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Qatar',
+    'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines',
+    'Samoa', 'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone',
+    'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan',
+    'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania',
+    'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu',
+    'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu',
+    'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
+  ];
+
+  const COVERALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+  const SHOE_SIZES = [
+    '5', '5.5', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12', '12.5', '13',
+    '13.5', '14', '14.5', '15'
+  ];
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 max-h-[70vh] overflow-y-auto px-1">
+      {/* Personal Information */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+            <Input
+              value={formData.fullName}
+              onChange={(e) => handleChange('fullName', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+            <Input
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleChange('email', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+            <div className="flex gap-2">
+              <Input
+                value={formData.phoneCountryCode}
+                onChange={(e) => handleChange('phoneCountryCode', e.target.value)}
+                className="w-24"
+                placeholder="+91"
+              />
+              <Input
+                value={formData.phone}
+                onChange={(e) => handleChange('phone', e.target.value)}
+                className="flex-1"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Rank *</label>
+            <Input
+              value={formData.rank}
+              onChange={(e) => handleChange('rank', e.target.value)}
+              placeholder="Enter rank (e.g., Chief Officer, Master, etc.)"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Employee Position</label>
+            <Dropdown
+              options={EMPLOYEE_POSITIONS.map(p => ({ label: p, value: p }))}
+              value={formData.employeePosition}
+              onChange={(value) => handleChange('employeePosition', value)}
+              placeholder="Select employee position"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Nationality *</label>
+            <Dropdown
+              options={COUNTRIES.map(c => ({ label: c, value: c }))}
+              value={formData.nationality}
+              onChange={(value) => handleChange('nationality', value)}
+              placeholder="Select nationality"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth *</label>
+            <Input
+              type="date"
+              value={formData.dateOfBirth}
+              onChange={(e) => handleChange('dateOfBirth', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Availability Date *</label>
+            <Input
+              type="date"
+              value={formData.availabilityDate}
+              onChange={(e) => handleChange('availabilityDate', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Type</label>
+            <Input
+              value={formData.vesselType}
+              onChange={(e) => handleChange('vesselType', e.target.value)}
+              placeholder="Vessel Type (Optional)"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Vessel Type</label>
+            <Dropdown
+              options={[
+                { label: 'Select Preferred Vessel Type', value: '' },
+                { label: 'Tanker', value: 'Tanker' },
+                { label: 'AHTS', value: 'AHTS' },
+                { label: 'Yacht', value: 'Yacht' },
+                { label: 'Barge', value: 'Barge' },
+                { label: 'Container', value: 'Container' },
+                { label: 'Bulk Carrier', value: 'Bulk Carrier' },
+                { label: 'Offshore', value: 'Offshore' },
+                { label: 'Other', value: 'Other' }
+              ]}
+              value={formData.preferredVesselType}
+              onChange={(value) => handleChange('preferredVesselType', value)}
+              placeholder="Select preferred vessel type"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Professional Information */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Professional Information</h3>
+        <div className="grid grid-cols-1 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Sea Time Summary / Work Experience</label>
+            <textarea
+              value={formData.seaTimeSummary}
+              onChange={(e) => handleChange('seaTimeSummary', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              rows={5}
+              placeholder="Describe sea time experience and work experience"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Next of Kin */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Next of Kin Details</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+            <Input
+              value={formData.nextOfKinFullName}
+              onChange={(e) => handleChange('nextOfKinFullName', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Relationship *</label>
+            <Input
+              value={formData.nextOfKinRelationship}
+              onChange={(e) => handleChange('nextOfKinRelationship', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+            <div className="flex gap-2">
+              <Input
+                value={formData.nextOfKinPhoneCountryCode}
+                onChange={(e) => handleChange('nextOfKinPhoneCountryCode', e.target.value)}
+                className="w-24"
+                placeholder="+91"
+              />
+              <Input
+                value={formData.nextOfKinPhone}
+                onChange={(e) => handleChange('nextOfKinPhone', e.target.value)}
+                className="flex-1"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <Input
+              type="email"
+              value={formData.nextOfKinEmail}
+              onChange={(e) => handleChange('nextOfKinEmail', e.target.value)}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Address *</label>
+            <textarea
+              value={formData.nextOfKinAddress}
+              onChange={(e) => handleChange('nextOfKinAddress', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              rows={3}
+              required
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Uniform Details */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Uniform Details</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Coverall Size *</label>
+            <Dropdown
+              options={COVERALL_SIZES.map(s => ({ label: s, value: s }))}
+              value={formData.coverallSize}
+              onChange={(value) => handleChange('coverallSize', value)}
+              placeholder="Select size"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Shoe Size *</label>
+            <Dropdown
+              options={SHOE_SIZES.map(s => ({ label: s, value: s }))}
+              value={formData.shoeSize}
+              onChange={(value) => handleChange('shoeSize', value)}
+              placeholder="Select size"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Bank Account Details */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Bank Account Details</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Account Holder Name *</label>
+            <Input
+              value={formData.bankAccountHolderName}
+              onChange={(e) => handleChange('bankAccountHolderName', e.target.value)}
+              required
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Account Number *</label>
+            <Input
+              value={formData.bankAccountNumber}
+              onChange={(e) => handleChange('bankAccountNumber', e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Swift Code (Optional)</label>
+            <Input
+              value={formData.bankSwiftCode}
+              onChange={(e) => handleChange('bankSwiftCode', e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Bank Name *</label>
+            <Input
+              value={formData.bankName}
+              onChange={(e) => handleChange('bankName', e.target.value)}
+              required
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Bank Address *</label>
+            <textarea
+              value={formData.bankAddress}
+              onChange={(e) => handleChange('bankAddress', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              rows={3}
+              required
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Additional Notes */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+        <textarea
+          value={formData.additionalNotes}
+          onChange={(e) => handleChange('additionalNotes', e.target.value)}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+          rows={3}
+        />
+      </div>
+
+      {/* Buttons */}
+      <div className="flex gap-3 pt-4 border-t">
+        <Button
+          type="button"
+          onClick={onCancel}
+          variant="secondary"
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          variant="primary"
+          className="flex-1"
+          disabled={updating}
+        >
+          {updating ? 'Updating...' : 'Update Crew'}
+        </Button>
+      </div>
+    </form>
   );
 };
 

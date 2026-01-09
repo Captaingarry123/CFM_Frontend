@@ -22,6 +22,22 @@ const RANKS = [
   'Project Engineer', 'Marine Surveyor', 'Others'
 ];
 
+const EMPLOYEE_POSITIONS = [
+  'Master',
+  'Chief officer',
+  'Chief engineer',
+  'Second engineer',
+  'Second officer',
+  'Third engineer',
+  'Third officer',
+  'Welder',
+  'Fitter',
+  'Oiler',
+  'Bosun',
+  'Ab',
+  'Deck cadet'
+];
+
 const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']
 
 const TANKERS_ENERGY_VESSELS = ['VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO'];
@@ -107,11 +123,18 @@ const ClientCrewRegistration = () => {
       return value !== undefined && value !== null && value !== '';
     });
     
-    // Check Required Documents (Section 4)
+    // Check Bank Account Details (Section 2)
+    const bankAccountFields = ['bankAccountHolderName', 'bankAccountNumber', 'bankName', 'bankAddress'];
+    const hasAllBankAccount = bankAccountFields.every(field => {
+      const value = formValues[field];
+      return value !== undefined && value !== null && value !== '';
+    });
+    
+    // Check Required Documents (Section 5)
     const requiredDocs = ['cv', 'passport'];
     const hasAllDocs = requiredDocs.every(doc => uploadedFiles[doc]);
     
-    return hasAllPersonal && hasAllNextOfKin && hasAllDocs;
+    return hasAllPersonal && hasAllNextOfKin && hasAllBankAccount && hasAllDocs;
   };
 
   // Function to validate current section before moving to next
@@ -163,15 +186,37 @@ const ClientCrewRegistration = () => {
         }
         return true;
         
-      case 2: // Professional Information - Part 2
+      case 2: // Bank Account Details
+        const bankAccountFields = ['bankAccountHolderName', 'bankAccountNumber', 'bankName', 'bankAddress'];
+        // Check if all fields have values first
+        const hasAllBankAccountValues = bankAccountFields.every(field => {
+          const value = formValues[field];
+          return value !== undefined && value !== null && value !== '';
+        });
+        
+        if (!hasAllBankAccountValues) {
+          await trigger(bankAccountFields);
+          toast.error('Please fill all required fields in Bank Account Details');
+          return false;
+        }
+        
+        // Validate format if values exist
+        const bankAccountValid = await trigger(bankAccountFields);
+        if (!bankAccountValid) {
+          toast.error('Please correct the errors in Bank Account Details');
+          return false;
+        }
+        return true;
+        
+      case 3: // Professional Information - Part 2
         // Sea Time Summary is now optional, no validation needed
         return true;
         
-      case 3: // Certification Details
+      case 4: // Certification Details
         // All certification fields are now optional, no validation needed
         return true;
         
-      case 4: // Documents - Part 1 (Required Documents)
+      case 5: // Documents - Part 1 (Required Documents)
         const requiredDocs = ['cv', 'passport'];
         const missingDocs = requiredDocs.filter(doc => !uploadedFiles[doc]);
         if (missingDocs.length > 0) {
@@ -194,7 +239,7 @@ const ClientCrewRegistration = () => {
 
   // Function to scroll to next section
   const scrollToNextSection = async () => {
-    if (currentSection < 5) {
+    if (currentSection < 6) {
       const isValid = await validateCurrentSection();
       if (isValid) {
         setCurrentSection(currentSection + 1);
@@ -611,7 +656,7 @@ const ClientCrewRegistration = () => {
                 >
                   Cancel
                 </button>
-                {currentSection < 5 ? (
+                {currentSection < 6 ? (
                   <button
                     type="button"
                     onClick={scrollToNextSection}
@@ -885,6 +930,19 @@ const ClientCrewRegistration = () => {
                           placeholder="Enter your rank"
                         />
                         {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Employee Position *</label>
+                        <select
+                          {...register('employeePosition')}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                          defaultValue=""
+                        >
+                          <option value="" disabled className="text-gray-500">Select employee position</option>
+                          {EMPLOYEE_POSITIONS.map(position => <option key={position} value={position}>{position}</option>)}
+                        </select>
+                        {errors.employeePosition && <p className="text-red-500 text-xs mt-1">{errors.employeePosition.message}</p>}
                       </div>
 
                       <div>
@@ -1215,7 +1273,81 @@ const ClientCrewRegistration = () => {
                       
                     </div>
 
-                      {/* Section 2: Professional Information - Part 2 (Additional Info) */}
+                      {/* Section 2: Bank Account Details */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                      <div className="space-y-3 flex-1">
+                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                          <div className="flex items-center">
+                            <img 
+                              src="/Crewdex.png?v=1" 
+                              alt="CFM Logo" 
+                              className="h-10"
+                            />
+                            Bank Account Details (For International/Local Crew)
+                          </div>
+                        </h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div className="md:col-span-2">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Account Holder Name *</label>
+                            <input
+                              type="text"
+                              {...register('bankAccountHolderName', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Account holder name"
+                            />
+                            {errors.bankAccountHolderName && <p className="text-red-500 text-xs mt-1">{errors.bankAccountHolderName.message}</p>}
+                          </div>
+
+                          <div className="md:col-span-2">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Account Number *</label>
+                            <input
+                              type="text"
+                              {...register('bankAccountNumber', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Bank account number"
+                            />
+                            {errors.bankAccountNumber && <p className="text-red-500 text-xs mt-1">{errors.bankAccountNumber.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Swift Code (Optional)</label>
+                            <input
+                              type="text"
+                              {...register('bankSwiftCode')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="SWIFT/BIC code"
+                            />
+                            {errors.bankSwiftCode && <p className="text-red-500 text-xs mt-1">{errors.bankSwiftCode.message}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Name *</label>
+                            <input
+                              type="text"
+                              {...register('bankName', { required: 'Required' })}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Bank name"
+                            />
+                            {errors.bankName && <p className="text-red-500 text-xs mt-1">{errors.bankName.message}</p>}
+                          </div>
+
+                          <div className="md:col-span-2">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Address *</label>
+                            <textarea
+                              {...register('bankAddress', { required: 'Required' })}
+                              rows={3}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Bank address"
+                            />
+                            {errors.bankAddress && <p className="text-red-500 text-xs mt-1">{errors.bankAddress.message}</p>}
+                          </div>
+                        </div>
+                      </div>
+                      
+                    </div>
+
+                      {/* Section 3: Professional Information - Part 2 (Additional Info) */}
                       <div className="min-w-full w-full flex-shrink-0 overflow-hidden p-6 flex flex-col">
                       <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar min-h-0">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
@@ -1253,7 +1385,7 @@ const ClientCrewRegistration = () => {
                       </div>
                     </div>
 
-                      {/* Section 3: Certification Details */}
+                      {/* Section 4: Certification Details */}
                       <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
@@ -1413,7 +1545,7 @@ const ClientCrewRegistration = () => {
                       
                     </div>
 
-                      {/* Section 4: Documents - Part 1 (Required Documents) */}
+                      {/* Section 5: Documents - Part 1 (Required Documents) */}
                       <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
@@ -1445,7 +1577,7 @@ const ClientCrewRegistration = () => {
                       
                     </div>
 
-                      {/* Section 5: Documents - Part 2 (All Optional Documents - Compact) */}
+                      {/* Section 6: Documents - Part 2 (All Optional Documents - Compact) */}
                       <div className="min-w-full w-full flex-shrink-0 p-6">
                       <div className="space-y-3 flex-1">
                         <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">

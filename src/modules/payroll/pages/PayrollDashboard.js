@@ -26,7 +26,8 @@ import {
   UserPlus,
   BarChart3,
   Edit,
-  Trash2
+  Trash2,
+  Layers
 } from 'lucide-react';
 import { 
   getClientPayrollRuns, 
@@ -1223,14 +1224,14 @@ const PayrollDashboard = () => {
           <nav className="flex space-x-8" aria-label="Tabs">
             {[
               { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-              // Settings tab only for admin (skip/hide for client in dashboard)
-              ...(!isClient ? [{ id: 'settings', label: 'Payroll Settings', icon: Settings }] : []),
-              // Other tabs only for clients
+              // Settings tab only for clients (admin uses country management separately)
               ...(isClient ? [
                 { id: 'profiles', label: 'Employee Profiles', icon: Users },
+                { id: 'salary-structures', label: 'Salary Structures', icon: Layers },
                 { id: 'runs', label: 'Payroll Runs', icon: FileText },
                 { id: 'payslips', label: 'Payslips', icon: Download },
-                { id: 'reports', label: 'Reports', icon: TrendingUp }
+                { id: 'reports', label: 'Reports', icon: TrendingUp },
+                { id: 'settings', label: 'Payroll Settings', icon: Settings }
               ] : [])
             ].map((tab) => {
               const Icon = tab.icon;
@@ -1240,8 +1241,16 @@ const PayrollDashboard = () => {
                   key={tab.id}
                   onClick={() => {
                     if (tab.id === 'settings') {
-                      // Navigate to settings page (both admin and client)
-                      navigate(isClient ? '/client/payroll/settings' : '/admin/payroll/settings');
+                      // Navigate to settings page (only for clients)
+                      if (isClient) {
+                        navigate('/client/payroll/settings');
+                      } else {
+                        // Admin should go to country management
+                        navigate('/admin/payroll/countries');
+                      }
+                    } else if (tab.id === 'salary-structures') {
+                      // Navigate to salary structures page
+                      navigate(isClient ? '/client/payroll/salary-structures' : '/admin/payroll/salary-structures');
                     } else if (tab.id === 'dashboard') {
                       // Navigate to dashboard
                       navigate(isClient ? '/client/payroll' : '/admin/payroll');
@@ -1253,7 +1262,7 @@ const PayrollDashboard = () => {
                   }}
                   className={`
                     flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm
-                    ${isActive || (tab.id === 'settings' && location.pathname.includes('/settings'))
+                    ${isActive || (tab.id === 'settings' && location.pathname.includes('/settings')) || (tab.id === 'salary-structures' && location.pathname.includes('/salary-structures'))
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                     }
@@ -2672,6 +2681,24 @@ const PayrollDashboard = () => {
                     {formatCurrency(selectedPayslip.payrollRunEmployee?.grossSalary || 0)}
                   </p>
                 </div>
+                {selectedPayslip.payrollRunEmployee?.waitingDays && selectedPayslip.payrollRunEmployee.waitingDays.days > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Waiting Days</label>
+                    <div className="text-gray-900">
+                      <div className="font-medium">{selectedPayslip.payrollRunEmployee.waitingDays.days} days</div>
+                      <div className="text-sm text-gray-600">
+                        {selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'full_basic' ? 'Full Basic' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'partial_basic' ? 'Partial Basic (%)' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'fixed_daily_rate' ? 'Fixed Daily Rate' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode === 'unpaid' ? 'Unpaid (Count Days, Pay Zero)' :
+                         selectedPayslip.payrollRunEmployee.waitingDays.payMode}
+                      </div>
+                      <div className={`font-medium ${selectedPayslip.payrollRunEmployee.waitingDays.amount > 0 ? 'text-green-600' : 'text-gray-400'}`}>
+                        {formatCurrency(selectedPayslip.payrollRunEmployee.waitingDays.amount || 0)}
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">GOSI Employee</label>
                   <p className="text-gray-900">

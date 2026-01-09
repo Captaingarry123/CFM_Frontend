@@ -53,6 +53,14 @@ export const createSalaryStructure = (data) => {
   return api.post('/payroll/salary-structures', data);
 };
 
+export const updateSalaryStructure = (id, data) => {
+  return api.put(`/payroll/salary-structures/${id}`, data);
+};
+
+export const deleteSalaryStructure = (id) => {
+  return api.delete(`/payroll/salary-structures/${id}`);
+};
+
 // Payroll Runs
 export const getPayrollRuns = (params) => {
   return api.get('/payroll/runs', { params });
@@ -84,6 +92,10 @@ export const lockPayrollRun = (id) => {
 
 export const getPayrollRunEmployees = (id, params) => {
   return api.get(`/payroll/runs/${id}/employees`, { params });
+};
+
+export const updateEmployeeWaitingDays = (runId, employeeId, data) => {
+  return api.put(`/payroll/runs/${runId}/employees/${employeeId}/waiting-days`, data);
 };
 
 // Payslips
