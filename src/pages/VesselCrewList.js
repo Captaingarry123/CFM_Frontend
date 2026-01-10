@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useDropzone } from 'react-dropzone';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
@@ -1354,11 +1355,12 @@ const VesselCrewList = () => {
                       <div className="flex">
                         <span className="font-medium text-gray-700 w-32">Status:</span>
                         <span className={`px-2 py-1 text-xs rounded-full ${
-                          viewedCrewDetails.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'bg-green-100 text-green-800' :
                           viewedCrewDetails.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                           'bg-gray-100 text-gray-800'
                         }`}>
-                          {viewedCrewDetails.status || 'Pending'}
+                          {viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'Onboard' : 
+                           viewedCrewDetails.status || 'Pending'}
                         </span>
                       </div>
                       {viewedCrewDetails.clientCreated && (
@@ -1478,72 +1480,6 @@ const VesselCrewList = () => {
                   </div>
                 )}
 
-                {/* Documents Section */}
-                {viewedCrewDetails.documents && Object.keys(viewedCrewDetails.documents).length > 0 && (
-                  <div className="mt-6 px-5">
-                    <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {Object.entries(viewedCrewDetails.documents)
-                        .filter(([docType, doc]) => {
-                          // Only show documents that actually exist and have data
-                          return doc && (doc.data || doc.url || doc.name);
-                        })
-                        .map(([docType, doc]) => {
-                          // Document type labels
-                          const docLabels = {
-                            cv: 'CV',
-                            passport: 'Passport',
-                            stcw: 'STCW',
-                            coc: 'COC',
-                            seamanBook: 'Seaman Book',
-                            visa: 'Visa',
-                            photo: 'Photo',
-                            cdc: 'CDC',
-                            aramcoApproveLetter: 'Aramco Approve Letter',
-                            lastAppraisals: 'Last Appraisals',
-                            additionalVisas: 'Additional Visas',
-                            adnocApproveLetter: 'ADNOC Approve Letter',
-                            marlinsScoreCard: 'Marlins Score Card',
-                            nebosh: 'NEBOSH',
-                            poshSafety: 'POSH Safety'
-                          };
-
-                          const label = docLabels[docType] || docType.replace(/([A-Z])/g, ' $1').trim();
-                          const requiredDocs = ['cv', 'passport'];
-                          const isRequired = requiredDocs.includes(docType);
-
-                          return (
-                            <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <div className="flex items-center space-x-3 mb-2">
-                                    <div className="p-2 rounded-lg bg-green-200">
-                                      <CheckCircle className="h-5 w-5 text-green-700" />
-                                    </div>
-                                    <div>
-                                      <p className="text-sm font-semibold text-gray-900">{label}</p>
-                                      <p className="text-xs text-gray-600">
-                                        {isRequired ? 'Required Document' : 'Optional Document'}
-                                      </p>
-                                      {doc.name && (
-                                        <p className="text-xs text-gray-500 mt-1">{doc.name}</p>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      {Object.entries(viewedCrewDetails.documents).filter(([docType, doc]) => doc && (doc.data || doc.url || doc.name)).length === 0 && (
-                        <div className="col-span-2 text-center py-4">
-                          <p className="text-sm text-gray-500">No documents available</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
                 {/* Bank Account Details */}
                 {viewedCrewDetails.bankAccount && (
                   <div className="mt-6 px-5">
@@ -1584,6 +1520,81 @@ const VesselCrewList = () => {
                     </div>
                   </div>
                 )}
+
+                {/* Documents Section - Always show */}
+                <div className="mt-6 px-5">
+                  <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {viewedCrewDetails.documents && Object.keys(viewedCrewDetails.documents).length > 0 ? (
+                      Object.entries(viewedCrewDetails.documents)
+                        .filter(([docType, doc]) => {
+                          // Show documents that exist and have data/url/fileName/name
+                          // Support both old format (data, name) and new format (url, fileName)
+                          return doc && (
+                            doc.data || 
+                            doc.url || 
+                            doc.name || 
+                            doc.fileName ||
+                            (doc.fileType && doc.fileSize)
+                          );
+                        })
+                        .map(([docType, doc]) => {
+                          // Document type labels
+                          const docLabels = {
+                            cv: 'CV',
+                            passport: 'Passport',
+                            stcw: 'STCW',
+                            coc: 'COC',
+                            seamanBook: 'Seaman Book',
+                            visa: 'Visa',
+                            photo: 'Photo',
+                            cdc: 'CDC',
+                            aramcoApproveLetter: 'Aramco Approve Letter',
+                            lastAppraisals: 'Last Appraisals',
+                            additionalVisas: 'Additional Visas',
+                            adnocApproveLetter: 'ADNOC Approve Letter',
+                            marlinsScoreCard: 'Marlins Score Card',
+                            nebosh: 'NEBOSH',
+                            poshSafety: 'POSH Safety'
+                          };
+
+                          const label = docLabels[docType] || docType.replace(/([A-Z])/g, ' $1').trim();
+                          const requiredDocs = ['cv', 'passport'];
+                          const isRequired = requiredDocs.includes(docType);
+                          
+                          // Get document name (support both old and new format)
+                          const docName = doc.fileName || doc.name || 'Document';
+
+                          return (
+                            <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <div className="flex items-center space-x-3 mb-2">
+                                    <div className="p-2 rounded-lg bg-green-200">
+                                      <CheckCircle className="h-5 w-5 text-green-700" />
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-semibold text-gray-900">{label}</p>
+                                      <p className="text-xs text-gray-600">
+                                        {isRequired ? 'Required Document' : 'Optional Document'}
+                                      </p>
+                                      {docName && docName !== 'Document' && (
+                                        <p className="text-xs text-gray-500 mt-1">{docName}</p>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                    ) : (
+                      <div className="col-span-2 text-center py-4">
+                        <p className="text-sm text-gray-500">No documents available</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 {/* Update Button */}
                 <div className="mt-6 px-5 pb-4 border-t pt-4">
@@ -1768,7 +1779,11 @@ const VesselCrewList = () => {
             onUpdate={async (updatedData) => {
               try {
                 setUpdatingCrew(true);
-                await api.put(`/crew/${viewedCrewDetails._id}`, updatedData);
+                // Check if updatedData is FormData (has files) or regular object
+                const config = updatedData instanceof FormData 
+                  ? { headers: { 'Content-Type': 'multipart/form-data' } }
+                  : {};
+                await api.put(`/crew/${viewedCrewDetails._id}`, updatedData, config);
                 toast.success('Crew details updated successfully');
                 setShowUpdateCrewModal(false);
                 // Refresh crew details
@@ -1835,11 +1850,13 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
   };
 
   const [formData, setFormData] = useState(() => initializeFormData(crew));
+  const [uploadedFiles, setUploadedFiles] = useState({});
 
   // Update formData when crew prop changes
   useEffect(() => {
     if (crew) {
       setFormData(initializeFormData(crew));
+      setUploadedFiles({}); // Reset uploaded files when crew changes
     }
   }, [crew]);
 
@@ -1847,19 +1864,253 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const onDrop = useCallback((acceptedFiles, fileRejections, fieldName) => {
+    if (acceptedFiles && acceptedFiles.length > 0) {
+      const file = acceptedFiles[0];
+      // Validate file type for CV field - Word format only
+      if (fieldName === 'cv') {
+        const validExtensions = ['.doc', '.docx'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (!validExtensions.includes(fileExtension)) {
+          toast.error(`CV file must be Word format (DOC or DOCX) only.`);
+          return;
+        }
+      }
+      // Validate file type for PDF-only documents
+      const pdfOnlyDocuments = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+      if (pdfOnlyDocuments.includes(fieldName)) {
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        if (fileExtension !== '.pdf') {
+          const docName = fieldName === 'passport' ? 'Passport' : fieldName === 'stcw' ? 'STCW' : fieldName === 'seamanBook' ? 'Seaman Book' : 'document';
+          toast.error(`${docName} must be PDF format only.`);
+          return;
+        }
+      }
+      setUploadedFiles(prev => ({
+        ...prev,
+        [fieldName]: file
+      }));
+    }
+    if (fileRejections && fileRejections.length > 0) {
+      const rejection = fileRejections[0];
+      if (rejection.errors.some(e => e.code === 'file-too-large')) {
+        toast.error('File size must be less than 5MB');
+      } else if (rejection.errors.some(e => e.code === 'file-invalid-type')) {
+        toast.error('Invalid file type');
+      }
+    }
+  }, []);
+
+  // Create dropzones for each document type
+  const cvDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'cv'),
+    accept: { 
+      'application/msword': ['.doc'],
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+    },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024 // 5MB
+  });
+
+  const passportDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'passport'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const stcwDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'stcw'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const cocDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'coc'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const seamanBookDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'seamanBook'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const visaDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'visa'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const photoDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'photo'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const aramcoApproveLetterDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'aramcoApproveLetter'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const lastAppraisalsDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'lastAppraisals'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const additionalVisasDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'additionalVisas'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const adnocApproveLetterDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'adnocApproveLetter'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const marlinsScoreCardDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'marlinsScoreCard'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const neboshDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'nebosh'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const poshSafetyDropzone = useDropzone({
+    onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'poshSafety'),
+    accept: { 'application/pdf': ['.pdf'] },
+    maxFiles: 1,
+    maxSize: 5 * 1024 * 1024
+  });
+
+  const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
+    const { getRootProps, getInputProps, isDragActive } = dropzone;
+    
+    const pdfOnlyFields = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+    const acceptedFormats = fieldName === 'cv' 
+      ? 'DOC, DOCX'
+      : pdfOnlyFields.includes(fieldName)
+      ? 'PDF only'
+      : 'PDF, JPG, PNG';
+    
+    if (compact) {
+      return (
+        <div
+          {...getRootProps()}
+          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${
+            isDragActive
+              ? 'border-blue-400 bg-blue-50'
+              : uploadedFiles[fieldName]
+              ? 'border-green-500 bg-green-50'
+              : 'border-gray-300 hover:border-gray-400'
+          }`}
+        >
+          <input {...getInputProps()} />
+          <Upload className="mx-auto h-4 w-4 text-gray-400 mb-0.5" />
+          {uploadedFiles[fieldName] ? (
+            <div className="text-green-600">
+              <FileCheck className="mx-auto h-3 w-3 mb-0.5" />
+              <p className="text-[10px] font-medium truncate">{uploadedFiles[fieldName].name}</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[10px] text-gray-600">
+                {isDragActive ? 'Drop' : 'Upload'}
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div
+        {...getRootProps()}
+        className={`border-2 border-dashed rounded-lg p-3 text-center cursor-pointer transition-colors ${
+          isDragActive
+            ? 'border-blue-400 bg-blue-50'
+            : uploadedFiles[fieldName]
+            ? 'border-green-500 bg-green-50'
+            : 'border-gray-300 hover:border-gray-400'
+        }`}
+      >
+        <input {...getInputProps()} />
+        <Upload className="mx-auto h-6 w-6 text-gray-400 mb-1" />
+        {uploadedFiles[fieldName] ? (
+          <div className="text-green-600">
+            <FileCheck className="mx-auto h-5 w-5 mb-1" />
+            <p className="text-xs font-medium">{uploadedFiles[fieldName].name}</p>
+          </div>
+        ) : (
+          <div>
+            <p className="text-xs text-gray-600">
+              {isDragActive ? 'Drop file here' : 'Click or drag'}
+            </p>
+            <p className="text-xs text-gray-500 mt-1">
+              {acceptedFormats} {required && '*'}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    onUpdate(formData);
+    
+    // Create FormData for file upload
+    const formDataToSend = new FormData();
+    
+    // Add form fields
+    Object.keys(formData).forEach(key => {
+      if (formData[key] !== undefined && formData[key] !== '') {
+        formDataToSend.append(key, formData[key]);
+      }
+    });
+    
+    // Add uploaded files
+    Object.keys(uploadedFiles).forEach(fieldName => {
+      if (uploadedFiles[fieldName]) {
+        formDataToSend.append(fieldName, uploadedFiles[fieldName]);
+      }
+    });
+    
+    onUpdate(formDataToSend);
   };
 
   const RANKS = [
-    'Master / Captain', 'Chief Officer', '2nd Officer', '3rd Officer',
-    'Chief Engineer', '2nd Engineer', 'ETO', 'AB (Able Seaman)',
-    'OS (Ordinary Seaman)', 'Bosun', 'Motorman', 'Oiler',
-    'Cook / Chief Cook', 'Messman', 'Deck Cadet', 'Engine Cadet',
-    'Welder / Fitter', 'Rigger', 'Crane Operator', 'HLO / HDA',
-    'Marine Electrician', 'Safety Officer', 'Yacht Skipper / Delivery Crew',
-    'Project Engineer', 'Marine Surveyor', 'Others'
+    'Master',
+    'Chief officer',
+    'Chief engineer',
+    'Second engineer',
+    'Second officer',
+    'Third engineer',
+    'Third officer',
+    'Welder',
+    'Fitter',
+    'Oiler',
+    'Bosun',
+    'Ab',
+    'Deck cadet'
   ];
 
   const EMPLOYEE_POSITIONS = [
@@ -1951,10 +2202,11 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Rank *</label>
-            <Input
+            <Dropdown
+              options={RANKS.map(r => ({ label: r, value: r }))}
               value={formData.rank}
-              onChange={(e) => handleChange('rank', e.target.value)}
-              placeholder="Enter rank (e.g., Chief Officer, Master, etc.)"
+              onChange={(value) => handleChange('rank', value)}
+              placeholder="Select rank"
               required
             />
           </div>
@@ -2168,6 +2420,84 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
               rows={3}
               required
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Documents Upload Section */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <FileText className="h-5 w-5 mr-2 text-blue-600" />
+          Upload Documents
+        </h3>
+        
+        {/* Required Documents */}
+        <div className="mb-6">
+          <h4 className="text-sm font-medium text-gray-700 mb-3">Required Documents</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">CV *</label>
+              {renderDropzone(cvDropzone, 'cv', true)}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Passport *</label>
+              {renderDropzone(passportDropzone, 'passport', true)}
+            </div>
+          </div>
+        </div>
+
+        {/* Optional Documents */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-700 mb-3">Optional Documents</h4>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">STCW</label>
+              {renderDropzone(stcwDropzone, 'stcw', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">COC</label>
+              {renderDropzone(cocDropzone, 'coc', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Seaman Book</label>
+              {renderDropzone(seamanBookDropzone, 'seamanBook', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Visa</label>
+              {renderDropzone(visaDropzone, 'visa', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Photo</label>
+              {renderDropzone(photoDropzone, 'photo', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Aramco Approval</label>
+              {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Last Appraisals</label>
+              {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Additional Visas</label>
+              {renderDropzone(additionalVisasDropzone, 'additionalVisas', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">ADNOC Approval</label>
+              {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Marlins Score</label>
+              {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">NEBOSH</label>
+              {renderDropzone(neboshDropzone, 'nebosh', false, true)}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">POSH Safety</label>
+              {renderDropzone(poshSafetyDropzone, 'poshSafety', false, true)}
+            </div>
           </div>
         </div>
       </div>

@@ -98,6 +98,10 @@ export const updateEmployeeWaitingDays = (runId, employeeId, data) => {
   return api.put(`/payroll/runs/${runId}/employees/${employeeId}/waiting-days`, data);
 };
 
+export const updateEmployeeDaysCut = (runId, employeeId, data) => {
+  return api.put(`/payroll/runs/${runId}/employees/${employeeId}/days-cut`, data);
+};
+
 // Payslips
 export const generatePayslips = (runId) => {
   return api.post(`/payroll/payslips/generate/${runId}`);

@@ -27,7 +27,8 @@ import {
   validateWPSExport,
   exportWPS,
   downloadWPS,
-  updateEmployeeWaitingDays
+  updateEmployeeWaitingDays,
+  updateEmployeeDaysCut
 } from '../services/payrollApi';
 import { formatCurrency, formatDate, getStatusBadgeVariant } from '../utils/payrollConstants';
 import { MONTHS } from '../utils/payrollConstants';
@@ -64,6 +65,10 @@ const PayrollRunDetail = () => {
     days: 0,
     payMode: 'unpaid',
     amount: 0
+  });
+  const [showDaysCutModal, setShowDaysCutModal] = useState(false);
+  const [daysCutForm, setDaysCutForm] = useState({
+    daysCut: 0
   });
 
   useEffect(() => {
@@ -254,20 +259,73 @@ const PayrollRunDetail = () => {
     }
   };
 
+  const handleEditDaysCut = (employee) => {
+    setSelectedEmployee(employee);
+    setDaysCutForm({
+      daysCut: employee.daysCut || 0
+    });
+    setShowDaysCutModal(true);
+  };
+
+  const handleSaveDaysCut = async () => {
+    if (!selectedEmployee) return;
+    
+    try {
+      const daysCut = Number(daysCutForm.daysCut || 0);
+      
+      if (daysCut < 0) {
+        toast.error('Days cut cannot be negative');
+        return;
+      }
+      
+      if (daysCut > 31) {
+        toast.error('Days cut cannot exceed 31 days');
+        return;
+      }
+      
+      await updateEmployeeDaysCut(id, selectedEmployee._id, {
+        daysCut: daysCut
+      });
+      
+      toast.success('Days cut updated successfully');
+      setShowDaysCutModal(false);
+      setSelectedEmployee(null);
+      setDaysCutForm({ daysCut: 0 });
+      fetchRunDetails(); // Refresh data
+    } catch (error) {
+      console.error('Error updating days cut:', error);
+      toast.error(error.response?.data?.message || 'Failed to update days cut');
+    }
+  };
+
   const employeeColumns = [
     {
       key: 'employeeProfile',
       label: 'Employee',
-      render: (value, row) => (
-        <div>
-          <div className="font-medium text-gray-900">
-            {value?.crew?.fullName || 'N/A'}
+      render: (value, row) => {
+        // Try multiple paths to get employee name
+        const employeeName = value?.crew?.fullName || 
+                           value?.crew?.name || 
+                           row?.employeeProfile?.crew?.fullName ||
+                           row?.employeeProfile?.crew?.name ||
+                           value?.fullName ||
+                           'N/A';
+        const nationality = value?.nationality || 
+                          value?.crew?.nationality || 
+                          row?.employeeProfile?.nationality ||
+                          'N/A';
+        
+        return (
+          <div>
+            <div className="font-medium text-gray-900">
+              {employeeName}
+            </div>
+            <div className="text-sm text-gray-500">
+              {nationality}
+            </div>
           </div>
-          <div className="text-sm text-gray-500">
-            {value?.nationality || 'N/A'}
-          </div>
-        </div>
-      )
+        );
+      }
     },
     {
       key: 'basicSalary',
@@ -278,6 +336,42 @@ const PayrollRunDetail = () => {
       key: 'allowances',
       label: 'Allowances',
       render: (value) => formatCurrency(value || 0)
+    },
+    {
+      key: 'daysCut',
+      label: 'Days Cut',
+      render: (value, row) => {
+        const daysCut = Number(value || 0);
+        const canEdit = hasPayrollManage && run && (run.status === 'draft' || run.status === 'approved');
+        
+        return (
+          <div className="text-sm text-left min-w-[100px]">
+            {daysCut > 0 ? (
+              <div className="flex flex-col gap-2">
+                <span className="text-red-600 font-medium">{daysCut} days</span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <span className="text-gray-400">-</span>
+              </div>
+            )}
+            {canEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  handleEditDaysCut(row);
+                }}
+                className="mt-2 w-full text-blue-600 hover:text-blue-800 hover:bg-blue-50 text-xs flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border-2 border-blue-400 bg-blue-50 transition-all font-medium shadow-sm hover:shadow-md"
+                title="Edit Days Cut"
+              >
+                <Edit className="h-4 w-4" />
+                <span className="font-semibold">Edit</span>
+              </button>
+            )}
+          </div>
+        );
+      }
     },
     {
       key: 'waitingDays',
@@ -751,6 +845,90 @@ const PayrollRunDetail = () => {
                   variant="primary"
                   onClick={handleSaveWaitingDays}
                   disabled={waitingDaysForm.days < 0 || (waitingDaysForm.payMode !== 'unpaid' && waitingDaysForm.amount <= 0)}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Save
+                </Button>
+              </div>
+            </div>
+          )}
+        </Modal>
+
+        {/* Edit Days Cut Modal */}
+        <Modal
+          isOpen={showDaysCutModal}
+          title="Edit Days Cut"
+          onClose={() => {
+            setShowDaysCutModal(false);
+            setSelectedEmployee(null);
+            setDaysCutForm({ daysCut: 0 });
+          }}
+          size="md"
+        >
+          {selectedEmployee && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Employee
+                </label>
+                <p className="text-gray-900">
+                  {selectedEmployee.employeeProfile?.crew?.fullName || 'N/A'}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Days Cut *
+                </label>
+                <Input
+                  type="number"
+                  value={daysCutForm.daysCut}
+                  onChange={(e) => {
+                    const daysCut = parseInt(e.target.value) || 0;
+                    setDaysCutForm({ daysCut });
+                  }}
+                  min="0"
+                  max="31"
+                  placeholder="Enter number of days to cut"
+                  required
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Enter the number of days to cut from this month's salary. Basic salary will be recalculated based on days cut.
+                </p>
+              </div>
+
+              {daysCutForm.daysCut > 0 && selectedEmployee.basicSalary && run && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                  <p className="text-sm text-yellow-800">
+                    <strong>Calculation Preview:</strong>
+                    <br />
+                    Current Basic Salary: {formatCurrency(selectedEmployee.basicSalary)}
+                    <br />
+                    Days Cut: {daysCutForm.daysCut} day(s)
+                    <br />
+                    Daily Rate: {formatCurrency(selectedEmployee.basicSalary / (run.periodMonth ? new Date(run.periodYear, run.periodMonth, 0).getDate() : 30))}
+                    <br />
+                    Amount to Deduct: {formatCurrency((selectedEmployee.basicSalary / (run.periodMonth ? new Date(run.periodYear, run.periodMonth, 0).getDate() : 30)) * daysCutForm.daysCut)}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setShowDaysCutModal(false);
+                    setSelectedEmployee(null);
+                    setDaysCutForm({ daysCut: 0 });
+                  }}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleSaveDaysCut}
+                  disabled={daysCutForm.daysCut < 0 || daysCutForm.daysCut > 31}
                 >
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Save
