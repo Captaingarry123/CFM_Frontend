@@ -6,7 +6,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
@@ -63,6 +63,9 @@ const VesselCrewList = () => {
     eosEligible: true,
     allowances: []
   });
+  const [showSeaServiceModal, setShowSeaServiceModal] = useState(false);
+  const [editingSeaServiceIndex, setEditingSeaServiceIndex] = useState(null);
+  const [seaServiceRecords, setSeaServiceRecords] = useState([]);
 
   useEffect(() => {
     console.log('VesselCrewList mounted, vesselId:', vesselId);
@@ -102,7 +105,13 @@ const VesselCrewList = () => {
           // Try to get payroll profile for this crew
           const saudiCountry = payrollCountries.find(c => c.code === 'SA');
           if (saudiCountry) {
-            const profileRes = await getPayrollProfileByCrew(crewId, saudiCountry._id).catch(() => null);
+            const profileRes = await getPayrollProfileByCrew(crewId, saudiCountry._id).catch((error) => {
+              // 404 is expected if payroll profile doesn't exist - silently ignore
+              if (error.response?.status !== 404) {
+                console.error(`Error fetching payroll profile for crew ${crewId}:`, error);
+              }
+              return null;
+            });
             if (profileRes?.data) {
               profilesMap[crewId] = profileRes.data;
             }
@@ -505,6 +514,8 @@ const VesselCrewList = () => {
 
       const response = await api.get(`/client/crew/${crewId}`);
       setViewedCrewDetails(response.data);
+      // Initialize sea service records state
+      setSeaServiceRecords(response.data.seaServiceRecords || []);
     } catch (error) {
       console.error('Error fetching crew details:', error);
       toast.error(error.response?.data?.message || 'Failed to load crew details');
@@ -1325,6 +1336,18 @@ const VesselCrewList = () => {
                           <span className="text-gray-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span>
                         </div>
                       )}
+                      {viewedCrewDetails.bloodType && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-32">Blood Type:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bloodType}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.religion && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-32">Religion:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.religion}</span>
+                        </div>
+                      )}
                       <div className="flex">
                         <span className="font-medium text-gray-700 w-32">Joining Date:</span>
                         <span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span>
@@ -1411,6 +1434,18 @@ const VesselCrewList = () => {
                           <div className="flex">
                             <span className="font-medium text-gray-700 w-40">Email:</span>
                             <span className="text-gray-900">{viewedCrewDetails.nextOfKin.email}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.nextOfKin.bloodType && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Blood Type:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.nextOfKin.bloodType}</span>
+                          </div>
+                        )}
+                        {viewedCrewDetails.nextOfKin.religion && (
+                          <div className="flex">
+                            <span className="font-medium text-gray-700 w-40">Religion:</span>
+                            <span className="text-gray-900">{viewedCrewDetails.nextOfKin.religion}</span>
                           </div>
                         )}
                         <div className="flex md:col-span-2">
@@ -1564,6 +1599,68 @@ const VesselCrewList = () => {
                           
                           // Get document name (support both old and new format)
                           const docName = doc.fileName || doc.name || 'Document';
+                          
+                          // Check if document has URL (S3) or can be viewed via API
+                          const hasUrl = doc.url;
+                          const canView = doc.data || doc.url || doc.fileName;
+
+                          const handleViewDocument = async () => {
+                            if (!canView) {
+                              toast.error('Document not available for viewing');
+                              return;
+                            }
+
+                            try {
+                              // If document has direct URL (S3), open it directly
+                              if (hasUrl) {
+                                window.open(doc.url, '_blank', 'noopener,noreferrer');
+                                return;
+                              }
+
+                              // Otherwise, fetch via API endpoint
+                              const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
+                              const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+
+                              if (!allowedDocs.includes(docType) && !additionalAllowedDocs.includes(docType)) {
+                                toast.error('This document type is not available for viewing');
+                                return;
+                              }
+
+                              toast.loading('Loading document...', { id: 'view-document' });
+
+                              const endpoint = docType === 'cv'
+                                ? `/client/crew/${viewedCrewDetails._id}/cv`
+                                : `/client/crew/${viewedCrewDetails._id}/certificate/${docType}`;
+
+                              const response = await api.get(endpoint, {
+                                responseType: 'blob',
+                                timeout: 60000
+                              });
+
+                              const contentType = response.headers['content-type'] || 'application/pdf';
+                              
+                              // Quick validation - check if it's JSON error
+                              if (contentType.includes('application/json')) {
+                                const text = await response.data.text();
+                                const errorData = JSON.parse(text);
+                                toast.error(errorData.message || 'Failed to load document', { id: 'view-document' });
+                                return;
+                              }
+
+                              // Create blob URL and open in new tab
+                              const blob = new Blob([response.data], { type: contentType });
+                              const url = window.URL.createObjectURL(blob);
+                              window.open(url, '_blank', 'noopener,noreferrer');
+                              
+                              // Clean up blob URL after a delay
+                              setTimeout(() => window.URL.revokeObjectURL(url), 100);
+                              
+                              toast.success('Document opened', { id: 'view-document' });
+                            } catch (error) {
+                              console.error('Error viewing document:', error);
+                              toast.error(error.response?.data?.message || 'Failed to load document', { id: 'view-document' });
+                            }
+                          };
 
                           return (
                             <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
@@ -1573,17 +1670,26 @@ const VesselCrewList = () => {
                                     <div className="p-2 rounded-lg bg-green-200">
                                       <CheckCircle className="h-5 w-5 text-green-700" />
                                     </div>
-                                    <div>
+                                    <div className="flex-1">
                                       <p className="text-sm font-semibold text-gray-900">{label}</p>
                                       <p className="text-xs text-gray-600">
                                         {isRequired ? 'Required Document' : 'Optional Document'}
                                       </p>
                                       {docName && docName !== 'Document' && (
-                                        <p className="text-xs text-gray-500 mt-1">{docName}</p>
+                                        <p className="text-xs text-gray-500 mt-1 truncate">{docName}</p>
                                       )}
                                     </div>
                                   </div>
                                 </div>
+                                {canView && (
+                                  <button
+                                    onClick={handleViewDocument}
+                                    className="ml-2 p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="View Document"
+                                  >
+                                    <Eye className="h-5 w-5" />
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -1594,6 +1700,126 @@ const VesselCrewList = () => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Sea Service Records Section */}
+                <div className="mt-6 px-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="text-md font-semibold text-gray-900">Sea Service Records</h4>
+                    <button
+                      onClick={() => {
+                        setEditingSeaServiceIndex(null);
+                        setShowSeaServiceModal(true);
+                      }}
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add Record
+                    </button>
+                  </div>
+                  {seaServiceRecords && seaServiceRecords.length > 0 ? (
+                    <div className="border border-gray-200 rounded-lg overflow-hidden">
+                      <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50 sticky top-0">
+                            <tr>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
+                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {seaServiceRecords.map((record, index) => (
+                              <tr key={index} className="hover:bg-gray-50">
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.imoNumber || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.vesselName || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.rank || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.vesselType || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.flag || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.company || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">
+                                  {record.fromDate ? formatDate(record.fromDate) : '-'}
+                                </td>
+                                <td className="px-2 py-2 text-xs text-gray-900">
+                                  {record.toDate ? formatDate(record.toDate) : '-'}
+                                </td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.totalDays || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.tradingArea || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.reasonSignOff || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.grt || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.dwt || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.engineType || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.enginePower || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.dpClass || '-'}</td>
+                                <td className="px-2 py-2 text-xs text-gray-900">{record.status || '-'}</td>
+                                <td className="px-2 py-2 text-xs">
+                                  <div className="flex gap-1">
+                                    <button
+                                      onClick={() => {
+                                        setEditingSeaServiceIndex(index);
+                                        setShowSeaServiceModal(true);
+                                      }}
+                                      className="text-blue-600 hover:text-blue-800"
+                                      title="Edit"
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        if (window.confirm('Are you sure you want to delete this record?')) {
+                                          const updatedRecords = seaServiceRecords.filter((_, i) => i !== index);
+                                          setSeaServiceRecords(updatedRecords);
+                                          // Update in database
+                                          try {
+                                            await api.put(`/crew/${viewedCrewDetails._id}`, {
+                                              seaServiceRecords: updatedRecords
+                                            });
+                                            toast.success('Sea Service Record deleted successfully');
+                                            // Refresh crew details
+                                            const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
+                                            setViewedCrewDetails(response.data);
+                                          } catch (error) {
+                                            console.error('Error deleting sea service record:', error);
+                                            toast.error('Failed to delete sea service record');
+                                            // Revert state
+                                            setSeaServiceRecords(seaServiceRecords);
+                                          }
+                                        }
+                                      }}
+                                      className="text-red-600 hover:text-red-800"
+                                      title="Delete"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500 border border-gray-200 rounded-lg">
+                      <p className="text-sm">No sea service records added yet.</p>
+                      <p className="text-xs mt-1">Click "Add Record" to add a new record.</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Update Button */}
@@ -1806,7 +2032,241 @@ const VesselCrewList = () => {
           />
         )}
       </Modal>
+
+      {/* Sea Service Records Modal */}
+      <Modal
+        isOpen={showSeaServiceModal}
+        title={editingSeaServiceIndex !== null ? "Edit Sea Service Record" : "Add Sea Service Record"}
+        onClose={() => {
+          setShowSeaServiceModal(false);
+          setEditingSeaServiceIndex(null);
+        }}
+        size="lg"
+      >
+        <SeaServiceRecordForm
+          record={editingSeaServiceIndex !== null ? seaServiceRecords[editingSeaServiceIndex] : null}
+          onSave={async (recordData) => {
+            try {
+              let updatedRecords;
+              if (editingSeaServiceIndex !== null) {
+                // Update existing record
+                updatedRecords = [...seaServiceRecords];
+                updatedRecords[editingSeaServiceIndex] = recordData;
+              } else {
+                // Add new record
+                updatedRecords = [...seaServiceRecords, recordData];
+              }
+              
+              setSeaServiceRecords(updatedRecords);
+              
+              // Update in database
+              await api.put(`/crew/${viewedCrewDetails._id}`, {
+                seaServiceRecords: updatedRecords
+              });
+              
+              toast.success(editingSeaServiceIndex !== null ? 'Sea Service Record updated successfully' : 'Sea Service Record added successfully');
+              
+              // Refresh crew details
+              const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
+              setViewedCrewDetails(response.data);
+              
+              setShowSeaServiceModal(false);
+              setEditingSeaServiceIndex(null);
+            } catch (error) {
+              console.error('Error saving sea service record:', error);
+              toast.error('Failed to save sea service record');
+            }
+          }}
+          onCancel={() => {
+            setShowSeaServiceModal(false);
+            setEditingSeaServiceIndex(null);
+          }}
+        />
+      </Modal>
     </div>
+  );
+};
+
+// Sea Service Record Form Component
+const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
+  const [formData, setFormData] = useState({
+    imoNumber: record?.imoNumber || '',
+    vesselName: record?.vesselName || '',
+    vesselType: record?.vesselType || '',
+    rank: record?.rank || '',
+    flag: record?.flag || '',
+    fromDate: record?.fromDate ? (typeof record.fromDate === 'string' ? record.fromDate.split('T')[0] : new Date(record.fromDate).toISOString().split('T')[0]) : '',
+    toDate: record?.toDate ? (typeof record.toDate === 'string' ? record.toDate.split('T')[0] : new Date(record.toDate).toISOString().split('T')[0]) : '',
+    company: record?.company || '',
+    totalDays: record?.totalDays || '',
+    tradingArea: record?.tradingArea || '',
+    reasonSignOff: record?.reasonSignOff || '',
+    grt: record?.grt || '',
+    dwt: record?.dwt || '',
+    engineType: record?.engineType || '',
+    enginePower: record?.enginePower || '',
+    dpClass: record?.dpClass || '',
+    status: record?.status || ''
+  });
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">IMO Number</label>
+          <Input
+            value={formData.imoNumber}
+            onChange={(e) => handleChange('imoNumber', e.target.value)}
+            placeholder="IMO Number"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Name</label>
+          <Input
+            value={formData.vesselName}
+            onChange={(e) => handleChange('vesselName', e.target.value)}
+            placeholder="Vessel Name"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Rank</label>
+          <Input
+            value={formData.rank}
+            onChange={(e) => handleChange('rank', e.target.value)}
+            placeholder="Rank"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Type</label>
+          <Input
+            value={formData.vesselType}
+            onChange={(e) => handleChange('vesselType', e.target.value)}
+            placeholder="Vessel Type"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Flag</label>
+          <Input
+            value={formData.flag}
+            onChange={(e) => handleChange('flag', e.target.value)}
+            placeholder="Flag"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Company / Operator</label>
+          <Input
+            value={formData.company}
+            onChange={(e) => handleChange('company', e.target.value)}
+            placeholder="Company / Operator"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Date of Joined</label>
+          <Input
+            type="date"
+            value={formData.fromDate}
+            onChange={(e) => handleChange('fromDate', e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Date of Signed Off</label>
+          <Input
+            type="date"
+            value={formData.toDate}
+            onChange={(e) => handleChange('toDate', e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Total Days (Auto)</label>
+          <Input
+            value={formData.totalDays}
+            onChange={(e) => handleChange('totalDays', e.target.value)}
+            placeholder="Total Days"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Trading Area</label>
+          <Input
+            value={formData.tradingArea}
+            onChange={(e) => handleChange('tradingArea', e.target.value)}
+            placeholder="Trading Area"
+          />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Reason for Sign-off</label>
+          <Input
+            value={formData.reasonSignOff}
+            onChange={(e) => handleChange('reasonSignOff', e.target.value)}
+            placeholder="Reason for Sign-off"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">GRT</label>
+          <Input
+            value={formData.grt}
+            onChange={(e) => handleChange('grt', e.target.value)}
+            placeholder="GRT"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">DWT</label>
+          <Input
+            value={formData.dwt}
+            onChange={(e) => handleChange('dwt', e.target.value)}
+            placeholder="DWT"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Engine Type</label>
+          <Input
+            value={formData.engineType}
+            onChange={(e) => handleChange('engineType', e.target.value)}
+            placeholder="Engine Type"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Engine Power</label>
+          <Input
+            value={formData.enginePower}
+            onChange={(e) => handleChange('enginePower', e.target.value)}
+            placeholder="Engine Power"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">DP Class</label>
+          <Input
+            value={formData.dpClass}
+            onChange={(e) => handleChange('dpClass', e.target.value)}
+            placeholder="DP Class"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <Input
+            value={formData.status}
+            onChange={(e) => handleChange('status', e.target.value)}
+            placeholder="Status"
+          />
+        </div>
+      </div>
+      <div className="flex justify-end gap-3 pt-4 border-t">
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary">
+          Save
+        </Button>
+      </div>
+    </form>
   );
 };
 

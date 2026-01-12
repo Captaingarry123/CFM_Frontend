@@ -15,11 +15,24 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
     joinDate: profile?.joinDate ? new Date(profile.joinDate).toISOString().split('T')[0] : '',
     terminationDate: profile?.terminationDate ? new Date(profile.terminationDate).toISOString().split('T')[0] : '',
     eosEligible: profile?.eosEligible !== undefined ? profile.eosEligible : true,
-    allowances: profile?.allowances?.map(a => ({
-      ...a,
-      effectiveFrom: a.effectiveFrom ? new Date(a.effectiveFrom).toISOString().split('T')[0] : '',
-      effectiveTo: a.effectiveTo ? new Date(a.effectiveTo).toISOString().split('T')[0] : ''
-    })) || []
+    allowances: (() => {
+      const profileAllowances = profile?.allowances || [];
+      console.log('[FORM INIT] Profile allowances:', profileAllowances);
+      const mapped = profileAllowances.map(a => {
+        // Handle both populated and non-populated allowance objects
+        const allowanceId = a.allowance?._id || a.allowance || '';
+        return {
+          allowance: allowanceId,
+          name: a.name || a.allowance?.name || '',
+          code: a.code || a.allowance?.code || '',
+          amount: a.amount || 0,
+          effectiveFrom: a.effectiveFrom ? new Date(a.effectiveFrom).toISOString().split('T')[0] : '',
+          effectiveTo: a.effectiveTo ? new Date(a.effectiveTo).toISOString().split('T')[0] : ''
+        };
+      });
+      console.log('[FORM INIT] Mapped allowances:', mapped);
+      return mapped;
+    })()
   });
   const [allowances, setAllowances] = useState([]);
   const [payrollCountries, setPayrollCountries] = useState([]);
@@ -31,9 +44,21 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
 
   useEffect(() => {
     if (formData.payrollCountry) {
+      console.log('[USE EFFECT] Fetching allowances for payrollCountry:', formData.payrollCountry);
       fetchAllowances();
+    } else {
+      console.log('[USE EFFECT] No payrollCountry set, skipping allowance fetch');
     }
   }, [formData.payrollCountry]);
+
+  // Also fetch allowances if profile already has payrollCountry
+  useEffect(() => {
+    if (profile?.payrollCountry && !formData.payrollCountry) {
+      const countryId = profile.payrollCountry._id || profile.payrollCountry;
+      console.log('[USE EFFECT] Profile has payrollCountry, fetching allowances:', countryId);
+      fetchAllowancesForCountry(countryId);
+    }
+  }, [profile]);
 
   const fetchPayrollCountries = async () => {
     try {
@@ -58,14 +83,54 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
   };
 
   const fetchAllowances = async () => {
+    if (!formData.payrollCountry) {
+      console.warn('[FETCH ALLOWANCES] No payrollCountry set');
+      return;
+    }
     try {
+      console.log('[FETCH ALLOWANCES] Fetching allowances for payrollCountry:', formData.payrollCountry);
       const response = await getAllowances({
         payrollCountry: formData.payrollCountry,
         status: 'active'
       });
-      setAllowances(response.data || []);
+      // Backend returns array directly, not wrapped in data property
+      const fetchedAllowances = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
+      console.log('[FETCH ALLOWANCES] Full response:', response);
+      console.log('[FETCH ALLOWANCES] Received allowances:', fetchedAllowances);
+      setAllowances(fetchedAllowances);
+      if (fetchedAllowances.length === 0) {
+        console.warn('[FETCH ALLOWANCES] No allowances found for payroll country:', formData.payrollCountry);
+        toast.error('No allowances configured for this payroll country. Please contact administrator to add DP, HARDSHIP, FOOD, ACTING, and HSC allowances.');
+      }
     } catch (error) {
-      console.error('Error fetching allowances:', error);
+      console.error('[FETCH ALLOWANCES] Error fetching allowances:', error);
+      console.error('[FETCH ALLOWANCES] Error details:', error.response?.data || error.message);
+      toast.error(error.response?.data?.message || 'Failed to load allowances');
+    }
+  };
+
+  const fetchAllowancesForCountry = async (countryId) => {
+    if (!countryId) {
+      console.warn('[FETCH ALLOWANCES] No countryId provided');
+      return;
+    }
+    try {
+      console.log('[FETCH ALLOWANCES] Fetching allowances for countryId:', countryId);
+      const response = await getAllowances({
+        payrollCountry: countryId,
+        status: 'active'
+      });
+      // Backend returns array directly, not wrapped in data property
+      const fetchedAllowances = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
+      console.log('[FETCH ALLOWANCES] Full response:', response);
+      console.log('[FETCH ALLOWANCES] Received allowances:', fetchedAllowances);
+      setAllowances(fetchedAllowances);
+      if (fetchedAllowances.length === 0) {
+        console.warn('[FETCH ALLOWANCES] No allowances found for payroll country:', countryId);
+      }
+    } catch (error) {
+      console.error('[FETCH ALLOWANCES] Error fetching allowances:', error);
+      console.error('[FETCH ALLOWANCES] Error details:', error.response?.data || error.message);
     }
   };
 
@@ -142,10 +207,28 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
       return;
     }
 
-    // Filter out empty allowances before submitting
-    const filteredAllowances = formData.allowances.filter(
-      allowance => allowance.allowance && allowance.allowance.trim() !== ''
-    );
+    // Filter out empty allowances (amount = 0) and ensure name/code are set for payslip
+    // Allow allowances with code even if ID is missing (backend will find/create by code)
+    console.log('[FORM SUBMIT] FormData allowances before filter:', formData.allowances);
+    const filteredAllowances = formData.allowances
+      .filter(allowance => {
+        // Must have code (for backend to find/create allowance)
+        const hasCode = allowance.code && allowance.code.toString().trim() !== '';
+        // Must have amount > 0
+        const hasValidAmount = allowance.amount && Number(allowance.amount) > 0;
+        // Allow if has code and amount, even if allowance ID is missing (backend will handle it)
+        const isValid = hasCode && hasValidAmount;
+        console.log(`[FORM SUBMIT] Allowance ${allowance.name || allowance.code || 'unknown'}: hasCode=${hasCode}, hasValidAmount=${hasValidAmount}, amount=${allowance.amount}, isValid=${isValid}`);
+        return isValid;
+      })
+      .map(allowance => {
+        // Ensure name is set for payslip display
+        if (!allowance.name && allowance.code) {
+          allowance.name = allowance.code + ' ALLOWANCE';
+        }
+        return allowance;
+      });
+    console.log('[FORM SUBMIT] Filtered allowances:', filteredAllowances);
 
     onSubmit({
       ...formData,
@@ -369,80 +452,213 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
         </div>
       </div>
 
-      {/* Allowances */}
+      {/* Allowances - All 5 allowances shown as checkboxes */}
       <div>
-        <div className="flex justify-between items-center mb-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Allowances
-          </label>
-          <Button type="button" variant="ghost" size="sm" onClick={addAllowance}>
-            Add Allowance
-          </Button>
+        <label className="block text-sm font-medium text-gray-700 mb-3">
+          Allowances (Optional)
+        </label>
+        <div className="space-y-3">
+          {[
+            { code: 'DP', name: 'DP ALLOWANCE' },
+            { code: 'HARDSHIP', name: 'HARDSHIP ALLOWANCE' },
+            { code: 'FOOD', name: 'FOOD ALLOWANCE' },
+            { code: 'ACTING', name: 'ACTING ALLOWANCE' },
+            { code: 'HSC', name: 'HSC ALLOWANCE' }
+          ].map((allowanceType, index) => {
+            // Find existing allowance for this type
+            const existingAllowanceIndex = formData.allowances.findIndex(
+              a => {
+                const allowanceName = (a.name || '').toUpperCase();
+                const allowanceCode = (a.code || '').toUpperCase();
+                return allowanceName.includes(allowanceType.code) || 
+                       allowanceCode === allowanceType.code ||
+                       allowanceName === allowanceType.name;
+              }
+            );
+            const existingAllowance = existingAllowanceIndex >= 0 ? formData.allowances[existingAllowanceIndex] : null;
+            const isSelected = existingAllowanceIndex >= 0; // Checkbox checked if allowance exists in array
+
+            return (
+              <div key={index} className="border p-3 rounded-lg space-y-2">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        // Find allowance from fetched allowances
+                        const fetchedAllowance = allowances.find(a => {
+                          const aName = (a.name || '').toUpperCase();
+                          const aCode = (a.code || '').toUpperCase();
+                          const typeCode = allowanceType.code.toUpperCase();
+                          const typeName = allowanceType.name.toUpperCase();
+                          return aName.includes(typeCode) || 
+                                 aCode === typeCode ||
+                                 aName === typeName ||
+                                 aCode.includes(typeCode);
+                        });
+                        
+                        console.log(`[CHECKBOX] Checked ${allowanceType.name}, fetchedAllowance:`, fetchedAllowance);
+                        console.log(`[CHECKBOX] Available allowances:`, allowances);
+                        
+                        if (existingAllowanceIndex >= 0) {
+                          // Update existing - ensure allowance ID is set if missing
+                          const newAllowances = [...formData.allowances];
+                          const existing = newAllowances[existingAllowanceIndex];
+                          if (!existing.allowance && fetchedAllowance?._id) {
+                            existing.allowance = fetchedAllowance._id;
+                          }
+                          newAllowances[existingAllowanceIndex] = {
+                            ...existing,
+                            amount: existing.amount || 0
+                          };
+                          console.log(`[CHECKBOX] Updated existing allowance:`, newAllowances[existingAllowanceIndex]);
+                          setFormData({ ...formData, allowances: newAllowances });
+                        } else {
+                          // Add new - try to find allowance ID, but allow without it if not found
+                          // Backend will try to find/create it by code when saving
+                          let allowanceId = '';
+                          if (fetchedAllowance?._id) {
+                            allowanceId = fetchedAllowance._id;
+                            console.log(`[CHECKBOX] Found allowance ID: ${allowanceId} for ${allowanceType.name}`);
+                          } else {
+                            console.warn(`[CHECKBOX] Allowance ${allowanceType.name} not found in fetched allowances. Will try to find by code when saving.`);
+                            // Don't show error - allow user to proceed, backend will handle it
+                            // toast.warning(`Allowance ${allowanceType.name} will be created automatically when you save.`);
+                          }
+                          const newAllowance = {
+                            allowance: allowanceId, // Can be empty - backend will find/create by code
+                            name: allowanceType.name,
+                            code: allowanceType.code,
+                            amount: 0, // Start with 0, user enters amount
+                            effectiveFrom: '',
+                            effectiveTo: ''
+                          };
+                          console.log(`[CHECKBOX] Adding new allowance:`, newAllowance);
+                          setFormData({
+                            ...formData,
+                            allowances: [
+                              ...formData.allowances,
+                              newAllowance
+                            ]
+                          });
+                        }
+                      } else {
+                        // Remove allowance
+                        if (existingAllowanceIndex >= 0) {
+                          const newAllowances = formData.allowances.filter((_, i) => i !== existingAllowanceIndex);
+                          setFormData({ ...formData, allowances: newAllowances });
+                        }
+                      }
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  />
+                  <label className="flex-1 text-sm font-medium text-gray-700 cursor-pointer">
+                    {allowanceType.name}
+                  </label>
+                </div>
+                {isSelected && (
+                  <>
+                    <div className="flex gap-2 items-center">
+                      <label className="text-xs font-medium text-gray-600 w-24">Amount:</label>
+                      <Input
+                        type="number"
+                        value={existingAllowance?.amount || 0}
+                        onChange={(e) => {
+                          const newAllowances = [...formData.allowances];
+                          if (existingAllowanceIndex >= 0) {
+                            const existing = newAllowances[existingAllowanceIndex];
+                            // Ensure allowance ID is preserved when updating amount
+                            // If ID is missing, try to find it, but don't block user from entering amount
+                            if (!existing.allowance || existing.allowance === '') {
+                              const fetchedAllowance = allowances.find(a => {
+                                const aName = (a.name || '').toUpperCase();
+                                const aCode = (a.code || '').toUpperCase();
+                                const typeCode = allowanceType.code.toUpperCase();
+                                return aName.includes(typeCode) || aCode === typeCode;
+                              });
+                              if (fetchedAllowance?._id) {
+                                existing.allowance = fetchedAllowance._id;
+                                console.log(`[AMOUNT CHANGE] Set allowance ID: ${fetchedAllowance._id} for ${allowanceType.name}`);
+                              } else {
+                                // Don't show error - backend will find/create by code
+                                console.warn(`[AMOUNT CHANGE] Allowance ${allowanceType.name} not found in fetched list. Backend will find/create by code.`);
+                                // Ensure code is set so backend can find/create it
+                                if (!existing.code) {
+                                  existing.code = allowanceType.code;
+                                }
+                                if (!existing.name) {
+                                  existing.name = allowanceType.name;
+                                }
+                              }
+                            }
+                            newAllowances[existingAllowanceIndex] = {
+                              ...existing,
+                              amount: parseFloat(e.target.value) || 0
+                            };
+                            console.log(`[AMOUNT CHANGE] Updated allowance:`, newAllowances[existingAllowanceIndex]);
+                          }
+                          setFormData({ ...formData, allowances: newAllowances });
+                        }}
+                        placeholder="0.00"
+                        min="0"
+                        step="0.01"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Effective From (Optional)
+                        </label>
+                        <Input
+                          type="date"
+                          value={existingAllowance?.effectiveFrom || ''}
+                          onChange={(e) => {
+                            const newAllowances = [...formData.allowances];
+                            if (existingAllowanceIndex >= 0) {
+                              newAllowances[existingAllowanceIndex] = {
+                                ...newAllowances[existingAllowanceIndex],
+                                effectiveFrom: e.target.value
+                              };
+                            }
+                            setFormData({ ...formData, allowances: newAllowances });
+                          }}
+                          className="text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Effective To (Optional)
+                        </label>
+                        <Input
+                          type="date"
+                          value={existingAllowance?.effectiveTo || ''}
+                          onChange={(e) => {
+                            const newAllowances = [...formData.allowances];
+                            if (existingAllowanceIndex >= 0) {
+                              newAllowances[existingAllowanceIndex] = {
+                                ...newAllowances[existingAllowanceIndex],
+                                effectiveTo: e.target.value
+                              };
+                            }
+                            setFormData({ ...formData, allowances: newAllowances });
+                          }}
+                          className="text-sm"
+                        />
+                      </div>
+                    </div>
+                    {(existingAllowance?.effectiveFrom || existingAllowance?.effectiveTo) && (
+                      <p className="text-xs text-gray-500">
+                        Allowance will be prorated based on effective dates
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
-        {formData.allowances.map((allowance, index) => (
-          <div key={index} className="border p-3 rounded-lg mb-3 space-y-2">
-            <div className="flex gap-2">
-              <Dropdown
-                value={allowance.allowance}
-                onChange={(value) => handleAllowanceChange(index, 'allowance', value)}
-                options={[
-                  { label: 'Select Allowance', value: '' },
-                  ...allowances.map(a => ({
-                    label: `${a.name} (${a.code})`,
-                    value: a._id
-                  }))
-                ]}
-                className="flex-1"
-              />
-              <Input
-                type="number"
-                value={allowance.amount}
-                onChange={(e) => handleAllowanceChange(index, 'amount', parseFloat(e.target.value))}
-                placeholder="Amount"
-                min="0"
-                step="0.01"
-                className="w-32"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => removeAllowance(index)}
-              >
-                Remove
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Effective From (Optional)
-                </label>
-                <Input
-                  type="date"
-                  value={allowance.effectiveFrom || ''}
-                  onChange={(e) => handleAllowanceChange(index, 'effectiveFrom', e.target.value)}
-                  className="text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Effective To (Optional)
-                </label>
-                <Input
-                  type="date"
-                  value={allowance.effectiveTo || ''}
-                  onChange={(e) => handleAllowanceChange(index, 'effectiveTo', e.target.value)}
-                  className="text-sm"
-                />
-              </div>
-            </div>
-            {(allowance.effectiveFrom || allowance.effectiveTo) && (
-              <p className="text-xs text-gray-500">
-                Allowance will be prorated based on effective dates
-              </p>
-            )}
-          </div>
-        ))}
       </div>
 
       <div className="flex justify-end gap-2 pt-4">

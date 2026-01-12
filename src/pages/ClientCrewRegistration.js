@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Users, FileText, ArrowRight, Award, Upload, User, FileCheck, Shirt, ArrowLeft, CheckCircle, Plus } from 'lucide-react';
+import { Users, FileText, ArrowRight, Award, Upload, User, FileCheck, Shirt, ArrowLeft, CheckCircle, Plus, Edit, Trash2, FileSpreadsheet, Download } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { api, BACKEND_HOST_URL } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useAuth } from '../contexts/AuthContext';
@@ -69,6 +70,253 @@ const SHOE_SIZES = [
 
 const REQUIRED_DOCUMENTS = ['cv', 'passport'];
 
+// Sea Service Record Form Component
+const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
+  const [formData, setFormData] = useState({
+    imoNumber: record?.imoNumber || '',
+    vesselName: record?.vesselName || '',
+    rank: record?.rank || '',
+    vesselType: record?.vesselType || '',
+    flag: record?.flag || '',
+    company: record?.company || '',
+    fromDate: record?.fromDate || '',
+    toDate: record?.toDate || '',
+    totalDays: record?.totalDays || '',
+    tradingArea: record?.tradingArea || '',
+    reasonSignOff: record?.reasonSignOff || '',
+    grt: record?.grt || '',
+    dwt: record?.dwt || '',
+    engineType: record?.engineType || '',
+    enginePower: record?.enginePower || '',
+    dpClass: record?.dpClass || '',
+    status: record?.status || ''
+  });
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.vesselName && !formData.rank) {
+      toast.error('Please provide at least Vessel Name or Rank');
+      return;
+    }
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">IMO Number</label>
+          <input
+            type="text"
+            value={formData.imoNumber}
+            onChange={(e) => handleChange('imoNumber', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter IMO number"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Name</label>
+          <input
+            type="text"
+            value={formData.vesselName}
+            onChange={(e) => handleChange('vesselName', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter vessel name"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Rank</label>
+          <input
+            type="text"
+            value={formData.rank}
+            onChange={(e) => handleChange('rank', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter rank"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Type</label>
+          <input
+            type="text"
+            value={formData.vesselType}
+            onChange={(e) => handleChange('vesselType', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter vessel type"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Flag</label>
+          <input
+            type="text"
+            value={formData.flag}
+            onChange={(e) => handleChange('flag', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter flag state"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Company / Operator</label>
+          <input
+            type="text"
+            value={formData.company}
+            onChange={(e) => handleChange('company', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter company name"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Date of Joined</label>
+          <input
+            type="date"
+            value={formData.fromDate}
+            onChange={(e) => handleChange('fromDate', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Date of Signed Off</label>
+          <input
+            type="date"
+            value={formData.toDate}
+            onChange={(e) => handleChange('toDate', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Total Days (Auto)</label>
+          <input
+            type="text"
+            value={formData.totalDays}
+            onChange={(e) => handleChange('totalDays', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Auto calculated or enter manually"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Trading Area</label>
+          <input
+            type="text"
+            value={formData.tradingArea}
+            onChange={(e) => handleChange('tradingArea', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter trading area"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Reason for Sign-off</label>
+          <input
+            type="text"
+            value={formData.reasonSignOff}
+            onChange={(e) => handleChange('reasonSignOff', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter reason for sign-off"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">GRT</label>
+          <input
+            type="text"
+            value={formData.grt}
+            onChange={(e) => handleChange('grt', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter GRT"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">DWT</label>
+          <input
+            type="text"
+            value={formData.dwt}
+            onChange={(e) => handleChange('dwt', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter DWT"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Engine Type</label>
+          <input
+            type="text"
+            value={formData.engineType}
+            onChange={(e) => handleChange('engineType', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter engine type"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Engine Power</label>
+          <input
+            type="text"
+            value={formData.enginePower}
+            onChange={(e) => handleChange('enginePower', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter engine power (KW/HP)"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">DP Class</label>
+          <input
+            type="text"
+            value={formData.dpClass}
+            onChange={(e) => handleChange('dpClass', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Enter DP class"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <select
+            value={formData.status}
+            onChange={(e) => handleChange('status', e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select Status</option>
+            <option value="SIGN ON">SIGN ON</option>
+            <option value="SIGN OFF">SIGN OFF</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="IN ACTIVE">IN ACTIVE</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-3 pt-4 border-t">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          {record ? 'Update' : 'Save'} Record
+        </button>
+      </div>
+    </form>
+  );
+};
+
 const ClientCrewRegistration = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -88,6 +336,11 @@ const ClientCrewRegistration = () => {
   const [isModalOpen, setIsModalOpen] = useState(true);
   const formContainerRef = React.useRef(null);
   
+  // Sea Service Records State
+  const [seaServiceRecords, setSeaServiceRecords] = useState([]);
+  const [editingRecordIndex, setEditingRecordIndex] = useState(null);
+  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+  
   // Watch form values to update submit button state
   const formValues = watch();
 
@@ -100,14 +353,14 @@ const ClientCrewRegistration = () => {
   const areAllRequiredFieldsFilled = () => {
     
     // Check Personal Information (Section 0)
-    const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'availabilityDate'];
+    const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'bloodType', 'religion', 'availabilityDate'];
     const hasAllPersonal = personalFields.every(field => {
       const value = formValues[field];
       return value !== undefined && value !== null && value !== '';
     });
     
     // Check Next of Kin Details (Section 1)
-    const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
+    const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinBloodType', 'nextOfKinReligion', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
     const hasAllNextOfKin = nextOfKinFields.every(field => {
       const value = formValues[field];
       return value !== undefined && value !== null && value !== '';
@@ -133,7 +386,7 @@ const ClientCrewRegistration = () => {
     
     switch (currentSection) {
       case 0: // Personal Information
-        const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'availabilityDate'];
+        const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'bloodType', 'religion', 'availabilityDate'];
         // Check if all fields have values first
         const hasAllPersonalValues = personalFields.every(field => {
           const value = formValues[field];
@@ -155,7 +408,7 @@ const ClientCrewRegistration = () => {
         return true;
         
       case 1: // Next of Kin Details
-        const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
+        const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinBloodType', 'nextOfKinReligion', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
         // Check if all fields have values first
         const hasAllNextOfKinValues = nextOfKinFields.every(field => {
           const value = formValues[field];
@@ -470,12 +723,408 @@ const ClientCrewRegistration = () => {
     );
   };
 
+  // Excel parsing function - Flexible column detection
+  const handleExcelUpload = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true, cellNF: false });
+        
+        // Get first sheet
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        // Convert to JSON with header row
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        
+        console.log('Excel data:', jsonData);
+        
+        if (jsonData.length < 1) {
+          toast.error('Excel file is empty');
+          return;
+        }
+        
+        // Find the actual header row (skip title rows)
+        // Look for a row that has multiple meaningful column headers
+        let headerRowIndex = 0;
+        let headers = [];
+        
+        for (let i = 0; i < Math.min(5, jsonData.length); i++) {
+          const potentialHeaders = jsonData[i].map(h => String(h || '').trim());
+          // Count how many non-empty headers we have
+          const nonEmptyCount = potentialHeaders.filter(h => h.length > 0).length;
+          
+          // Check if this row looks like headers (has multiple meaningful words)
+          const hasHeaderKeywords = potentialHeaders.some(h => {
+            const lowerH = h.toLowerCase();
+            return lowerH.includes('vessel') || lowerH.includes('rank') || 
+                   lowerH.includes('company') || lowerH.includes('date') ||
+                   lowerH.includes('from') || lowerH.includes('to') ||
+                   lowerH.includes('engine') || lowerH.includes('dwt') ||
+                   lowerH.includes('type') || lowerH.includes('power');
+          });
+          
+          // If this row has multiple columns and looks like headers, use it
+          if (nonEmptyCount >= 3 && hasHeaderKeywords) {
+            headerRowIndex = i;
+            headers = potentialHeaders;
+            break;
+          }
+        }
+        
+        // If we didn't find a good header row, use the first row
+        if (headers.length === 0 || headers.every(h => !h)) {
+          headers = jsonData[0].map(h => String(h || '').trim());
+        }
+        
+        console.log('Excel headers (row ' + (headerRowIndex + 1) + '):', headers);
+        
+        // More flexible column detection - check for partial matches
+        // Prioritize exact matches, then partial matches
+        const findColumnIndex = (patterns) => {
+          // First try exact match (case-insensitive)
+          for (const pattern of patterns) {
+            const idx = headers.findIndex(h => {
+              const lowerH = String(h).toLowerCase().trim();
+              const lowerPattern = pattern.toLowerCase().trim();
+              return lowerH === lowerPattern;
+            });
+            if (idx >= 0) {
+              console.log(`Exact match found for "${pattern}" at index ${idx}`);
+              return idx;
+            }
+          }
+          
+          // Then try partial match (contains) - but be more specific for date columns
+          for (const pattern of patterns) {
+            const idx = headers.findIndex(h => {
+              const lowerH = String(h).toLowerCase().trim();
+              const lowerPattern = pattern.toLowerCase().trim();
+              
+              // For date columns, require "date" keyword to avoid false matches
+              if (pattern.includes('date') || pattern.includes('joined') || pattern.includes('signed')) {
+                if (!lowerH.includes('date')) return false;
+                // Must also contain joined/signed/from/to/start/end
+                return lowerH.includes('joined') || lowerH.includes('signed') || 
+                       lowerH.includes('from') || lowerH.includes('to') ||
+                       lowerH.includes('start') || lowerH.includes('end');
+              }
+              
+              return lowerH.includes(lowerPattern);
+            });
+            if (idx >= 0) {
+              console.log(`Partial match found for "${pattern}" at index ${idx} (header: "${headers[idx]}")`);
+              return idx;
+            }
+          }
+          return -1;
+        };
+        
+        // Find column indices with multiple pattern options - matching Excel format
+        const imoNumberIdx = findColumnIndex(['imo number', 'imo', 'imo no']);
+        const vesselNameIdx = findColumnIndex(['vessel name', 'vessel', 'ship name', 'ship', 'vesselname']);
+        const rankIdx = findColumnIndex(['rank', 'position', 'designation', 'post', 'rank/position']);
+        const vesselTypeIdx = findColumnIndex(['vessel type', 'type', 'vesseltype', 'vtype']);
+        const flagIdx = findColumnIndex(['flag', 'flag state', 'country flag']);
+        const companyIdx = findColumnIndex(['company', 'company / operator', 'employer', 'owner', 'operator', 'company name']);
+        // More specific patterns for dates - check exact matches first
+        const fromDateIdx = findColumnIndex(['date of joined', 'date joined', 'joined date', 'joining date', 'date from', 'from date', 'start date', 'date start']);
+        const toDateIdx = findColumnIndex(['date of signed off', 'date signed off', 'signed off date', 'sign off date', 'date to', 'to date', 'end date', 'date end', 'signoff date']);
+        const totalDaysIdx = findColumnIndex(['total days', 'total days (auto)', 'days', 'duration']);
+        const tradingAreaIdx = findColumnIndex(['trading area', 'area', 'trading']);
+        const reasonSignOffIdx = findColumnIndex(['reason for sign-off', 'reason for sign off', 'reason', 'sign off reason', 'sign-off reason']);
+        const grtIdx = findColumnIndex(['grt', 'gross register tonnage', 'gross tonnage']);
+        const dwtIdx = findColumnIndex(['dwt', 'deadweight tonnage', 'deadweight']);
+        const engineTypeIdx = findColumnIndex(['engine type', 'engine', 'eng type', 'machinery type']);
+        const enginePowerIdx = findColumnIndex(['engine power', 'power', 'kw', 'hp', 'kilowatt', 'horsepower', 'engine kw', 'engine hp']);
+        const dpClassIdx = findColumnIndex(['dp class', 'dp', 'dynamic positioning']);
+        const statusIdx = findColumnIndex(['status', 'state']);
+        
+        console.log('Column indices:', {
+          imoNumberIdx, vesselNameIdx, rankIdx, vesselTypeIdx, flagIdx,
+          companyIdx, fromDateIdx, toDateIdx, totalDaysIdx, tradingAreaIdx,
+          reasonSignOffIdx, grtIdx, dwtIdx, engineTypeIdx, enginePowerIdx,
+          dpClassIdx, statusIdx
+        });
+        
+        const records = [];
+        
+        // Process data rows (skip header row and any title rows before it)
+        const startRow = headerRowIndex + 1;
+        
+        console.log(`Processing rows from index ${startRow} to ${jsonData.length - 1}`);
+        
+        for (let i = startRow; i < jsonData.length; i++) {
+          const row = jsonData[i];
+          if (!row || row.length === 0) {
+            console.log(`Row ${i}: Empty row, skipping`);
+            continue;
+          }
+          
+          // Skip if all cells are empty
+          const hasData = row.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== '');
+          if (!hasData) {
+            console.log(`Row ${i}: No data, skipping`);
+            continue;
+          }
+          
+          console.log(`Row ${i} data:`, row);
+          
+          // Helper function to get cell value
+          const getCellValue = (idx) => {
+            if (idx < 0 || idx >= row.length) return '';
+            const value = row[idx];
+            if (value === null || value === undefined) return '';
+            return String(value).trim();
+          };
+          
+          // Parse dates with better handling
+          const parseDate = (idx) => {
+            if (idx < 0 || idx >= row.length || !row[idx]) return '';
+            
+            const dateValue = row[idx];
+            
+            // If it's already a Date object
+            if (dateValue instanceof Date) {
+              return dateValue.toISOString().split('T')[0];
+            }
+            
+            // If it's a number (Excel serial date)
+            if (typeof dateValue === 'number') {
+              try {
+                // Excel epoch starts from 1900-01-01
+                const excelEpoch = new Date(1899, 11, 30);
+                const date = new Date(excelEpoch.getTime() + dateValue * 24 * 60 * 60 * 1000);
+                if (!isNaN(date.getTime())) {
+                  return date.toISOString().split('T')[0];
+                }
+              } catch (e) {
+                console.warn('Date parsing error:', e);
+              }
+            }
+            
+            // Try to parse as string date
+            const dateStr = String(dateValue).trim();
+            if (dateStr) {
+              // Try common date formats
+              const dateFormats = [
+                /^\d{4}-\d{2}-\d{2}$/, // YYYY-MM-DD
+                /^\d{2}\/\d{2}\/\d{4}$/, // MM/DD/YYYY
+                /^\d{2}-\d{2}-\d{4}$/, // MM-DD-YYYY
+                /^\d{4}\/\d{2}\/\d{2}$/ // YYYY/MM/DD
+              ];
+              
+              for (const format of dateFormats) {
+                if (format.test(dateStr)) {
+                  const parsed = new Date(dateStr);
+                  if (!isNaN(parsed.getTime())) {
+                    return parsed.toISOString().split('T')[0];
+                  }
+                }
+              }
+              
+              // Return as-is if it looks like a date string
+              return dateStr;
+            }
+            
+            return '';
+          };
+          
+          const record = {
+            imoNumber: getCellValue(imoNumberIdx),
+            vesselName: getCellValue(vesselNameIdx),
+            rank: getCellValue(rankIdx),
+            vesselType: getCellValue(vesselTypeIdx),
+            flag: getCellValue(flagIdx),
+            company: getCellValue(companyIdx),
+            fromDate: parseDate(fromDateIdx),
+            toDate: parseDate(toDateIdx),
+            totalDays: getCellValue(totalDaysIdx),
+            tradingArea: getCellValue(tradingAreaIdx),
+            reasonSignOff: getCellValue(reasonSignOffIdx),
+            grt: getCellValue(grtIdx),
+            dwt: getCellValue(dwtIdx),
+            engineType: getCellValue(engineTypeIdx),
+            enginePower: getCellValue(enginePowerIdx),
+            dpClass: getCellValue(dpClassIdx),
+            status: getCellValue(statusIdx)
+          };
+          
+          console.log(`Row ${i} parsed record:`, record);
+          
+          // Check if record has any meaningful data
+          // Convert totalDays to string/number check
+          const totalDaysValue = record.totalDays;
+          const hasTotalDays = totalDaysValue && String(totalDaysValue).trim() !== '' && totalDaysValue !== '0' && totalDaysValue !== 0;
+          
+          const hasAnyData = (record.imoNumber && record.imoNumber.trim() !== '') ||
+                            (record.vesselName && record.vesselName.trim() !== '') ||
+                            (record.rank && record.rank.trim() !== '') ||
+                            (record.vesselType && record.vesselType.trim() !== '') ||
+                            (record.company && record.company.trim() !== '') ||
+                            (record.fromDate && record.fromDate.trim() !== '') ||
+                            (record.toDate && record.toDate.trim() !== '') ||
+                            hasTotalDays ||
+                            (record.flag && record.flag.trim() !== '') ||
+                            (record.tradingArea && record.tradingArea.trim() !== '') ||
+                            (record.grt && record.grt.trim() !== '') ||
+                            (record.dwt && record.dwt.trim() !== '') ||
+                            (record.engineType && record.engineType.trim() !== '') ||
+                            (record.enginePower && record.enginePower.trim() !== '') ||
+                            (record.status && record.status.trim() !== '');
+          
+          console.log(`Row ${i} validation check:`, {
+            vesselName: record.vesselName,
+            rank: record.rank,
+            company: record.company,
+            imoNumber: record.imoNumber,
+            fromDate: record.fromDate,
+            toDate: record.toDate,
+            totalDays: record.totalDays,
+            hasAnyData: hasAnyData,
+            willAccept: hasAnyData
+          });
+          
+          // Accept record if it has any meaningful data
+          if (hasAnyData) {
+            records.push(record);
+            console.log(`Row ${i}: Record accepted`);
+          } else {
+            console.log(`Row ${i}: Record rejected - no meaningful data`);
+          }
+        }
+        
+        console.log('Parsed records:', records);
+        
+        if (records.length === 0) {
+          toast.error('No valid sea service records found in Excel file. Please ensure your Excel has columns like: Vessel Name, Rank, Company, etc.');
+          return;
+        }
+        
+        // Add records to existing records
+        setSeaServiceRecords(prev => [...prev, ...records]);
+        toast.success(`Successfully imported ${records.length} sea service record(s) from Excel`);
+      } catch (error) {
+        console.error('Error parsing Excel:', error);
+        toast.error(`Error parsing Excel file: ${error.message}. Please check the format.`);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  // Download Excel function
+  const handleDownloadExcel = () => {
+    if (seaServiceRecords.length === 0) {
+      toast.error('No sea service records to download');
+      return;
+    }
+
+    try {
+      // Define headers
+      const headers = [
+        'IMO Number',
+        'Vessel Name',
+        'Rank',
+        'Vessel Type',
+        'Flag',
+        'Company / Operator',
+        'Date of Joined',
+        'Date of Signed Off',
+        'Total Days (Auto)',
+        'Trading Area',
+        'Reason for Sign-off',
+        'GRT',
+        'DWT',
+        'Engine Type',
+        'Engine Power',
+        'DP Class',
+        'Status'
+      ];
+
+      // Prepare data rows
+      const dataRows = seaServiceRecords.map(record => [
+        record.imoNumber || '',
+        record.vesselName || '',
+        record.rank || '',
+        record.vesselType || '',
+        record.flag || '',
+        record.company || '',
+        record.fromDate || '',
+        record.toDate || '',
+        record.totalDays || '',
+        record.tradingArea || '',
+        record.reasonSignOff || '',
+        record.grt || '',
+        record.dwt || '',
+        record.engineType || '',
+        record.enginePower || '',
+        record.dpClass || '',
+        record.status || ''
+      ]);
+
+      // Create workbook
+      const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sea Service Records');
+
+      // Generate filename with current date
+      const date = new Date().toISOString().split('T')[0];
+      const filename = `Sea_Service_Records_${date}.xlsx`;
+
+      // Download file
+      XLSX.writeFile(workbook, filename);
+      toast.success('Excel file downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading Excel:', error);
+      toast.error('Error downloading Excel file');
+    }
+  };
+
+  // Add new sea service record
+  const handleAddSeaServiceRecord = () => {
+    setEditingRecordIndex(null);
+    setIsExcelModalOpen(true);
+  };
+
+  // Edit sea service record
+  const handleEditSeaServiceRecord = (index) => {
+    setEditingRecordIndex(index);
+    setIsExcelModalOpen(true);
+  };
+
+  // Delete sea service record
+  const handleDeleteSeaServiceRecord = (index) => {
+    setSeaServiceRecords(prev => prev.filter((_, i) => i !== index));
+    toast.success('Sea service record deleted');
+  };
+
+  // Save sea service record (from manual form)
+  const handleSaveSeaServiceRecord = (recordData) => {
+    if (editingRecordIndex !== null) {
+      // Update existing record
+      setSeaServiceRecords(prev => {
+        const updated = [...prev];
+        updated[editingRecordIndex] = recordData;
+        return updated;
+      });
+      toast.success('Sea service record updated');
+    } else {
+      // Add new record
+      setSeaServiceRecords(prev => [...prev, recordData]);
+      toast.success('Sea service record added');
+    }
+    setEditingRecordIndex(null);
+    setIsExcelModalOpen(false);
+  };
+
   const onSubmit = async (data) => {
     try {
       setIsSubmitting(true);
       console.log('Form submission started');
       console.log('Form data:', data);
       console.log('Uploaded files:', Object.keys(uploadedFiles));
+      console.log('Sea service records:', seaServiceRecords);
       
       const missingDocs = REQUIRED_DOCUMENTS.filter(doc => !uploadedFiles[doc]);
       if (missingDocs.length > 0) {
@@ -500,6 +1149,11 @@ const ClientCrewRegistration = () => {
           }
         }
       });
+
+      // Add sea service records as JSON
+      if (seaServiceRecords.length > 0) {
+        formData.append('seaServiceRecords', JSON.stringify(seaServiceRecords));
+      }
 
       Object.keys(uploadedFiles).forEach(fieldName => {
         // Skip undefined or null field names
@@ -958,6 +1612,37 @@ const ClientCrewRegistration = () => {
                       </div>
 
                       <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Blood Type *</label>
+                        <select
+                          {...register('bloodType', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          defaultValue=""
+                        >
+                          <option value="" disabled>Select Blood Type</option>
+                          <option value="A+">A+</option>
+                          <option value="A-">A-</option>
+                          <option value="B+">B+</option>
+                          <option value="B-">B-</option>
+                          <option value="AB+">AB+</option>
+                          <option value="AB-">AB-</option>
+                          <option value="O+">O+</option>
+                          <option value="O-">O-</option>
+                        </select>
+                        {errors.bloodType && <p className="text-red-500 text-xs mt-1">{errors.bloodType.message}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Religion *</label>
+                        <input
+                          type="text"
+                          {...register('religion', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          placeholder="Enter religion"
+                        />
+                        {errors.religion && <p className="text-red-500 text-xs mt-1">{errors.religion.message}</p>}
+                      </div>
+
+                      <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Joining Date *</label>
                         <input
                           type="date"
@@ -1198,6 +1883,35 @@ const ClientCrewRegistration = () => {
                             {errors.nextOfKinEmail && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinEmail.message}</p>}
                           </div>
 
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Blood Type</label>
+                            <select
+                              {...register('nextOfKinBloodType')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              defaultValue=""
+                            >
+                              <option value="">Select Blood Type</option>
+                              <option value="A+">A+</option>
+                              <option value="A-">A-</option>
+                              <option value="B+">B+</option>
+                              <option value="B-">B-</option>
+                              <option value="AB+">AB+</option>
+                              <option value="AB-">AB-</option>
+                              <option value="O+">O+</option>
+                              <option value="O-">O-</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Religion</label>
+                            <input
+                              type="text"
+                              {...register('nextOfKinReligion')}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              placeholder="Enter religion"
+                            />
+                          </div>
+
                           <div className="md:col-span-2">
                             <label className="block text-xs font-medium text-gray-700 mb-1">Address *</label>
                             <input
@@ -1351,14 +2065,124 @@ const ClientCrewRegistration = () => {
                           />
                         </div>
 
+                        {/* Sea Service Records Section */}
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Additional Notes</label>
-                          <textarea
-                            {...register('additionalNotes')}
-                            rows={4}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            placeholder="Passport details and additional information"
-                          />
+                          <div className="flex items-center justify-between mb-2">
+                            <label className="block text-xs font-medium text-gray-700">Sea Service Records</label>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={handleAddSeaServiceRecord}
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                              >
+                                <Plus className="h-3 w-3" />
+                                Add Record
+                              </button>
+                              <label className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 transition-colors cursor-pointer">
+                                <FileSpreadsheet className="h-3 w-3" />
+                                Import Excel
+                                <input
+                                  type="file"
+                                  accept=".xlsx,.xls"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      handleExcelUpload(file);
+                                    }
+                                    e.target.value = ''; // Reset input
+                                  }}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={handleDownloadExcel}
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-purple-600 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-colors"
+                              >
+                                <Download className="h-3 w-3" />
+                                Download Excel
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Sea Service Records Table - Same as Excel format */}
+                          {seaServiceRecords.length > 0 ? (
+                            <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
+                              <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                <table className="min-w-full divide-y divide-gray-200">
+                                  <thead className="bg-gray-50 sticky top-0">
+                                    <tr>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company / Operator</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days (Auto)</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
+                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="bg-white divide-y divide-gray-200">
+                                    {seaServiceRecords.map((record, index) => (
+                                      <tr key={index} className="hover:bg-gray-50">
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.imoNumber || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselName || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.rank || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselType || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.flag || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.company || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.fromDate || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.toDate || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.totalDays || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.tradingArea || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.reasonSignOff || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.grt || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dwt || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.engineType || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.enginePower || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dpClass || '-'}</td>
+                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.status || '-'}</td>
+                                        <td className="px-2 py-2 text-xs whitespace-nowrap">
+                                          <div className="flex gap-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => handleEditSeaServiceRecord(index)}
+                                              className="text-blue-600 hover:text-blue-800"
+                                              title="Edit"
+                                            >
+                                              <Edit className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDeleteSeaServiceRecord(index)}
+                                              className="text-red-600 hover:text-red-800"
+                                              title="Delete"
+                                            >
+                                              <Trash2 className="h-4 w-4" />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="mt-2 p-4 text-center text-sm text-gray-500 border border-gray-200 rounded-lg bg-gray-50">
+                              No sea service records added. Click "Add Record" or "Import Excel" to add records.
+                            </div>
+                          )}
                         </div>
                       </div>
                       </div>
@@ -1607,6 +2431,26 @@ const ClientCrewRegistration = () => {
               </div>
             </div>
           </div>
+        </Modal>
+
+        {/* Sea Service Record Modal */}
+        <Modal
+          isOpen={isExcelModalOpen}
+          onClose={() => {
+            setIsExcelModalOpen(false);
+            setEditingRecordIndex(null);
+          }}
+          title={editingRecordIndex !== null ? "Edit Sea Service Record" : "Add Sea Service Record"}
+          size="lg"
+        >
+          <SeaServiceRecordForm
+            record={editingRecordIndex !== null ? seaServiceRecords[editingRecordIndex] : null}
+            onSave={handleSaveSeaServiceRecord}
+            onCancel={() => {
+              setIsExcelModalOpen(false);
+              setEditingRecordIndex(null);
+            }}
+          />
         </Modal>
       </div>
       <style>{`

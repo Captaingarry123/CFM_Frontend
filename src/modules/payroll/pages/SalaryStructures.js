@@ -51,8 +51,7 @@ const SalaryStructures = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStructure, setEditingStructure] = useState(null);
   const [formData, setFormData] = useState({
-    name: '',
-    employeePosition: '',
+    name: '', // Rank (replaces employeePosition)
     payrollCountry: '',
     basicSalary: '',
     description: '',
@@ -116,9 +115,12 @@ const SalaryStructures = () => {
   };
 
   const handleCreate = () => {
+    if (!selectedCountry) {
+      toast.error('Please select a payroll country first');
+      return;
+    }
     setFormData({
       name: '',
-      employeePosition: '',
       payrollCountry: selectedCountry,
       basicSalary: '',
       description: '',
@@ -132,7 +134,7 @@ const SalaryStructures = () => {
     setEditingStructure(structure);
     setFormData({
       name: structure.name,
-      employeePosition: structure.employeePosition || structure.name, // Fallback to name for backward compatibility
+      name: structure.employeePosition || structure.name, // Use employeePosition or name for backward compatibility
       payrollCountry: structure.payrollCountry._id || structure.payrollCountry,
       basicSalary: structure.basicSalary,
       description: structure.description || '',
@@ -160,15 +162,36 @@ const SalaryStructures = () => {
   const handleSubmit = async (e) => {
     e?.preventDefault();
     
-    if (!formData.employeePosition || !formData.payrollCountry || !formData.basicSalary) {
-      toast.error('Please fill in all required fields (Employee Position, Country, Basic Salary)');
+    // Validation with specific error messages
+    console.log('[SALARY STRUCTURE] Form data before validation:', formData);
+    console.log('[SALARY STRUCTURE] Selected country:', selectedCountry);
+    
+    if (!formData.name || formData.name.trim() === '') {
+      toast.error('Please select a Rank');
       return;
+    }
+    
+    // Use selectedCountry if payrollCountry is not set in formData
+    const countryToUse = formData.payrollCountry || selectedCountry;
+    if (!countryToUse || countryToUse.trim() === '') {
+      toast.error('Please select a Payroll Country from the dropdown above');
+      return;
+    }
+    
+    if (!formData.basicSalary || formData.basicSalary === '' || parseFloat(formData.basicSalary) <= 0) {
+      toast.error('Please enter a valid Basic Salary (must be greater than 0)');
+      return;
+    }
+    
+    // Ensure payrollCountry is set in formData
+    if (!formData.payrollCountry && selectedCountry) {
+      formData.payrollCountry = selectedCountry;
     }
 
     try {
       const payload = {
-        name: formData.employeePosition, // Use employeePosition as name
-        employeePosition: formData.employeePosition,
+        name: formData.name, // Use name (rank) as name
+        employeePosition: formData.name, // Keep for backward compatibility
         payrollCountry: formData.payrollCountry,
         basicSalary: parseFloat(formData.basicSalary),
         description: formData.description || '',
@@ -331,7 +354,6 @@ const SalaryStructures = () => {
             setShowCreateModal(false);
             setFormData({
               name: '',
-              employeePosition: '',
               payrollCountry: selectedCountry,
               basicSalary: '',
               description: '',
@@ -343,7 +365,7 @@ const SalaryStructures = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Employee Position *
+                Rank *
               </label>
               <Dropdown
                 value={formData.name}
@@ -484,7 +506,7 @@ const SalaryStructures = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Employee Position *
+                Rank *
               </label>
               <Dropdown
                 value={formData.name}

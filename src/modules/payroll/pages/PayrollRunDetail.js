@@ -316,11 +316,11 @@ const PayrollRunDetail = () => {
                           'N/A';
         
         return (
-          <div>
-            <div className="font-medium text-gray-900">
+        <div>
+          <div className="font-medium text-gray-900">
               {employeeName}
-            </div>
-            <div className="text-sm text-gray-500">
+          </div>
+          <div className="text-sm text-gray-500">
               {nationality}
             </div>
           </div>
@@ -403,7 +403,7 @@ const PayrollRunDetail = () => {
             {days > 0 ? (
               <>
                 <div className="font-medium text-gray-900">{days} days</div>
-                <div className="text-gray-500 text-xs mt-0.5">{payModeLabel}</div>
+            <div className="text-gray-500 text-xs mt-0.5">{payModeLabel}</div>
                 <div className={`mt-1 font-medium ${amount > 0 ? 'text-green-600' : 'text-gray-400'}`}>
                   {formatCurrency(amount)}
                 </div>
@@ -411,7 +411,7 @@ const PayrollRunDetail = () => {
             ) : (
               <div className="flex flex-col gap-2">
                 <span className="text-gray-400">-</span>
-              </div>
+            </div>
             )}
             {canEdit && (
               <button
