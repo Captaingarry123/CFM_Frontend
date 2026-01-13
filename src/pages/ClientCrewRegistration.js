@@ -92,6 +92,43 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
     status: record?.status || ''
   });
 
+  // Track if totalDays was manually edited by user
+  const [isTotalDaysManuallyEdited, setIsTotalDaysManuallyEdited] = useState(false);
+
+  // Auto-calculate total days when fromDate or toDate changes
+  useEffect(() => {
+    // Reset manual edit flag when dates change (allows auto-calculation for new dates)
+    if (formData.fromDate || formData.toDate) {
+      setIsTotalDaysManuallyEdited(false);
+    }
+
+    // Auto-calculate if both dates are filled
+    if (formData.fromDate && formData.toDate) {
+      const fromDate = new Date(formData.fromDate);
+      const toDate = new Date(formData.toDate);
+      
+      // Check if dates are valid
+      if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime())) {
+        // Ensure toDate is after fromDate
+        if (toDate >= fromDate) {
+          // Calculate difference in milliseconds
+          const diffTime = toDate - fromDate;
+          // Convert to days (add 1 to include both start and end dates)
+          // Example: Jan 1 to Jan 1 = 1 day, Jan 1 to Jan 2 = 2 days
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+          
+          setFormData(prev => ({ ...prev, totalDays: String(diffDays) }));
+        } else {
+          // If toDate is before fromDate, clear totalDays
+          setFormData(prev => ({ ...prev, totalDays: '' }));
+        }
+      }
+    } else if (!formData.fromDate || !formData.toDate) {
+      // Clear totalDays if either date is cleared
+      setFormData(prev => ({ ...prev, totalDays: '' }));
+    }
+  }, [formData.fromDate, formData.toDate]);
+
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
@@ -199,7 +236,10 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
           <input
             type="text"
             value={formData.totalDays}
-            onChange={(e) => handleChange('totalDays', e.target.value)}
+            onChange={(e) => {
+              setIsTotalDaysManuallyEdited(true);
+              handleChange('totalDays', e.target.value);
+            }}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             placeholder="Auto calculated or enter manually"
           />
@@ -2468,6 +2508,35 @@ const ClientCrewRegistration = () => {
                           </div>
                           <div>
                             {renderDropzone(photoDropzone, 'photo', false, true)}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Crew Type Selection */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                        <div className="space-y-3 flex-1">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <Users className="h-5 w-5 mr-2 text-blue-600" />
+                              Crew Type
+                            </div>
+                          </h2>
+                          
+                          <div className="mt-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Select Crew Type <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                              {...register('crewType', { required: 'Crew type is required' })}
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              defaultValue="onboard"
+                            >
+                              <option value="onboard">Onboard Crew</option>
+                              <option value="reliever">Reliever Crew</option>
+                            </select>
+                            {errors.crewType && (
+                              <p className="mt-1 text-xs text-red-600">{errors.crewType.message}</p>
+                            )}
                           </div>
                         </div>
                       </div>

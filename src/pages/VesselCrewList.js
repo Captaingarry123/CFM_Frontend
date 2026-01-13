@@ -6,7 +6,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2 } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
@@ -19,6 +19,10 @@ const VesselCrewList = () => {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [vessel, setVessel] = useState(null);
   const [crew, setCrew] = useState([]);
+  const [signedOffCrew, setSignedOffCrew] = useState([]);
+  const [relieverCrew, setRelieverCrew] = useState([]);
+  const [showSignOffList, setShowSignOffList] = useState(false);
+  const [showRelieverList, setShowRelieverList] = useState(false);
   const [loading, setLoading] = useState(true);
   
   // Check payroll permissions
@@ -96,9 +100,11 @@ const VesselCrewList = () => {
     }
   };
 
-  const checkPayrollProfiles = async () => {
+  const checkPayrollProfiles = async (crewListToCheck = null) => {
+    // Use provided crew list or fall back to state
+    const crewToCheck = crewListToCheck || crew;
     const profilesMap = {};
-    for (const crewMember of crew) {
+    for (const crewMember of crewToCheck) {
       const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
       if (crewId) {
         try {
@@ -140,8 +146,24 @@ const VesselCrewList = () => {
       const response = await api.get(`/client/vessels/${vesselId}/crew`);
       console.log('Crew list response:', response.data);
       setVessel(response.data?.vessel);
+      
+      // Handle both old and new response formats
       const crewList = response.data?.crew || [];
+      const signedOffList = response.data?.signedOffCrew || [];
+      const relieverList = response.data?.relieverCrew || [];
+      
       setCrew(crewList);
+      setSignedOffCrew(signedOffList);
+      setRelieverCrew(relieverList);
+      
+      console.log(`[VESSEL CREW] Active crew: ${crewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}`);
+      
+      // Check payroll profiles after fetching crew list
+      // Pass the crewList directly to avoid state timing issues
+      // This ensures payroll options are updated immediately without needing a refresh
+      if (crewList.length > 0 && payrollCountries.length > 0) {
+        await checkPayrollProfiles(crewList);
+      }
       
       // Debug: Log clientCreated status for each crew member
       console.log('[VESSEL CREW] Crew members with clientCreated status:');
@@ -437,7 +459,8 @@ const VesselCrewList = () => {
       setShowRelieverModal(false);
       setRelieverName('');
       setSelectedCrew(null);
-      fetchCrewList(); // Refresh the list
+      await fetchCrewList(); // Refresh the list
+      // Payroll profiles will be checked automatically in fetchCrewList
     } catch (error) {
       console.error('Error saving reliever name:', error);
       toast.error(error.response?.data?.message || 'Failed to save reliever name');
@@ -460,7 +483,8 @@ const VesselCrewList = () => {
       setShowWorkExtendedModal(false);
       setWorkExtendedDate('');
       setSelectedCrew(null);
-      fetchCrewList(); // Refresh the list
+      await fetchCrewList(); // Refresh the list
+      // Payroll profiles will be checked automatically in fetchCrewList
     } catch (error) {
       console.error('Error saving work extended:', error);
       toast.error(error.response?.data?.message || 'Failed to save work extended date');
@@ -484,7 +508,8 @@ const VesselCrewList = () => {
       setSignOffDate('');
       const savedCrew = selectedCrew;
       setSelectedCrew(null);
-      fetchCrewList(); // Refresh the list
+      await fetchCrewList(); // Refresh the list
+      // Payroll profiles will be checked automatically in fetchCrewList
       
       // Show option to create flight request
       if (window.confirm('Would you like to create a flight request for this crew member?')) {
@@ -569,7 +594,7 @@ const VesselCrewList = () => {
       if (response.data.assignment?.vessel?._id && response.data.assignment.vessel._id !== vesselId) {
         navigate(`/client/my-fleet/vessel/${response.data.assignment.vessel._id}`);
       } else {
-        fetchCrewList();
+        await fetchCrewList();
       }
     } catch (error) {
       console.error('Error swapping crew:', error);
@@ -715,6 +740,44 @@ const VesselCrewList = () => {
             <div className="px-2 sm:px-3 md:px-4 mb-4">
               <div className="flex items-center flex-wrap gap-2 sm:gap-3 justify-end">
                 <button
+                  onClick={() => {
+                    setShowRelieverList(!showRelieverList);
+                    setShowSignOffList(false);
+                  }}
+                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
+                    showRelieverList 
+                      ? 'bg-purple-600 text-white hover:bg-purple-700' 
+                      : 'bg-purple-500 text-white hover:bg-purple-600'
+                  }`}
+                >
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="hidden sm:inline">
+                    {showRelieverList ? 'Active Crew' : `Reliever Crew List (${relieverCrew.length})`}
+                  </span>
+                  <span className="sm:hidden">
+                    {showRelieverList ? 'Active' : `Reliever (${relieverCrew.length})`}
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowSignOffList(!showSignOffList);
+                    setShowRelieverList(false);
+                  }}
+                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
+                    showSignOffList 
+                      ? 'bg-gray-600 text-white hover:bg-gray-700' 
+                      : 'bg-gray-500 text-white hover:bg-gray-600'
+                  }`}
+                >
+                  <LogOut className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="hidden sm:inline">
+                    {showSignOffList ? 'Active Crew' : `Sign Off List (${signedOffCrew.length})`}
+                  </span>
+                  <span className="sm:hidden">
+                    {showSignOffList ? 'Active' : `Off (${signedOffCrew.length})`}
+                  </span>
+                </button>
+                <button
                   onClick={() => navigate('/client/crew/register', { state: { vesselId } })}
                   className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
                 >
@@ -747,20 +810,82 @@ const VesselCrewList = () => {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
                 <p className="mt-4 text-gray-600">Loading crew list...</p>
               </div>
-            ) : crew.length === 0 ? (
+            ) : (showRelieverList ? relieverCrew.length === 0 : showSignOffList ? signedOffCrew.length === 0 : crew.length === 0) ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                <img 
                 src="/Crewdex.png?v=1" 
                 alt="Crewdex Logo" 
                 className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
               />
-                <p className="text-gray-600">No crew assigned</p>
+                <p className="text-gray-600">
+                  {showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
+                </p>
               </div>
             ) : (
               <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
                 <div className="overflow-x-auto px-2 py-2">
                 <Table
-                  columns={[
+                  columns={showRelieverList ? [
+                    // Reliever Crew List Columns (same as active crew)
+                    {
+                      key: 'crewId',
+                      label: 'ID',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm font-mono text-gray-600">
+                          {value ? value.toString().slice(-6) : 'N/A'}
+                        </div>
+                      )
+                    },
+                    {
+                      key: 'crewName',
+                      label: 'Crew Name',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm font-medium text-gray-900">
+                          {value || 'N/A'}
+                        </div>
+                      )
+                    },
+                    {
+                      key: 'rank',
+                      label: 'Rank',
+                      sortable: true
+                    },
+                    {
+                      key: 'nationality',
+                      label: 'Nationality',
+                      sortable: true
+                    },
+                    {
+                      key: 'joiningDate',
+                      label: 'Joining Date',
+                      sortable: true,
+                      render: (value) => value ? new Date(value).toLocaleDateString() : 'N/A'
+                    },
+                    {
+                      key: 'signOffDate',
+                      label: 'Sign Off Date',
+                      sortable: true,
+                      render: (value) => value ? new Date(value).toLocaleDateString() : '-'
+                    },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      sortable: true,
+                      render: (value) => (
+                        <span className={`px-2 py-1 rounded text-xs ${
+                          value === 'Active' ? 'bg-green-100 text-green-800' :
+                          value === 'Pending Joining' ? 'bg-yellow-100 text-yellow-800' :
+                          value === 'Completed' ? 'bg-gray-100 text-gray-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {value || 'N/A'}
+                        </span>
+                      )
+                    }
+                  ] : showSignOffList ? [
+                    // Sign Off List Columns
                     {
                       key: 'crewId',
                       label: 'Crew ID',
@@ -778,16 +903,108 @@ const VesselCrewList = () => {
                       key: 'crewName',
                       label: 'Crew Name',
                       sortable: true,
-                      render: (value, row) => (
-                        <div>
-                          <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                          {row.relieverName && (
-                            <div className="text-xs text-gray-600 mt-1">
-                              Reliever: {row.relieverName}
-                            </div>
-                          )}
-                        </div>
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
                       )
+                    },
+                    {
+                      key: 'rank',
+                      label: 'Rank',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                      )
+                    },
+                    {
+                      key: 'nationality',
+                      label: 'Nationality',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                      )
+                    },
+                    {
+                      key: 'joiningDate',
+                      label: 'Joining Date',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
+                      )
+                    },
+                    {
+                      key: 'signOffDate',
+                      label: 'Sign-Off Date',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
+                      )
+                    },
+                    {
+                      key: 'relieverName',
+                      label: 'Reliever',
+                      sortable: true,
+                      render: (value) => (
+                        <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                      )
+                    },
+                    {
+                      key: 'actions',
+                      label: 'Action',
+                      sortable: false,
+                      align: 'right',
+                      render: (value, row) => (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCreateFlightRequest(row);
+                          }}
+                          className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
+                          title="Create Flight Request"
+                        >
+                          <Plane className="h-3 w-3" />
+                          <span>Flight Request</span>
+                        </button>
+                      )
+                    }
+                  ] : [
+                    {
+                      key: 'crewId',
+                      label: 'Crew ID',
+                      sortable: true,
+                      render: (value, row) => {
+                        const crewId = row.crew?._id || row.crewId || row.crew;
+                        return (
+                          <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
+                            {crewId ? crewId.toString().slice(-8) : 'N/A'}
+                          </div>
+                        );
+                      }
+                    },
+                    {
+                      key: 'crewName',
+                      label: 'Crew Name',
+                      sortable: true,
+                      render: (value, row) => {
+                        // If this is a reliever entry (isRelieverEntry flag), show reliever name
+                        // Otherwise, show original crew name with reliever below (if exists but no sign-off)
+                        if (row.isRelieverEntry) {
+                          return (
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">
+                              {value || row.relieverName || 'N/A'}
+                            </div>
+                          );
+                        }
+                        return (
+                          <div>
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                            {row.relieverName && !row.signOffDate && (
+                              <div className="text-xs text-gray-600 mt-1">
+                                Reliever: {row.relieverName}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
                     },
                     {
                       key: 'rank',
@@ -851,6 +1068,14 @@ const VesselCrewList = () => {
                       label: 'Payroll',
                       sortable: false,
                       render: (value, row) => {
+                        // Don't show payroll for reliever entries (unless they're active and have crew data)
+                        if (row.isRelieverEntry && row.status !== 'Active') {
+                          return <span className="text-xs text-gray-400">-</span>;
+                        }
+                        // For active reliever entries, check if they have crew data
+                        if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
+                          return <span className="text-xs text-gray-400">-</span>;
+                        }
                         // Only show payroll status for client-created crew
                         const isClientCreated = row.crew?.clientCreated === true;
                         if (!isClientCreated) {
@@ -875,12 +1100,19 @@ const VesselCrewList = () => {
                         );
                       }
                     }] : []),
-                    ...(crew.some(m => !m.signOffDate) ? [{
+                    ...(crew.some(m => !m.signOffDate && !m.isRelieverEntry) ? [{
                       key: 'certifications',
                       label: 'Certification Details',
                       sortable: false,
                       render: (value, row) => {
-                        if (row.signOffDate) return <span className="text-xs text-gray-400">-</span>;
+                        // Don't show certifications for signed-off crew or pending reliever entries
+                        if (row.signOffDate || (row.isRelieverEntry && row.status !== 'Active')) {
+                          return <span className="text-xs text-gray-400">-</span>;
+                        }
+                        // For active reliever entries, show certifications if crew data exists
+                        if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
+                          return <span className="text-xs text-gray-400">-</span>;
+                        }
                         const certs = getCertificationDetails(row);
                         return (
                           <div className="flex flex-wrap gap-1 max-w-xs">
@@ -913,7 +1145,19 @@ const VesselCrewList = () => {
                       align: 'right',
                       render: (value, row) => {
                         const member = row;
-                        if (member.signOffDate) {
+                        // If this is a reliever entry, only show actions if status is Active
+                        if (member.isRelieverEntry) {
+                          // Show actions for active reliever entries (already onboard)
+                          if (member.status === 'Active') {
+                            // Continue to show actions dropdown
+                          } else {
+                            // Don't show actions for pending reliever entries
+                            return (
+                              <span className="text-xs text-gray-400">-</span>
+                            );
+                          }
+                        }
+                        if (member.signOffDate && !member.isRelieverEntry) {
                           return (
                             <button
                               onClick={(e) => {
@@ -1002,11 +1246,13 @@ const VesselCrewList = () => {
                       }
                     }
                   ]}
-                  data={crew}
+                  data={showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : crew}
                   emptyMessage={
                     <div className="flex flex-col items-center py-8">
                       <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
-                      <p className="text-sm text-gray-500">No crew assigned</p>
+                      <p className="text-sm text-gray-500">
+                        {showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
+                      </p>
                     </div>
                   }
                   loading={loading}
@@ -1045,15 +1291,34 @@ const VesselCrewList = () => {
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Reliever Name *</label>
-                <input
-                  type="text"
+                <label className="block text-sm font-medium text-gray-700 mb-1">Select Reliever Crew *</label>
+                <select
                   value={relieverName}
                   onChange={(e) => setRelieverName(e.target.value)}
-                  placeholder="Enter reliever name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors"
                   autoFocus
-                />
+                >
+                  <option value="">Select a reliever crew member</option>
+                  {relieverCrew.length > 0 ? (
+                    relieverCrew.map((reliever) => (
+                      <option 
+                        key={reliever.crewId || reliever._id} 
+                        value={reliever.crewName || reliever.crew?.fullName || 'N/A'}
+                      >
+                        {reliever.crewName || reliever.crew?.fullName || 'N/A'} 
+                        {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
+                        {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="" disabled>No reliever crew available</option>
+                  )}
+                </select>
+                {relieverCrew.length === 0 && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    No reliever crew members found. Please add reliever crew members first.
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
@@ -1985,7 +2250,7 @@ const VesselCrewList = () => {
                 setSelectedCrew(null);
                 // Refresh crew list to update payroll status
                 await fetchCrewList();
-                await checkPayrollProfiles();
+                // Payroll profiles are already checked in fetchCrewList
               } catch (error) {
                 console.error('Error creating payroll profile:', error);
                 const errorMessage = error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to create payroll profile';
