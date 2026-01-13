@@ -140,9 +140,22 @@ const VesselCrewList = () => {
       const response = await api.get(`/client/vessels/${vesselId}/crew`);
       console.log('Crew list response:', response.data);
       setVessel(response.data?.vessel);
-      setCrew(response.data?.crew || []);
+      const crewList = response.data?.crew || [];
+      setCrew(crewList);
       
-      if (!response.data?.crew || response.data.crew.length === 0) {
+      // Debug: Log clientCreated status for each crew member
+      console.log('[VESSEL CREW] Crew members with clientCreated status:');
+      crewList.forEach((member, index) => {
+        const crewId = member.crew?._id || member.crewId || member.crew;
+        console.log(`[VESSEL CREW] Crew ${index + 1}:`, {
+          name: member.crew?.fullName || member.crewName,
+          crewId: crewId,
+          clientCreated: member.crew?.clientCreated,
+          hasClientCreated: member.crew?.clientCreated === true
+        });
+      });
+      
+      if (!crewList || crewList.length === 0) {
         console.log('No crew found for this vessel');
       }
     } catch (error) {

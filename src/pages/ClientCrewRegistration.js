@@ -320,7 +320,7 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
 const ClientCrewRegistration = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const vesselId = location.state?.vesselId;
   const { register, handleSubmit, formState: { errors }, watch, reset, trigger } = useForm({
@@ -1126,6 +1126,14 @@ const ClientCrewRegistration = () => {
       console.log('Uploaded files:', Object.keys(uploadedFiles));
       console.log('Sea service records:', seaServiceRecords);
       
+      // Check if auth is still loading
+      if (authLoading) {
+        console.log('[CREW REGISTRATION] Auth still loading, waiting...');
+        toast.error('Please wait while we verify your session...');
+        setIsSubmitting(false);
+        return;
+      }
+      
       const missingDocs = REQUIRED_DOCUMENTS.filter(doc => !uploadedFiles[doc]);
       if (missingDocs.length > 0) {
         console.log('Missing required documents:', missingDocs);
@@ -1171,20 +1179,49 @@ const ClientCrewRegistration = () => {
       
       // Always send clientId when registering from client portal (this route requires authentication)
       // This ensures crew is marked as clientCreated: true and only shows in vessel crew list
-      if (!user?._id) {
+      // Check both _id and id (MongoDB sometimes returns id as virtual field)
+      const clientId = user?._id || user?.id;
+      
+      if (!clientId) {
         console.error('[CREW REGISTRATION] User not found - cannot register crew without clientId');
-        toast.error('User session expired. Please login again.');
+        console.error('[CREW REGISTRATION] User object:', user);
+        console.error('[CREW REGISTRATION] Auth loading:', authLoading);
+        console.error('[CREW REGISTRATION] User type:', typeof user);
+        
+        // Check if user is actually null/undefined
+        if (!user) {
+          toast.error('User session expired. Please login again.');
+        } else {
+          toast.error('Unable to get user information. Please refresh the page and try again.');
+        }
         setIsSubmitting(false);
         return;
       }
       
-      formData.append('clientId', user._id);
-      console.log('[CREW REGISTRATION] Sending clientId:', user._id, 'vesselId:', vesselId || 'none');
+      formData.append('clientId', clientId);
+      console.log('[CREW REGISTRATION] Sending clientId:', clientId, 'vesselId:', vesselId || 'none');
+      console.log('[CREW REGISTRATION] User object:', { 
+        id: clientId, 
+        _id: user._id,
+        idField: user.id,
+        email: user.email, 
+        name: user.name || user.fullName 
+      });
 
       console.log('Making API call to /crew/register');
-      console.log('FormData entries:', Array.from(formData.entries()).map(([key, value]) => 
+      const formDataEntries = Array.from(formData.entries()).map(([key, value]) => 
         [key, value instanceof File ? `${value.name} (${value.size} bytes)` : value]
-      ));
+      );
+      console.log('FormData entries:', formDataEntries);
+      
+      // Verify clientId is in FormData
+      const hasClientId = formDataEntries.some(([key]) => key === 'clientId');
+      if (!hasClientId) {
+        console.error('[CREW REGISTRATION] ERROR: clientId not found in FormData!');
+        toast.error('Failed to send client information. Please refresh and try again.');
+        setIsSubmitting(false);
+        return;
+      }
 
       const response = await api.post('/crew/register', formData, { 
         timeout: 180000
