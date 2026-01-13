@@ -741,7 +741,7 @@ const VesselCrewList = () => {
               <div className="flex items-center flex-wrap gap-2 sm:gap-3 justify-end">
                 <button
                   onClick={() => {
-                    setShowRelieverList(!showRelieverList);
+                    setShowRelieverList(true);
                     setShowSignOffList(false);
                   }}
                   className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
@@ -751,16 +751,12 @@ const VesselCrewList = () => {
                   }`}
                 >
                   <Users className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">
-                    {showRelieverList ? 'Active Crew' : `Reliever Crew List (${relieverCrew.length})`}
-                  </span>
-                  <span className="sm:hidden">
-                    {showRelieverList ? 'Active' : `Reliever (${relieverCrew.length})`}
-                  </span>
+                  <span className="hidden sm:inline">Reliever Crew List ({relieverCrew.length})</span>
+                  <span className="sm:hidden">Reliever ({relieverCrew.length})</span>
                 </button>
                 <button
                   onClick={() => {
-                    setShowSignOffList(!showSignOffList);
+                    setShowSignOffList(true);
                     setShowRelieverList(false);
                   }}
                   className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
@@ -770,12 +766,8 @@ const VesselCrewList = () => {
                   }`}
                 >
                   <LogOut className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">
-                    {showSignOffList ? 'Active Crew' : `Sign Off List (${signedOffCrew.length})`}
-                  </span>
-                  <span className="sm:hidden">
-                    {showSignOffList ? 'Active' : `Off (${signedOffCrew.length})`}
-                  </span>
+                  <span className="hidden sm:inline">Sign Off List ({signedOffCrew.length})</span>
+                  <span className="sm:hidden">Off ({signedOffCrew.length})</span>
                 </button>
                 <button
                   onClick={() => navigate('/client/crew/register', { state: { vesselId } })}
