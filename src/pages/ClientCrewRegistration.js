@@ -1163,12 +1163,23 @@ const ClientCrewRegistration = () => {
       });
 
       // Add vesselId and clientId if available (for client-created crew)
+      // CRITICAL: Always send clientId when registering from /client/crew/register
+      // This ensures crew is marked as clientCreated: true and excluded from "Available Crew" list
       if (vesselId) {
         formData.append('vesselId', vesselId);
       }
-      if (user?._id) {
-        formData.append('clientId', user._id);
+      
+      // Always send clientId when registering from client portal (this route requires authentication)
+      // This ensures crew is marked as clientCreated: true and only shows in vessel crew list
+      if (!user?._id) {
+        console.error('[CREW REGISTRATION] User not found - cannot register crew without clientId');
+        toast.error('User session expired. Please login again.');
+        setIsSubmitting(false);
+        return;
       }
+      
+      formData.append('clientId', user._id);
+      console.log('[CREW REGISTRATION] Sending clientId:', user._id, 'vesselId:', vesselId || 'none');
 
       console.log('Making API call to /crew/register');
       console.log('FormData entries:', Array.from(formData.entries()).map(([key, value]) => 
