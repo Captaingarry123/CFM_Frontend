@@ -6,7 +6,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2, Users } from 'lucide-react';
+import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2, Users, UserCheck, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
@@ -21,8 +21,10 @@ const VesselCrewList = () => {
   const [crew, setCrew] = useState([]);
   const [signedOffCrew, setSignedOffCrew] = useState([]);
   const [relieverCrew, setRelieverCrew] = useState([]);
+  const [returneesCrew, setReturneesCrew] = useState([]);
   const [showSignOffList, setShowSignOffList] = useState(false);
   const [showRelieverList, setShowRelieverList] = useState(false);
+  const [showReturneesList, setShowReturneesList] = useState(false);
   const [loading, setLoading] = useState(true);
   
   // Check payroll permissions
@@ -44,6 +46,8 @@ const VesselCrewList = () => {
   const [relieverName, setRelieverName] = useState('');
   const [workExtendedDate, setWorkExtendedDate] = useState('');
   const [signOffDate, setSignOffDate] = useState('');
+  const [signOffReason, setSignOffReason] = useState('');
+  const [signOffNote, setSignOffNote] = useState('');
   const [vessels, setVessels] = useState([]);
   const [swapForm, setSwapForm] = useState({
     newVesselId: '',
@@ -151,10 +155,17 @@ const VesselCrewList = () => {
       const crewList = response.data?.crew || [];
       const signedOffList = response.data?.signedOffCrew || [];
       const relieverList = response.data?.relieverCrew || [];
+      const returneesList = response.data?.returneesCrew || [];
       
       setCrew(crewList);
       setSignedOffCrew(signedOffList);
       setRelieverCrew(relieverList);
+      setReturneesCrew(returneesList);
+      
+      // Reset to onboard crew view when fetching crew list (e.g., after adding new crew)
+      setShowRelieverList(false);
+      setShowSignOffList(false);
+      setShowReturneesList(false);
       
       console.log(`[VESSEL CREW] Active crew: ${crewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}`);
       
@@ -355,6 +366,8 @@ const VesselCrewList = () => {
       setShowWorkExtendedModal(true);
     } else if (action === 'signOff') {
       setSignOffDate(crewMember.signOffDate ? new Date(crewMember.signOffDate).toISOString().split('T')[0] : '');
+      setSignOffReason(crewMember.signOffReason || '');
+      setSignOffNote(crewMember.signOffNote || '');
       setShowSignOffModal(true);
     } else if (action === 'swap') {
       const availableVessels = vessels.filter(v => v._id !== vesselId);
@@ -496,16 +509,24 @@ const VesselCrewList = () => {
       toast.error('Please select sign off date');
       return;
     }
+    if (!signOffReason) {
+      toast.error('Please select reason of sign off');
+      return;
+    }
     
     try {
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'signOff',
-        signOffDate: signOffDate
+        signOffDate: signOffDate,
+        signOffReason: signOffReason,
+        signOffNote: signOffNote || ''
       });
       
       toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
       setShowSignOffModal(false);
       setSignOffDate('');
+      setSignOffReason('');
+      setSignOffNote('');
       const savedCrew = selectedCrew;
       setSelectedCrew(null);
       await fetchCrewList(); // Refresh the list
@@ -741,8 +762,25 @@ const VesselCrewList = () => {
               <div className="flex items-center flex-wrap gap-2 sm:gap-3 justify-end">
                 <button
                   onClick={() => {
+                    setShowReturneesList(true);
+                    setShowRelieverList(false);
+                    setShowSignOffList(false);
+                  }}
+                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
+                    showReturneesList 
+                      ? 'bg-orange-600 text-white hover:bg-orange-700' 
+                      : 'bg-orange-500 text-white hover:bg-orange-600'
+                  }`}
+                >
+                  <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="hidden sm:inline">Returnees ({returneesCrew.length})</span>
+                  <span className="sm:hidden">Returnees ({returneesCrew.length})</span>
+                </button>
+                <button
+                  onClick={() => {
                     setShowRelieverList(true);
                     setShowSignOffList(false);
+                    setShowReturneesList(false);
                   }}
                   className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
                     showRelieverList 
@@ -758,6 +796,7 @@ const VesselCrewList = () => {
                   onClick={() => {
                     setShowSignOffList(true);
                     setShowRelieverList(false);
+                    setShowReturneesList(false);
                   }}
                   className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
                     showSignOffList 
@@ -768,6 +807,22 @@ const VesselCrewList = () => {
                   <LogOut className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span className="hidden sm:inline">Sign Off List ({signedOffCrew.length})</span>
                   <span className="sm:hidden">Off ({signedOffCrew.length})</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRelieverList(false);
+                    setShowSignOffList(false);
+                    setShowReturneesList(false);
+                  }}
+                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
+                    !showRelieverList && !showSignOffList && !showReturneesList
+                      ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                      : 'bg-blue-500 text-white hover:bg-blue-600'
+                  }`}
+                >
+                  <UserCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="hidden sm:inline">Onboard Crew ({crew.length})</span>
+                  <span className="sm:hidden">Onboard ({crew.length})</span>
                 </button>
                 <button
                   onClick={() => navigate('/client/crew/register', { state: { vesselId } })}
@@ -1238,12 +1293,12 @@ const VesselCrewList = () => {
                       }
                     }
                   ]}
-                  data={showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : crew}
+                  data={showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : crew}
                   emptyMessage={
                     <div className="flex flex-col items-center py-8">
                       <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
                       <p className="text-sm text-gray-500">
-                        {showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
+                        {showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
                       </p>
                     </div>
                   }
@@ -1291,24 +1346,43 @@ const VesselCrewList = () => {
                   autoFocus
                 >
                   <option value="">Select a reliever crew member</option>
-                  {relieverCrew.length > 0 ? (
-                    relieverCrew.map((reliever) => (
-                      <option 
-                        key={reliever.crewId || reliever._id} 
-                        value={reliever.crewName || reliever.crew?.fullName || 'N/A'}
-                      >
-                        {reliever.crewName || reliever.crew?.fullName || 'N/A'} 
-                        {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
-                        {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="" disabled>No reliever crew available</option>
+                  {/* Reliever Crew Options */}
+                  {relieverCrew.length > 0 && (
+                    <optgroup label="Reliever Crew">
+                      {relieverCrew.map((reliever) => (
+                        <option 
+                          key={`reliever-${reliever.crewId || reliever._id}`} 
+                          value={reliever.crewName || reliever.crew?.fullName || 'N/A'}
+                        >
+                          {reliever.crewName || reliever.crew?.fullName || 'N/A'} 
+                          {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
+                          {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {/* Returnees Crew Options */}
+                  {returneesCrew.length > 0 && (
+                    <optgroup label="Returnees Crew">
+                          {returneesCrew.map((returnee) => (
+                            <option 
+                              key={`returnee-${returnee.crewId || returnee._id}`} 
+                              value={returnee.crewName || returnee.crew?.fullName || 'N/A'}
+                            >
+                              {returnee.crewName || returnee.crew?.fullName || 'N/A'} 
+                              {returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}
+                              {returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}
+                            </option>
+                          ))}
+                        </optgroup>
+                  )}
+                  {relieverCrew.length === 0 && returneesCrew.length === 0 && (
+                    <option value="" disabled>No reliever or returnee crew available</option>
                   )}
                 </select>
-                {relieverCrew.length === 0 && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    No reliever crew members found. Please add reliever crew members first.
+                {relieverCrew.length === 0 && returneesCrew.length === 0 && (
+                  <p className="mt-1 text-xs text-red-500">
+                    No reliever crew members or returnees found. Please add reliever crew members or returnees first.
                   </p>
                 )}
               </div>
@@ -1404,6 +1478,8 @@ const VesselCrewList = () => {
                 onClick={() => {
                   setShowSignOffModal(false);
                   setSignOffDate('');
+                  setSignOffReason('');
+                  setSignOffNote('');
                   setSelectedCrew(null);
                 }}
                 className="text-gray-400 hover:text-gray-600"
@@ -1430,12 +1506,38 @@ const VesselCrewList = () => {
                   autoFocus
                 />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Reason of Sign Off *</label>
+                <select
+                  value={signOffReason}
+                  onChange={(e) => setSignOffReason(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors"
+                >
+                  <option value="">Select reason</option>
+                  <option value="Leave and Vacation">Leave and Vacation</option>
+                  <option value="Finish the Contract">Finish the Contract</option>
+                  <option value="Medical Leave">Medical Leave</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
+                <textarea
+                  value={signOffNote}
+                  onChange={(e) => setSignOffNote(e.target.value)}
+                  rows={3}
+                  placeholder="Add any additional notes..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => {
                   setShowSignOffModal(false);
                   setSignOffDate('');
+                  setSignOffReason('');
+                  setSignOffNote('');
                   setSelectedCrew(null);
                 }}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
