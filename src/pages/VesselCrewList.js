@@ -1973,8 +1973,8 @@ const VesselCrewList = () => {
                           const docName = doc.fileName || doc.name || 'Document';
                           
                           // Check if document has URL (S3) or can be viewed via API
-                          const hasUrl = doc.url;
-                          const canView = doc.data || doc.url || doc.fileName;
+                          const hasUrl = !!doc.url;
+                          const canView = !!(doc.data || doc.url || doc.fileName || doc.name);
 
                           const handleViewDocument = async () => {
                             if (!canView) {
@@ -2036,13 +2036,13 @@ const VesselCrewList = () => {
 
                           return (
                             <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
                                   <div className="flex items-center space-x-3 mb-2">
-                                    <div className="p-2 rounded-lg bg-green-200">
+                                    <div className="p-2 rounded-lg bg-green-200 flex-shrink-0">
                                       <CheckCircle className="h-5 w-5 text-green-700" />
                                     </div>
-                                    <div className="flex-1">
+                                    <div className="flex-1 min-w-0">
                                       <p className="text-sm font-semibold text-gray-900">{label}</p>
                                       <p className="text-xs text-gray-600">
                                         {isRequired ? 'Required Document' : 'Optional Document'}
@@ -2054,13 +2054,17 @@ const VesselCrewList = () => {
                                   </div>
                                 </div>
                                 {canView && (
-                                  <button
-                                    onClick={handleViewDocument}
-                                    className="ml-2 p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
-                                    title="View Document"
-                                  >
-                                    <Eye className="h-5 w-5" />
-                                  </button>
+                                  <div className="flex-shrink-0 self-start">
+                                    <button
+                                      onClick={handleViewDocument}
+                                      className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors flex items-center justify-center"
+                                      title="View Document"
+                                      data-doc-type={docType}
+                                      style={{ minWidth: '40px', minHeight: '40px' }}
+                                    >
+                                      <Eye className="h-5 w-5" />
+                                    </button>
+                                  </div>
                                 )}
                               </div>
                             </div>
