@@ -23,9 +23,12 @@ const Table = ({
   emptyMessage = 'No data available',
   loading = false,
   onSort = null,
-  headerBgColor = '#00AADB'
+  headerBgColor = '#00AADB',
+  resizable = true
 }) => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  const [columnWidths, setColumnWidths] = useState({});
+  const [resizingColumn, setResizingColumn] = useState(null);
 
   // Handle sorting
   const handleSort = (column) => {
@@ -43,6 +46,33 @@ const Table = ({
     if (onSort) {
       onSort(newSortConfig);
     }
+  };
+
+  // Handle column resizing
+  const handleMouseDown = (e, columnKey) => {
+    if (!resizable) return;
+    e.preventDefault();
+    setResizingColumn(columnKey);
+    const startX = e.pageX;
+    const startWidth = columnWidths[columnKey] || 150;
+
+    const handleMouseMove = (e) => {
+      const diff = e.pageX - startX;
+      const newWidth = Math.max(100, startWidth + diff);
+      setColumnWidths(prev => ({
+        ...prev,
+        [columnKey]: newWidth
+      }));
+    };
+
+    const handleMouseUp = () => {
+      setResizingColumn(null);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
   };
 
   // Sort data internally - always sort regardless of onSort callback
@@ -141,18 +171,21 @@ const Table = ({
               const isSorted = sortConfig.key === column.key;
               const align = column.align || 'left';
               
+              const columnWidth = columnWidths[column.key] || column.width || 'auto';
               return (
                 <th
                   key={column.key || index}
                   onClick={() => handleSort(column)}
                   className={`
-                    px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs font-semibold text-white uppercase tracking-wider
+                    px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs font-semibold text-white uppercase tracking-wider relative
                     ${getAlignmentClass(align)}
                     ${column.sortable ? 'cursor-pointer transition-colors select-none' : ''}
                     ${isHexColor ? '' : 'border-b border-blue-500'}
                   `}
                   style={{
                     whiteSpace: 'nowrap',
+                    width: columnWidth !== 'auto' ? `${columnWidth}px` : 'auto',
+                    minWidth: columnWidth !== 'auto' ? `${columnWidth}px` : '100px',
                     ...(isHexColor && column.sortable ? {
                       '--hover-color': hoverColor
                     } : {}),
@@ -192,6 +225,15 @@ const Table = ({
                       </div>
                     )}
                   </div>
+                  {resizable && (
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-white hover:bg-opacity-30"
+                      onMouseDown={(e) => handleMouseDown(e, column.key)}
+                      style={{
+                        backgroundColor: resizingColumn === column.key ? 'rgba(255,255,255,0.5)' : 'transparent'
+                      }}
+                    />
+                  )}
                 </th>
               );
             })}
@@ -220,7 +262,11 @@ const Table = ({
                         px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 border-b border-gray-100
                         ${getAlignmentClass(align)}
                       `}
-                      style={{ whiteSpace: 'nowrap' }}
+                      style={{
+                        whiteSpace: 'nowrap',
+                        width: columnWidths[column.key] ? `${columnWidths[column.key]}px` : column.width || 'auto',
+                        minWidth: columnWidths[column.key] ? `${columnWidths[column.key]}px` : column.width || '100px'
+                      }}
                     >
                       {column.render
                         ? column.render(row[column.key], row, rowIndex)

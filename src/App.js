@@ -32,6 +32,7 @@ import MyFleet from './pages/MyFleet';
 import VesselCrewList from './pages/VesselCrewList';
 import ClientCrewRegistration from './pages/ClientCrewRegistration';
 import TrackApplication from './pages/TrackApplication';
+import StaffMonitor from './pages/StaffMonitor';
 
 // Payroll Module Pages
 import PayrollDashboard from './modules/payroll/pages/PayrollDashboard';
@@ -87,6 +88,7 @@ const ClientRoutes = () => {
               
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
+      <Route path="/staff-monitor" element={<StaffMonitor />} />
       <Route path="/my-fleet" element={<MyFleet />} />
       <Route path="/my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
       <Route path="/crew/register" element={<ClientCrewRegistration />} />

@@ -21,7 +21,8 @@ import {
   Plane,
   X,
   DollarSign,
-  ChevronDown
+  ChevronDown,
+  Monitor
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -62,8 +63,23 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     ? user.permissions.payrollView 
     : true; // Default to true for backward compatibility
 
+  // Staff Monitor should only show for regular client accounts (not staff accounts)
+  const hasStaffMonitorAccess = () => {
+    if (!user) return false;
+    // Show for regular client users (not staff acting as client)
+    // Regular clients have isStaff as false or undefined
+    // Staff users have isStaff as true
+    return !user.isStaff;
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+    ...(hasStaffMonitorAccess() ? [{
+      id: 'staff-monitor', 
+      label: 'Staff Monitor', 
+      icon: Monitor, 
+      path: '/client/staff-monitor'
+    }] : []),
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
     { id: 'my-fleet', label: 'My Fleet', icon: Ship, path: '/client/my-fleet' },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
