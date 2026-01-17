@@ -6,7 +6,7 @@ import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Table, Button, Badge, Modal, Loading, Dropdown, Input } from '../../../components/common';
-import { Plus, Eye, CheckCircle, Lock, Calculator, FileText } from 'lucide-react';
+import { Plus, Eye, CheckCircle, Lock, Calculator, FileText, ArrowLeft } from 'lucide-react';
 import { 
   getPayrollRuns,
   getClientPayrollRuns,
@@ -329,7 +329,16 @@ const PayrollRuns = () => {
     >
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">Payroll Runs</h1>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+            <h1 className="text-2xl font-bold text-gray-900">Payroll Runs</h1>
+          </div>
           {/* Only show create button for clients with payrollManage permission */}
           {isClient && user?.permissions?.payrollManage && (
             <Button onClick={() => setShowCreateModal(true)} variant="primary">

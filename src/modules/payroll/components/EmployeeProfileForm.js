@@ -32,6 +32,33 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
       });
       console.log('[FORM INIT] Mapped allowances:', mapped);
       return mapped;
+    })(),
+    deductions: (() => {
+      const profileDeductions = profile?.deductions || [];
+      console.log('[FORM INIT] Profile deductions:', profileDeductions);
+      // Initialize with standard deductions if profile doesn't have them
+      const standardDeductions = [
+        { name: 'ALLOTMENT', amount: 0 },
+        { name: 'SALARY ADVANCE', amount: 0 },
+        { name: 'REISSUANCE TICKET', amount: 0 },
+        { name: 'OTHER DEDUCTIONS', amount: 0 }
+      ];
+      
+      if (profileDeductions.length === 0) {
+        return standardDeductions;
+      }
+      
+      // Map existing deductions, fill in missing standard ones
+      const deductionMap = {};
+      profileDeductions.forEach(d => {
+        const name = (d.name || '').toUpperCase().trim();
+        deductionMap[name] = d.amount || 0;
+      });
+      
+      return standardDeductions.map(std => ({
+        name: std.name,
+        amount: deductionMap[std.name] || std.amount
+      }));
     })()
   });
   const [allowances, setAllowances] = useState([]);
@@ -230,9 +257,22 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
       });
     console.log('[FORM SUBMIT] Filtered allowances:', filteredAllowances);
 
+    // Filter out deductions with amount = 0
+    const filteredDeductions = (formData.deductions || [])
+      .filter(deduction => {
+        const amount = Number(deduction.amount || 0);
+        return amount > 0 && deduction.name && deduction.name.trim() !== '';
+      })
+      .map(deduction => ({
+        name: (deduction.name || '').toUpperCase().trim(),
+        amount: Number(deduction.amount || 0)
+      }));
+    console.log('[FORM SUBMIT] Filtered deductions:', filteredDeductions);
+
     onSubmit({
       ...formData,
-      allowances: filteredAllowances
+      allowances: filteredAllowances,
+      deductions: filteredDeductions
     });
   };
 
@@ -655,6 +695,64 @@ const EmployeeProfileForm = ({ profile, onSubmit, onCancel }) => {
                     )}
                   </>
                 )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Deductions Section */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-3">
+          Deductions (Optional)
+        </label>
+        <div className="space-y-3">
+          {[
+            { name: 'ALLOTMENT' },
+            { name: 'SALARY ADVANCE' },
+            { name: 'REISSUANCE TICKET' },
+            { name: 'OTHER DEDUCTIONS' }
+          ].map((deductionType, index) => {
+            const existingDeduction = formData.deductions.find(
+              d => (d.name || '').toUpperCase().trim() === deductionType.name.toUpperCase()
+            );
+            const deductionAmount = existingDeduction?.amount || 0;
+
+            return (
+              <div key={index} className="border p-3 rounded-lg">
+                <div className="flex gap-2 items-center">
+                  <label className="text-sm font-medium text-gray-700 w-40">
+                    {deductionType.name}:
+                  </label>
+                  <Input
+                    type="number"
+                    value={deductionAmount}
+                    onChange={(e) => {
+                      const newDeductions = [...formData.deductions];
+                      const existingIndex = newDeductions.findIndex(
+                        d => (d.name || '').toUpperCase().trim() === deductionType.name.toUpperCase()
+                      );
+                      
+                      if (existingIndex >= 0) {
+                        newDeductions[existingIndex] = {
+                          ...newDeductions[existingIndex],
+                          amount: parseFloat(e.target.value) || 0
+                        };
+                      } else {
+                        newDeductions.push({
+                          name: deductionType.name,
+                          amount: parseFloat(e.target.value) || 0
+                        });
+                      }
+                      
+                      setFormData({ ...formData, deductions: newDeductions });
+                    }}
+                    placeholder="0.00"
+                    min="0"
+                    step="0.01"
+                    className="flex-1"
+                  />
+                </div>
               </div>
             );
           })}

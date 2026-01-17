@@ -12,9 +12,20 @@ const NotificationWidget = ({ className = '' }) => {
 
   useEffect(() => {
     if (isOpen) {
+      // Always fetch all notifications when widget opens, then filter by UI
+      // Only fetch unread if filter is explicitly 'unread'
       fetchNotifications(filter === 'unread');
     }
-  }, [isOpen, filter, fetchNotifications]);
+  }, [isOpen, fetchNotifications]);
+
+  // Refetch when filter changes (but only if widget is open)
+  useEffect(() => {
+    if (isOpen && filter === 'unread') {
+      fetchNotifications(true);
+    } else if (isOpen) {
+      fetchNotifications(false); // Fetch all to show filtered results
+    }
+  }, [filter, isOpen, fetchNotifications]);
 
   // Close on outside click
   useEffect(() => {

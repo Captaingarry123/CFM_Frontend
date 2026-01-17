@@ -6,7 +6,7 @@ import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Button, Dropdown, Loading, Input, Modal } from '../../../components/common';
-import { Download, FileText, Settings, Plus } from 'lucide-react';
+import { Download, FileText, Settings, Plus, ArrowLeft } from 'lucide-react';
 import { 
   getPayrollSummary, 
   getGOSIReport, 
@@ -411,7 +411,16 @@ const PayrollReports = () => {
     >
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">Payroll Reports & Settings</h1>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+            <h1 className="text-2xl font-bold text-gray-900">Payroll Reports & Settings</h1>
+          </div>
           {activeTab === 'reports' && (
             <Button onClick={handleExport} variant="primary">
               <Download className="h-4 w-4 mr-2" />

@@ -6,7 +6,7 @@ import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Button, Input, Loading, Dropdown, Modal, Table } from '../../../components/common';
-import { Plus, Edit, Trash2, Save, X } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, X, ArrowLeft } from 'lucide-react';
 import { 
   getSalaryStructures,
   createSalaryStructure,
@@ -309,7 +309,16 @@ const SalaryStructures = () => {
     >
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">Salary Structures</h1>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+            <h1 className="text-2xl font-bold text-gray-900">Salary Structures</h1>
+          </div>
           <Button onClick={handleCreate} variant="primary">
             <Plus className="h-4 w-4 mr-2" />
             Create Structure

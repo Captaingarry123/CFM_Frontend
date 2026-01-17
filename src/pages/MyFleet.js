@@ -5,7 +5,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import PageLayout from '../components/PageLayout';
-import { Ship, Eye, Users, ChevronRight, UserCheck, LogOut, RotateCcw, UserPlus } from 'lucide-react';
+import { Ship, Eye, Users, ChevronRight, UserCheck, LogOut, RotateCcw, UserPlus, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, Button } from '../components/common';
@@ -23,7 +23,8 @@ const MyFleet = () => {
     pendingJoining: 0,
     relieverCrew: 0,
     returneesCrew: 0,
-    signedOffCrew: 0
+    signedOffCrew: 0,
+    promotionCrew: 0
   });
   const [statsLoading, setStatsLoading] = useState(true);
 
@@ -57,7 +58,8 @@ const MyFleet = () => {
         pendingJoining: 0,
         relieverCrew: 0,
         returneesCrew: 0,
-        signedOffCrew: 0
+        signedOffCrew: 0,
+        promotionCrew: 0
       });
     } catch (error) {
       console.error('Error fetching crew stats:', error);
@@ -67,13 +69,26 @@ const MyFleet = () => {
     }
   };
 
-  const handleViewCrew = (vesselId) => {
-    console.log('View Crew clicked for vessel:', vesselId);
+  const handleViewCrew = (vesselId, filter = null) => {
+    console.log('View Crew clicked for vessel:', vesselId, 'filter:', filter);
     if (!vesselId) {
       toast.error('Vessel ID is missing');
       return;
     }
-    navigate(`/client/my-fleet/vessel/${vesselId}`);
+    const url = filter 
+      ? `/client/my-fleet/vessel/${vesselId}?filter=${filter}`
+      : `/client/my-fleet/vessel/${vesselId}`;
+    navigate(url);
+  };
+
+  const handleStatCardClick = (filter) => {
+    // Navigate to first vessel's crew list with filter
+    if (vessels.length === 0) {
+      toast.error('No vessels available');
+      return;
+    }
+    const firstVesselId = vessels[0]._id;
+    handleViewCrew(firstVesselId, filter);
   };
 
   return (
@@ -134,76 +149,96 @@ const MyFleet = () => {
             </div>
           </Card>
 
-          {/* Active Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-emerald-100 rounded-lg">
-                  <UserCheck className="h-5 w-5 text-emerald-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Active Crew</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.activeCrew}
-                  </p>
+          {/* Promotion Crew Card */}
+          <button
+            onClick={() => handleStatCardClick('promotion')}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-yellow-100 rounded-lg">
+                    <Award className="h-5 w-5 text-yellow-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Promotion</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.promotionCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
         </div>
 
         {/* Second Row - Reliever, Returnees, Signed Off */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Reliever Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-purple-100 rounded-lg">
-                  <UserPlus className="h-5 w-5 text-purple-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Reliever Crew</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.relieverCrew}
-                  </p>
+          <button
+            onClick={() => handleStatCardClick('reliever')}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <UserPlus className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Reliever Crew</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.relieverCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
 
           {/* Returnees Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-orange-100 rounded-lg">
-                  <RotateCcw className="h-5 w-5 text-orange-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Returnees</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.returneesCrew}
-                  </p>
+          <button
+            onClick={() => handleStatCardClick('returnees')}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-orange-100 rounded-lg">
+                    <RotateCcw className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Returnees</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.returneesCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
 
           {/* Signed Off Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-gray-100 rounded-lg">
-                  <LogOut className="h-5 w-5 text-gray-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Signed Off</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.signedOffCrew}
-                  </p>
+          <button
+            onClick={() => handleStatCardClick('signedoff')}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-gray-100 rounded-lg">
+                    <LogOut className="h-5 w-5 text-gray-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Signed Off</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.signedOffCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
         </div>
 
         {/* Vessels Table - Using Common Components */}

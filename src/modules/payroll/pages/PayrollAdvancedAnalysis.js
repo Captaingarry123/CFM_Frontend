@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useSidebar } from '../../../contexts/SidebarContext';
 import FixedSidebar from '../../../components/FixedSidebar';
@@ -12,7 +13,8 @@ import {
   Users, 
   Calendar,
   Download,
-  Filter
+  Filter,
+  ArrowLeft
 } from 'lucide-react';
 import { 
   getClientPayrollRuns,
@@ -32,6 +34,7 @@ import toast from 'react-hot-toast';
 const PayrollAdvancedAnalysis = () => {
   const { user, userType, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const navigate = useNavigate();
   const isClient = userType === 'client';
   
   const [loading, setLoading] = useState(true);
@@ -177,7 +180,16 @@ const PayrollAdvancedAnalysis = () => {
     >
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">Advanced Payroll Analysis</h1>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+            <h1 className="text-2xl font-bold text-gray-900">Advanced Payroll Analysis</h1>
+          </div>
           <div className="flex gap-2">
             <Dropdown
               value={timeRange}

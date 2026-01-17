@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -16,15 +16,21 @@ const VesselCrewList = () => {
   const { user, logout, userType } = useAuth();
   const navigate = useNavigate();
   const { vesselId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [vessel, setVessel] = useState(null);
   const [crew, setCrew] = useState([]);
   const [signedOffCrew, setSignedOffCrew] = useState([]);
   const [relieverCrew, setRelieverCrew] = useState([]);
   const [returneesCrew, setReturneesCrew] = useState([]);
-  const [showSignOffList, setShowSignOffList] = useState(false);
-  const [showRelieverList, setShowRelieverList] = useState(false);
-  const [showReturneesList, setShowReturneesList] = useState(false);
+  const [promotionCrew, setPromotionCrew] = useState([]);
+  
+  // Initialize filter states from URL parameter
+  const filterParam = searchParams.get('filter');
+  const [showSignOffList, setShowSignOffList] = useState(filterParam === 'signedoff');
+  const [showRelieverList, setShowRelieverList] = useState(filterParam === 'reliever');
+  const [showReturneesList, setShowReturneesList] = useState(filterParam === 'returnees');
+  const [showPromotionList, setShowPromotionList] = useState(filterParam === 'promotion');
   const [loading, setLoading] = useState(true);
   
   // Check payroll permissions
@@ -39,15 +45,20 @@ const VesselCrewList = () => {
   const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
   const [showSignOffModal, setShowSignOffModal] = useState(false);
   const [showSwapModal, setShowSwapModal] = useState(false);
+  const [showPromotionModal, setShowPromotionModal] = useState(false);
   const [selectedCrew, setSelectedCrew] = useState(null);
   const [showCrewDetailModal, setShowCrewDetailModal] = useState(false);
   const [crewDetailLoading, setCrewDetailLoading] = useState(false);
   const [viewedCrewDetails, setViewedCrewDetails] = useState(null);
   const [relieverName, setRelieverName] = useState('');
+  const [relieverJoiningDate, setRelieverJoiningDate] = useState('');
   const [workExtendedDate, setWorkExtendedDate] = useState('');
   const [signOffDate, setSignOffDate] = useState('');
   const [signOffReason, setSignOffReason] = useState('');
   const [signOffNote, setSignOffNote] = useState('');
+  const [promotionDate, setPromotionDate] = useState('');
+  const [promotionExtraSalary, setPromotionExtraSalary] = useState('');
+  const [promotedRank, setPromotedRank] = useState('');
   const [vessels, setVessels] = useState([]);
   const [swapForm, setSwapForm] = useState({
     newVesselId: '',
@@ -94,6 +105,39 @@ const VesselCrewList = () => {
       checkPayrollProfiles();
     }
   }, [crew, payrollCountries]);
+
+  // Sync filter state with URL parameter
+  useEffect(() => {
+    const filterParam = searchParams.get('filter');
+    if (filterParam === 'returnees') {
+      setShowReturneesList(true);
+      setShowRelieverList(false);
+      setShowSignOffList(false);
+      setShowPromotionList(false);
+    } else if (filterParam === 'reliever') {
+      setShowRelieverList(true);
+      setShowSignOffList(false);
+      setShowReturneesList(false);
+      setShowPromotionList(false);
+    } else if (filterParam === 'signedoff') {
+      setShowSignOffList(true);
+      setShowRelieverList(false);
+      setShowReturneesList(false);
+      setShowPromotionList(false);
+    } else if (filterParam === 'promotion') {
+      console.log('[FILTER] Setting promotion filter active');
+      setShowPromotionList(true);
+      setShowRelieverList(false);
+      setShowSignOffList(false);
+      setShowReturneesList(false);
+    } else {
+      // No filter or invalid filter - show onboard crew
+      setShowRelieverList(false);
+      setShowSignOffList(false);
+      setShowReturneesList(false);
+      setShowPromotionList(false);
+    }
+  }, [searchParams]);
 
   const fetchPayrollCountries = async () => {
     try {
@@ -157,17 +201,53 @@ const VesselCrewList = () => {
       const relieverList = response.data?.relieverCrew || [];
       const returneesList = response.data?.returneesCrew || [];
       
+      // Filter promotion crew from ALL lists (has promotionDate and promotionExtraSalary > 0)
+      const allCrewMembers = [...crewList, ...signedOffList, ...relieverList, ...returneesList];
+      
+      console.log(`[VESSEL CREW] Total crew members to check:`, allCrewMembers.length);
+      console.log(`[VESSEL CREW] Sample member data:`, allCrewMembers[0] ? {
+        name: allCrewMembers[0].crewName || allCrewMembers[0].crew?.fullName,
+        promotionDate: allCrewMembers[0].promotionDate,
+        promotionExtraSalary: allCrewMembers[0].promotionExtraSalary,
+        hasPromotionDate: !!allCrewMembers[0].promotionDate,
+        hasPromotionSalary: !!allCrewMembers[0].promotionExtraSalary
+      } : 'No members');
+      
+      const promotionList = allCrewMembers.filter(member => {
+        const hasPromotionDate = member.promotionDate !== null && member.promotionDate !== undefined;
+        const hasPromotionSalary = member.promotionExtraSalary !== null && 
+                                   member.promotionExtraSalary !== undefined && 
+                                   parseFloat(member.promotionExtraSalary) > 0;
+        return hasPromotionDate && hasPromotionSalary;
+      });
+      
+      // Remove duplicates based on crew ID
+      const uniquePromotionCrew = promotionList.filter((member, index, self) =>
+        index === self.findIndex(m => {
+          const mId = m.crewId || m.crew?._id || m.crew;
+          const memberId = member.crewId || member.crew?._id || member.crew;
+          return mId && memberId && mId.toString() === memberId.toString();
+        })
+      );
+      
+      console.log(`[VESSEL CREW] Promotion crew filtered:`, uniquePromotionCrew.length, 'out of', allCrewMembers.length);
+      console.log(`[VESSEL CREW] Promotion crew details:`, uniquePromotionCrew.map(m => ({
+        name: m.crewName || m.crew?.fullName,
+        promotionDate: m.promotionDate,
+        promotionExtraSalary: m.promotionExtraSalary,
+        crewId: m.crewId || m.crew?._id
+      })));
+      
       setCrew(crewList);
       setSignedOffCrew(signedOffList);
       setRelieverCrew(relieverList);
       setReturneesCrew(returneesList);
+      setPromotionCrew(uniquePromotionCrew);
       
-      // Reset to onboard crew view when fetching crew list (e.g., after adding new crew)
-      setShowRelieverList(false);
-      setShowSignOffList(false);
-      setShowReturneesList(false);
+      // Don't reset filter states here - let URL parameter control it
+      // Filter states are managed by useEffect that watches searchParams
       
-      console.log(`[VESSEL CREW] Active crew: ${crewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}`);
+      console.log(`[VESSEL CREW] Active crew: ${crewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}, Promotion crew: ${promotionList.length}`);
       
       // Check payroll profiles after fetching crew list
       // Pass the crewList directly to avoid state timing issues
@@ -453,6 +533,11 @@ const VesselCrewList = () => {
     } else if (action === 'viewPayroll') {
       const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
       navigate(`/client/payroll/profiles?crew=${crewId}`);
+    } else if (action === 'promotion') {
+      setPromotionDate(crewMember.promotionDate ? new Date(crewMember.promotionDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+      setPromotionExtraSalary(crewMember.promotionExtraSalary || '');
+      setPromotedRank(crewMember.promotedRank || crewMember.crew?.rank || '');
+      setShowPromotionModal(true);
     }
   };
 
@@ -461,16 +546,22 @@ const VesselCrewList = () => {
       toast.error('Please enter reliever name');
       return;
     }
+    if (!relieverJoiningDate) {
+      toast.error('Please select joining date');
+      return;
+    }
     
     try {
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'relieverName',
-        relieverName: relieverName.trim()
+        relieverName: relieverName.trim(),
+        joiningDate: relieverJoiningDate
       });
       
       toast.success(`Reliever name "${relieverName}" saved for ${selectedCrew.crewName}`);
       setShowRelieverModal(false);
       setRelieverName('');
+      setRelieverJoiningDate('');
       setSelectedCrew(null);
       await fetchCrewList(); // Refresh the list
       // Payroll profiles will be checked automatically in fetchCrewList
@@ -539,6 +630,53 @@ const VesselCrewList = () => {
     } catch (error) {
       console.error('Error saving sign off:', error);
       toast.error(error.response?.data?.message || 'Failed to save sign off date');
+    }
+  };
+
+  const handleSavePromotion = async () => {
+    if (!promotionDate) {
+      toast.error('Please select promotion date');
+      return;
+    }
+    if (!promotedRank) {
+      toast.error('Please select promoted rank');
+      return;
+    }
+    if (!promotionExtraSalary || parseFloat(promotionExtraSalary) <= 0) {
+      toast.error('Please enter valid extra salary amount');
+      return;
+    }
+    
+    try {
+      const assignmentId = selectedCrew._id || selectedCrew.assignmentId;
+      console.log('[PROMOTION] Saving promotion:', {
+        assignmentId,
+        crewName: selectedCrew.crewName,
+        promotionDate,
+        promotedRank,
+        promotionExtraSalary: parseFloat(promotionExtraSalary)
+      });
+      
+      const response = await api.patch(`/client/vessels/${vesselId}/crew/${assignmentId}`, {
+        action: 'promotion',
+        promotionDate: promotionDate,
+        promotedRank: promotedRank,
+        promotionExtraSalary: parseFloat(promotionExtraSalary)
+      });
+      
+      console.log('[PROMOTION] Promotion saved successfully:', response.data);
+      
+      toast.success(`Promotion saved for ${selectedCrew.crewName} to ${promotedRank}`);
+      setShowPromotionModal(false);
+      setPromotionDate('');
+      setPromotionExtraSalary('');
+      setPromotedRank('');
+      setSelectedCrew(null);
+      await fetchCrewList(); // Refresh the list
+    } catch (error) {
+      console.error('[PROMOTION] Error saving promotion:', error);
+      console.error('[PROMOTION] Error response:', error.response?.data);
+      toast.error(error.response?.data?.message || 'Failed to save promotion');
     }
   };
 
@@ -760,70 +898,7 @@ const VesselCrewList = () => {
             {/* Action Buttons */}
             <div className="px-2 sm:px-3 md:px-4 mb-4">
               <div className="flex items-center flex-wrap gap-2 sm:gap-3 justify-end">
-                <button
-                  onClick={() => {
-                    setShowReturneesList(true);
-                    setShowRelieverList(false);
-                    setShowSignOffList(false);
-                  }}
-                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
-                    showReturneesList 
-                      ? 'bg-orange-600 text-white hover:bg-orange-700' 
-                      : 'bg-orange-500 text-white hover:bg-orange-600'
-                  }`}
-                >
-                  <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">Returnees ({returneesCrew.length})</span>
-                  <span className="sm:hidden">Returnees ({returneesCrew.length})</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowRelieverList(true);
-                    setShowSignOffList(false);
-                    setShowReturneesList(false);
-                  }}
-                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
-                    showRelieverList 
-                      ? 'bg-purple-600 text-white hover:bg-purple-700' 
-                      : 'bg-purple-500 text-white hover:bg-purple-600'
-                  }`}
-                >
-                  <Users className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">Reliever Crew List ({relieverCrew.length})</span>
-                  <span className="sm:hidden">Reliever ({relieverCrew.length})</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowSignOffList(true);
-                    setShowRelieverList(false);
-                    setShowReturneesList(false);
-                  }}
-                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
-                    showSignOffList 
-                      ? 'bg-gray-600 text-white hover:bg-gray-700' 
-                      : 'bg-gray-500 text-white hover:bg-gray-600'
-                  }`}
-                >
-                  <LogOut className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">Sign Off List ({signedOffCrew.length})</span>
-                  <span className="sm:hidden">Off ({signedOffCrew.length})</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowRelieverList(false);
-                    setShowSignOffList(false);
-                    setShowReturneesList(false);
-                  }}
-                  className={`px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors ${
-                    !showRelieverList && !showSignOffList && !showReturneesList
-                      ? 'bg-blue-600 text-white hover:bg-blue-700' 
-                      : 'bg-blue-500 text-white hover:bg-blue-600'
-                  }`}
-                >
-                  <UserCheck className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="hidden sm:inline">Onboard Crew ({crew.length})</span>
-                  <span className="sm:hidden">Onboard ({crew.length})</span>
-                </button>
+                {/* Filter buttons removed - navigation happens from dashboard stats cards */}
                 <button
                   onClick={() => navigate('/client/crew/register', { state: { vesselId } })}
                   className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
@@ -927,7 +1002,7 @@ const VesselCrewList = () => {
                           value === 'Completed' ? 'bg-gray-100 text-gray-800' :
                           'bg-blue-100 text-blue-800'
                         }`}>
-                          {value || 'N/A'}
+                          {value === 'Pending Joining' ? 'Waiting to Onboard' : (value || 'N/A')}
                         </span>
                       )
                     }
@@ -1100,7 +1175,7 @@ const VesselCrewList = () => {
                               ? 'bg-gray-100 text-gray-800'
                               : 'bg-blue-100 text-blue-800'
                           }`}>
-                            {value || 'N/A'}
+                            {value === 'Pending Joining' ? 'Waiting to Onboard' : (value || 'N/A')}
                           </span>
                           {row.workExtended && row.workExtendedDate && (
                             <div className="text-xs text-gray-600">
@@ -1281,6 +1356,7 @@ const VesselCrewList = () => {
                                 })()}
                                 <option value="relieverName">Reliever Name</option>
                                 <option value="workExtended">Work Extended</option>
+                                <option value="promotion">Promotion</option>
                                 <option value="swap">Swap</option>
                                 <option value="signOff">Sign Off</option>
                               </select>
@@ -1293,12 +1369,12 @@ const VesselCrewList = () => {
                       }
                     }
                   ]}
-                  data={showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : crew}
+                  data={showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : showPromotionList ? promotionCrew : crew}
                   emptyMessage={
                     <div className="flex flex-col items-center py-8">
                       <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
                       <p className="text-sm text-gray-500">
-                        {showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
+                        {showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : showPromotionList ? 'No promoted crew' : 'No crew assigned'}
                       </p>
                     </div>
                   }
@@ -1321,6 +1397,7 @@ const VesselCrewList = () => {
                 onClick={() => {
                   setShowRelieverModal(false);
                   setRelieverName('');
+                  setRelieverJoiningDate('');
                   setSelectedCrew(null);
                 }}
                 className="text-gray-400 hover:text-gray-600"
@@ -1380,11 +1457,21 @@ const VesselCrewList = () => {
                     <option value="" disabled>No reliever or returnee crew available</option>
                   )}
                 </select>
-                {relieverCrew.length === 0 && returneesCrew.length === 0 && (
+                  {relieverCrew.length === 0 && returneesCrew.length === 0 && (
                   <p className="mt-1 text-xs text-red-500">
                     No reliever crew members or returnees found. Please add reliever crew members or returnees first.
                   </p>
                 )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Joining Date *</label>
+                <input
+                  type="date"
+                  value={relieverJoiningDate}
+                  onChange={(e) => setRelieverJoiningDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700"
+                  required
+                />
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
@@ -1392,6 +1479,7 @@ const VesselCrewList = () => {
                 onClick={() => {
                   setShowRelieverModal(false);
                   setRelieverName('');
+                  setRelieverJoiningDate('');
                   setSelectedCrew(null);
                 }}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
@@ -1514,8 +1602,10 @@ const VesselCrewList = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors"
                 >
                   <option value="">Select reason</option>
-                  <option value="Leave and Vacation">Leave and Vacation</option>
-                  <option value="Finish the Contract">Finish the Contract</option>
+                  <option value="Leave">Leave</option>
+                  <option value="Vacation">Vacation</option>
+                  <option value="Contract Completed">Contract Completed</option>
+                  <option value="Terminated from Work">Terminated from Work</option>
                   <option value="Medical Leave">Medical Leave</option>
                   <option value="Others">Others</option>
                 </select>
@@ -1652,6 +1742,110 @@ const VesselCrewList = () => {
                 className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 Swap
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Promotion Modal */}
+      {showPromotionModal && selectedCrew && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-4 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Promotion</h2>
+              <button 
+                onClick={() => {
+                  setShowPromotionModal(false);
+                  setPromotionDate('');
+                  setPromotionExtraSalary('');
+                  setPromotedRank('');
+                  setSelectedCrew(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Crew Name</label>
+                <input
+                  type="text"
+                  value={selectedCrew.crewName || selectedCrew.crew?.fullName || ''}
+                  disabled
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Promotion Date *</label>
+                <input
+                  type="date"
+                  value={promotionDate}
+                  onChange={(e) => setPromotionDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Promoted Rank *</label>
+                <div className="relative">
+                  <select
+                    value={promotedRank}
+                    onChange={(e) => setPromotedRank(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors"
+                  >
+                    <option value="">Select rank</option>
+                    <option value="Master">Master</option>
+                    <option value="Chief officer">Chief officer</option>
+                    <option value="Chief engineer">Chief engineer</option>
+                    <option value="Second engineer">Second engineer</option>
+                    <option value="Second officer">Second officer</option>
+                    <option value="Third engineer">Third engineer</option>
+                    <option value="Third officer">Third officer</option>
+                    <option value="Welder">Welder</option>
+                    <option value="Fitter">Fitter</option>
+                    <option value="Oiler">Oiler</option>
+                    <option value="Bosun">Bosun</option>
+                    <option value="Ab">Ab</option>
+                    <option value="Deck cadet">Deck cadet</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Extra Salary (Amount) *</label>
+                <input
+                  type="number"
+                  value={promotionExtraSalary}
+                  onChange={(e) => setPromotionExtraSalary(e.target.value)}
+                  placeholder="Enter extra salary amount"
+                  min="0"
+                  step="0.01"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+                <p className="text-xs text-gray-500 mt-1">This amount will be added to the payslip</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowPromotionModal(false);
+                  setPromotionDate('');
+                  setPromotionExtraSalary('');
+                  setPromotedRank('');
+                  setSelectedCrew(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSavePromotion}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                Save Promotion
               </button>
             </div>
           </div>
@@ -2316,6 +2510,7 @@ const VesselCrewList = () => {
       <Modal
         isOpen={showPayrollModal && !!selectedCrew}
         title="Create Payroll Profile"
+        size="xl"
         onClose={() => {
             setShowPayrollModal(false);
             setSelectedCrew(null);
@@ -2330,7 +2525,8 @@ const VesselCrewList = () => {
               joinDate: '',
               terminationDate: '',
               eosEligible: true,
-              allowances: []
+              allowances: [],
+              deductions: []
             });
           }}
         >

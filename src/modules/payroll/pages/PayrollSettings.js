@@ -6,7 +6,7 @@ import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Button, Input, Loading, Dropdown } from '../../../components/common';
-import { Save, Settings } from 'lucide-react';
+import { Save, Settings, ArrowLeft } from 'lucide-react';
 import { 
   getPayrollConfig, 
   getPayrollCountries,
@@ -241,7 +241,16 @@ const PayrollSettings = () => {
       sidebarOpen={sidebarOpen}
     >
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">Payroll Settings</h1>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate('/client/payroll')}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <h1 className="text-2xl font-bold text-gray-900">Payroll Settings</h1>
+        </div>
         
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <div className="flex items-start gap-3">

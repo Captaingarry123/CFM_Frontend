@@ -478,8 +478,8 @@ const PayrollRunDetail = () => {
       >
         <div className="text-center py-12">
           <p className="text-gray-500">Payroll run not found</p>
-          <Button onClick={() => navigate(isClient ? '/client/payroll/runs' : '/admin/payroll/runs')} className="mt-4">
-            Back to Payroll Runs
+          <Button onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')} className="mt-4">
+            Back to Payroll Dashboard
           </Button>
         </div>
       </PageLayout>
@@ -498,7 +498,7 @@ const PayrollRunDetail = () => {
           <div className="flex items-center gap-4">
             <Button
               variant="ghost"
-              onClick={() => navigate(isClient ? '/client/payroll/runs' : '/admin/payroll/runs')}
+              onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back

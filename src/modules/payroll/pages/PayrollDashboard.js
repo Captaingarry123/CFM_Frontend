@@ -111,7 +111,7 @@ const PayrollDashboard = () => {
   const [crewTotal, setCrewTotal] = useState(0);
   const [crewSearch, setCrewSearch] = useState('');
   const [crewSort, setCrewSort] = useState({ field: 'crew.fullName', order: 'asc' });
-  const [crewLimit] = useState(10);
+  const [crewLimit] = useState(50); // Increased limit to show more crew members
   
   // Chart Data
   const [chartData, setChartData] = useState([]);
@@ -297,15 +297,26 @@ const PayrollDashboard = () => {
       const allRuns = runsRes.data?.runs || runsRes.data?.data || (Array.isArray(runsRes.data) ? runsRes.data : []);
       const pendingCount = allRuns.filter(run => run.status === 'draft').length;
 
-      // Handle profiles response structure
+      // Handle profiles response structure - get total from API response
       const profilesData = profilesRes.data?.profiles || profilesRes.data?.data || (Array.isArray(profilesRes.data) ? profilesRes.data : []);
-      const profilesTotal = profilesRes.data?.total || profilesData.length;
+      const profilesTotal = profilesRes.data?.total || 0;
 
       // Handle summary response structure
       const summaryData = summaryRes.data || {};
       
+      console.log('[DASHBOARD] Summary data:', summaryData);
+      console.log('[DASHBOARD] Profiles total:', profilesTotal);
+      console.log('[DASHBOARD] Profiles response:', profilesRes.data);
+      
+      // Use summary totalEmployees as primary source (most accurate), fallback to profiles total
+      const totalEmployees = summaryData.totalEmployees !== undefined && summaryData.totalEmployees !== null 
+        ? summaryData.totalEmployees 
+        : (profilesTotal || 0);
+      
+      console.log('[DASHBOARD] Final totalEmployees:', totalEmployees);
+      
       setStats({
-        totalEmployees: profilesTotal,
+        totalEmployees: totalEmployees,
         totalRuns: summaryData.totalRuns || runsRes.data?.total || allRuns.length,
         totalGross: summaryData.totalGross || 0,
         totalNet: summaryData.totalNet || 0,
@@ -411,37 +422,49 @@ const PayrollDashboard = () => {
 
   const fetchCrewProfiles = async () => {
     try {
+      // Remove status filter to show all crew members with payroll profiles
       const params = {
         page: crewPage,
         limit: crewLimit,
-        status: 'active',
+        // Don't filter by status - show all profiles
         ...(crewSearch && { search: crewSearch })
       };
+      
+      console.log('[CREW BREAKDOWN] Fetching crew profiles with params:', params);
       
       const response = isClient
         ? await getClientPayrollProfiles(params)
         : await getPayrollProfiles(params);
+      
+      console.log('[CREW BREAKDOWN] API Response:', response);
+      console.log('[CREW BREAKDOWN] Response data:', response.data);
       
       // Handle different response structures
       let profilesData = [];
       if (response.data) {
         if (Array.isArray(response.data)) {
           profilesData = response.data;
-        } else if (response.data.profiles) {
+        } else if (response.data.profiles && Array.isArray(response.data.profiles)) {
           profilesData = response.data.profiles;
         } else if (response.data.data && Array.isArray(response.data.data)) {
           profilesData = response.data.data;
         }
       }
       
+      console.log('[CREW BREAKDOWN] Parsed profiles data:', profilesData);
+      console.log('[CREW BREAKDOWN] Profiles count:', profilesData.length);
+      
       // Client-side sorting
-      if (crewSort.field) {
+      if (crewSort.field && profilesData.length > 0) {
         profilesData = [...profilesData].sort((a, b) => {
           let aVal, bVal;
           
           if (crewSort.field === 'crew.fullName') {
             aVal = a.crew?.fullName || '';
             bVal = b.crew?.fullName || '';
+          } else if (crewSort.field === 'crew._id') {
+            aVal = a.crew?._id || '';
+            bVal = b.crew?._id || '';
           } else {
             aVal = a[crewSort.field];
             bVal = b[crewSort.field];
@@ -456,17 +479,23 @@ const PayrollDashboard = () => {
       }
       
       setCrewProfiles(profilesData);
-      setCrewTotal(response.data.total || profilesData.length);
+      setCrewTotal(response.data?.total ?? profilesData.length);
+      
+      console.log('[CREW BREAKDOWN] Set crew profiles:', profilesData.length, 'Total:', response.data?.total ?? profilesData.length);
     } catch (error) {
-      console.error('Error fetching crew profiles:', error);
+      console.error('[CREW BREAKDOWN] Error fetching crew profiles:', error);
+      console.error('[CREW BREAKDOWN] Error response:', error.response?.data);
       // Only show error for clients
       if (isClient) {
         if (error.response?.status === 403) {
           toast.error('This endpoint is for clients only');
         } else {
-          toast.error('Failed to load crew profiles');
+          toast.error(error.response?.data?.message || 'Failed to load crew profiles');
         }
       }
+      // Set empty array on error
+      setCrewProfiles([]);
+      setCrewTotal(0);
     }
   };
 

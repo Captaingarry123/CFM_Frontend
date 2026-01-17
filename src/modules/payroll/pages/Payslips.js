@@ -6,7 +6,7 @@ import FixedSidebar from '../../../components/FixedSidebar';
 import ClientSidebar from '../../../components/ClientSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Table, Button, Loading, Modal } from '../../../components/common';
-import { Download, Eye } from 'lucide-react';
+import { Download, Eye, ArrowLeft } from 'lucide-react';
 import { getAllPayslips, downloadPayslip, getPayslip } from '../services/payrollApi';
 import { formatDate, formatCurrency } from '../utils/payrollConstants';
 import toast from 'react-hot-toast';
@@ -210,7 +210,16 @@ const Payslips = () => {
         }
       `}</style>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">Payslips</h1>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate(isClient ? '/client/payroll' : '/admin/payroll')}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <h1 className="text-2xl font-bold text-gray-900">Payslips</h1>
+        </div>
 
         <Card>
           {loading ? (

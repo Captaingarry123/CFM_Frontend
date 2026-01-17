@@ -5,7 +5,7 @@ import { useSidebar } from '../../../contexts/SidebarContext';
 import FixedSidebar from '../../../components/FixedSidebar';
 import PageLayout from '../../../components/PageLayout';
 import { Card, Button, Input, Loading, Dropdown, Modal } from '../../../components/common';
-import { Plus } from 'lucide-react';
+import { Plus, ArrowLeft } from 'lucide-react';
 import { 
   getPayrollCountries,
   createPayrollCountry
@@ -94,7 +94,16 @@ const PayrollCountryManagement = () => {
       sidebarOpen={sidebarOpen}
     >
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">Payroll Country Management</h1>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate('/admin/payroll')}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <h1 className="text-2xl font-bold text-gray-900">Payroll Country Management</h1>
+        </div>
         
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <div className="flex items-start gap-3">
