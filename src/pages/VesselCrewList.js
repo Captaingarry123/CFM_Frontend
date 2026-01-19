@@ -88,6 +88,8 @@ const VesselCrewList = () => {
 
   useEffect(() => {
     console.log('VesselCrewList mounted, vesselId:', vesselId);
+    const filterParam = searchParams.get('filter');
+    console.log('[MOUNT] Initial filter param:', filterParam);
     if (vesselId) {
       fetchCrewList();
       fetchVessels();
@@ -109,29 +111,34 @@ const VesselCrewList = () => {
   // Sync filter state with URL parameter
   useEffect(() => {
     const filterParam = searchParams.get('filter');
+    console.log('[FILTER SYNC] Filter param from URL:', filterParam);
     if (filterParam === 'returnees') {
+      console.log('[FILTER SYNC] Setting returnees filter active');
       setShowReturneesList(true);
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowPromotionList(false);
     } else if (filterParam === 'reliever') {
+      console.log('[FILTER SYNC] Setting reliever filter active');
       setShowRelieverList(true);
       setShowSignOffList(false);
       setShowReturneesList(false);
       setShowPromotionList(false);
     } else if (filterParam === 'signedoff') {
+      console.log('[FILTER SYNC] Setting signedoff filter active');
       setShowSignOffList(true);
       setShowRelieverList(false);
       setShowReturneesList(false);
       setShowPromotionList(false);
     } else if (filterParam === 'promotion') {
-      console.log('[FILTER] Setting promotion filter active');
+      console.log('[FILTER SYNC] Setting promotion filter active');
       setShowPromotionList(true);
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowReturneesList(false);
     } else {
       // No filter or invalid filter - show onboard crew
+      console.log('[FILTER SYNC] No filter param, showing onboard crew');
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowReturneesList(false);
@@ -201,6 +208,36 @@ const VesselCrewList = () => {
       const relieverList = response.data?.relieverCrew || [];
       const returneesList = response.data?.returneesCrew || [];
       
+      // Debug: Log relieverName and signOffDate for each crew member
+      console.log('[FETCH CREW] Checking relieverName and signOffDate in crew list:');
+      crewList.forEach((member, index) => {
+        console.log(`[FETCH CREW] Crew ${index + 1}:`, {
+          crewName: member.crewName || member.crew?.fullName,
+          crewId: member.crewId || member.crew?._id,
+          relieverName: member.relieverName,
+          hasRelieverName: !!member.relieverName,
+          signOffDate: member.signOffDate,
+          signOffDateType: typeof member.signOffDate,
+          signOffReason: member.signOffReason,
+          assignmentId: member._id,
+          status: member.status,
+          fullMemberData: member
+        });
+      });
+      
+      // Also check signedOffList for sign-off dates
+      console.log('[FETCH CREW] Checking signOffDate in signedOffCrew list:');
+      signedOffList.forEach((member, index) => {
+        console.log(`[FETCH CREW] Signed-off Crew ${index + 1}:`, {
+          crewName: member.crewName || member.crew?.fullName,
+          signOffDate: member.signOffDate,
+          signOffDateType: typeof member.signOffDate,
+          signOffReason: member.signOffReason,
+          assignmentId: member._id,
+          status: member.status
+        });
+      });
+      
       // Filter promotion crew from ALL lists (has promotionDate and promotionExtraSalary > 0)
       const allCrewMembers = [...crewList, ...signedOffList, ...relieverList, ...returneesList];
       
@@ -238,27 +275,182 @@ const VesselCrewList = () => {
         crewId: m.crewId || m.crew?._id
       })));
       
-      setCrew(crewList);
+      // MERGE FIX: Merge sign-off dates and reliever names from signedOffCrew into active crew members
+      // Create a map of signed-off crew members by assignment ID and crew ID
+      const signedOffMap = new Map();
+      console.log('[MERGE] Building signedOffMap from signedOffList:', signedOffList.length, 'members');
+      signedOffList.forEach((member, index) => {
+        const assignmentId = member._id || member.assignmentId;
+        const crewId = member.crewId || member.crew?._id || member.crew;
+        const crewName = member.crewName || member.crew?.fullName;
+        
+        console.log(`[MERGE] Signed-off member ${index + 1}:`, {
+          crewName,
+          assignmentId: assignmentId?.toString(),
+          crewId: crewId?.toString(),
+          relieverName: member.relieverName,
+          signOffDate: member.signOffDate
+        });
+        
+        if (assignmentId) {
+          signedOffMap.set(assignmentId.toString(), member);
+          console.log(`[MERGE] Added to map by assignmentId: ${assignmentId.toString()}`);
+        }
+        if (crewId) {
+          signedOffMap.set(crewId.toString(), member);
+          console.log(`[MERGE] Added to map by crewId: ${crewId.toString()}`);
+        }
+      });
+      console.log('[MERGE] signedOffMap size:', signedOffMap.size);
+      
+      // Merge sign-off dates and reliever names into active crew list
+      const mergedCrewList = crewList.map((member) => {
+        const assignmentId = member._id || member.assignmentId;
+        const crewId = member.crewId || member.crew?._id || member.crew;
+        const crewName = member.crewName || member.crew?.fullName;
+        
+        // Try to find matching signed-off entry by assignment ID first, then crew ID
+        let signedOffEntry = null;
+        if (assignmentId) {
+          signedOffEntry = signedOffMap.get(assignmentId.toString());
+          if (signedOffEntry) {
+            console.log(`[MERGE MATCH] Found match by assignmentId for ${crewName}:`, assignmentId.toString());
+          }
+        }
+        if (!signedOffEntry && crewId) {
+          signedOffEntry = signedOffMap.get(crewId.toString());
+          if (signedOffEntry) {
+            console.log(`[MERGE MATCH] Found match by crewId for ${crewName}:`, crewId.toString());
+          }
+        }
+        
+        if (signedOffEntry) {
+          // Merge sign-off date, joining date, and reliever name from signed-off entry
+          const mergedMember = { ...member };
+          
+          // Merge sign-off date if not already present or if it's null/undefined
+          if ((!mergedMember.signOffDate || mergedMember.signOffDate === null) && signedOffEntry.signOffDate) {
+            mergedMember.signOffDate = signedOffEntry.signOffDate;
+            console.log(`[MERGE SIGN-OFF] Merged sign-off date for ${member.crewName || member.crew?.fullName}:`, signedOffEntry.signOffDate);
+          }
+          
+          // IMPORTANT: Merge joining date from signed-off entry to preserve it
+          // This ensures joining date is never lost when crew is signed off
+          if (signedOffEntry.joiningDate) {
+            const oldJoiningDate = mergedMember.joiningDate;
+            mergedMember.joiningDate = signedOffEntry.joiningDate;
+            console.log(`[MERGE JOINING DATE] Merged joining date for ${member.crewName || member.crew?.fullName}:`, {
+              oldJoiningDate: oldJoiningDate || 'null/undefined',
+              newJoiningDate: signedOffEntry.joiningDate,
+              assignmentId: assignmentId?.toString(),
+              crewId: crewId?.toString()
+            });
+          } else {
+            console.log(`[MERGE JOINING DATE] No joining date in signed-off entry for ${member.crewName || member.crew?.fullName}:`, {
+              signedOffEntryJoiningDate: signedOffEntry.joiningDate,
+              currentJoiningDate: mergedMember.joiningDate
+            });
+          }
+          
+          // Merge reliever name - ALWAYS use signed-off entry's reliever name if it exists
+          // This ensures reliever name is preserved even after sign-off
+          if (signedOffEntry.relieverName && signedOffEntry.relieverName.trim() !== '') {
+            const oldRelieverName = mergedMember.relieverName;
+            mergedMember.relieverName = signedOffEntry.relieverName;
+            console.log(`[MERGE RELIEVER] Merged reliever name for ${member.crewName || member.crew?.fullName}:`, {
+              oldRelieverName: oldRelieverName || 'null/undefined',
+              newRelieverName: signedOffEntry.relieverName,
+              assignmentId: assignmentId?.toString(),
+              crewId: crewId?.toString()
+            });
+          } else {
+            console.log(`[MERGE RELIEVER] No reliever name in signed-off entry for ${member.crewName || member.crew?.fullName}:`, {
+              signedOffEntryRelieverName: signedOffEntry.relieverName,
+              currentRelieverName: mergedMember.relieverName
+            });
+          }
+          
+          // Also merge sign-off reason and note if available
+          if ((!mergedMember.signOffReason || mergedMember.signOffReason === null) && signedOffEntry.signOffReason) {
+            mergedMember.signOffReason = signedOffEntry.signOffReason;
+          }
+          if ((!mergedMember.signOffNote || mergedMember.signOffNote === null) && signedOffEntry.signOffNote) {
+            mergedMember.signOffNote = signedOffEntry.signOffNote;
+          }
+          
+          return mergedMember;
+        }
+        
+        return member;
+      });
+      
+      console.log('[MERGE] Merged crew list with sign-off dates, joining dates, and reliever names');
+      mergedCrewList.forEach((member) => {
+        if (member.signOffDate || member.relieverName || member.joiningDate) {
+          console.log(`[MERGE] Crew: ${member.crewName || member.crew?.fullName}`, {
+            hasSignOffDate: !!member.signOffDate,
+            signOffDate: member.signOffDate,
+            hasJoiningDate: !!member.joiningDate,
+            joiningDate: member.joiningDate,
+            hasRelieverName: !!member.relieverName,
+            relieverName: member.relieverName
+          });
+        }
+      });
+      
+      setCrew(mergedCrewList);
       setSignedOffCrew(signedOffList);
+      
+      // Debug: Verify signedOffCrew state after update
+      console.log('[FETCH CREW] Signed-off crew state after update:', signedOffList.map(m => ({
+        crewName: m.crewName,
+        signOffDate: m.signOffDate,
+        signOffDateType: typeof m.signOffDate,
+        hasSignOffDate: !!m.signOffDate,
+        allKeys: Object.keys(m),
+        fullObject: m // Include full object for inspection
+      })));
+      
       setRelieverCrew(relieverList);
       setReturneesCrew(returneesList);
       setPromotionCrew(uniquePromotionCrew);
       
+      // IMPORTANT FIX: If URL doesn't have filter parameter but user is viewing signed-off crew list,
+      // preserve the view by updating URL parameter. This handles cases where navigation loses the filter.
+      const currentFilter = searchParams.get('filter');
+      if (!currentFilter && showSignOffList && signedOffList.length > 0) {
+        // User is viewing signed-off crew list but URL doesn't have filter - update URL to preserve state
+        console.log('[FETCH CREW] Preserving signed-off list view - updating URL parameter');
+        setSearchParams({ filter: 'signedoff' }, { replace: true });
+      }
+      
       // Don't reset filter states here - let URL parameter control it
       // Filter states are managed by useEffect that watches searchParams
       
-      console.log(`[VESSEL CREW] Active crew: ${crewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}, Promotion crew: ${promotionList.length}`);
+      console.log(`[VESSEL CREW] Active crew: ${mergedCrewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}, Promotion crew: ${promotionList.length}`);
+      
+      // Debug: Verify relieverName is in state after setting
+      console.log('[FETCH CREW] State updated. Checking crew with relieverName:');
+      mergedCrewList.forEach((member) => {
+        if (member.relieverName) {
+          console.log('[FETCH CREW] Found relieverName in state:', {
+            crewName: member.crewName,
+            relieverName: member.relieverName,
+            assignmentId: member._id
+          });
+        }
+      });
       
       // Check payroll profiles after fetching crew list
-      // Pass the crewList directly to avoid state timing issues
+      // Pass the mergedCrewList directly to avoid state timing issues
       // This ensures payroll options are updated immediately without needing a refresh
-      if (crewList.length > 0 && payrollCountries.length > 0) {
-        await checkPayrollProfiles(crewList);
+      if (mergedCrewList.length > 0 && payrollCountries.length > 0) {
+        await checkPayrollProfiles(mergedCrewList);
       }
       
       // Debug: Log clientCreated status for each crew member
       console.log('[VESSEL CREW] Crew members with clientCreated status:');
-      crewList.forEach((member, index) => {
+      mergedCrewList.forEach((member, index) => {
         const crewId = member.crew?._id || member.crewId || member.crew;
         console.log(`[VESSEL CREW] Crew ${index + 1}:`, {
           name: member.crew?.fullName || member.crewName,
@@ -268,7 +460,7 @@ const VesselCrewList = () => {
         });
       });
       
-      if (!crewList || crewList.length === 0) {
+      if (!mergedCrewList || mergedCrewList.length === 0) {
         console.log('No crew found for this vessel');
       }
     } catch (error) {
@@ -552,21 +744,33 @@ const VesselCrewList = () => {
     }
     
     try {
+      console.log('[RELIEVER SAVE] Starting reliever save:', {
+        assignmentId: selectedCrew._id,
+        relieverName: relieverName.trim(),
+        joiningDate: relieverJoiningDate,
+        crewName: selectedCrew.crewName
+      });
+      
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'relieverName',
         relieverName: relieverName.trim(),
         joiningDate: relieverJoiningDate
       });
       
+      console.log('[RELIEVER SAVE] Backend response:', response.data);
+      
       toast.success(`Reliever name "${relieverName}" saved for ${selectedCrew.crewName}`);
       setShowRelieverModal(false);
       setRelieverName('');
       setRelieverJoiningDate('');
       setSelectedCrew(null);
+      
+      console.log('[RELIEVER SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
+      console.log('[RELIEVER SAVE] Crew list refreshed');
       // Payroll profiles will be checked automatically in fetchCrewList
     } catch (error) {
-      console.error('Error saving reliever name:', error);
+      console.error('[RELIEVER SAVE] Error saving reliever name:', error);
       toast.error(error.response?.data?.message || 'Failed to save reliever name');
     }
   };
@@ -606,12 +810,22 @@ const VesselCrewList = () => {
     }
     
     try {
+      console.log('[SIGN OFF SAVE] Sending sign-off request:', {
+        assignmentId: selectedCrew._id,
+        signOffDate: signOffDate,
+        signOffReason: signOffReason,
+        signOffNote: signOffNote || '',
+        crewName: selectedCrew.crewName
+      });
+      
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'signOff',
         signOffDate: signOffDate,
         signOffReason: signOffReason,
         signOffNote: signOffNote || ''
       });
+      
+      console.log('[SIGN OFF SAVE] Backend response:', response.data);
       
       toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
       setShowSignOffModal(false);
@@ -620,7 +834,10 @@ const VesselCrewList = () => {
       setSignOffNote('');
       const savedCrew = selectedCrew;
       setSelectedCrew(null);
+      
+      console.log('[SIGN OFF SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
+      console.log('[SIGN OFF SAVE] Crew list refreshed');
       // Payroll profiles will be checked automatically in fetchCrewList
       
       // Show option to create flight request
@@ -943,11 +1160,32 @@ const VesselCrewList = () => {
                   {showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
                 </p>
               </div>
-            ) : (
-              <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
-                <div className="overflow-x-auto px-2 py-2">
-                <Table
-                  columns={showRelieverList ? [
+            ) : (() => {
+              const currentFilter = searchParams.get('filter');
+              // IMPORTANT FIX: If signedOffCrew has data but URL doesn't have filter=signedoff,
+              // automatically use signed-off columns. This handles cases where user navigates
+              // to signed-off crew list but URL parameter is missing.
+              const shouldUseSignedOffColumns = !showRelieverList && !showReturneesList && !showPromotionList && 
+                (showSignOffList || (signedOffCrew.length > 0 && !currentFilter && crew.length === 0));
+              
+              console.log('[TABLE COLUMNS DEBUG] State values:', {
+                showRelieverList,
+                showSignOffList,
+                showReturneesList,
+                showPromotionList,
+                currentFilterParam: currentFilter,
+                willUseSignedOffColumns: shouldUseSignedOffColumns,
+                willUseActiveColumns: !showRelieverList && !shouldUseSignedOffColumns && !showReturneesList && !showPromotionList,
+                signedOffCrewCount: signedOffCrew.length,
+                crewCount: crew.length,
+                autoDetectedSignedOff: signedOffCrew.length > 0 && !currentFilter && crew.length === 0
+              });
+              
+              return (
+                <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
+                  <div className="overflow-x-auto px-2 py-2">
+                  <Table
+                    columns={showRelieverList ? [
                     // Reliever Crew List Columns (same as active crew)
                     {
                       key: 'crewId',
@@ -1006,7 +1244,7 @@ const VesselCrewList = () => {
                         </span>
                       )
                     }
-                  ] : showSignOffList ? [
+                  ] : shouldUseSignedOffColumns ? [
                     // Sign Off List Columns
                     {
                       key: 'crewId',
@@ -1025,9 +1263,37 @@ const VesselCrewList = () => {
                       key: 'crewName',
                       label: 'Crew Name',
                       sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                      )
+                      render: (value, row) => {
+                        // Show reliever name if it exists, regardless of sign-off status
+                        // Both sign-off date and reliever name should display together
+                        const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                        const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+                        
+                        // Debug logging for reliever display in signed-off list
+                        if (hasReliever || hasSignOffDate) {
+                          console.log('[RENDER CREW NAME - SIGNED OFF LIST] Debug for crew:', {
+                            crewName: row.crewName,
+                            relieverName: row.relieverName,
+                            hasReliever,
+                            signOffDate: row.signOffDate,
+                            hasSignOffDate,
+                            willShowReliever: hasReliever,
+                            assignmentId: row._id || row.assignmentId,
+                            rowData: row
+                          });
+                        }
+                        
+                        return (
+                          <div>
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                            {hasReliever && (
+                              <div className="text-xs text-gray-600 mt-1">
+                                Reliever: {row.relieverName}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
                     },
                     {
                       key: 'rank',
@@ -1049,17 +1315,91 @@ const VesselCrewList = () => {
                       key: 'joiningDate',
                       label: 'Joining Date',
                       sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
-                      )
+                      render: (value, row) => {
+                        // Debug: Log joining date for signed-off crew list
+                        console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Debug:', {
+                          crewName: row?.crewName,
+                          value: value,
+                          rowJoiningDate: row?.joiningDate,
+                          memberJoiningDate: row?.member?.joiningDate,
+                          finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
+                          rowData: row
+                        });
+                        
+                        // Check multiple possible locations for joiningDate (similar to signOffDate)
+                        const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
+                        
+                        if (!joiningDate) {
+                          console.warn('[JOINING DATE RENDER - SIGNED OFF LIST] No joining date found for:', row?.crewName);
+                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                        }
+                        
+                        try {
+                          const formattedDate = formatDate(joiningDate);
+                          console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
+                          return (
+                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                          );
+                        } catch (error) {
+                          console.error('[JOINING DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, joiningDate);
+                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                        }
+                      }
                     },
                     {
                       key: 'signOffDate',
                       label: 'Sign-Off Date',
                       sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
-                      )
+                      render: (value, row) => {
+                        // ALWAYS log for signed-off crew list to debug the issue
+                        console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Row data:', {
+                          crewName: row?.crewName,
+                          value: value,
+                          rowSignOffDate: row?.signOffDate,
+                          rowDataKeys: Object.keys(row || {}),
+                          rowDataValues: Object.values(row || {}).slice(0, 10), // First 10 values to see structure
+                          fullRowData: row // Use row directly, JSON.stringify might fail on circular refs
+                        });
+                        
+                        // Check multiple possible locations for signOffDate
+                        // Try value first (from Table component: row[column.key])
+                        // Then check row.signOffDate directly
+                        // Then check nested paths
+                        const signOffDate = value || row?.signOffDate || row?.member?.signOffDate || row?.assignment?.signOffDate;
+                        
+                        console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Final signOffDate:', {
+                          crewName: row?.crewName,
+                          value: value,
+                          rowSignOffDate: row?.signOffDate,
+                          memberSignOffDate: row?.member?.signOffDate,
+                          assignmentSignOffDate: row?.assignment?.signOffDate,
+                          finalSignOffDate: signOffDate,
+                          signOffDateType: typeof signOffDate
+                        });
+                        
+                        if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
+                          console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] No signOffDate found, returning "-"');
+                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                        }
+                        
+                        // Handle both Date objects and ISO strings
+                        try {
+                          const dateToFormat = signOffDate instanceof Date ? signOffDate : new Date(signOffDate);
+                          // Check if date is valid
+                          if (isNaN(dateToFormat.getTime())) {
+                            console.warn('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Invalid date:', signOffDate);
+                            return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                          }
+                          const formattedDate = formatDate(dateToFormat);
+                          console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
+                          return (
+                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                          );
+                        } catch (error) {
+                          console.error('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, signOffDate);
+                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                        }
+                      }
                     },
                     {
                       key: 'relieverName',
@@ -1107,19 +1447,63 @@ const VesselCrewList = () => {
                       label: 'Crew Name',
                       sortable: true,
                       render: (value, row) => {
-                        // If this is a reliever entry (isRelieverEntry flag), show reliever name
-                        // Otherwise, show original crew name with reliever below (if exists but no sign-off)
+                        // If this is a reliever entry (isRelieverEntry flag)
                         if (row.isRelieverEntry) {
+                          // Check if this reliever entry itself has a relieverName
+                          const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                          const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+                          
+                          // Debug logging for reliever entry
+                          if (hasReliever || hasSignOffDate) {
+                            console.log('[RENDER CREW NAME - RELIEVER ENTRY] Debug:', {
+                              crewName: row.crewName,
+                              relieverName: row.relieverName,
+                              hasReliever,
+                              signOffDate: row.signOffDate,
+                              hasSignOffDate,
+                              willShowReliever: hasReliever,
+                              assignmentId: row._id || row.assignmentId
+                            });
+                          }
+                          
+                          // Show reliever name if it exists, regardless of sign-off status
+                          // Both sign-off date and reliever name should display together
                           return (
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">
-                              {value || row.relieverName || 'N/A'}
+                            <div>
+                              <div className="text-xs sm:text-sm font-medium text-gray-900">{value || row.relieverName || 'N/A'}</div>
+                              {hasReliever && (
+                                <div className="text-xs text-gray-600 mt-1">
+                                  Reliever: {row.relieverName}
+                                </div>
+                              )}
                             </div>
                           );
                         }
+                        
+                        // Regular crew member (not a reliever entry)
+                        // Show reliever name if it exists, regardless of sign-off status
+                        // Both sign-off date and reliever name should display together
+                        const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                        const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+                        
+                        // Debug logging for reliever display - log for all crew with reliever or sign-off
+                        if (hasReliever || hasSignOffDate) {
+                          console.log('[RENDER CREW NAME] Debug for crew:', {
+                            crewName: row.crewName,
+                            relieverName: row.relieverName,
+                            hasReliever,
+                            signOffDate: row.signOffDate,
+                            hasSignOffDate,
+                            willShowReliever: hasReliever,
+                            assignmentId: row._id || row.assignmentId,
+                            rowData: row
+                          });
+                        }
+                        
                         return (
                           <div>
                             <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                            {row.relieverName && !row.signOffDate && (
+                            {hasReliever && (
                               <div className="text-xs text-gray-600 mt-1">
                                 Reliever: {row.relieverName}
                               </div>
@@ -1148,17 +1532,67 @@ const VesselCrewList = () => {
                       key: 'joiningDate',
                       label: 'Joining Date',
                       sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
-                      )
+                      render: (value, row) => {
+                        // Debug: Log joining date for active crew list (including signed-off crew shown in active list)
+                        console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Debug:', {
+                          crewName: row?.crewName,
+                          value: value,
+                          rowJoiningDate: row?.joiningDate,
+                          memberJoiningDate: row?.member?.joiningDate,
+                          finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
+                          hasSignOffDate: !!row?.signOffDate,
+                          signOffDate: row?.signOffDate,
+                          rowData: row
+                        });
+                        
+                        // Check multiple possible locations for joiningDate (similar to signOffDate)
+                        const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
+                        
+                        if (!joiningDate) {
+                          console.warn('[JOINING DATE RENDER - ACTIVE CREW LIST] No joining date found for:', row?.crewName);
+                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                        }
+                        
+                        try {
+                          const formattedDate = formatDate(joiningDate);
+                          console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Successfully formatted date:', formattedDate);
+                          return (
+                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                          );
+                        } catch (error) {
+                          console.error('[JOINING DATE RENDER - ACTIVE CREW LIST] Error formatting date:', error, joiningDate);
+                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                        }
+                      }
                     },
                     {
                       key: 'signOffDate',
                       label: 'Sign-Off Date',
                       sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{formatDate(value)}</div>
-                      )
+                      render: (value, row) => {
+                        // Check multiple possible locations for signOffDate
+                        const signOffDate = value || row?.signOffDate || row?.member?.signOffDate;
+                        
+                        // Debug logging for sign-off date display
+                        if (row?.crewName === 'Daniel Müller' || row?.crewName === selectedCrew?.crewName || row?.signOffDate) {
+                          console.log('[SIGN OFF DATE RENDER] Debug:', {
+                            crewName: row?.crewName,
+                            value: value,
+                            rowSignOffDate: row?.signOffDate,
+                            memberSignOffDate: row?.member?.signOffDate,
+                            finalSignOffDate: signOffDate,
+                            signOffDateType: typeof signOffDate,
+                            rowData: row
+                          });
+                        }
+                        
+                        if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
+                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                        }
+                        return (
+                          <div className="text-xs sm:text-sm text-gray-900">{formatDate(signOffDate)}</div>
+                        );
+                      }
                     },
                     {
                       key: 'status',
@@ -1267,19 +1701,25 @@ const VesselCrewList = () => {
                       align: 'right',
                       render: (value, row) => {
                         const member = row;
-                        // If this is a reliever entry, only show actions if status is Active
-                        if (member.isRelieverEntry) {
-                          // Show actions for active reliever entries (already onboard)
+                        // For "Pending Joining" (Waiting to Onboard) status, always show action dropdown with all options
+                        // This ensures crew members waiting to onboard can access all actions
+                        if (member.status === 'Pending Joining') {
+                          // Continue to show actions dropdown - don't return early
+                        } else if (member.isRelieverEntry) {
+                          // If this is a reliever entry, only show actions if status is Active
                           if (member.status === 'Active') {
                             // Continue to show actions dropdown
                           } else {
-                            // Don't show actions for pending reliever entries
+                            // Don't show actions for pending reliever entries (unless they're "Pending Joining")
                             return (
                               <span className="text-xs text-gray-400">-</span>
                             );
                           }
                         }
+                        // Show action dropdown for all crew members except signed-off crew (unless they're reliever entries)
+                        // For "Pending Joining" (Waiting to Onboard) status, show all action options
                         if (member.signOffDate && !member.isRelieverEntry) {
+                          // Signed-off crew: Show flight request button
                           return (
                             <button
                               onClick={(e) => {
@@ -1294,7 +1734,8 @@ const VesselCrewList = () => {
                             </button>
                           );
                         } else {
-                          // Action dropdown for active crew members
+                          // Action dropdown for active crew members and "Pending Joining" status
+                          // This includes crew with status "Pending Joining" (Waiting to Onboard)
                           return (
                             <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
                               <select
@@ -1369,12 +1810,12 @@ const VesselCrewList = () => {
                       }
                     }
                   ]}
-                  data={showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : showSignOffList ? signedOffCrew : showPromotionList ? promotionCrew : crew}
+                  data={showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : shouldUseSignedOffColumns ? signedOffCrew : showPromotionList ? promotionCrew : crew}
                   emptyMessage={
                     <div className="flex flex-col items-center py-8">
                       <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
                       <p className="text-sm text-gray-500">
-                        {showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : showSignOffList ? 'No signed-off crew' : showPromotionList ? 'No promoted crew' : 'No crew assigned'}
+                        {showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : shouldUseSignedOffColumns ? 'No signed-off crew' : showPromotionList ? 'No promoted crew' : 'No crew assigned'}
                       </p>
                     </div>
                   }
@@ -1382,7 +1823,8 @@ const VesselCrewList = () => {
                 />
                 </div>
               </Card>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>
