@@ -102,13 +102,23 @@ const MyFleet = () => {
       }}
       sidebarOpen={sidebarOpen}
       header={
-        <div className="flex items-center py-3">
-          <img 
-            src="/Crewdex.png?v=1" 
-            alt="Crewdex Logo" 
-            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
-          />
-          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">My Fleet</h1>
+        <div className="flex items-center justify-between py-3">
+          <div className="flex items-center">
+            <img 
+              src="/Crewdex.png?v=1" 
+              alt="Crewdex Logo" 
+              className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+            />
+            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">My Fleet</h1>
+          </div>
+          <button
+            onClick={() => navigate('/client/crew/register')}
+            className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
+          >
+            <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span className="hidden sm:inline">Add New Crew</span>
+            <span className="sm:hidden">Add</span>
+          </button>
         </div>
       }
     >
@@ -116,38 +126,62 @@ const MyFleet = () => {
         {/* Crew Dashboard Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Total Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-blue-100 rounded-lg">
-                  <Users className="h-5 w-5 text-blue-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.totalCrew}
-                  </p>
+          <button
+            onClick={() => {
+              if (vessels.length === 0) {
+                toast.error('No vessels available');
+                return;
+              }
+              const firstVesselId = vessels[0]._id;
+              navigate(`/client/my-fleet/vessel/${firstVesselId}?filter=all`);
+            }}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Users className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Total Crew</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.totalCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
 
           {/* Onboard Crew Card */}
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <Ship className="h-5 w-5 text-green-600" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
-                  <p className="text-xl font-semibold text-gray-900">
-                    {statsLoading ? '...' : crewStats.onboardCrew}
-                  </p>
+          <button
+            onClick={() => {
+              if (vessels.length === 0) {
+                toast.error('No vessels available');
+                return;
+              }
+              const firstVesselId = vessels[0]._id;
+              navigate(`/client/my-fleet/vessel/${firstVesselId}`);
+            }}
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-lg"
+          >
+            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="p-2 bg-green-100 rounded-lg">
+                    <Ship className="h-5 w-5 text-green-600" />
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
+                    <p className="text-xl font-semibold text-gray-900">
+                      {statsLoading ? '...' : crewStats.onboardCrew}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </button>
 
           {/* Promotion Crew Card */}
           <button
