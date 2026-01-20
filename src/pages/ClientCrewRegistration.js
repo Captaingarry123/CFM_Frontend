@@ -381,6 +381,9 @@ const ClientCrewRegistration = () => {
   const [editingRecordIndex, setEditingRecordIndex] = useState(null);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   
+  // General Crew option state
+  const [isGeneralCrew, setIsGeneralCrew] = useState(false);
+  
   // Watch form values to update submit button state
   const formValues = watch();
 
@@ -1239,7 +1242,14 @@ const ClientCrewRegistration = () => {
       }
       
       formData.append('clientId', clientId);
-      console.log('[CREW REGISTRATION] Sending clientId:', clientId, 'vesselId:', vesselId || 'none');
+      
+      // Add isGeneralCrew flag if selected
+      if (isGeneralCrew) {
+        formData.append('isGeneralCrew', 'true');
+        console.log('[CREW REGISTRATION] General Crew option selected - crew will only appear in Total Crew');
+      }
+      
+      console.log('[CREW REGISTRATION] Sending clientId:', clientId, 'vesselId:', vesselId || 'none', 'isGeneralCrew:', isGeneralCrew);
       console.log('[CREW REGISTRATION] User object:', { 
         id: clientId, 
         _id: user._id,
@@ -1374,45 +1384,61 @@ const ClientCrewRegistration = () => {
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    if (vesselId) {
-                      navigate(`/client/my-fleet/vessel/${vesselId}`);
-                    } else {
-                      navigate('/client/my-fleet');
-                    }
-                  }}
-                  className="modal-button modal-button-cancel"
-                >
-                  Cancel
-                </button>
-                {currentSection < 6 ? (
-                  <button
-                    type="button"
-                    onClick={scrollToNextSection}
-                    className="modal-button modal-button-primary flex items-center"
-                  >
-                    Next
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </button>
-                ) : (
+              <div className="flex flex-col gap-3">
+                {currentSection === 6 && (
+                  <div className="flex items-center gap-2 mb-2">
+                    <input
+                      type="checkbox"
+                      id="generalCrew"
+                      checked={isGeneralCrew}
+                      onChange={(e) => setIsGeneralCrew(e.target.checked)}
+                      className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <label htmlFor="generalCrew" className="text-sm font-medium text-gray-700 cursor-pointer">
+                      General Crew (Only show in Total Crew)
+                    </label>
+                  </div>
+                )}
+                <div className="flex items-center gap-3">
                   <button
                     onClick={() => {
-                      handleSubmit(onSubmit)();
+                      setIsModalOpen(false);
+                      if (vesselId) {
+                        navigate(`/client/my-fleet/vessel/${vesselId}`);
+                      } else {
+                        navigate('/client/my-fleet');
+                      }
                     }}
-                    disabled={isSubmitting || !areAllRequiredFieldsFilled()}
-                    className={`modal-button modal-button-primary ${isSubmitting || !areAllRequiredFieldsFilled() ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className="modal-button modal-button-cancel"
                   >
-                    {isSubmitting ? 'Submitting...' : (
-                      <>
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Submit Registration
-                      </>
-                    )}
+                    Cancel
                   </button>
-                )}
+                  {currentSection < 6 ? (
+                    <button
+                      type="button"
+                      onClick={scrollToNextSection}
+                      className="modal-button modal-button-primary flex items-center"
+                    >
+                      Next
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        handleSubmit(onSubmit)();
+                      }}
+                      disabled={isSubmitting || !areAllRequiredFieldsFilled()}
+                      className={`modal-button modal-button-primary ${isSubmitting || !areAllRequiredFieldsFilled() ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      {isSubmitting ? 'Submitting...' : (
+                        <>
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Submit Registration
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           }
@@ -2530,9 +2556,18 @@ const ClientCrewRegistration = () => {
                               {...register('crewType', { required: 'Crew type is required' })}
                               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                               defaultValue="onboard"
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value === 'general') {
+                                  setIsGeneralCrew(true);
+                                } else {
+                                  setIsGeneralCrew(false);
+                                }
+                              }}
                             >
                               <option value="onboard">Onboard Crew</option>
                               <option value="reliever">Reliever Crew</option>
+                              <option value="general">General Crew</option>
                             </select>
                             {errors.crewType && (
                               <p className="mt-1 text-xs text-red-600">{errors.crewType.message}</p>
