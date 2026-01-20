@@ -1131,10 +1131,9 @@ const VesselCrewList = () => {
                      showRelieverList ? 'Reliever List' : 
                      showReturneesList ? 'Returnees List' : 
                      showSignOffList ? 'Sign Off List' :
-                     showPromotionList ? 'Promotion List' :
-                     'Onboard Crew List'}
+                     (vessel?.name || 'Vessel Crew List')}
                   </h1>
-                  {vessel && !showRelieverList && !showReturneesList && !showSignOffList && !showAllCrewList && !showPromotionList && (
+                  {vessel && !showRelieverList && !showReturneesList && !showSignOffList && !showAllCrewList && (
                     <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                       {vessel.vesselType} {vessel.vesselId && `• ID: ${vessel.vesselId}`}
                     </p>

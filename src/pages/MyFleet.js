@@ -112,14 +112,7 @@ const MyFleet = () => {
             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">My Fleet</h1>
           </div>
           <button
-            onClick={() => {
-              // Pass first vessel's ID if available, otherwise navigate without vesselId
-              if (vessels.length > 0) {
-                navigate('/client/crew/register', { state: { vesselId: vessels[0]._id } });
-              } else {
-                navigate('/client/crew/register');
-              }
-            }}
+            onClick={() => navigate('/client/crew/register')}
             className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
           >
             <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
