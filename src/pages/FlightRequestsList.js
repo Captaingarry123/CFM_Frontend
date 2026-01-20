@@ -593,7 +593,7 @@ const FlightRequestsList = () => {
             </button>
           )}
           {/* View/Download ticket buttons (for admin when ticket exists, or for client) */}
-          {row.ticket?.url && (
+          {(row.ticket?.url || row.ticket?.name) && (
             <>
               <button
                 onClick={() => handleViewTicket(row._id)}
