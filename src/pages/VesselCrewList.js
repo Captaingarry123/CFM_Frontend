@@ -41,7 +41,7 @@ const VesselCrewList = () => {
     : true;
   const hasPayrollManage = user?.permissions?.payrollManage !== undefined 
     ? user.permissions.payrollManage 
-    : false;
+    : true; // Default to true so all clients can create payroll
   const [showRelieverModal, setShowRelieverModal] = useState(false);
   const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
   const [showSignOffModal, setShowSignOffModal] = useState(false);
@@ -695,12 +695,7 @@ const VesselCrewList = () => {
         return;
       }
       
-      // Check if crew is client-created
-      if (crewMember.crew?.clientCreated !== true) {
-        toast.error('Payroll profiles can only be created for client-created crew');
-        return;
-      }
-      
+      // Removed clientCreated check - all clients can create payroll for any crew
       console.log('Create Payroll Profile clicked for crew:', crewMember);
       const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
       console.log('Crew ID:', crewId, 'Payroll Countries:', payrollCountries);
@@ -1816,11 +1811,7 @@ const VesselCrewList = () => {
                         if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
                           return <span className="text-xs text-gray-400">-</span>;
                         }
-                        // Only show payroll status for client-created crew
-                        const isClientCreated = row.crew?.clientCreated === true;
-                        if (!isClientCreated) {
-                          return <span className="text-xs text-gray-400">-</span>;
-                        }
+                        // Removed clientCreated check - show payroll status for all crew
                         
                         const crewId = row.crew?._id || row.crewId || row.crew;
                         const hasProfile = crewPayrollProfiles[crewId];
@@ -1939,33 +1930,13 @@ const VesselCrewList = () => {
                                 {!showReturneesList && (
                                   <>
                                     {(() => {
-                                      // Only show payroll options if:
+                                      // Show payroll options if:
                                       // 1. User has payrollView permission
-                                      // 2. Crew is client-created (clientCreated: true)
-                                      // 3. User has payrollManage permission (for creating)
-                                      const isClientCreated = member.crew?.clientCreated === true;
-                                      
-                                      // Debug logging
-                                      if (hasPayrollView) {
-                                        console.log('Payroll Debug for crew:', member.crew?.fullName || member.crew?.name, {
-                                          hasPayrollView,
-                                          hasPayrollManage,
-                                          isClientCreated,
-                                          clientCreated: member.crew?.clientCreated,
-                                          crewData: member.crew
-                                        });
-                                      }
+                                      // 2. User has payrollManage permission (for creating)
+                                      // Note: Removed clientCreated check - all clients can create payroll for any crew
                                       
                                       if (!hasPayrollView) {
                                         console.log('Payroll option hidden: No payrollView permission');
-                                        return null;
-                                      }
-                                      
-                                      if (!isClientCreated) {
-                                        console.log('Payroll option hidden: Crew is not client-created', {
-                                          clientCreated: member.crew?.clientCreated,
-                                          crewId: member.crew?._id
-                                        });
                                         return null;
                                       }
                                       
