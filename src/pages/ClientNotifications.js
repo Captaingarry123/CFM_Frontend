@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
 import { useSidebar } from '../contexts/SidebarContext';
+import ReplyModal from '../components/ReplyModal';
 import '../components/PageLayout.css';
 import toast from 'react-hot-toast';
 import styles from './ClientNotifications.module.css';
@@ -21,7 +22,8 @@ import {
   AlertTriangle,
   Clock,
   Filter,
-  FileText
+  FileText,
+  MessageSquare
 } from 'lucide-react';
 
 const ClientNotificationsContent = () => {
@@ -40,10 +42,23 @@ const ClientNotificationsContent = () => {
   } = useNotifications();
 
   const [filter, setFilter] = useState('all');
+  const [showReplyModal, setShowReplyModal] = useState(false);
+  const [replyingToMessage, setReplyingToMessage] = useState(null);
 
   useEffect(() => {
     fetchNotifications(filter === 'unread');
   }, [fetchNotifications, filter]);
+
+  const handleReplyClick = (e, notification) => {
+    e.stopPropagation();
+    setReplyingToMessage(notification);
+    setShowReplyModal(true);
+  };
+
+  const handleReplySent = () => {
+    // Refresh notifications after reply is sent
+    fetchNotifications(filter === 'unread');
+  };
 
   const filteredNotifications = notifications.filter(notif => {
     if (filter === 'unread') return !notif.isRead;
@@ -199,7 +214,23 @@ const ClientNotificationsContent = () => {
             </div>
           ) : (
             <div className={`${styles.notificationsList} space-y-3`}>
-              {filteredNotifications.map((notification) => (
+              {filteredNotifications.map((notification) => {
+                // Debug: Check if reply button should show
+                const shouldShowReply = user?.isStaff && notification.type === 'message';
+                
+                // Debug logging
+                if (notification.type === 'message') {
+                  console.log('[NOTIFICATIONS] Message notification:', {
+                    id: notification._id,
+                    type: notification.type,
+                    recipientType: notification.recipientType,
+                    parentMessageId: notification.parentMessageId,
+                    userIsStaff: user?.isStaff,
+                    shouldShowReply
+                  });
+                }
+                
+                return (
                 <div
                   key={notification._id}
                   className={`${styles.notificationCard} ${!notification.isRead ? styles.unread : ''}`}
@@ -224,6 +255,17 @@ const ClientNotificationsContent = () => {
                       </div>
                     </div>
                     <div className={styles.notificationActions}>
+                      {/* Show reply button for staff users on messages sent TO them */}
+                      {shouldShowReply && (
+                        <button
+                          onClick={(e) => handleReplyClick(e, notification)}
+                          className={`${styles.actionButton} text-blue-600 hover:text-blue-800 border border-blue-300 rounded px-2 py-1`}
+                          title="Reply to message"
+                        >
+                          <MessageSquare className="h-4 w-4 mr-1" />
+                          <span className="text-xs">Reply</span>
+                        </button>
+                      )}
                       {!notification.isRead && (
                         <button
                           onClick={(e) => {
@@ -249,9 +291,23 @@ const ClientNotificationsContent = () => {
                     </div>
                   </div>
                 </div>
-              ))}
+              )})}
             </div>
           )}
+
+      {/* Reply Modal */}
+      {showReplyModal && replyingToMessage && (
+        <ReplyModal
+          isOpen={showReplyModal}
+          onClose={() => {
+            setShowReplyModal(false);
+            setReplyingToMessage(null);
+          }}
+          messageId={replyingToMessage._id}
+          originalMessage={replyingToMessage}
+          onReplySent={handleReplySent}
+        />
+      )}
     </PageLayout>
   );
 };

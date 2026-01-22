@@ -25,6 +25,9 @@ import { Loading, Badge, Button } from './common';
 import EscalationModal from './EscalationModal';
 import ReminderModal from './ReminderModal';
 import MessageModal from './MessageModal';
+import ReplyModal from './ReplyModal';
+import { api } from '../utils/api';
+import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
 const StaffDetailPanel = ({
@@ -42,11 +45,16 @@ const StaffDetailPanel = ({
   const [showEscalationModal, setShowEscalationModal] = useState(false);
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [showMessageModal, setShowMessageModal] = useState(false);
+  const [showReplyModal, setShowReplyModal] = useState(false);
+  const [replyingToMessage, setReplyingToMessage] = useState(null);
+  const [messageThreads, setMessageThreads] = useState({}); // Store message threads
+  const [expandedThreads, setExpandedThreads] = useState(new Set()); // Track expanded threads
   const [escalatingTaskId, setEscalatingTaskId] = useState(null);
   const [filteredActivities, setFilteredActivities] = useState(null);
   const [activityDateFrom, setActivityDateFrom] = useState('');
   const [activityDateTo, setActivityDateTo] = useState('');
   const [activitySearch, setActivitySearch] = useState('');
+  const { user } = useAuth();
 
   const fetchStaffDetail = useCallback(async () => {
     if (!staffId) {
@@ -289,6 +297,153 @@ const StaffDetailPanel = ({
       console.error('Escalation error:', error);
       toast.error('Failed to escalate task');
     }
+  };
+
+  // Fetch message thread
+  const fetchMessageThread = async (messageId) => {
+    try {
+      const response = await api.get(`/notifications/${messageId}/thread`);
+      setMessageThreads(prev => ({
+        ...prev,
+        [messageId]: response.data.thread
+      }));
+    } catch (error) {
+      console.error('Error fetching message thread:', error);
+      toast.error('Failed to load message thread');
+    }
+  };
+
+  // Handle reply button click
+  const handleReplyClick = (message) => {
+    setReplyingToMessage(message);
+    setShowReplyModal(true);
+  };
+
+  // Handle reply sent
+  const handleReplySent = () => {
+    if (replyingToMessage) {
+      // Refresh the thread
+      fetchMessageThread(replyingToMessage._id);
+      // Refresh staff detail to show new reply in activity
+      fetchStaffDetail();
+    }
+  };
+
+  // Toggle thread expansion
+  const toggleThread = async (messageId) => {
+    const newExpanded = new Set(expandedThreads);
+    if (newExpanded.has(messageId)) {
+      newExpanded.delete(messageId);
+    } else {
+      newExpanded.add(messageId);
+      // Fetch thread if not already loaded
+      if (!messageThreads[messageId]) {
+        await fetchMessageThread(messageId);
+      }
+    }
+    setExpandedThreads(newExpanded);
+  };
+
+  // Render activity item with reply functionality
+  const renderActivityItem = (activity, index) => {
+    const activityInfo = formatActivityType(activity);
+    const Icon = activityInfo.icon;
+    // Check if it's a message notification (type is 'notification' and action_type includes 'Message')
+    const isMessage = activity.type === 'notification' && 
+                      (activity.action_type?.includes('Message') || activity.action_type?.includes('message'));
+    const isRootMessage = isMessage && !activity.parentMessageId;
+    // Check if message was sent TO staff (staff can reply) vs FROM staff (just display)
+    const isMessageToStaff = isMessage && activity.recipientType === 'staff';
+    const thread = isRootMessage && messageThreads[activity._id] ? messageThreads[activity._id] : null;
+    const isThreadExpanded = expandedThreads.has(activity._id);
+    const isStaffUser = user?.isStaff; // Staff can reply to client messages
+    
+    return (
+      <div key={activity._id || index}>
+        <div className="flex gap-3 pb-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors">
+          <div className="flex-shrink-0 mt-1">
+            <div className={`h-8 w-8 rounded-full ${activityInfo.bgColor} flex items-center justify-center`}>
+              <Icon className={`h-4 w-4 ${activityInfo.color}`} />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-gray-900">
+                  {isMessage && activity.metadata?.isReply ? `Re: ${activity.title}` : activityInfo.title}
+                </p>
+                {activity.message && (
+                  <p className="text-xs text-gray-600 mt-1">
+                    {activity.message}
+                  </p>
+                )}
+                {activity.title && activity.type === 'notification' && !activity.message && (
+                  <p className="text-xs text-gray-600 mt-1">
+                    {activity.title}
+                  </p>
+                )}
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-xs text-gray-500">
+                    {formatDate(activity.createdAt)}
+                  </p>
+                  {isMessage && activity.metadata?.senderName && (
+                    <span className="text-xs text-gray-400">
+                      • From: {activity.metadata.senderName}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {/* Show reply button only for messages sent TO staff (not replies FROM staff) */}
+              {isRootMessage && isStaffUser && isMessageToStaff && (
+                <div className="flex gap-2">
+                  {thread && thread.length > 1 && (
+                    <button
+                      onClick={() => toggleThread(activity._id)}
+                      className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                      title={isThreadExpanded ? 'Collapse thread' : 'View replies'}
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                      {thread.length - 1} {thread.length === 2 ? 'reply' : 'replies'}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleReplyClick(activity)}
+                    className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 px-2 py-1 border border-blue-300 rounded hover:bg-blue-50"
+                    title="Reply to message"
+                  >
+                    <MessageSquare className="h-3 w-3" />
+                    Reply
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        {/* Show thread replies if expanded */}
+        {isRootMessage && isThreadExpanded && thread && thread.length > 1 && (
+          <div className="ml-11 mt-2 space-y-2 border-l-2 border-gray-200 pl-4">
+            {thread.slice(1).map((reply, replyIndex) => (
+              <div key={reply._id || replyIndex} className="bg-gray-50 rounded-lg p-2">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-gray-700">
+                      {reply.metadata?.senderName || 'Staff'}
+                    </p>
+                    <p className="text-xs text-gray-600 mt-1">
+                      {reply.message}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      {formatDate(reply.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   // Handle set reminder (mock for now)
@@ -664,40 +819,7 @@ const StaffDetailPanel = ({
                 <div className="space-y-3">
                   {(filteredActivities !== null ? filteredActivities : staffDetail.recent_activity) &&
                   (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
-                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => {
-                      const activityInfo = formatActivityType(activity);
-                      const Icon = activityInfo.icon;
-                      return (
-                        <div
-                          key={activity._id || index}
-                          className="flex gap-3 pb-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors"
-                        >
-                          <div className="flex-shrink-0 mt-1">
-                            <div className={`h-8 w-8 rounded-full ${activityInfo.bgColor} flex items-center justify-center`}>
-                              <Icon className={`h-4 w-4 ${activityInfo.color}`} />
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-900">
-                              {activityInfo.title}
-                            </p>
-                            {activity.message && (
-                              <p className="text-xs text-gray-600 mt-1 line-clamp-2">
-                                {activity.message}
-                              </p>
-                            )}
-                            {activity.title && activity.type === 'notification' && !activity.message && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                {activity.title}
-                              </p>
-                            )}
-                            <p className="text-xs text-gray-500 mt-1">
-                              {formatDate(activity.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })
+                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => renderActivityItem(activity, index))
                   ) : (
                     <p className="text-sm text-gray-500 text-center py-4">
                       No recent activity{filteredActivities !== null ? ' matching filter' : ''}
@@ -1107,40 +1229,7 @@ const StaffDetailPanel = ({
                 <div className="space-y-3">
                   {(filteredActivities !== null ? filteredActivities : staffDetail.recent_activity) &&
                   (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
-                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => {
-                      const activityInfo = formatActivityType(activity);
-                      const Icon = activityInfo.icon;
-                      return (
-                        <div
-                          key={activity._id || index}
-                          className="flex gap-3 pb-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors"
-                        >
-                          <div className="flex-shrink-0 mt-1">
-                            <div className={`h-8 w-8 rounded-full ${activityInfo.bgColor} flex items-center justify-center`}>
-                              <Icon className={`h-4 w-4 ${activityInfo.color}`} />
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-900">
-                              {activityInfo.title}
-                            </p>
-                            {activity.message && (
-                              <p className="text-xs text-gray-600 mt-1 line-clamp-2">
-                                {activity.message}
-                              </p>
-                            )}
-                            {activity.title && activity.type === 'notification' && !activity.message && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                {activity.title}
-                              </p>
-                            )}
-                            <p className="text-xs text-gray-500 mt-1">
-                              {formatDate(activity.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })
+                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => renderActivityItem(activity, index))
                   ) : (
                     <p className="text-sm text-gray-500 text-center py-4">
                       No recent activity{filteredActivities !== null ? ' matching filter' : ''}
@@ -1191,6 +1280,20 @@ const StaffDetailPanel = ({
           }}
           staffId={staffId}
           staffName={staffDetail?.profile?.name || 'Staff'}
+        />
+      )}
+
+      {/* Reply Modal */}
+      {showReplyModal && replyingToMessage && (
+        <ReplyModal
+          isOpen={showReplyModal}
+          onClose={() => {
+            setShowReplyModal(false);
+            setReplyingToMessage(null);
+          }}
+          messageId={replyingToMessage._id}
+          originalMessage={replyingToMessage}
+          onReplySent={handleReplySent}
         />
       )}
     </>
