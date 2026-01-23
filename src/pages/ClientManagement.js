@@ -75,6 +75,12 @@ const ClientManagementContent = () => {
     payrollExport: false,
     payslipView: true
   });
+  const [clientAssignmentPermissions, setClientAssignmentPermissions] = useState({
+    assignmentView: true,
+    assignmentCreate: false,
+    assignmentEdit: false,
+    assignmentExport: false
+  });
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -401,6 +407,12 @@ const ClientManagementContent = () => {
           payrollExport: client.permissions.payrollExport !== undefined ? client.permissions.payrollExport : false,
           payslipView: client.permissions.payslipView !== undefined ? client.permissions.payslipView : true
         });
+        setClientAssignmentPermissions({
+          assignmentView: client.permissions.assignmentView !== undefined ? client.permissions.assignmentView : true,
+          assignmentCreate: client.permissions.assignmentCreate !== undefined ? client.permissions.assignmentCreate : false,
+          assignmentEdit: client.permissions.assignmentEdit !== undefined ? client.permissions.assignmentEdit : false,
+          assignmentExport: client.permissions.assignmentExport !== undefined ? client.permissions.assignmentExport : false
+        });
       } else {
         // Default values if permissions don't exist
         setClientPayrollPermissions({
@@ -408,6 +420,12 @@ const ClientManagementContent = () => {
           payrollManage: false,
           payrollExport: false,
           payslipView: true
+        });
+        setClientAssignmentPermissions({
+          assignmentView: true,
+          assignmentCreate: false,
+          assignmentEdit: false,
+          assignmentExport: false
         });
       }
       
@@ -479,6 +497,15 @@ const ClientManagementContent = () => {
       } catch (permError) {
         console.error('Error updating payroll permissions:', permError);
         toast.error('Client updated but failed to update payroll permissions');
+      }
+
+      // Update assignment permissions separately
+      try {
+        await api.put(`/admin/clients/${editingClient._id}/assignment-permissions`, clientAssignmentPermissions);
+        console.log('Assignment permissions updated successfully');
+      } catch (permError) {
+        console.error('Error updating assignment permissions:', permError);
+        toast.error('Client updated but failed to update assignment permissions');
       }
       
       toast.success('Client updated successfully!');
@@ -2442,6 +2469,67 @@ const ClientManagementContent = () => {
                       type="checkbox"
                       checked={clientPayrollPermissions.payslipView}
                       onChange={(e) => setClientPayrollPermissions(prev => ({ ...prev, payslipView: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Assignment Permissions Section */}
+              <div className="mt-8 pt-6 border-t border-gray-200">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  Crew Assignment Permissions
+                </h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  Control which crew assignment features this client can access in the Crew Visual Planner.
+                </p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">View Assignments</label>
+                      <p className="text-xs text-gray-500">View crew rotations and timeline</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientAssignmentPermissions.assignmentView}
+                      onChange={(e) => setClientAssignmentPermissions(prev => ({ ...prev, assignmentView: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Create Assignments</label>
+                      <p className="text-xs text-gray-500">Create new crew rotations</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientAssignmentPermissions.assignmentCreate}
+                      onChange={(e) => setClientAssignmentPermissions(prev => ({ ...prev, assignmentCreate: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Edit Assignments (Drag & Drop)</label>
+                      <p className="text-xs text-gray-500">Edit rotations and use drag-drop functionality</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientAssignmentPermissions.assignmentEdit}
+                      onChange={(e) => setClientAssignmentPermissions(prev => ({ ...prev, assignmentEdit: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Export Assignments</label>
+                      <p className="text-xs text-gray-500">Export planner data to PDF/Excel</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientAssignmentPermissions.assignmentExport}
+                      onChange={(e) => setClientAssignmentPermissions(prev => ({ ...prev, assignmentExport: e.target.checked }))}
                       className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                     />
                   </div>

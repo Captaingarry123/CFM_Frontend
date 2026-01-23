@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -23,12 +23,15 @@ import {
   Clock,
   Filter,
   FileText,
-  MessageSquare
+  MessageSquare,
+  Send
 } from 'lucide-react';
+import { api } from '../utils/api';
 
 const ClientNotificationsContent = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const {
     notifications,
@@ -44,6 +47,9 @@ const ClientNotificationsContent = () => {
   const [filter, setFilter] = useState('all');
   const [showReplyModal, setShowReplyModal] = useState(false);
   const [replyingToMessage, setReplyingToMessage] = useState(null);
+
+  // Check if we're on the fleet notifications page (Activity & Updates)
+  const isFleetNotifications = location.pathname === '/client/my-fleet/notifications';
 
   useEffect(() => {
     fetchNotifications(filter === 'unread');
@@ -61,6 +67,29 @@ const ClientNotificationsContent = () => {
   };
 
   const filteredNotifications = notifications.filter(notif => {
+    // If on fleet notifications page, only show Crew Visual Planner related notifications
+    if (isFleetNotifications) {
+      // Filter for planner-related notifications:
+      // - relatedType === 'assignment' (rotation notifications)
+      // - actionUrl contains '/planner' or '/my-fleet/planner'
+      // - title contains 'Relief' or 'Visa'
+      const isPlannerRelated = 
+        notif.relatedType === 'assignment' ||
+        (notif.actionUrl && (
+          notif.actionUrl.includes('/planner') || 
+          notif.actionUrl.includes('/my-fleet/planner')
+        )) ||
+        (notif.title && (
+          notif.title.includes('Relief') ||
+          notif.title.includes('Visa') ||
+          notif.title.includes('Relief Crew') ||
+          notif.title.includes('Visa Process')
+        ));
+      
+      if (!isPlannerRelated) return false;
+    }
+    
+    // Apply read/unread filter
     if (filter === 'unread') return !notif.isRead;
     if (filter === 'read') return notif.isRead;
     return true;
@@ -90,10 +119,40 @@ const ClientNotificationsContent = () => {
     }
   };
 
+  const handleApprove = async (notificationId, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    console.log('[APPROVE] Button clicked for notification:', notificationId);
+    
+    if (!window.confirm('Are you sure you want to approve and send this notification to admin?')) {
+      return;
+    }
+
+    try {
+      console.log('[APPROVE] Sending approval request...');
+      await api.post(`/client/planner/notification/${notificationId}/approve`);
+      toast.success('Notification approved and sent to admin successfully');
+      fetchNotifications(filter === 'unread');
+    } catch (error) {
+      console.error('Error approving notification:', error);
+      toast.error(error.response?.data?.message || 'Failed to approve notification');
+    }
+  };
+
   const handleNotificationClick = (notification) => {
     console.log('[NOTIFICATION CLICK] Notification clicked:', notification);
     console.log('[NOTIFICATION CLICK] Action URL:', notification.actionUrl);
     console.log('[NOTIFICATION CLICK] Metadata:', notification.metadata);
+    
+    // If notification is pending and we're on Activity & Updates page, don't navigate
+    // User should approve first
+    if (isFleetNotifications && notification.metadata?.status === 'pending') {
+      // Just mark as read if unread, but don't navigate
+      if (!notification.isRead) {
+        markAsRead(notification._id);
+      }
+      return;
+    }
     
     if (!notification.isRead) {
       markAsRead(notification._id);
@@ -154,7 +213,7 @@ const ClientNotificationsContent = () => {
           />
           <div className="flex-1">
             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
-              Notifications
+              {isFleetNotifications ? 'Activity & Updates' : 'Notifications'}
             </h1>
             {/* <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">
               {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
@@ -205,11 +264,15 @@ const ClientNotificationsContent = () => {
           ) : filteredNotifications.length === 0 ? (
             <div className={styles.emptyState}>
               <Bell className={`${styles.emptyStateIcon} h-12 w-12 sm:h-16 sm:w-16`} />
-              <h3 className={styles.emptyStateTitle}>No notifications</h3>
+              <h3 className={styles.emptyStateTitle}>No {isFleetNotifications ? 'activity' : 'notifications'}</h3>
               <p className={styles.emptyStateMessage}>
-                {filter === 'unread' 
-                  ? "You're all caught up! No unread notifications." 
-                  : "You don't have any notifications yet."}
+                {isFleetNotifications 
+                  ? (filter === 'unread' 
+                      ? "You're all caught up! No unread activity updates." 
+                      : "You don't have any fleet activity updates yet.")
+                  : (filter === 'unread' 
+                      ? "You're all caught up! No unread notifications." 
+                      : "You don't have any notifications yet.")}
               </p>
             </div>
           ) : (
@@ -234,7 +297,33 @@ const ClientNotificationsContent = () => {
                 <div
                   key={notification._id}
                   className={`${styles.notificationCard} ${!notification.isRead ? styles.unread : ''}`}
-                  onClick={() => handleNotificationClick(notification)}
+                  onClick={(e) => {
+                    console.log('[CARD CLICK] Target:', e.target);
+                    console.log('[CARD CLICK] TagName:', e.target.tagName);
+                    console.log('[CARD CLICK] Closest button:', e.target.closest('button'));
+                    console.log('[CARD CLICK] Closest [data-action-area]:', e.target.closest('[data-action-area]'));
+                    console.log('[CARD CLICK] Has bg-yellow-100:', e.target.closest('.bg-yellow-100'));
+                    
+                    // Don't navigate if clicking on:
+                    // 1. Action buttons area
+                    // 2. Approve button
+                    // 3. Pending Approval badge (for pending notifications in Activity & Updates)
+                    // 4. Any button element
+                    if (e.target.closest('[data-action-area]') ||
+                        e.target.closest('[data-approve-button]') ||
+                        e.target.closest('button') ||
+                        e.target.closest('[role="button"]') ||
+                        e.target.tagName === 'BUTTON' ||
+                        e.target.closest('.bg-green-600') ||
+                        e.target.closest('svg')?.closest('button') ||
+                        (isFleetNotifications && notification.metadata?.status === 'pending' && 
+                         (e.target.closest('.bg-yellow-100') || e.target.classList.contains('bg-yellow-100')))) {
+                      console.log('[CARD CLICK] Prevented navigation - clicked on button/actions/badge');
+                      return;
+                    }
+                    console.log('[CARD CLICK] Proceeding with navigation');
+                    handleNotificationClick(notification);
+                  }}
                 >
                   <div className={styles.notificationContent}>
                     <div className={styles.notificationMain}>
@@ -245,6 +334,25 @@ const ClientNotificationsContent = () => {
                         {!notification.isRead && (
                           <span className={styles.unreadDot}></span>
                         )}
+                        {notification.metadata?.status === 'approved' && (
+                          <Badge className="bg-green-100 text-green-800 text-xs px-2 py-0.5">
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Approved
+                          </Badge>
+                        )}
+                        {notification.metadata?.status === 'pending' && isFleetNotifications && (
+                          <Badge 
+                            className="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                            }}
+                            style={{ pointerEvents: 'none', cursor: 'default' }}
+                          >
+                            <Clock className="h-3 w-3 mr-1" />
+                            Pending Approval
+                          </Badge>
+                        )}
                       </div>
                       <p className={styles.notificationMessage}>{notification.message}</p>
                       <div className={styles.notificationMeta}>
@@ -254,7 +362,62 @@ const ClientNotificationsContent = () => {
                         </span>
                       </div>
                     </div>
-                    <div className={styles.notificationActions}>
+                    <div 
+                      className={styles.notificationActions}
+                      data-action-area="true"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                    >
+                      {/* Show approve button for pending notifications in Activity & Updates */}
+                      {(() => {
+                        const shouldShowApprove = isFleetNotifications && notification.metadata?.status === 'pending';
+                        console.log('[BUTTON RENDER CHECK]', {
+                          isFleetNotifications,
+                          status: notification.metadata?.status,
+                          shouldShowApprove,
+                          notificationId: notification._id
+                        });
+                        return shouldShowApprove ? (
+                          <button
+                            type="button"
+                            data-approve-button="true"
+                            onClick={(e) => {
+                              console.log('[APPROVE BUTTON] Click event triggered for:', notification._id);
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleApprove(notification._id, e);
+                            }}
+                            onMouseDown={(e) => {
+                              console.log('[APPROVE BUTTON] MouseDown event');
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                            onMouseUp={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                            className="bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-md px-4 py-2 flex items-center gap-2 shadow-sm hover:shadow-md transition-all duration-200 font-medium text-sm"
+                            style={{ 
+                              pointerEvents: 'auto', 
+                              position: 'relative', 
+                              zIndex: 100,
+                              cursor: 'pointer',
+                              border: 'none',
+                              outline: 'none'
+                            }}
+                            title="Approve and send to admin"
+                          >
+                            <Send className="h-4 w-4" />
+                            <span>Approve</span>
+                          </button>
+                        ) : null;
+                      })()}
                       {/* Show reply button for staff users on messages sent TO them */}
                       {shouldShowReply && (
                         <button

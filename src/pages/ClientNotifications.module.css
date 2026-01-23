@@ -188,6 +188,8 @@
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
+  position: relative;
+  z-index: 10;
 }
 
 .actionButton {
@@ -200,6 +202,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 .actionButton:hover {

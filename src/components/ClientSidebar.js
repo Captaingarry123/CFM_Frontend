@@ -81,7 +81,18 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       path: '/client/staff-monitor'
     }] : []),
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
-    { id: 'my-fleet', label: 'My Fleet', icon: Ship, path: '/client/my-fleet' },
+    { 
+      id: 'my-fleet', 
+      label: 'My Fleet', 
+      icon: Ship, 
+      path: '/client/my-fleet',
+      submenu: [
+        { id: 'fleet-overview', label: 'Fleet Overview', path: '/client/my-fleet' },
+        { id: 'crew-planner', label: 'Crew Visual Planner', path: '/client/my-fleet/planner' },
+        { id: 'crew-schedule', label: 'My Schedule', path: '/client/crew/schedule' },
+        { id: 'fleet-notifications', label: 'Activity & Updates', path: '/client/my-fleet/notifications' }
+      ]
+    },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
     ...(hasPayrollView ? [{
@@ -103,6 +114,12 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     // For payroll, check if current path starts with payroll path
     if (path === '/client/payroll') {
       return location.pathname.startsWith('/client/payroll');
+    }
+    // For my-fleet, check if current path matches exactly or is a sub-path
+    if (path === '/client/my-fleet') {
+      return location.pathname === '/client/my-fleet' || 
+             location.pathname === '/client/my-fleet/planner' ||
+             location.pathname === '/client/crew/schedule';
     }
     return location.pathname === path;
   };
@@ -214,7 +231,12 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   e.preventDefault();
                   e.stopPropagation();
                   if (hasSubmenu) {
+                    // Toggle submenu expansion
                     setExpandedMenus(prev => ({ ...prev, [item.id]: !prev[item.id] }));
+                    // If collapsing, navigate to main path; if expanding, just expand
+                    if (expandedMenus[item.id]) {
+                      handleNavigation(item.path, e);
+                    }
                   } else {
                     handleNavigation(item.path, e);
                   }

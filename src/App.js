@@ -29,6 +29,8 @@ import ClientNotifications from './pages/ClientNotifications';
 import CrewFlightRequest from './pages/CrewFlightRequest';
 import FlightRequestsList from './pages/FlightRequestsList';
 import MyFleet from './pages/MyFleet';
+import CrewVisualPlanner from './pages/CrewVisualPlanner';
+import CrewSchedule from './pages/CrewSchedule';
 import VesselCrewList from './pages/VesselCrewList';
 import ClientCrewRegistration from './pages/ClientCrewRegistration';
 import TrackApplication from './pages/TrackApplication';
@@ -90,7 +92,10 @@ const ClientRoutes = () => {
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/staff-monitor" element={<StaffMonitor />} />
       <Route path="/my-fleet" element={<MyFleet />} />
+      <Route path="/my-fleet/planner" element={<CrewVisualPlanner />} />
+      <Route path="/my-fleet/notifications" element={<ClientNotifications />} />
       <Route path="/my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
+      <Route path="/crew/schedule" element={<CrewSchedule />} />
       <Route path="/crew/register" element={<ClientCrewRegistration />} />
       <Route path="/requests" element={<ClientRequests />} />
       <Route path="/flight-requests" element={<FlightRequestsList />} />

@@ -61,8 +61,10 @@ const PageLayout = ({
           zIndex: isMobile ? 10 : 1, // Higher z-index on mobile to ensure content is visible
           width: '100%',
           maxWidth: '100%',
+          minWidth: 0,
           minHeight: '100vh',
-          backgroundColor: '#f9fafb' // Ensure background is visible
+          backgroundColor: '#f9fafb', // Ensure background is visible
+          overflowX: 'hidden'
         }}
       >
         {/* Optional Header - Full width, no max-width constraint */}
@@ -100,7 +102,8 @@ const PageLayout = ({
             position: 'relative',
             zIndex: 1,
             overflowX: 'hidden',
-            boxSizing: 'border-box'
+            boxSizing: 'border-box',
+            minWidth: 0
           }}
         >
           {children}
