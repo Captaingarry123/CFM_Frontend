@@ -32,6 +32,7 @@ const CrewVisualPlanner = () => {
   const [crewSearch, setCrewSearch] = useState('');
   const [showAlertsOnly, setShowAlertsOnly] = useState(false);
   const [timelineZoom, setTimelineZoom] = useState(6); // months
+  const [periodFilter, setPeriodFilter] = useState('monthly'); // weekly, monthly, yearly
   
   // Date range
   const [startDate, setStartDate] = useState(new Date());
@@ -149,8 +150,32 @@ const CrewVisualPlanner = () => {
     setEndDate(newEndDate);
   }, [timelineZoom, startDate]);
 
+  // Update date range when start date changes
+  useEffect(() => {
+    if (startDate && endDate && startDate > endDate) {
+      // If start date is after end date, adjust end date
+      const newEndDate = new Date(startDate);
+      newEndDate.setMonth(newEndDate.getMonth() + timelineZoom);
+      setEndDate(newEndDate);
+    }
+  }, [startDate, timelineZoom]);
+
   // Filter rotations based on filters (multi-select support)
   const filteredRotations = rotations.filter(rotation => {
+    // Date range filter - Check if rotation overlaps with selected date range
+    if (startDate && endDate) {
+      const rotationStart = new Date(rotation.startDate);
+      const rotationEnd = new Date(rotation.endDate);
+      const filterStart = new Date(startDate);
+      const filterEnd = new Date(endDate);
+      
+      // Rotation must overlap with date range (not completely outside)
+      // Rotation overlaps if: rotationStart <= filterEnd AND rotationEnd >= filterStart
+      if (rotationStart > filterEnd || rotationEnd < filterStart) {
+        return false;
+      }
+    }
+    
     // Multi-select vessel filter
     if (selectedVessels.length > 0 && !selectedVessels.includes(rotation.vessel._id.toString())) {
       return false;
@@ -235,6 +260,36 @@ const CrewVisualPlanner = () => {
     } catch (error) {
       console.error('Error deleting rotation:', error);
       toast.error('Failed to delete rotation');
+    }
+  };
+
+  // Handle rotation drag move (reschedule)
+  const handleRotationDragMove = async (rotation, newStartDate, newEndDate) => {
+    if (!canEdit) {
+      toast.error('You do not have permission to edit rotations');
+      return;
+    }
+
+    try {
+      // Calculate duration to maintain
+      const duration = (new Date(newEndDate) - new Date(newStartDate)) / (1000 * 60 * 60 * 24);
+      
+      const updatedRotation = {
+        ...rotation,
+        startDate: newStartDate.toISOString(),
+        endDate: newEndDate.toISOString()
+      };
+
+      await api.put(`/client/planner/rotation/${rotation._id}`, updatedRotation);
+      toast.success('Rotation rescheduled successfully');
+      
+      // Refresh data to show updated rotation
+      await fetchPlannerData();
+    } catch (error) {
+      console.error('Error rescheduling rotation:', error);
+      toast.error(error.response?.data?.message || 'Failed to reschedule rotation');
+      // Refresh data to revert visual changes
+      await fetchPlannerData();
     }
   };
 
@@ -348,8 +403,8 @@ const CrewVisualPlanner = () => {
     try {
       const response = await api.post(`/client/planner/export/${format}`, {
         filters: {
-          vessel: selectedVessel,
-          rank: selectedRank,
+          vessel: selectedVessels.length > 0 ? selectedVessels : undefined,
+          rank: selectedRanks.length > 0 ? selectedRanks : undefined,
           crewSearch,
           showAlertsOnly,
           startDate: startDate.toISOString(),
@@ -506,11 +561,17 @@ const CrewVisualPlanner = () => {
         crewSearch={crewSearch}
         showAlertsOnly={showAlertsOnly}
         timelineZoom={timelineZoom}
+        periodFilter={periodFilter}
+        startDate={startDate}
+        endDate={endDate}
         onVesselsChange={setSelectedVessels}
         onRanksChange={setSelectedRanks}
         onCrewSearchChange={setCrewSearch}
         onShowAlertsOnlyChange={setShowAlertsOnly}
         onTimelineZoomChange={setTimelineZoom}
+        onPeriodFilterChange={setPeriodFilter}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
         onExportPDF={() => handleExport('pdf')}
         onExportExcel={() => handleExport('excel')}
         canExport={canEdit}
@@ -557,8 +618,10 @@ const CrewVisualPlanner = () => {
           rotationConflicts={rotationConflicts}
           startDate={startDate}
           endDate={endDate}
+          periodFilter={periodFilter}
           onRotationClick={handleRotationClick}
           onDrop={handleDrop}
+          onDragMove={handleRotationDragMove}
           canEdit={canEdit}
         />
       </div>

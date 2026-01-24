@@ -10,9 +10,15 @@ const CrewRotationBar = ({
   width,
   onClick,
   onDrop,
+  onDragMove, // New handler for dragging existing rotations
   canEdit,
   hasConflict = false
 }) => {
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [dragOffset, setDragOffset] = React.useState(0);
+  const barRef = React.useRef(null);
+  const dragStartX = React.useRef(0);
+  const initialLeftOffset = React.useRef(leftOffset);
   const getBarColor = () => {
     if (!rotation) return 'bg-gray-300'; // Vacancy
     
@@ -51,10 +57,129 @@ const CrewRotationBar = ({
     return crewName;
   };
 
-  const handleClick = () => {
+  const handleClick = (e) => {
+    // Don't open modal if we're dragging
+    if (isDragging) {
+      return;
+    }
     if (onClick && rotation) {
       onClick(rotation);
     }
+  };
+
+  // Handle drag start for existing rotations
+  const handleDragStart = (e) => {
+    if (!rotation || !canEdit || !onDragMove) {
+      e.preventDefault();
+      return;
+    }
+    
+    setIsDragging(true);
+    dragStartX.current = e.clientX;
+    initialLeftOffset.current = leftOffset;
+    e.dataTransfer.effectAllowed = 'move';
+    // Set identifier to distinguish rotation drag from crew pool drag
+    e.dataTransfer.setData('rotationDrag', 'true');
+    e.dataTransfer.setData('rotationId', rotation._id?.toString() || '');
+    e.dataTransfer.setData('text/plain', ''); // Required for Firefox
+    
+    // Stop propagation to prevent timeline-row drop handler from triggering
+    e.stopPropagation();
+    
+    // Make bar semi-transparent while dragging
+    if (barRef.current) {
+      barRef.current.style.opacity = '0.6';
+    }
+  };
+
+  // Handle drag end
+  const handleDragEnd = (e) => {
+    // Stop propagation to prevent timeline-row drop handler from triggering
+    e.stopPropagation();
+    
+    if (!isDragging || !rotation || !onDragMove) {
+      setIsDragging(false);
+      if (barRef.current) {
+        barRef.current.style.opacity = '1';
+      }
+      setDragOffset(0);
+      return;
+    }
+
+    setIsDragging(false);
+    
+    // Restore opacity
+    if (barRef.current) {
+      barRef.current.style.opacity = '1';
+    }
+
+    // Calculate new position based on final mouse position
+    const timelineRow = barRef.current?.closest('.timeline-row');
+    if (!timelineRow) {
+      setDragOffset(0);
+      return;
+    }
+
+    const timelineContent = timelineRow.querySelector('.timeline-content');
+    if (!timelineContent) {
+      setDragOffset(0);
+      return;
+    }
+
+    const timelineRect = timelineContent.getBoundingClientRect();
+    const mouseX = e.clientX;
+    const relativeX = mouseX - timelineRect.left;
+    const timelineWidth = timelineRect.width;
+    
+    // Ensure we're within bounds
+    const clampedX = Math.max(0, Math.min(timelineWidth, relativeX));
+    
+    // Calculate new left offset percentage
+    const newLeftOffsetPercent = (clampedX / timelineWidth) * 100;
+    const clampedLeftOffset = Math.max(0, Math.min(100 - width, newLeftOffsetPercent));
+    
+    // Calculate new start date based on new position
+    const totalDays = (endDate - startDate) / (1000 * 60 * 60 * 24);
+    const daysOffset = (clampedLeftOffset / 100) * totalDays;
+    const newStartDate = new Date(startDate);
+    newStartDate.setDate(newStartDate.getDate() + Math.floor(daysOffset));
+    
+    // Calculate new end date (maintain same duration)
+    const rotationDuration = rotation.startDate && rotation.endDate
+      ? Math.ceil((new Date(rotation.endDate) - new Date(rotation.startDate)) / (1000 * 60 * 60 * 24))
+      : 180; // Default 6 months
+    
+    const newEndDate = new Date(newStartDate);
+    newEndDate.setDate(newEndDate.getDate() + rotationDuration);
+
+    // Only update if position changed significantly (more than 0.5 days)
+    const oldStartDate = new Date(rotation.startDate);
+    const daysDifference = Math.abs((newStartDate - oldStartDate) / (1000 * 60 * 60 * 24));
+    
+    if (daysDifference >= 0.5 && onDragMove) {
+      onDragMove(rotation, newStartDate, newEndDate);
+    }
+    
+    setDragOffset(0);
+  };
+
+  // Handle drag
+  const handleDrag = (e) => {
+    if (!isDragging || !rotation) return;
+    
+    // Stop propagation to prevent timeline-row drag handlers from interfering
+    e.stopPropagation();
+    
+    const deltaX = e.clientX - dragStartX.current;
+    const timelineRow = barRef.current?.closest('.timeline-row');
+    if (!timelineRow) return;
+    
+    const timelineRect = timelineRow.querySelector('.timeline-content')?.getBoundingClientRect();
+    if (!timelineRect) return;
+    
+    const deltaPercent = (deltaX / timelineRect.width) * 100;
+    const newOffset = Math.max(0, Math.min(100 - width, initialLeftOffset.current + deltaPercent));
+    setDragOffset(newOffset - initialLeftOffset.current);
   };
 
   const handleDrop = (e) => {
@@ -112,23 +237,33 @@ const CrewRotationBar = ({
   const textSize = isLongDuration ? 'text-[10px]' : 'text-[11px]';
   const padding = isLongDuration ? 'px-1.5' : 'px-2';
 
+  // Calculate current left offset (including drag offset)
+  const currentLeftOffset = leftOffset + (dragOffset || 0);
+
   return (
         <div
-          className={`crew-rotation-bar absolute ${barHeight} rounded ${getBarColor()} text-white ${textSize} flex items-center ${padding} cursor-pointer hover:opacity-80 transition-opacity ${
-            !rotation && canEdit ? 'border-2 border-dashed border-gray-400' : ''
-          } ${hasConflict ? 'ring-2 ring-red-800 ring-offset-1' : ''}`}
+          ref={barRef}
+          className={`crew-rotation-bar absolute ${barHeight} rounded ${getBarColor()} text-white ${textSize} flex items-center ${padding} transition-opacity ${
+            !rotation && canEdit ? 'border-2 border-dashed border-gray-400 cursor-pointer' : ''
+          } ${rotation && canEdit && onDragMove ? 'cursor-move hover:opacity-90' : rotation ? 'cursor-pointer hover:opacity-80' : ''} ${
+            hasConflict ? 'ring-2 ring-red-800 ring-offset-1' : ''
+          } ${isDragging ? 'z-50' : 'z-10'}`}
           style={{
-            left: `${leftOffset}%`,
+            left: `${currentLeftOffset}%`,
             width: `${width}%`,
             minWidth: isLongDuration ? '25px' : '30px',
             maxWidth: '100%',
             top: '2px',
-            zIndex: 10,
-            pointerEvents: 'auto'
+            pointerEvents: 'auto',
+            userSelect: 'none'
           }}
           onClick={handleClick}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
+          draggable={rotation && canEdit && onDragMove ? true : false}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDrag={handleDrag}
           title={tooltipText}
         >
       <span className="truncate flex-1 font-medium pr-1 leading-tight">{getBarText()}</span>

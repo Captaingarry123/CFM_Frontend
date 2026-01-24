@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Button } from '../common';
-import { Search, Filter, FileText, FileSpreadsheet, Settings, X } from 'lucide-react';
+import { Search, Filter, FileText, FileSpreadsheet, Settings, X, Calendar } from 'lucide-react';
 import MultiSelectDropdown from './MultiSelectDropdown';
 
 const TimelineFilters = ({
@@ -11,11 +11,17 @@ const TimelineFilters = ({
   crewSearch,
   showAlertsOnly,
   timelineZoom,
+  periodFilter = 'monthly', // weekly, monthly, yearly
+  startDate,
+  endDate,
   onVesselsChange,
   onRanksChange,
   onCrewSearchChange,
   onShowAlertsOnlyChange,
   onTimelineZoomChange,
+  onPeriodFilterChange,
+  onStartDateChange,
+  onEndDateChange,
   onExportPDF,
   onExportExcel,
   canExport
@@ -80,6 +86,22 @@ const TimelineFilters = ({
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Period Filter */}
+            <div className="flex-1 min-w-[180px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Period View
+              </label>
+              <select
+                value={periodFilter}
+                onChange={(e) => onPeriodFilterChange && onPeriodFilterChange(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
             </div>
           </div>
 
@@ -154,8 +176,36 @@ const TimelineFilters = ({
                 </select>
               </div>
 
+              {/* Date Range Filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Date Range
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="date"
+                      value={startDate ? new Date(startDate).toISOString().split('T')[0] : ''}
+                      onChange={(e) => onStartDateChange && onStartDateChange(new Date(e.target.value))}
+                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <span className="text-gray-500">to</span>
+                  <div className="relative flex-1">
+                    <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="date"
+                      value={endDate ? new Date(endDate).toISOString().split('T')[0] : ''}
+                      onChange={(e) => onEndDateChange && onEndDateChange(new Date(e.target.value))}
+                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Alerts Only */}
-              <div className="flex items-center pt-6">
+              <div className="flex items-center pt-6 ml-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"

@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Users, FileText, ArrowRight, Award, Upload, User, FileCheck, Shirt, ArrowLeft, CheckCircle, Plus, Edit, Trash2, FileSpreadsheet, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { validateExcelFile, safeReadExcel, safeSheetToJson, safeWriteExcel } from '../utils/excelSecurity';
 import { api, BACKEND_HOST_URL } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useAuth } from '../contexts/AuthContext';
@@ -768,18 +769,27 @@ const ClientCrewRegistration = () => {
 
   // Excel parsing function - Flexible column detection
   const handleExcelUpload = (file) => {
+    // Security: Validate file first
+    const validation = validateExcelFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array', cellDates: true, cellNF: false });
+        
+        // Security: Use safe read function
+        const workbook = safeReadExcel(data.buffer);
         
         // Get first sheet
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        // Convert to JSON with header row
-        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        // Security: Use safe conversion function
+        const jsonData = safeSheetToJson(worksheet, { header: 1, defval: '' });
         
         console.log('Excel data:', jsonData);
         
@@ -1106,6 +1116,12 @@ const ClientCrewRegistration = () => {
         record.status || ''
       ]);
 
+      // Security: Validate data size before creating Excel
+      if (dataRows.length > 100000) {
+        toast.error('Too many rows to export. Maximum 100,000 rows allowed.');
+        return;
+      }
+
       // Create workbook
       const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
       const workbook = XLSX.utils.book_new();
@@ -1115,8 +1131,8 @@ const ClientCrewRegistration = () => {
       const date = new Date().toISOString().split('T')[0];
       const filename = `Sea_Service_Records_${date}.xlsx`;
 
-      // Download file
-      XLSX.writeFile(workbook, filename);
+      // Security: Use safe write function
+      safeWriteExcel(workbook, filename);
       toast.success('Excel file downloaded successfully');
     } catch (error) {
       console.error('Error downloading Excel:', error);

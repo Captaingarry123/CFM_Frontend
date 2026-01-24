@@ -13,8 +13,10 @@ const TimelineTable = ({
   rotationConflicts,
   startDate,
   endDate,
+  periodFilter = 'monthly', // weekly, monthly, yearly
   onRotationClick,
   onDrop,
+  onDragMove, // Handler for dragging existing rotations
   canEdit
 }) => {
   const [expandedVessels, setExpandedVessels] = useState(new Set());
@@ -56,43 +58,78 @@ const TimelineTable = ({
     }
   }, [vessels]);
 
-  // Generate date headers
+  // Generate date headers based on period filter
   const dateHeaders = useMemo(() => {
     const headers = [];
     const current = new Date(startDate);
     const end = new Date(endDate);
     
-    while (current <= end) {
-      headers.push(new Date(current));
-      current.setMonth(current.getMonth() + 1);
+    if (periodFilter === 'weekly') {
+      // Generate weekly headers
+      while (current <= end) {
+        headers.push(new Date(current));
+        current.setDate(current.getDate() + 7); // Add 7 days for weekly
+      }
+    } else if (periodFilter === 'yearly') {
+      // Generate yearly headers
+      while (current <= end) {
+        headers.push(new Date(current));
+        current.setFullYear(current.getFullYear() + 1); // Add 1 year
+      }
+    } else {
+      // Default: monthly headers
+      while (current <= end) {
+        headers.push(new Date(current));
+        current.setMonth(current.getMonth() + 1);
+      }
     }
     
     return headers;
-  }, [startDate, endDate]);
+  }, [startDate, endDate, periodFilter]);
 
-  // Generate weeks for a month - Show only 3-4 dates per month for compact display
-  const getWeeksInMonth = (date) => {
-    const weeks = [];
+  // Generate date markers based on period filter
+  const getDateMarkers = (date) => {
+    const markers = [];
     const year = date.getFullYear();
     const month = date.getMonth();
     
-    // Show approximately 4 dates per month: 1st, 8th, 15th, 22nd (or last day if month is shorter)
-    const datesToShow = [1, 8, 15, 22];
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    
-    datesToShow.forEach(day => {
-      if (day <= lastDay) {
-        const dateObj = new Date(year, month, day);
-        weeks.push(dateObj);
+    if (periodFilter === 'weekly') {
+      // For weekly view, show each week (every 7 days)
+      const startOfPeriod = new Date(year, month, 1);
+      const endOfPeriod = new Date(year, month + 1, 0);
+      let current = new Date(startOfPeriod);
+      
+      while (current <= endOfPeriod) {
+        markers.push(new Date(current));
+        current.setDate(current.getDate() + 7);
       }
-    });
-    
-    // If last day is not already included and is different from 22nd, add it
-    if (lastDay > 22 && lastDay !== 22) {
-      weeks.push(new Date(year, month, lastDay));
+    } else if (periodFilter === 'yearly') {
+      // For yearly view, show quarters (every 3 months)
+      for (let q = 0; q < 4; q++) {
+        const quarterMonth = q * 3;
+        if (quarterMonth < 12) {
+          markers.push(new Date(year, quarterMonth, 1));
+        }
+      }
+    } else {
+      // Default: monthly view - Show approximately 4 dates per month: 1st, 8th, 15th, 22nd
+      const datesToShow = [1, 8, 15, 22];
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      
+      datesToShow.forEach(day => {
+        if (day <= lastDay) {
+          const dateObj = new Date(year, month, day);
+          markers.push(dateObj);
+        }
+      });
+      
+      // If last day is not already included and is different from 22nd, add it
+      if (lastDay > 22 && lastDay !== 22) {
+        markers.push(new Date(year, month, lastDay));
+      }
     }
     
-    return weeks;
+    return markers;
   };
 
   // Calculate position and width for a rotation bar
@@ -230,6 +267,15 @@ const TimelineTable = ({
   const handleDrop = (e, vesselId, rank) => {
     console.log('Drop event triggered:', { vesselId, rank, hasOnDrop: !!onDrop, canEdit });
     
+    // Check if this is a rotation drag (not a crew pool drag)
+    const isRotationDrag = e.dataTransfer.getData('rotationDrag') === 'true';
+    if (isRotationDrag) {
+      // Ignore rotation drags - they are handled by CrewRotationBar's handleDragEnd
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    
     if (!onDrop) {
       console.warn('onDrop handler not available');
       toast.error('You do not have permission to assign crew. Please contact admin to enable assignmentEdit permission.');
@@ -276,6 +322,18 @@ const TimelineTable = ({
   };
 
   const handleDragOver = (e) => {
+    // Check if this is a rotation drag
+    const isRotationDrag = e.dataTransfer.types.includes('rotationDrag') || 
+                          e.dataTransfer.getData('rotationDrag') === 'true';
+    
+    if (isRotationDrag) {
+      // Allow rotation drags to pass through
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      return;
+    }
+    
     // Always allow drag over - permission check happens in handleDrop
     e.preventDefault();
     e.stopPropagation();
@@ -316,21 +374,27 @@ const TimelineTable = ({
               Vessel / Rank
             </div>
             <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
-              {dateHeaders.map((month, idx) => {
-                const weeks = getWeeksInMonth(month);
+              {dateHeaders.map((period, idx) => {
+                const dateMarkers = getDateMarkers(period);
+                const periodLabel = periodFilter === 'weekly' 
+                  ? `Week ${Math.ceil((period.getDate() - 1) / 7) + 1}`
+                  : periodFilter === 'yearly'
+                  ? period.toLocaleDateString('en-US', { year: 'numeric' })
+                  : period.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                
                 return (
                   <div key={idx} className="border-r border-gray-200" style={{ minWidth: `${timelineMinWidth / dateHeaders.length}px` }}>
                     <div className="p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200 whitespace-nowrap">
-                      {month.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                      {periodLabel}
                     </div>
                     <div className="flex">
-                      {weeks.map((week, weekIdx) => (
+                      {dateMarkers.map((marker, markerIdx) => (
                         <div
-                          key={weekIdx}
+                          key={markerIdx}
                           className="flex-1 p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
                           style={{ minWidth: '35px' }}
                         >
-                          {week.getDate()}
+                          {marker.getDate()}
                         </div>
                       ))}
                     </div>
@@ -455,58 +519,61 @@ const TimelineTable = ({
                               }
                             }}
                           >
-                            {isRankExpanded && (
-                              <>
-                                {positionRotations.length > 0 ? (
-                                  positionRotations.map(rotation => {
-                                    const { leftOffset, width } = calculateBarPosition(rotation);
-                                    const rotationCompliance = compliance?.find(
-                                      c => {
-                                        const cId = c.rotationId?.toString();
-                                        const rId = rotation._id?.toString();
-                                        return cId === rId || cId === rotation._id || c.rotationId === rotation._id;
-                                      }
-                                    );
-                                    const hasConflict = rotationConflicts?.has(rotation._id?.toString());
-                                    
-                                    return (
-                                      <CrewRotationBar
-                                        key={rotation._id}
-                                        rotation={rotation}
-                                        compliance={rotationCompliance}
-                                        hasConflict={hasConflict}
-                                        startDate={startDate}
-                                        endDate={endDate}
-                                        leftOffset={leftOffset}
-                                        width={width}
-                                        onClick={onRotationClick}
-                                        onDrop={onDrop}
-                                        canEdit={canEdit}
-                                      />
-                                    );
-                                  })
-                                ) : (
-                                  <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${
-                                    vacancyMessage?.severity === 'critical' ? 'text-red-600 font-semibold bg-red-50' :
-                                    vacancyMessage?.severity === 'warning' ? 'text-yellow-600 font-medium bg-yellow-50' :
-                                    canEdit ? 'text-gray-600 font-medium' : 'text-gray-400'
-                                  } transition-colors rounded px-2`}>
-                                    {vacancyMessage ? (
-                                      vacancyMessage.message
-                                    ) : (
-                                      canEdit ? (
-                                        <span className="flex items-center gap-2">
-                                          <span>📥</span>
-                                          <span>Drop crew here or click to add</span>
-                                        </span>
+                            <div className="timeline-content absolute inset-0" style={{ minWidth: `${timelineMinWidth}px` }}>
+                              {isRankExpanded && (
+                                <>
+                                  {positionRotations.length > 0 ? (
+                                    positionRotations.map(rotation => {
+                                      const { leftOffset, width } = calculateBarPosition(rotation);
+                                      const rotationCompliance = compliance?.find(
+                                        c => {
+                                          const cId = c.rotationId?.toString();
+                                          const rId = rotation._id?.toString();
+                                          return cId === rId || cId === rotation._id || c.rotationId === rotation._id;
+                                        }
+                                      );
+                                      const hasConflict = rotationConflicts?.has(rotation._id?.toString());
+                                      
+                                      return (
+                                        <CrewRotationBar
+                                          key={rotation._id}
+                                          rotation={rotation}
+                                          compliance={rotationCompliance}
+                                          hasConflict={hasConflict}
+                                          startDate={startDate}
+                                          endDate={endDate}
+                                          leftOffset={leftOffset}
+                                          width={width}
+                                          onClick={onRotationClick}
+                                          onDrop={onDrop}
+                                          onDragMove={onDragMove}
+                                          canEdit={canEdit}
+                                        />
+                                      );
+                                    })
+                                  ) : (
+                                    <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${
+                                      vacancyMessage?.severity === 'critical' ? 'text-red-600 font-semibold bg-red-50' :
+                                      vacancyMessage?.severity === 'warning' ? 'text-yellow-600 font-medium bg-yellow-50' :
+                                      canEdit ? 'text-gray-600 font-medium' : 'text-gray-400'
+                                    } transition-colors rounded px-2`}>
+                                      {vacancyMessage ? (
+                                        vacancyMessage.message
                                       ) : (
-                                        'No crew assigned'
-                                      )
-                                    )}
-                                  </div>
-                                )}
-                              </>
-                            )}
+                                        canEdit ? (
+                                          <span className="flex items-center gap-2">
+                                            <span>📥</span>
+                                            <span>Drop crew here or click to add</span>
+                                          </span>
+                                        ) : (
+                                          'No crew assigned'
+                                        )
+                                      )}
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
