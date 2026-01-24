@@ -33,7 +33,8 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
     console.log('Drag started:', {
       crewId: crewId.toString(),
       name: crewMember.fullName,
-      rank: crewMember.rank
+      rank: crewMember.rank,
+      canEdit: canEdit
     });
     
     // Note: vesselId will be determined by the drop target (timeline row)
@@ -47,46 +48,46 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
   return (
     <Card>
       <div className="p-4">
-        <div className="flex items-center gap-2 mb-2">
-          <Users className="h-5 w-5 text-gray-600" />
-          <h3 className="font-semibold text-gray-900">Available Crew Pool</h3>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-gray-600" />
+            <h3 className="font-semibold text-gray-900">Available Crew Pool</h3>
+            <span className="text-xs text-gray-500">(Drag crew members to timeline rows to assign them)</span>
+          </div>
+          
+          {/* Search and Filter - Horizontal */}
+          <div className="flex items-center gap-3">
+            <div className="relative w-64">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search crew..."
+                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+              />
+            </div>
+            <div className="w-48">
+              <select
+                value={selectedRank || ''}
+                onChange={(e) => onRankFilterChange(e.target.value || null)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+              >
+                <option value="">All Ranks</option>
+                {ranks.map(rank => (
+                  <option key={rank} value={rank}>
+                    {rank}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
-        <p className="text-xs text-gray-500 mb-4">
-          Drag crew members to timeline rows to assign them
-        </p>
 
-        {/* Search */}
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search crew..."
-            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-          />
-        </div>
-
-        {/* Rank Filter */}
-        <div className="mb-4">
-          <select
-            value={selectedRank || ''}
-            onChange={(e) => onRankFilterChange(e.target.value || null)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-          >
-            <option value="">All Ranks</option>
-            {ranks.map(rank => (
-              <option key={rank} value={rank}>
-                {rank}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Crew List */}
-        <div className="space-y-2 max-h-[600px] overflow-y-auto">
+        {/* Crew List - Horizontal Scrollable */}
+        <div className="flex gap-2 overflow-x-auto pb-2" style={{ maxHeight: '120px' }}>
           {filteredCrew.length === 0 ? (
-            <div className="text-center py-4">
+            <div className="text-center py-4 w-full">
               <p className="text-sm text-gray-500 mb-2">No available crew found</p>
               <p className="text-xs text-gray-400">Drag crew members here to assign them to rotations</p>
             </div>
@@ -111,7 +112,7 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                   // Reset transform when mouse leaves
                   e.currentTarget.style.transform = 'scale(1)';
                 }}
-                className={`p-3 border-2 border-gray-200 rounded-lg transition-all select-none ${
+                className={`p-2 border-2 border-gray-200 rounded-lg transition-all select-none flex-shrink-0 ${
                   canEdit 
                     ? 'hover:bg-blue-50 hover:border-blue-400 cursor-grab active:cursor-grabbing active:opacity-50 hover:shadow-md hover:scale-105' 
                     : 'cursor-grab hover:bg-gray-50 hover:border-gray-300'
@@ -121,17 +122,19 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                   WebkitUserSelect: 'none',
                   MozUserSelect: 'none',
                   msUserSelect: 'none',
-                  touchAction: 'none'
+                  touchAction: 'none',
+                  minWidth: '140px',
+                  maxWidth: '180px'
                 }}
                 title={canEdit ? 'Click and drag to timeline to assign' : 'Drag to timeline (permission will be checked on drop)'}
               >
-                <div className="font-medium text-sm text-gray-900">{crewMember.fullName || 'Unknown'}</div>
+                <div className="font-medium text-xs text-gray-900 truncate">{crewMember.fullName || 'Unknown'}</div>
                 <div className="text-xs text-gray-600">{crewMember.rank || 'No rank'}</div>
                 {crewMember.nationality && (
                   <div className="text-xs text-gray-500">{crewMember.nationality}</div>
                 )}
                 {canEdit && (
-                  <div className="text-xs text-blue-600 mt-1">👆 Drag me</div>
+                  <div className="text-xs text-blue-600 mt-1">👆 Drag</div>
                 )}
               </div>
             ))

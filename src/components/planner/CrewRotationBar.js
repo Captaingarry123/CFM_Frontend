@@ -39,6 +39,13 @@ const CrewRotationBar = ({
       const start = new Date(rotation.startDate);
       const end = new Date(rotation.endDate);
       const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+      // For long durations, show shorter format
+      if (duration >= 180) {
+        // Show only first name or initials for very long bars
+        const nameParts = crewName.split(' ');
+        const shortName = nameParts.length > 1 ? `${nameParts[0]} ${nameParts[nameParts.length - 1].charAt(0)}.` : crewName;
+        return `${shortName} (${duration}d)`;
+      }
       return `${crewName} (${duration}d)`;
     }
     return crewName;
@@ -94,15 +101,27 @@ const CrewRotationBar = ({
     ? `${rotation.crew?.fullName || 'Unknown'} - ${getDuration()} days\n${rotation.startDate ? new Date(rotation.startDate).toLocaleDateString() : ''} to ${rotation.endDate ? new Date(rotation.endDate).toLocaleDateString() : ''}`
     : 'Drop crew here';
 
-      return (
+  // Calculate duration for compact display
+  const duration = rotation && rotation.startDate && rotation.endDate
+    ? Math.ceil((new Date(rotation.endDate) - new Date(rotation.startDate)) / (1000 * 60 * 60 * 24))
+    : 0;
+  
+  // Adjust bar height and text size based on duration
+  const isLongDuration = duration >= 180;
+  const barHeight = isLongDuration ? 'h-5' : 'h-6';
+  const textSize = isLongDuration ? 'text-[10px]' : 'text-[11px]';
+  const padding = isLongDuration ? 'px-1.5' : 'px-2';
+
+  return (
         <div
-          className={`crew-rotation-bar absolute h-8 rounded ${getBarColor()} text-white text-xs flex items-center px-2 cursor-pointer hover:opacity-80 transition-opacity ${
+          className={`crew-rotation-bar absolute ${barHeight} rounded ${getBarColor()} text-white ${textSize} flex items-center ${padding} cursor-pointer hover:opacity-80 transition-opacity ${
             !rotation && canEdit ? 'border-2 border-dashed border-gray-400' : ''
           } ${hasConflict ? 'ring-2 ring-red-800 ring-offset-1' : ''}`}
           style={{
             left: `${leftOffset}%`,
             width: `${width}%`,
-            minWidth: '60px',
+            minWidth: isLongDuration ? '25px' : '30px',
+            maxWidth: '100%',
             top: '2px',
             zIndex: 10,
             pointerEvents: 'auto'
@@ -112,7 +131,7 @@ const CrewRotationBar = ({
           onDragOver={handleDragOver}
           title={tooltipText}
         >
-      <span className="truncate flex-1 font-medium pr-1">{getBarText()}</span>
+      <span className="truncate flex-1 font-medium pr-1 leading-tight">{getBarText()}</span>
       {rotation && compliance && compliance.alerts && Array.isArray(compliance.alerts) && compliance.alerts.length > 0 && (
         <div className="flex-shrink-0 ml-auto">
           <ComplianceOverlay

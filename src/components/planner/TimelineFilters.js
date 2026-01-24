@@ -1,18 +1,18 @@
-import React from 'react';
-import { Card } from '../common';
-import { Search, Filter, Download, FileText, FileSpreadsheet } from 'lucide-react';
-import { Button } from '../common';
+import React, { useState } from 'react';
+import { Card, Button } from '../common';
+import { Search, Filter, FileText, FileSpreadsheet, Settings, X } from 'lucide-react';
+import MultiSelectDropdown from './MultiSelectDropdown';
 
 const TimelineFilters = ({
   vessels,
   ranks,
-  selectedVessel,
-  selectedRank,
+  selectedVessels = [],
+  selectedRanks = [],
   crewSearch,
   showAlertsOnly,
   timelineZoom,
-  onVesselChange,
-  onRankChange,
+  onVesselsChange,
+  onRanksChange,
   onCrewSearchChange,
   onShowAlertsOnlyChange,
   onTimelineZoomChange,
@@ -20,118 +20,155 @@ const TimelineFilters = ({
   onExportExcel,
   canExport
 }) => {
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+
   return (
     <Card>
       <div className="p-4 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Vessel Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Vessel
-            </label>
-            <select
-              value={selectedVessel || ''}
-              onChange={(e) => onVesselChange(e.target.value || null)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">All Vessels</option>
-              {vessels.map(vessel => (
-                <option key={vessel._id} value={vessel._id}>
-                  {vessel.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Rank Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Rank
-            </label>
-            <select
-              value={selectedRank || ''}
-              onChange={(e) => onRankChange(e.target.value || null)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">All Ranks</option>
-              {ranks.map(rank => (
-                <option key={rank} value={rank}>
-                  {rank}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Crew Search */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Search Crew
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                value={crewSearch}
-                onChange={(e) => onCrewSearchChange(e.target.value)}
-                placeholder="Search by name..."
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        {/* Top Bar - COMPAS Style */}
+        <div className="flex items-center justify-between gap-4">
+          {/* Left Side - Filters */}
+          <div className="flex items-center gap-3 flex-1">
+            {/* Vessel Multi-Select */}
+            <div className="flex-1 min-w-[200px]">
+              <MultiSelectDropdown
+                label="VESSEL"
+                options={vessels}
+                selectedValues={selectedVessels}
+                onChange={onVesselsChange}
+                placeholder="Select vessels..."
+                maxDisplayItems={2}
+                getOptionLabel={(v) => v.name}
+                getOptionValue={(v) => v._id}
               />
             </div>
-          </div>
 
-          {/* Timeline Zoom */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Timeline View
-            </label>
-            <select
-              value={timelineZoom}
-              onChange={(e) => onTimelineZoomChange(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value={3}>3 Months</option>
-              <option value={6}>6 Months</option>
-              <option value={12}>12 Months</option>
-              <option value={24}>24 Months</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Alerts Filter and Export */}
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showAlertsOnly}
-              onChange={(e) => onShowAlertsOnlyChange(e.target.checked)}
-              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-            />
-            <span className="text-sm text-gray-700">Show alerts only</span>
-          </label>
-
-          {canExport && (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onExportPDF}
-                className="flex items-center gap-2"
-              >
-                <FileText className="h-4 w-4" />
-                Export PDF
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onExportExcel}
-                className="flex items-center gap-2"
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                Export Excel
-              </Button>
+            {/* Rank Multi-Select */}
+            <div className="flex-1 min-w-[200px]">
+              <MultiSelectDropdown
+                label="RANK"
+                options={ranks.map(r => ({ name: r, _id: r }))}
+                selectedValues={selectedRanks}
+                onChange={onRanksChange}
+                placeholder="Select ranks..."
+                maxDisplayItems={2}
+                getOptionLabel={(r) => r.name}
+                getOptionValue={(r) => r._id}
+              />
             </div>
-          )}
+
+            {/* Search Crew */}
+            <div className="flex-1 min-w-[250px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Find crew by name
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={crewSearch}
+                  onChange={(e) => onCrewSearchChange(e.target.value)}
+                  placeholder="Search crew..."
+                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                {crewSearch && (
+                  <button
+                    onClick={() => onCrewSearchChange('')}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Side - Actions */}
+          <div className="flex items-center gap-2">
+            {/* Q FILTER Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+              className="flex items-center gap-2"
+            >
+              <Filter className="h-4 w-4" />
+              Q FILTER
+            </Button>
+
+            {/* SETTINGS Button */}
+            {/* <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Settings className="h-4 w-4" />
+              SETTINGS
+            </Button> */}
+
+            {/* Export Buttons */}
+            {canExport && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onExportPDF}
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="h-4 w-4" />
+                  PDF
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onExportExcel}
+                  className="flex items-center gap-2"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Excel
+                </Button>
+              </>
+            )}
+          </div>
         </div>
+
+        {/* Advanced Filters (Collapsible) */}
+        {showAdvancedFilters && (
+          <div className="pt-4 border-t border-gray-200 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Timeline Zoom */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Timeline View
+                </label>
+                <select
+                  value={timelineZoom}
+                  onChange={(e) => onTimelineZoomChange(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value={3}>3 Months</option>
+                  <option value={6}>6 Months</option>
+                  <option value={12}>12 Months</option>
+                  <option value={24}>24 Months</option>
+                  <option value={48}>48 Months</option>
+                </select>
+              </div>
+
+              {/* Alerts Only */}
+              <div className="flex items-center pt-6">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAlertsOnly}
+                    onChange={(e) => onShowAlertsOnlyChange(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-700">Show alerts only</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

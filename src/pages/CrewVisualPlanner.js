@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -26,9 +26,9 @@ const CrewVisualPlanner = () => {
   const [crewPool, setCrewPool] = useState([]);
   const [rotationConflicts, setRotationConflicts] = useState(new Map());
   
-  // Filters
-  const [selectedVessel, setSelectedVessel] = useState(null);
-  const [selectedRank, setSelectedRank] = useState(null);
+  // Filters - Multi-select support
+  const [selectedVessels, setSelectedVessels] = useState([]);
+  const [selectedRanks, setSelectedRanks] = useState([]);
   const [crewSearch, setCrewSearch] = useState('');
   const [showAlertsOnly, setShowAlertsOnly] = useState(false);
   const [timelineZoom, setTimelineZoom] = useState(6); // months
@@ -41,9 +41,17 @@ const CrewVisualPlanner = () => {
   const [selectedRotation, setSelectedRotation] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
-  // Permissions
-  const canEdit = user?.permissions?.assignmentEdit || false;
-  const canView = user?.permissions?.assignmentView !== false;
+  // Permissions - Use useMemo to ensure it updates when user changes
+  const canEdit = useMemo(() => {
+    // Wait for user to be loaded before checking permissions
+    if (!user) return false;
+    return user.permissions?.assignmentEdit === true;
+  }, [user]);
+  
+  const canView = useMemo(() => {
+    if (!user) return false;
+    return user.permissions?.assignmentView !== false;
+  }, [user]);
 
   // Fetch planner data
   const fetchPlannerData = useCallback(async () => {
@@ -106,12 +114,12 @@ const CrewVisualPlanner = () => {
     }
   }, [startDate, endDate]);
 
-  // Fetch crew pool
+  // Fetch crew pool - support multiple ranks
   const fetchCrewPool = useCallback(async () => {
     try {
       const response = await api.get('/client/planner/crew-pool', {
         params: {
-          rank: selectedRank || undefined
+          ranks: selectedRanks.length > 0 ? selectedRanks.join(',') : undefined
         }
       });
       console.log('Crew Pool Response:', response.data); // Debug log
@@ -121,7 +129,7 @@ const CrewVisualPlanner = () => {
       console.error('Error details:', error.response?.data); // Debug log
       setCrewPool([]);
     }
-  }, [selectedRank]);
+  }, [selectedRanks]);
 
   useEffect(() => {
     if (canView) {
@@ -132,7 +140,7 @@ const CrewVisualPlanner = () => {
   useEffect(() => {
     // Always fetch crew pool, but show message if no edit permission
     fetchCrewPool();
-  }, [fetchCrewPool, selectedRank]);
+  }, [fetchCrewPool, selectedRanks]);
 
   // Update date range when zoom changes
   useEffect(() => {
@@ -141,17 +149,42 @@ const CrewVisualPlanner = () => {
     setEndDate(newEndDate);
   }, [timelineZoom, startDate]);
 
-  // Filter rotations based on filters
+  // Filter rotations based on filters (multi-select support)
   const filteredRotations = rotations.filter(rotation => {
-    if (selectedVessel && rotation.vessel._id !== selectedVessel) return false;
-    if (selectedRank && rotation.rank !== selectedRank) return false;
-    if (crewSearch && !rotation.crew.fullName.toLowerCase().includes(crewSearch.toLowerCase())) return false;
+    // Multi-select vessel filter
+    if (selectedVessels.length > 0 && !selectedVessels.includes(rotation.vessel._id.toString())) {
+      return false;
+    }
+    
+    // Multi-select rank filter
+    if (selectedRanks.length > 0 && !selectedRanks.includes(rotation.rank)) {
+      return false;
+    }
+    
+    // Crew search filter
+    if (crewSearch && !rotation.crew.fullName.toLowerCase().includes(crewSearch.toLowerCase())) {
+      return false;
+    }
+    
+    // Alerts only filter
     if (showAlertsOnly) {
       const rotationCompliance = compliance.find(c => c.rotationId === rotation._id.toString());
-      if (!rotationCompliance || rotationCompliance.status === 'compliant') return false;
+      if (!rotationCompliance || rotationCompliance.status === 'compliant') {
+        return false;
+      }
     }
+    
     return true;
   });
+
+  // Filter vessels and ranks for display based on selections
+  const filteredVessels = selectedVessels.length > 0
+    ? vessels.filter(v => selectedVessels.includes(v._id.toString()))
+    : vessels;
+  
+  const filteredRanks = selectedRanks.length > 0
+    ? ranks.filter(r => selectedRanks.includes(r))
+    : ranks;
 
   // Handle rotation bar click
   const handleRotationClick = (rotation) => {
@@ -468,13 +501,13 @@ const CrewVisualPlanner = () => {
       <TimelineFilters
         vessels={vessels}
         ranks={ranks}
-        selectedVessel={selectedVessel}
-        selectedRank={selectedRank}
+        selectedVessels={selectedVessels}
+        selectedRanks={selectedRanks}
         crewSearch={crewSearch}
         showAlertsOnly={showAlertsOnly}
         timelineZoom={timelineZoom}
-        onVesselChange={setSelectedVessel}
-        onRankChange={setSelectedRank}
+        onVesselsChange={setSelectedVessels}
+        onRanksChange={setSelectedRanks}
         onCrewSearchChange={setCrewSearch}
         onShowAlertsOnlyChange={setShowAlertsOnly}
         onTimelineZoomChange={setTimelineZoom}
@@ -483,50 +516,51 @@ const CrewVisualPlanner = () => {
         canExport={canEdit}
       />
 
-      {/* Main Content */}
-      <div className="flex gap-4" style={{ minWidth: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-        {/* Timeline Table */}
-        <div className="flex-1 min-w-0" style={{ width: 0, overflow: 'hidden' }}>
-          <TimelineTable
-            vessels={vessels}
-            ranks={ranks}
-            rotations={filteredRotations}
-            compliance={compliance}
-            vacancies={vacancies}
-            rotationConflicts={rotationConflicts}
-            startDate={startDate}
-            endDate={endDate}
-            onRotationClick={handleRotationClick}
-            onDrop={canEdit ? handleDrop : null}
-            canEdit={canEdit}
-          />
-        </div>
+      {/* Available Crew Pool - Top Section */}
+      {crewPool.length > 0 ? (
+        <CrewPool
+          crew={crewPool}
+          ranks={ranks}
+          selectedRank={selectedRanks.length === 1 ? selectedRanks[0] : null}
+          onRankFilterChange={(rank) => {
+            if (rank) {
+              setSelectedRanks([rank]);
+            } else {
+              setSelectedRanks([]);
+            }
+          }}
+          canEdit={canEdit}
+        />
+      ) : (
+        <Card>
+          <div className="p-4 text-center">
+            <p className="text-sm text-gray-500 mb-2">
+              {canEdit ? 'No crew members available' : 'Crew Pool is loading...'}
+            </p>
+            <p className="text-xs text-gray-400">
+              {canEdit 
+                ? 'Add crew members to your pool to assign them to rotations.'
+                : 'You can view crew members but cannot create or edit rotations.'}
+            </p>
+          </div>
+        </Card>
+      )}
 
-        {/* Crew Pool */}
-        <div className="w-80 flex-shrink-0">
-          {crewPool.length > 0 ? (
-            <CrewPool
-              crew={crewPool}
-              ranks={ranks}
-              selectedRank={selectedRank}
-              onRankFilterChange={setSelectedRank}
-              canEdit={canEdit}
-            />
-          ) : (
-            <Card>
-              <div className="p-4 text-center">
-                <p className="text-sm text-gray-500 mb-2">
-                  {canEdit ? 'No crew members available' : 'Crew Pool is loading...'}
-                </p>
-                <p className="text-xs text-gray-400">
-                  {canEdit 
-                    ? 'Add crew members to your pool to assign them to rotations.'
-                    : 'You can view crew members but cannot create or edit rotations.'}
-                </p>
-              </div>
-            </Card>
-          )}
-        </div>
+      {/* Timeline Table - Full Width */}
+      <div style={{ minWidth: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
+        <TimelineTable
+          vessels={filteredVessels}
+          ranks={filteredRanks}
+          rotations={filteredRotations}
+          compliance={compliance}
+          vacancies={vacancies}
+          rotationConflicts={rotationConflicts}
+          startDate={startDate}
+          endDate={endDate}
+          onRotationClick={handleRotationClick}
+          onDrop={handleDrop}
+          canEdit={canEdit}
+        />
       </div>
 
       {/* Rotation Modal */}

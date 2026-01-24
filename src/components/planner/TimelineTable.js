@@ -70,18 +70,26 @@ const TimelineTable = ({
     return headers;
   }, [startDate, endDate]);
 
-  // Generate weeks for a month
+  // Generate weeks for a month - Show only 3-4 dates per month for compact display
   const getWeeksInMonth = (date) => {
     const weeks = [];
-    const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
-    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-    const startWeek = new Date(firstDay);
-    startWeek.setDate(startWeek.getDate() - startWeek.getDay()); // Start of week
+    const year = date.getFullYear();
+    const month = date.getMonth();
     
-    let current = new Date(startWeek);
-    while (current <= lastDay) {
-      weeks.push(new Date(current));
-      current.setDate(current.getDate() + 7);
+    // Show approximately 4 dates per month: 1st, 8th, 15th, 22nd (or last day if month is shorter)
+    const datesToShow = [1, 8, 15, 22];
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    
+    datesToShow.forEach(day => {
+      if (day <= lastDay) {
+        const dateObj = new Date(year, month, day);
+        weeks.push(dateObj);
+      }
+    });
+    
+    // If last day is not already included and is different from 22nd, add it
+    if (lastDay > 22 && lastDay !== 22) {
+      weeks.push(new Date(year, month, lastDay));
     }
     
     return weeks;
@@ -113,7 +121,7 @@ const TimelineTable = ({
     
     const result = { 
       leftOffset: Math.max(0, Math.min(100, leftOffset)), 
-      width: Math.max(2, Math.min(100, width)) // Minimum 2% width for visibility
+      width: Math.max(0.5, Math.min(100, width)) // Minimum 0.5% width for very compact display (like 90-day bars)
     };
     
     console.log('Calculated bar position:', {
@@ -268,25 +276,23 @@ const TimelineTable = ({
   };
 
   const handleDragOver = (e) => {
-    // Only allow drag over if onDrop is available
-    if (!onDrop) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.dataTransfer.dropEffect = 'none';
-      return;
-    }
+    // Always allow drag over - permission check happens in handleDrop
     e.preventDefault();
     e.stopPropagation();
-    e.dataTransfer.dropEffect = 'move';
+    if (onDrop) {
+      e.dataTransfer.dropEffect = 'move';
+    } else {
+      e.dataTransfer.dropEffect = 'none';
+    }
   };
 
   // Calculate minimum width for timeline based on number of months
   const calculateTimelineMinWidth = () => {
     const monthsCount = dateHeaders.length;
-    // Each month needs approximately 200-250px width (depending on weeks)
-    // For 6 months, we need at least 1200-1500px
-    const baseWidthPerMonth = 250;
-    return Math.max(800, monthsCount * baseWidthPerMonth); // Minimum 800px for 3 months
+    // Each month needs approximately 120-150px width (reduced because we show only 3-4 dates per month)
+    // For 6 months, we need at least 720-900px (reduced from 1200-1500px)
+    const baseWidthPerMonth = 150;
+    return Math.max(600, monthsCount * baseWidthPerMonth); // Minimum 600px for 3 months (reduced from 800px)
   };
 
   const timelineMinWidth = calculateTimelineMinWidth();
@@ -322,7 +328,7 @@ const TimelineTable = ({
                         <div
                           key={weekIdx}
                           className="flex-1 p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
-                          style={{ minWidth: '40px' }}
+                          style={{ minWidth: '35px' }}
                         >
                           {week.getDate()}
                         </div>
@@ -397,25 +403,29 @@ const TimelineTable = ({
                             <span className="text-sm text-gray-700">{rank}</span>
                           </div>
                           <div
-                            className={`relative h-12 timeline-row ${canEdit ? 'cursor-pointer' : ''} ${
+                            className={`relative h-10 timeline-row ${canEdit ? 'cursor-pointer' : ''} ${
                               canEdit && positionRotations.length === 0 
                                 ? 'hover:bg-blue-50 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:shadow-md' 
                                 : ''
                             } transition-all`}
-                            style={{ minHeight: '48px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px` }}
-                            onDrop={onDrop ? (e) => handleDrop(e, vesselId, rank) : undefined}
-                            onDragOver={onDrop ? handleDragOver : undefined}
-                            onDragEnter={onDrop ? (e) => {
+                            style={{ minHeight: '40px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px` }}
+                            onDrop={(e) => handleDrop(e, vesselId, rank)}
+                            onDragOver={handleDragOver}
+                            onDragEnter={(e) => {
+                              if (!onDrop) {
+                                e.dataTransfer.dropEffect = 'none';
+                                return;
+                              }
                               e.preventDefault();
                               e.stopPropagation();
                               e.currentTarget.classList.add('bg-blue-200', 'border-blue-500', 'border-solid');
                               e.currentTarget.style.transform = 'scale(1.02)';
-                            } : undefined}
-                            onDragLeave={onDrop ? (e) => {
+                            }}
+                            onDragLeave={(e) => {
                               e.preventDefault();
                               e.currentTarget.classList.remove('bg-blue-200', 'border-blue-500', 'border-solid');
                               e.currentTarget.style.transform = 'scale(1)';
-                            } : undefined}
+                            }}
                             onClick={(e) => {
                               // Prevent click if clicking on a rotation bar
                               if (e.target.closest('.crew-rotation-bar')) {
