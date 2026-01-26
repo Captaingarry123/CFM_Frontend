@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Button } from '../common';
-import { Search, Filter, FileText, FileSpreadsheet, Settings, X, Calendar } from 'lucide-react';
+import { Search, Filter, FileSpreadsheet, Settings, X, Calendar } from 'lucide-react';
 import MultiSelectDropdown from './MultiSelectDropdown';
 
 const TimelineFilters = ({
@@ -11,7 +11,7 @@ const TimelineFilters = ({
   crewSearch,
   showAlertsOnly,
   timelineZoom,
-  periodFilter = 'monthly', // weekly, monthly, yearly
+  periodFilter = 'monthly', // daily, weekly, monthly, yearly
   startDate,
   endDate,
   onVesselsChange,
@@ -22,9 +22,7 @@ const TimelineFilters = ({
   onPeriodFilterChange,
   onStartDateChange,
   onEndDateChange,
-  onExportPDF,
-  onExportExcel,
-  canExport
+  onExportExcel
 }) => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
@@ -98,6 +96,7 @@ const TimelineFilters = ({
                 onChange={(e) => onPeriodFilterChange && onPeriodFilterChange(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
+                <option value="daily">Day wise</option>
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
                 <option value="yearly">Yearly</option>
@@ -106,13 +105,13 @@ const TimelineFilters = ({
           </div>
 
           {/* Right Side - Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mt-5">
             {/* Q FILTER Button */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 "
             >
               <Filter className="h-4 w-4" />
               Q FILTER
@@ -128,29 +127,16 @@ const TimelineFilters = ({
               SETTINGS
             </Button> */}
 
-            {/* Export Buttons */}
-            {canExport && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onExportPDF}
-                  className="flex items-center gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  PDF
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onExportExcel}
-                  className="flex items-center gap-2"
-                >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Excel
-                </Button>
-              </>
-            )}
+            {/* Export Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onExportExcel}
+              className="flex items-center gap-2"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Excel
+            </Button>
           </div>
         </div>
 
@@ -166,7 +152,7 @@ const TimelineFilters = ({
                 <select
                   value={timelineZoom}
                   onChange={(e) => onTimelineZoomChange(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-[300px] px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value={3}>3 Months</option>
                   <option value={6}>6 Months</option>
@@ -181,7 +167,7 @@ const TimelineFilters = ({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Date Range
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 -ml-4">
                   <div className="relative flex-1">
                     <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
@@ -205,7 +191,7 @@ const TimelineFilters = ({
               </div>
 
               {/* Alerts Only */}
-              <div className="flex items-center pt-6 ml-4">
+              <div className="flex items-center pt-6 ml-20">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"

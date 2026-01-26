@@ -54,6 +54,11 @@ const CrewVisualPlanner = () => {
     return user.permissions?.assignmentView !== false;
   }, [user]);
 
+  const canExport = useMemo(() => {
+    if (!user) return false;
+    return user.permissions?.assignmentExport === true || user.permissions?.assignmentEdit === true;
+  }, [user]);
+
   // Fetch planner data
   const fetchPlannerData = useCallback(async () => {
     try {
@@ -572,9 +577,7 @@ const CrewVisualPlanner = () => {
         onPeriodFilterChange={setPeriodFilter}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
-        onExportPDF={() => handleExport('pdf')}
         onExportExcel={() => handleExport('excel')}
-        canExport={canEdit}
       />
 
       {/* Available Crew Pool - Top Section */}

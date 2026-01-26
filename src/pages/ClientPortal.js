@@ -1999,180 +1999,19 @@ const ClientPortal = () => {
                             </div>
                         </div>
 
-                        {/* Shortlisted & Recent - Horizontal Auto-Scroll Section */}
-                        <div className={styles.shortlistedRecentSection}>
-                            <div className={styles.shortlistedRecentHeader}>
-                                <h3 className={styles.shortlistedRecentTitle}>Shortlisted & Recent</h3>
-                                {/* Pagination on Right Side - Show for All Crew tab when there are more items than limit */}
-                                {activeTab === 'all' && total > limit && (
-                                    <div className="flex items-center">
-                                        <TableFooter
-                                            currentPage={currentPage}
-                                            totalPages={totalPages || Math.ceil(total / limit)}
-                                            totalItems={total}
-                                            itemsPerPage={limit}
-                                            onPageChange={setCurrentPage}
-                                            itemsPerPageOptions={[10, 12, 20, 50]}
-                                        />
-                                    </div>
-                                )}
+                        {/* Pagination - Show for All Crew tab when there are more items than limit */}
+                        {activeTab === 'all' && total > limit && (
+                            <div className="flex items-center justify-end mt-4 mb-4">
+                                <TableFooter
+                                    currentPage={currentPage}
+                                    totalPages={totalPages || Math.ceil(total / limit)}
+                                    totalItems={total}
+                                    itemsPerPage={limit}
+                                    onPageChange={setCurrentPage}
+                                    itemsPerPageOptions={[10, 12, 20, 50]}
+                                />
                             </div>
-                            <div className={styles.shortlistedRecentContainer}>
-                                {/* Gradient overlays for smooth scroll effect */}
-                                <div className={styles.shortlistedRecentGradientLeft}></div>
-                                <div className={styles.shortlistedRecentGradientRight}></div>
-                                
-                                {/* Horizontal scrolling container */}
-                                <div className={styles.shortlistedRecentScrollContainer}>
-                                    <div className={styles.shortlistedRecentContent}>
-                                        {/* Shortlisted Crew Section */}
-                                        <div className={styles.shortlistedRecentColumn}>
-                                            <h4 className={styles.shortlistedRecentColumnTitle}>
-                                                <Heart className="h-3 w-3 text-red-500 fill-current" />
-                                                Shortlisted Crew
-                                            </h4>
-                                            <div className="space-y-2">
-                                                {shortlistedCrew.length > 0 ? shortlistedCrew.map((crew) => (
-                                                    <div key={crew._id} className={styles.shortlistedRecentCard}>
-                                                        <div className={styles.shortlistedRecentCardName}>{crew.fullName}</div>
-                                                        <div className={styles.shortlistedRecentCardDate}>{formatDate(crew.availabilityDate)}</div>
-                                                    </div>
-                                                )) : (
-                                                    <div className={styles.shortlistedRecentEmpty}>No shortlisted crew</div>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Recent Requests Section - Single Request Carousel */}
-                                        <div className={styles.shortlistedRecentColumn}>
-                                            <h4 className={styles.shortlistedRecentColumnTitle}>
-                                                <Calendar className="h-3 w-3 text-blue-500" />
-                                                Recent Requests
-                                            </h4>
-                                            <div className="relative overflow-hidden" style={{ minHeight: '80px' }}>
-                                                {Array.isArray(requestHistory) && requestHistory.length > 0 ? (
-                                                    <div className="transition-opacity duration-500 ease-in-out">
-                                                        {(() => {
-                                                            const currentRequest = requestHistory[currentRequestIndex];
-                                                            return currentRequest ? (
-                                                                <div key={currentRequest._id} className={`${styles.shortlistedRecentCard} ${styles.shortlistedRecentCardBlue}`}>
-                                                                    <div className={styles.shortlistedRecentCardName}>{currentRequest.crewName || 'N/A'}</div>
-                                                                    <div className={styles.shortlistedRecentCardType}>{currentRequest.requestType || 'N/A'}</div>
-                                                                    <div className={`${styles.shortlistedRecentCardStatus} ${
-                                                                        currentRequest.status === 'approved' || currentRequest.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
-                                                                        currentRequest.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                                        currentRequest.status === 'hold' ? 'bg-orange-100 text-orange-800' :
-                                                                        currentRequest.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
-                                                                        currentRequest.status === 'hired' ? 'bg-blue-100 text-blue-800' :
-                                                                        currentRequest.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
-                                                                        currentRequest.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
-                                                                        currentRequest.status === 'onboarded' ? 'bg-green-100 text-green-800' :
-                                                                        'bg-red-100 text-red-800'
-                                                                    }`}>
-                                                                        {currentRequest.status === 'approved_to_view' ? 'Approved' :
-                                                                        currentRequest.status === 'interview_scheduled' ? 'Interview' :
-                                                                        currentRequest.status === 'contract_requested' ? 'Contract' :
-                                                                        currentRequest.status === 'contract_uploaded' ? 'Uploaded' :
-                                                                        currentRequest.status === 'onboarded' ? 'Onboarded' :
-                                                                        currentRequest.status || 'Unknown'}
-                                                                    </div>
-                                                                    {currentRequest.meetingLink && (
-                                                                        <a
-                                                                            href={currentRequest.meetingLink}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                            className={styles.shortlistedRecentCardLink}
-                                                                        >
-                                                                            Join Meeting →
-                                                                        </a>
-                                                                    )}
-                                                                </div>
-                                                            ) : null;
-                                                        })()}
-                                                    </div>
-                                                ) : (
-                                                    <div className={styles.shortlistedRecentEmpty}>No requests sent</div>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Duplicate content for seamless loop */}
-                                        <>
-                                            {/* Duplicate Shortlisted Crew Section */}
-                                            <div className={styles.shortlistedRecentColumn}>
-                                                <h4 className={styles.shortlistedRecentColumnTitle}>
-                                                    <Heart className="h-3 w-3 text-red-500 fill-current" />
-                                                    Shortlisted Crew
-                                                </h4>
-                                                <div className="space-y-2">
-                                                    {shortlistedCrew.length > 0 ? shortlistedCrew.map((crew) => (
-                                                        <div key={`duplicate-${crew._id}`} className={styles.shortlistedRecentCard}>
-                                                            <div className={styles.shortlistedRecentCardName}>{crew.fullName}</div>
-                                                            <div className={styles.shortlistedRecentCardDate}>{formatDate(crew.availabilityDate)}</div>
-                                                        </div>
-                                                    )) : (
-                                                        <div className={styles.shortlistedRecentEmpty}>No shortlisted crew</div>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Duplicate Recent Requests Section */}
-                                            <div className={styles.shortlistedRecentColumn}>
-                                                <h4 className={styles.shortlistedRecentColumnTitle}>
-                                                    <Calendar className="h-3 w-3 text-blue-500" />
-                                                    Recent Requests
-                                                </h4>
-                                                <div className="relative overflow-hidden" style={{ minHeight: '80px' }}>
-                                                    {Array.isArray(requestHistory) && requestHistory.length > 0 ? (
-                                                        <div className="transition-opacity duration-500 ease-in-out">
-                                                            {(() => {
-                                                                const currentRequest = requestHistory[currentRequestIndex];
-                                                                return currentRequest ? (
-                                                                    <div key={`duplicate-${currentRequest._id}`} className={`${styles.shortlistedRecentCard} ${styles.shortlistedRecentCardBlue}`}>
-                                                                        <div className={styles.shortlistedRecentCardName}>{currentRequest.crewName || 'N/A'}</div>
-                                                                        <div className={styles.shortlistedRecentCardType}>{currentRequest.requestType || 'N/A'}</div>
-                                                                        <div className={`${styles.shortlistedRecentCardStatus} ${
-                                                                            currentRequest.status === 'approved' || currentRequest.status === 'approved_to_view' ? 'bg-green-100 text-green-800' :
-                                                                            currentRequest.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                                            currentRequest.status === 'hold' ? 'bg-orange-100 text-orange-800' :
-                                                                            currentRequest.status === 'interview_scheduled' ? 'bg-purple-100 text-purple-800' :
-                                                                            currentRequest.status === 'hired' ? 'bg-blue-100 text-blue-800' :
-                                                                            currentRequest.status === 'contract_requested' ? 'bg-yellow-100 text-yellow-800' :
-                                                                            currentRequest.status === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
-                                                                            currentRequest.status === 'onboarded' ? 'bg-green-100 text-green-800' :
-                                                                            'bg-red-100 text-red-800'
-                                                                        }`}>
-                                                                            {currentRequest.status === 'approved_to_view' ? 'Approved' :
-                                                                            currentRequest.status === 'interview_scheduled' ? 'Interview' :
-                                                                            currentRequest.status === 'contract_requested' ? 'Contract' :
-                                                                            currentRequest.status === 'contract_uploaded' ? 'Uploaded' :
-                                                                            currentRequest.status === 'onboarded' ? 'Onboarded' :
-                                                                            currentRequest.status || 'Unknown'}
-                                                                        </div>
-                                                                        {currentRequest.meetingLink && (
-                                                                            <a
-                                                                                href={currentRequest.meetingLink}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                className={styles.shortlistedRecentCardLink}
-                                                                            >
-                                                                                Join Meeting →
-                                                                            </a>
-                                                                        )}
-                                                                    </div>
-                                                                ) : null;
-                                                            })()}
-                                                        </div>
-                                                    ) : (
-                                                        <div className={styles.shortlistedRecentEmpty}>No requests sent</div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        )}
 
             {/* Crew Detail Modal */}
             {showDetailModal && (
