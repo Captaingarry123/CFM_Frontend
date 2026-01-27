@@ -18,8 +18,7 @@ import {
   AlertTriangle,
   Plane,
   X,
-  DollarSign,
-  Unlock
+  DollarSign
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -69,7 +68,6 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
-    { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/admin/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { 
       id: 'payroll', 

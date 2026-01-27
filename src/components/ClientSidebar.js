@@ -22,8 +22,7 @@ import {
   X,
   DollarSign,
   ChevronDown,
-  Monitor,
-  Unlock
+  Monitor
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -81,12 +80,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       icon: Monitor, 
       path: '/client/staff-monitor'
     }] : []),
-    ...(user?.isStaff ? [{
-      id: 'vessel-outbound-data',
-      label: 'Vessel Outbound Data',
-      icon: Ship,
-      path: '/client/vessel-outbound-data'
-    }] : []),
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
     { 
       id: 'my-fleet', 
@@ -101,7 +94,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       ]
     },
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
-    { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/client/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
     ...(hasPayrollView ? [{
       id: 'payroll',

@@ -49,7 +49,6 @@ import PerformanceChart from '../components/PerformanceChart';
 import ActivityChart from '../components/ActivityChart';
 import TaskCompletionChart from '../components/TaskCompletionChart';
 import ResponseTimeChart from '../components/ResponseTimeChart';
-import ClientVesselOutboundData from './ClientVesselOutboundData';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useStaffMonitorAccess } from '../hooks/useStaffMonitorAccess';
@@ -1262,8 +1261,7 @@ const StaffMonitor = () => {
             {[
               { id: 'activity', label: 'Staff Activity', icon: Users },
               { id: 'analytics', label: 'Performance Analytics', icon: BarChart3 },
-              { id: 'fleet', label: 'My Fleet - Crew Statistics', icon: Ship },
-              { id: 'vessel-outbound', label: 'Vessel Outbound Data', icon: Ship }
+              { id: 'fleet', label: 'My Fleet - Crew Statistics', icon: Ship }
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -2153,13 +2151,8 @@ const StaffMonitor = () => {
           </Card>
         )}
 
-        {activeTab === 'vessel-outbound' && (
-          <ClientVesselOutboundData />
-        )}
-
-        {/* Footer Section - Recent Escalations & System Notes (Hidden for Vessel Outbound Data tab) */}
-        {activeTab !== 'vessel-outbound' && (
-          <div className="space-y-4">
+        {/* Footer Section - Recent Escalations & System Notes (Always Visible) */}
+        <div className="space-y-4">
           {/* Recent Escalations */}
           <div className="bg-white rounded-lg shadow">
             <button
@@ -2273,7 +2266,6 @@ const StaffMonitor = () => {
             )}
           </div>
         </div>
-        )}
       </div>
 
       {/* Task Assignment Modal */}

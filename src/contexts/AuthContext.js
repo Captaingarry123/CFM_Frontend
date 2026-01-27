@@ -99,14 +99,13 @@ export const AuthProvider = ({ children }) => {
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       
       // Try to get user info
-      console.log('[AUTH CONTEXT] Making /auth/me request...');
+      console.log('Making /auth/me request...');
       const response = await api.get('/auth/me');
-      console.log('[AUTH CONTEXT] Auth response:', response.data);
+      console.log('Auth response:', response.data);
       
       if (response.data && response.data.user) {
-        console.log('[AUTH CONTEXT] Setting user:', response.data.user);
-        console.log('[AUTH CONTEXT] Setting userType:', response.data.userType);
-        console.log('[AUTH CONTEXT] User vessel:', response.data.user.vessel);
+        console.log('Setting user:', response.data.user);
+        console.log('Setting userType:', response.data.userType);
         setUser(response.data.user);
         setUserType(response.data.userType);
       } else {
@@ -221,9 +220,7 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     refreshToken,
-    checkAuthStatus,
-    setUser,
-    setUserType
+    checkAuthStatus
   };
 
   return (

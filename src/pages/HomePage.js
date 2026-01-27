@@ -891,16 +891,6 @@ const HomePage = () => {
                         Client Login
                       </div>
                     </Link>
-                    <Link
-                      to="/vessel/login"
-                      onClick={() => setShowSignUpDropdown(false)}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Ship className="h-4 w-4 mr-2" />
-                        Vessel Login
-                      </div>
-                    </Link>
                   </div>
                 )}
               </div>
@@ -970,19 +960,6 @@ const HomePage = () => {
                       <div className="flex items-center">
                         <Users className="h-4 w-4 mr-2" />
                         Client Login
-                      </div>
-                    </Link>
-                    <Link
-                      to="/vessel/login"
-                      onClick={() => {
-                        setShowSignUpDropdown(false);
-                        setShowMobileMenu(false);
-                      }}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Ship className="h-4 w-4 mr-2" />
-                        Vessel Login
                       </div>
                     </Link>
                   </div>
