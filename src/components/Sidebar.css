@@ -83,3 +83,46 @@
 .client-sidebar-stable button:hover:not(.bg-blue-50) {
   background-color: #f3f4f6 !important;
 }
+
+/* Vessel Sidebar Stability CSS */
+.vessel-sidebar-stable {
+  position: relative;
+  z-index: 1000;
+}
+
+/* Prevent automatic CSS changes and ensure stable styling for vessel sidebar */
+.vessel-sidebar-stable * {
+  box-sizing: border-box;
+}
+
+.vessel-sidebar-stable .transition-colors {
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+}
+
+/* Ensure consistent active state styling for vessel sidebar */
+.vessel-sidebar-stable button:focus {
+  outline: none;
+}
+
+/* Prevent any automatic style overrides for vessel sidebar */
+.vessel-sidebar-stable button {
+  border: none;
+  background: transparent;
+}
+
+/* Force stable active state for vessel sidebar */
+.vessel-sidebar-stable button.bg-blue-600 {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-right: 2px solid #1d4ed8 !important;
+}
+
+.vessel-sidebar-stable button.text-gray-600 {
+  color: #4b5563 !important;
+  background-color: transparent !important;
+  border-right: none !important;
+}
+
+.vessel-sidebar-stable button:hover:not(.bg-blue-600) {
+  background-color: #f3f4f6 !important;
+}
