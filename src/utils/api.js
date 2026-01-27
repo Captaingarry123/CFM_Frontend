@@ -127,7 +127,10 @@ api.interceptors.response.use(
                 if (!currentPath.includes('/login') && !currentPath.includes('/register')) {
                     // Determine correct login page based on current route
                     const isClientRoute = currentPath.startsWith('/client/');
-                    const loginPath = isClientRoute ? '/client/login' : '/admin/login';
+                    const isVesselRoute = currentPath.startsWith('/vessel/');
+                    let loginPath = '/admin/login';
+                    if (isClientRoute) loginPath = '/client/login';
+                    else if (isVesselRoute) loginPath = '/vessel/login';
 
                     // Small delay to allow AuthContext to handle the logout
                     setTimeout(() => {

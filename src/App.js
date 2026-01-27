@@ -17,7 +17,9 @@ import ClientDashboard from './pages/ClientDashboard';
 import CrewManagement from './pages/CrewManagement';
 import ClientManagement from './pages/ClientManagement';
 import ClientRequests from './pages/ClientRequests';
+import ClientUnlockRequests from './pages/ClientUnlockRequests';
 import AdminRequests from './pages/AdminRequests';
+import AdminUnlockRequests from './pages/AdminUnlockRequests';
 import RemindersManagement from './pages/RemindersManagement';
 import Reports from './pages/Reports';
 import AdminManagement from './pages/AdminManagement';
@@ -35,6 +37,9 @@ import VesselCrewList from './pages/VesselCrewList';
 import ClientCrewRegistration from './pages/ClientCrewRegistration';
 import TrackApplication from './pages/TrackApplication';
 import StaffMonitor from './pages/StaffMonitor';
+import StaffVesselOutboundData from './pages/StaffVesselOutboundData';
+import VesselLogin from './pages/VesselLogin';
+import VesselDashboard from './pages/VesselDashboard';
 
 // Payroll Module Pages
 import PayrollDashboard from './modules/payroll/pages/PayrollDashboard';
@@ -59,6 +64,7 @@ const AdminRoutes = () => {
       <Route path="/fleet-vessel" element={<FleetVesselManagement />} />
       <Route path="/assignments" element={<AdminAssignments />} />
       <Route path="/requests" element={<AdminRequests />} />
+      <Route path="/unlock-requests" element={<AdminUnlockRequests />} />
       <Route path="/flight-requests" element={<FlightRequestsList />} />
       <Route path="/flight-request" element={<CrewFlightRequest />} />
       <Route path="/notifications" element={<AdminNotifications />} />
@@ -91,6 +97,7 @@ const ClientRoutes = () => {
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/staff-monitor" element={<StaffMonitor />} />
+      <Route path="/vessel-outbound-data" element={<StaffVesselOutboundData />} />
       <Route path="/my-fleet" element={<MyFleet />} />
       <Route path="/my-fleet/planner" element={<CrewVisualPlanner />} />
       <Route path="/my-fleet/notifications" element={<ClientNotifications />} />
@@ -98,6 +105,7 @@ const ClientRoutes = () => {
       <Route path="/crew/schedule" element={<CrewSchedule />} />
       <Route path="/crew/register" element={<ClientCrewRegistration />} />
       <Route path="/requests" element={<ClientRequests />} />
+      <Route path="/unlock-requests" element={<ClientUnlockRequests />} />
       <Route path="/flight-requests" element={<FlightRequestsList />} />
       <Route path="/flight-request" element={<CrewFlightRequest />} />
       <Route path="/notifications" element={<ClientNotifications />} />
@@ -138,6 +146,9 @@ const ProtectedRoute = ({ children, userType }) => {
     // Redirect to appropriate login based on userType
     if (userType === 'client') {
       return <Navigate to="/client/login" />;
+    }
+    if (userType === 'vessel') {
+      return <Navigate to="/vessel/login" />;
     }
     return <Navigate to="/admin/login" />;
   }
@@ -201,6 +212,7 @@ function App() {
             <Route path="/track-application" element={<TrackApplication />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/client/login" element={<ClientLogin />} />
+            <Route path="/vessel/login" element={<VesselLogin />} />
             
             {/* Admin Routes */}
             <Route 
@@ -228,6 +240,16 @@ function App() {
                       <ClientRoutes />
                     </SidebarProvider>
                   </NotificationProvider>
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Vessel Routes */}
+            <Route 
+              path="/vessel/*" 
+              element={
+                <ProtectedRoute userType="vessel">
+                  <VesselDashboard />
                 </ProtectedRoute>
               } 
             />

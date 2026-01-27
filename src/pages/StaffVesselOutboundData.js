@@ -1,0 +1,763 @@
+import React, { useState, useEffect } from 'react';
+import { api } from '../utils/api';
+import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
+import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock } from 'lucide-react';
+import ClientSidebar from '../components/ClientSidebar';
+import PageLayout from '../components/PageLayout';
+import { useSidebar } from '../contexts/SidebarContext';
+import ViewModal from '../components/common/ViewModal';
+
+const StaffVesselOutboundData = () => {
+  const { user, logout } = useAuth();
+  const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState({
+    dailyCrewLists: [],
+    timesheets: [],
+    crewReports: [],
+    provisionsLists: []
+  });
+  const [activeTab, setActiveTab] = useState('daily-crew-list');
+  const [selectedVessel, setSelectedVessel] = useState('all');
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [viewType, setViewType] = useState(null); // 'daily-crew-list', 'timesheet', 'crew-report', 'provisions'
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/client/vessel-outbound-data');
+      setData(response.data);
+    } catch (error) {
+      console.error('Load outbound data error:', error);
+      toast.error('Failed to load vessel outbound data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getVessels = () => {
+    const vessels = new Set();
+    [...data.dailyCrewLists, ...data.timesheets, ...data.crewReports, ...data.provisionsLists].forEach(item => {
+      if (item.vessel) {
+        vessels.add(JSON.stringify({ _id: item.vessel._id, name: item.vessel.name }));
+      }
+    });
+    return Array.from(vessels).map(v => JSON.parse(v));
+  };
+
+  const filterByVessel = (items) => {
+    if (selectedVessel === 'all') return items;
+    return items.filter(item => item.vessel?._id === selectedVessel);
+  };
+
+  const formatDate = (date) => {
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleDateString();
+  };
+
+  const formatDateTime = (date) => {
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleString();
+  };
+
+  const handleView = (item, type) => {
+    console.log('[VIEW] Opening modal for:', type, item);
+    setSelectedItem(item);
+    setViewType(type);
+    setViewModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setViewModalOpen(false);
+    setSelectedItem(null);
+    setViewType(null);
+  };
+
+  const vessels = getVessels();
+
+  return (
+    <PageLayout
+      sidebarComponent={ClientSidebar}
+      sidebarProps={{
+        sidebarOpen,
+        setSidebarOpen,
+        user,
+        logout
+      }}
+      sidebarOpen={sidebarOpen}
+      header={null}
+    >
+      <div className="p-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+              <Ship className="h-6 w-6 mr-2" />
+              Vessel Outbound Data
+            </h1>
+            <p className="text-gray-600 mt-1">View all submitted outbound data from your vessels</p>
+          </div>
+
+          {/* Vessel Filter */}
+          {vessels.length > 0 && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Vessel:</label>
+              <select
+                value={selectedVessel}
+                onChange={(e) => setSelectedVessel(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-2"
+              >
+                <option value="all">All Vessels</option>
+                {vessels.map(vessel => (
+                  <option key={vessel._id} value={vessel._id}>{vessel.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Tabs */}
+          <div className="border-b border-gray-200 mb-6">
+            <nav className="flex space-x-8">
+              {[
+                { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList },
+                { id: 'timesheet', label: 'Timesheet', icon: FileText },
+                { id: 'crew-reports', label: 'Crew Reports', icon: FileText },
+                { id: 'provisions', label: 'Provisions List', icon: Package }
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`
+                      flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm
+                      ${isActive
+                        ? 'border-blue-600 text-blue-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }
+                    `}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading data...</p>
+            </div>
+          ) : (
+            <>
+              {/* Daily Crew List Tab */}
+              {activeTab === 'daily-crew-list' && (
+                <div className="bg-white rounded-lg shadow">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vessel</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Crew Count</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted By</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filterByVessel(data.dailyCrewLists).map((item) => (
+                          <tr key={item._id}>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">{formatDate(item.date)}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.crewList?.length || 0}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {item.isLocked ? (
+                                <span className="flex items-center text-red-600">
+                                  <Lock className="h-4 w-4 mr-1" />
+                                  Locked
+                                </span>
+                              ) : (
+                                <span className="text-green-600">Active</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.submittedBy?.fullName || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <button 
+                                onClick={() => handleView(item, 'daily-crew-list')}
+                                className="text-blue-600 hover:text-blue-800"
+                                title="View Details"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {filterByVessel(data.dailyCrewLists).length === 0 && (
+                      <div className="text-center py-12 text-gray-500">
+                        <ClipboardList className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                        <p>No daily crew lists found</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Timesheet Tab */}
+              {activeTab === 'timesheet' && (
+                <div className="bg-white rounded-lg shadow">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vessel</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Crew</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Period Type</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Range</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filterByVessel(data.timesheets).map((item) => (
+                          <tr key={item._id}>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.crew?.fullName || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap capitalize">{item.periodType || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {item.dateRange?.startDate && item.dateRange?.endDate
+                                ? `${formatDate(item.dateRange.startDate)} - ${formatDate(item.dateRange.endDate)}`
+                                : 'N/A'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {item.isLocked ? (
+                                <span className="flex items-center text-red-600">
+                                  <Lock className="h-4 w-4 mr-1" />
+                                  Locked
+                                </span>
+                              ) : (
+                                <span className="text-green-600">Active</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap flex items-center gap-2">
+                              <button 
+                                onClick={() => handleView(item, 'timesheet')}
+                                className="text-blue-600 hover:text-blue-800"
+                                title="View Details"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              {item.file?.url && (
+                                <a href={item.file.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
+                                  <Download className="h-4 w-4" />
+                                </a>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {filterByVessel(data.timesheets).length === 0 && (
+                      <div className="text-center py-12 text-gray-500">
+                        <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                        <p>No timesheets found</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Crew Reports Tab */}
+              {activeTab === 'crew-reports' && (
+                <div className="bg-white rounded-lg shadow">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vessel</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Crew</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Report Type</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filterByVessel(data.crewReports).map((item) => {
+                          // Get crew name based on report type
+                          let crewName = 'N/A';
+                          let reportDate = item.createdAt;
+                          let reportFile = null;
+                          
+                          if (item.reportType === 'Appraisal' && item.appraisal) {
+                            crewName = item.appraisal.crew?.fullName || 'N/A';
+                            reportDate = item.appraisal.appraisalDate || item.createdAt;
+                            reportFile = item.appraisal.reportFile;
+                          } else if (item.reportType === 'Incident' && item.incident) {
+                            const crewNames = item.incident.crewInvolved?.map(c => c.fullName).filter(Boolean) || [];
+                            crewName = crewNames.length > 0 ? crewNames.join(', ') : 'N/A';
+                            reportDate = item.incident.incidentDate || item.createdAt;
+                            reportFile = item.incident.reportFile;
+                          } else if (item.reportType === 'Accident' && item.accident) {
+                            const crewNames = item.accident.affectedCrew?.map(c => c.fullName).filter(Boolean) || [];
+                            crewName = crewNames.length > 0 ? crewNames.join(', ') : 'N/A';
+                            reportDate = item.accident.accidentDate || item.createdAt;
+                            reportFile = item.accident.reportFile;
+                          }
+                          
+                          return (
+                            <tr key={item._id}>
+                              <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
+                              <td className="px-6 py-4 whitespace-nowrap">{crewName}</td>
+                              <td className="px-6 py-4 whitespace-nowrap capitalize">{item.reportType || 'N/A'}</td>
+                              <td className="px-6 py-4 whitespace-nowrap">{formatDate(reportDate)}</td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                {item.isLocked ? (
+                                  <span className="flex items-center text-red-600">
+                                    <Lock className="h-4 w-4 mr-1" />
+                                    Locked
+                                  </span>
+                                ) : (
+                                  <span className="text-green-600">Active</span>
+                                )}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap flex items-center gap-2">
+                                <button 
+                                  onClick={() => handleView(item, 'crew-report')}
+                                  className="text-blue-600 hover:text-blue-800"
+                                  title="View Details"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </button>
+                                {reportFile?.url && (
+                                  <a href={reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
+                                    <Download className="h-4 w-4" />
+                                  </a>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    {filterByVessel(data.crewReports).length === 0 && (
+                      <div className="text-center py-12 text-gray-500">
+                        <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                        <p>No crew reports found</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Provisions List Tab */}
+              {activeTab === 'provisions' && (
+                <div className="bg-white rounded-lg shadow">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vessel</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Month/Year</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Items Count</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted By</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filterByVessel(data.provisionsLists).map((item) => (
+                          <tr key={item._id}>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {item.month}/{item.year}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.items?.length || 0}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {item.isLocked ? (
+                                <span className="flex items-center text-red-600">
+                                  <Lock className="h-4 w-4 mr-1" />
+                                  Locked
+                                </span>
+                              ) : (
+                                <span className="text-green-600">Active</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">{item.submittedBy?.fullName || 'N/A'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <button 
+                                onClick={() => handleView(item, 'provisions')}
+                                className="text-blue-600 hover:text-blue-800"
+                                title="View Details"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {filterByVessel(data.provisionsLists).length === 0 && (
+                      <div className="text-center py-12 text-gray-500">
+                        <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                        <p>No provisions lists found</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* View Modals */}
+          {/* Daily Crew List View Modal */}
+          <ViewModal
+            isOpen={viewModalOpen && viewType === 'daily-crew-list'}
+            onClose={handleCloseModal}
+            title="Daily Crew List Details"
+            size="xl"
+          >
+            {selectedItem && (
+              <div className="space-y-6">
+                {/* Vessel Info */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Vessel</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vessel?.name || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Date</label>
+                    <p className="mt-1 text-sm text-gray-900">{formatDate(selectedItem.date)}</p>
+                  </div>
+                  {selectedItem.vesselInfo && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Form Type</label>
+                        <p className="mt-1 text-sm text-gray-900">{selectedItem.formType || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">IMO Number</label>
+                        <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.imoNumber || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Call Sign</label>
+                        <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.callSign || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Port of Arrival/Departure</label>
+                        <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.portOfArrivalDeparture || 'N/A'}</p>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Status</label>
+                    <p className="mt-1 text-sm">
+                      {selectedItem.isLocked ? (
+                        <span className="flex items-center text-red-600">
+                          <Lock className="h-4 w-4 mr-1" />
+                          Locked
+                        </span>
+                      ) : (
+                        <span className="text-green-600">Active</span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Submitted By</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.submittedBy?.fullName || 'N/A'}</p>
+                  </div>
+                </div>
+
+                {/* Crew List */}
+                {selectedItem.crewList && selectedItem.crewList.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Crew List ({selectedItem.crewList.length} members)</label>
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-200 border border-gray-300">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">No.</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rank</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nationality</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {selectedItem.crewList.map((crew, idx) => (
+                            <tr key={idx}>
+                              <td className="px-3 py-2 text-sm">{crew.sequenceNumber || idx + 1}</td>
+                              <td className="px-3 py-2 text-sm">
+                                {crew.familyName || ''} {crew.givenNames || ''}
+                              </td>
+                              <td className="px-3 py-2 text-sm">{crew.rankOrRating || 'N/A'}</td>
+                              <td className="px-3 py-2 text-sm">{crew.nationality || 'N/A'}</td>
+                              <td className="px-3 py-2 text-sm">{crew.onboardStatus || 'N/A'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </ViewModal>
+
+          {/* Timesheet View Modal */}
+          <ViewModal
+            isOpen={viewModalOpen && viewType === 'timesheet'}
+            onClose={handleCloseModal}
+            title="Timesheet Details"
+            size="lg"
+          >
+            {selectedItem && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Vessel</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vessel?.name || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Crew</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.crew?.fullName || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Period Type</label>
+                    <p className="mt-1 text-sm text-gray-900 capitalize">{selectedItem.periodType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Date Range</label>
+                    <p className="mt-1 text-sm text-gray-900">
+                      {selectedItem.dateRange?.startDate && selectedItem.dateRange?.endDate
+                        ? `${formatDate(selectedItem.dateRange.startDate)} - ${formatDate(selectedItem.dateRange.endDate)}`
+                        : 'N/A'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Status</label>
+                    <p className="mt-1 text-sm">
+                      {selectedItem.isLocked ? (
+                        <span className="flex items-center text-red-600">
+                          <Lock className="h-4 w-4 mr-1" />
+                          Locked
+                        </span>
+                      ) : (
+                        <span className="text-green-600">Active</span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Submitted At</label>
+                    <p className="mt-1 text-sm text-gray-900">{formatDateTime(selectedItem.createdAt)}</p>
+                  </div>
+                </div>
+                {selectedItem.file?.url && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">File</label>
+                    <a 
+                      href={selectedItem.file.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="inline-flex items-center text-blue-600 hover:text-blue-800"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      {selectedItem.file.fileName || 'Download File'}
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </ViewModal>
+
+          {/* Crew Report View Modal */}
+          <ViewModal
+            isOpen={viewModalOpen && viewType === 'crew-report'}
+            onClose={handleCloseModal}
+            title="Crew Report Details"
+            size="lg"
+          >
+            {selectedItem && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Vessel</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vessel?.name || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Report Type</label>
+                    <p className="mt-1 text-sm text-gray-900 capitalize">{selectedItem.reportType || 'N/A'}</p>
+                  </div>
+                  {selectedItem.reportType === 'Appraisal' && selectedItem.appraisal && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Crew</label>
+                        <p className="mt-1 text-sm text-gray-900">{selectedItem.appraisal.crew?.fullName || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Appraisal Date</label>
+                        <p className="mt-1 text-sm text-gray-900">{formatDate(selectedItem.appraisal.appraisalDate)}</p>
+                      </div>
+                      {selectedItem.appraisal.remarks && (
+                        <div className="col-span-2">
+                          <label className="block text-sm font-medium text-gray-700">Remarks</label>
+                          <p className="mt-1 text-sm text-gray-900">{selectedItem.appraisal.remarks}</p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {selectedItem.reportType === 'Incident' && selectedItem.incident && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Incident Date</label>
+                        <p className="mt-1 text-sm text-gray-900">{formatDate(selectedItem.incident.incidentDate)}</p>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-sm font-medium text-gray-700">Crew Involved</label>
+                        <p className="mt-1 text-sm text-gray-900">
+                          {selectedItem.incident.crewInvolved?.map(c => c.fullName).filter(Boolean).join(', ') || 'N/A'}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  {selectedItem.reportType === 'Accident' && selectedItem.accident && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Accident Date</label>
+                        <p className="mt-1 text-sm text-gray-900">{formatDate(selectedItem.accident.accidentDate)}</p>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-sm font-medium text-gray-700">Affected Crew</label>
+                        <p className="mt-1 text-sm text-gray-900">
+                          {selectedItem.accident.affectedCrew?.map(c => c.fullName).filter(Boolean).join(', ') || 'N/A'}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Status</label>
+                    <p className="mt-1 text-sm">
+                      {selectedItem.isLocked ? (
+                        <span className="flex items-center text-red-600">
+                          <Lock className="h-4 w-4 mr-1" />
+                          Locked
+                        </span>
+                      ) : (
+                        <span className="text-green-600">Active</span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Submitted By</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.submittedBy?.fullName || 'N/A'}</p>
+                  </div>
+                </div>
+                {((selectedItem.appraisal?.reportFile?.url) || 
+                  (selectedItem.incident?.reportFile?.url) || 
+                  (selectedItem.accident?.reportFile?.url)) && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Report File</label>
+                    <a 
+                      href={selectedItem.appraisal?.reportFile?.url || selectedItem.incident?.reportFile?.url || selectedItem.accident?.reportFile?.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="inline-flex items-center text-blue-600 hover:text-blue-800"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Download Report
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </ViewModal>
+
+          {/* Provisions List View Modal */}
+          <ViewModal
+            isOpen={viewModalOpen && viewType === 'provisions'}
+            onClose={handleCloseModal}
+            title="Provisions List Details"
+            size="xl"
+          >
+            {selectedItem && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Vessel</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vessel?.name || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Month/Year</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.month}/{selectedItem.year}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Status</label>
+                    <p className="mt-1 text-sm">
+                      {selectedItem.isLocked ? (
+                        <span className="flex items-center text-red-600">
+                          <Lock className="h-4 w-4 mr-1" />
+                          Locked
+                        </span>
+                      ) : (
+                        <span className="text-green-600">Active</span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Submitted By</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.submittedBy?.fullName || 'N/A'}</p>
+                  </div>
+                </div>
+                {selectedItem.items && selectedItem.items.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Items ({selectedItem.items.length})</label>
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-200 border border-gray-300">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Opening Qty</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Used Qty</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Balance</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ordered Qty</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Remarks</th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {selectedItem.items.map((item, idx) => (
+                            <tr key={idx}>
+                              <td className="px-3 py-2 text-sm">{item.item || 'N/A'}</td>
+                              <td className="px-3 py-2 text-sm">{item.openingQuantity || 0}</td>
+                              <td className="px-3 py-2 text-sm">{item.usedQuantity || 0}</td>
+                              <td className={`px-3 py-2 text-sm ${item.balance < 0 ? 'text-red-600' : ''}`}>
+                                {item.balance || 0}
+                              </td>
+                              <td className="px-3 py-2 text-sm">{item.orderedQuantity || 0}</td>
+                              <td className="px-3 py-2 text-sm">{item.remarks || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </ViewModal>
+        </div>
+      </div>
+    </PageLayout>
+  );
+};
+
+export default StaffVesselOutboundData;
