@@ -13,7 +13,7 @@ const TimelineTable = ({
   rotationConflicts,
   startDate,
   endDate,
-  periodFilter = 'monthly', // weekly, monthly, yearly
+  periodFilter = 'monthly', // daily, monthly, yearly
   onRotationClick,
   onDrop,
   onDragMove, // Handler for dragging existing rotations
@@ -58,6 +58,12 @@ const TimelineTable = ({
     }
   }, [vessels]);
 
+  // Helper function to get day abbreviation (first character)
+  const getDayAbbreviation = (date) => {
+    const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S']; // Sunday=0, Monday=1, ..., Saturday=6
+    return dayNames[date.getDay()];
+  };
+
   // Generate date headers based on period filter
   const dateHeaders = useMemo(() => {
     const headers = [];
@@ -73,12 +79,6 @@ const TimelineTable = ({
       while (current <= actualEnd) {
         headers.push(new Date(current));
         current.setDate(current.getDate() + 1); // Add 1 day for daily
-      }
-    } else if (periodFilter === 'weekly') {
-      // Generate weekly headers
-      while (current <= end) {
-        headers.push(new Date(current));
-        current.setDate(current.getDate() + 7); // Add 7 days for weekly
       }
     } else if (periodFilter === 'yearly') {
       // Generate yearly headers
@@ -106,20 +106,6 @@ const TimelineTable = ({
     if (periodFilter === 'daily') {
       // For daily view, show only this specific date
       markers.push(new Date(date));
-    } else if (periodFilter === 'weekly') {
-      // For weekly view, show dates for this specific week (7 days starting from the period date)
-      const weekStart = new Date(date);
-      // Get the start of the week (Sunday = 0, Monday = 1, etc.)
-      const dayOfWeek = weekStart.getDay();
-      // Adjust to start of week (Sunday)
-      weekStart.setDate(weekStart.getDate() - dayOfWeek);
-      
-      // Generate 7 dates for this week
-      for (let i = 0; i < 7; i++) {
-        const weekDate = new Date(weekStart);
-        weekDate.setDate(weekStart.getDate() + i);
-        markers.push(weekDate);
-      }
     } else if (periodFilter === 'yearly') {
       // For yearly view, show quarters (every 3 months)
       for (let q = 0; q < 4; q++) {
@@ -130,8 +116,9 @@ const TimelineTable = ({
       }
     } else {
       // Default: monthly view - COMPAS style weekly dates
-      // Show 4 dates per month: first weekend day (or first day if weekend), then every 7 days
+      // Dynamically calculate all weeks in the month (can be 4, 5, or 6 weeks)
       const firstDayOfMonth = new Date(year, month, 1);
+      const lastDayOfMonth = new Date(year, month + 1, 0); // Last day of the month
       const dayOfWeek = firstDayOfMonth.getDay(); // 0 = Sunday, 1 = Monday, etc.
       
       let startDate;
@@ -146,15 +133,25 @@ const TimelineTable = ({
         startDate.setDate(1 + daysUntilSunday);
       }
       
-      // Generate 4 weekly dates (every 7 days)
-      for (let week = 0; week < 4; week++) {
-        const weekDate = new Date(startDate);
-        weekDate.setDate(startDate.getDate() + (week * 7));
-        
-        // Only add if date is within the current month
+      // Generate all weekly dates that have at least one day in this month
+      let weekDate = new Date(startDate);
+      
+      // Continue adding weeks until we're completely past the month
+      // A week is included if its start date is in the month OR if it starts before month end
+      while (weekDate <= lastDayOfMonth) {
+        // Only add if the week start date is in the current month
         if (weekDate.getMonth() === month) {
-          markers.push(weekDate);
+          markers.push(new Date(weekDate));
         }
+        
+        // Move to next week
+        weekDate.setDate(weekDate.getDate() + 7);
+        
+        // Safety check: prevent infinite loop (max 6 weeks per month)
+        if (markers.length > 6) break;
+        
+        // Stop if we've gone past the last day of the month
+        if (weekDate > lastDayOfMonth) break;
       }
     }
     
@@ -468,7 +465,14 @@ const TimelineTable = ({
                       className="border-r border-gray-200 p-1 text-xs text-gray-600 text-center whitespace-nowrap"
                       style={{ minWidth: `${timelineMinWidth / dateHeaders.length}px` }}
                     >
-                      {period.getDate()}
+                      {periodFilter === 'daily' ? (
+                        <div className="flex flex-col items-center">
+                          <span>{period.getDate()}</span>
+                          <span className="text-[10px] font-semibold text-gray-500">{getDayAbbreviation(period)}</span>
+                        </div>
+                      ) : (
+                        period.getDate()
+                      )}
                     </div>
                   ))}
                 </div>
@@ -481,33 +485,60 @@ const TimelineTable = ({
                 Vessel / Rank
               </div>
               <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
-                {dateHeaders.map((period, idx) => {
-                  const dateMarkers = getDateMarkers(period);
-                  const periodLabel = periodFilter === 'weekly' 
-                    ? `Week ${Math.ceil((period.getDate() - 1) / 7) + 1}`
-                    : periodFilter === 'yearly'
-                    ? period.toLocaleDateString('en-US', { year: 'numeric' })
-                    : period.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                {(() => {
+                  // For monthly view, calculate total markers to ensure consistent spacing
+                  let totalMarkers = 0;
+                  const markersPerPeriod = dateHeaders.map(period => {
+                    const markers = getDateMarkers(period);
+                    totalMarkers += markers.length;
+                    return markers;
+                  });
                   
-                  return (
-                    <div key={idx} className="border-r border-gray-200" style={{ minWidth: `${timelineMinWidth / dateHeaders.length}px` }}>
-                      <div className="p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200 whitespace-nowrap">
-                        {periodLabel}
+                  // Calculate width per marker for consistent spacing
+                  const widthPerMarker = periodFilter === 'monthly' 
+                    ? timelineMinWidth / totalMarkers 
+                    : timelineMinWidth / dateHeaders.length;
+                  
+                  return dateHeaders.map((period, idx) => {
+                    const dateMarkers = markersPerPeriod[idx];
+                    const periodLabel = periodFilter === 'yearly'
+                      ? period.toLocaleDateString('en-US', { year: 'numeric' })
+                      : periodFilter === 'daily'
+                      ? period.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                      : period.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                    
+                    // For monthly view, calculate column width based on number of markers
+                    const columnWidth = periodFilter === 'monthly' 
+                      ? dateMarkers.length * widthPerMarker 
+                      : timelineMinWidth / dateHeaders.length;
+                    
+                    return (
+                      <div key={idx} className="border-r border-gray-200" style={{ 
+                        minWidth: `${columnWidth}px`,
+                        width: `${columnWidth}px`
+                      }}>
+                        <div className="p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200 whitespace-nowrap">
+                          {periodLabel}
+                        </div>
+                        <div className="flex">
+                          {dateMarkers.map((marker, markerIdx) => (
+                            <div
+                              key={markerIdx}
+                              className="p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
+                              style={{ 
+                                minWidth: `${widthPerMarker}px`,
+                                width: `${widthPerMarker}px`,
+                                flexShrink: 0
+                              }}
+                            >
+                              {marker.getDate()}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex">
-                        {dateMarkers.map((marker, markerIdx) => (
-                          <div
-                            key={markerIdx}
-                            className="flex-1 p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
-                            style={{ minWidth: '35px' }}
-                          >
-                            {marker.getDate()}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  });
+                })()}
               </div>
             </div>
           )}
@@ -581,6 +612,8 @@ const TimelineTable = ({
                                 : ''
                             } transition-all`}
                             style={{ minHeight: '40px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px` }}
+                            data-vessel-id={vesselId}
+                            data-rank={rank}
                             onDrop={(e) => handleDrop(e, vesselId, rank)}
                             onDragOver={handleDragOver}
                             onDragEnter={(e) => {
@@ -656,6 +689,8 @@ const TimelineTable = ({
                                           onDrop={onDrop}
                                           onDragMove={onDragMove}
                                           canEdit={canEdit}
+                                          vesselId={vesselId}
+                                          rank={rank}
                                         />
                                       );
                                     })

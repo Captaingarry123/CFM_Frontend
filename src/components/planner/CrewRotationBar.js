@@ -10,14 +10,19 @@ const CrewRotationBar = ({
   width,
   onClick,
   onDrop,
-  onDragMove, // New handler for dragging existing rotations
+  onDragMove, // Handler for dragging existing rotations (supports vessel/rank change)
   canEdit,
-  hasConflict = false
+  hasConflict = false,
+  vesselId, // Current vessel ID
+  rank // Current rank
 }) => {
   const [isDragging, setIsDragging] = React.useState(false);
   const [dragOffset, setDragOffset] = React.useState(0);
+  const [targetVesselId, setTargetVesselId] = React.useState(null);
+  const [targetRank, setTargetRank] = React.useState(null);
   const barRef = React.useRef(null);
   const dragStartX = React.useRef(0);
+  const dragStartY = React.useRef(0);
   const initialLeftOffset = React.useRef(leftOffset);
   const getBarColor = () => {
     if (!rotation) return 'bg-gray-300'; // Vacancy
@@ -76,11 +81,16 @@ const CrewRotationBar = ({
     
     setIsDragging(true);
     dragStartX.current = e.clientX;
+    dragStartY.current = e.clientY;
     initialLeftOffset.current = leftOffset;
+    setTargetVesselId(vesselId);
+    setTargetRank(rank);
     e.dataTransfer.effectAllowed = 'move';
     // Set identifier to distinguish rotation drag from crew pool drag
     e.dataTransfer.setData('rotationDrag', 'true');
     e.dataTransfer.setData('rotationId', rotation._id?.toString() || '');
+    e.dataTransfer.setData('vesselId', vesselId || '');
+    e.dataTransfer.setData('rank', rank || '');
     e.dataTransfer.setData('text/plain', ''); // Required for Firefox
     
     // Stop propagation to prevent timeline-row drop handler from triggering
@@ -92,10 +102,16 @@ const CrewRotationBar = ({
     }
   };
 
-  // Handle drag end
+  // Handle drag end - calculate new dates and vessel/rank
   const handleDragEnd = (e) => {
     // Stop propagation to prevent timeline-row drop handler from triggering
     e.stopPropagation();
+    
+    // Remove visual feedback from all rows
+    document.querySelectorAll('.timeline-row').forEach(row => {
+      row.classList.remove('bg-blue-100', 'border-blue-400');
+      row.style.borderWidth = '';
+    });
     
     if (!isDragging || !rotation || !onDragMove) {
       setIsDragging(false);
@@ -103,6 +119,8 @@ const CrewRotationBar = ({
         barRef.current.style.opacity = '1';
       }
       setDragOffset(0);
+      setTargetVesselId(null);
+      setTargetRank(null);
       return;
     }
 
@@ -113,16 +131,20 @@ const CrewRotationBar = ({
       barRef.current.style.opacity = '1';
     }
 
-    // Calculate new position based on final mouse position
-    const timelineRow = barRef.current?.closest('.timeline-row');
-    if (!timelineRow) {
-      setDragOffset(0);
-      return;
-    }
-
-    const timelineContent = timelineRow.querySelector('.timeline-content');
+    // Find the target timeline row (where the bar was dropped)
+    const elementBelow = document.elementFromPoint(e.clientX, e.clientY);
+    const targetRow = elementBelow?.closest('.timeline-row');
+    
+    // Get target vessel and rank
+    const finalVesselId = targetRow?.getAttribute('data-vessel-id') || targetVesselId || vesselId;
+    const finalRank = targetRow?.getAttribute('data-rank') || targetRank || rank;
+    
+    // Determine which timeline content to use for date calculation
+    const timelineContent = (targetRow || barRef.current?.closest('.timeline-row'))?.querySelector('.timeline-content');
     if (!timelineContent) {
       setDragOffset(0);
+      setTargetVesselId(null);
+      setTargetRank(null);
       return;
     }
 
@@ -152,18 +174,23 @@ const CrewRotationBar = ({
     const newEndDate = new Date(newStartDate);
     newEndDate.setDate(newEndDate.getDate() + rotationDuration);
 
-    // Only update if position changed significantly (more than 0.5 days)
+    // Check if position or vessel/rank changed significantly
     const oldStartDate = new Date(rotation.startDate);
     const daysDifference = Math.abs((newStartDate - oldStartDate) / (1000 * 60 * 60 * 24));
+    const vesselChanged = finalVesselId !== vesselId;
+    const rankChanged = finalRank !== rank;
     
-    if (daysDifference >= 0.5 && onDragMove) {
-      onDragMove(rotation, newStartDate, newEndDate);
+    // Update if position changed (more than 0.5 days) OR vessel/rank changed
+    if ((daysDifference >= 0.5 || vesselChanged || rankChanged) && onDragMove) {
+      onDragMove(rotation, newStartDate, newEndDate, finalVesselId, finalRank);
     }
     
     setDragOffset(0);
+    setTargetVesselId(null);
+    setTargetRank(null);
   };
 
-  // Handle drag
+  // Handle drag - track both horizontal and vertical movement
   const handleDrag = (e) => {
     if (!isDragging || !rotation) return;
     
@@ -171,6 +198,9 @@ const CrewRotationBar = ({
     e.stopPropagation();
     
     const deltaX = e.clientX - dragStartX.current;
+    const deltaY = e.clientY - dragStartY.current;
+    
+    // Update horizontal offset for visual feedback
     const timelineRow = barRef.current?.closest('.timeline-row');
     if (!timelineRow) return;
     
@@ -180,6 +210,39 @@ const CrewRotationBar = ({
     const deltaPercent = (deltaX / timelineRect.width) * 100;
     const newOffset = Math.max(0, Math.min(100 - width, initialLeftOffset.current + deltaPercent));
     setDragOffset(newOffset - initialLeftOffset.current);
+    
+    // Detect vertical movement - find which timeline row we're over
+    // Use a slight offset to avoid detecting the bar itself
+    const checkY = e.clientY + (deltaY > 0 ? 20 : -20);
+    const elementBelow = document.elementFromPoint(e.clientX, checkY);
+    const targetRow = elementBelow?.closest('.timeline-row');
+    
+    // Remove previous highlights
+    document.querySelectorAll('.timeline-row').forEach(row => {
+      if (row !== targetRow) {
+        row.classList.remove('bg-blue-100', 'border-blue-400', 'ring-2', 'ring-blue-500');
+        row.style.borderWidth = '';
+      }
+    });
+    
+    if (targetRow && targetRow !== timelineRow) {
+      // Extract vessel and rank from data attributes
+      const newVesselId = targetRow.getAttribute('data-vessel-id');
+      const newRank = targetRow.getAttribute('data-rank');
+      
+      if (newVesselId && newRank) {
+        setTargetVesselId(newVesselId);
+        setTargetRank(newRank);
+        
+        // Visual feedback - highlight target row with ring
+        targetRow.classList.add('bg-blue-100', 'border-blue-400', 'ring-2', 'ring-blue-500');
+        targetRow.style.borderWidth = '2px';
+      }
+    } else if (Math.abs(deltaY) < 5) {
+      // Reset to original if not over a valid row and vertical movement is minimal
+      setTargetVesselId(vesselId);
+      setTargetRank(rank);
+    }
   };
 
   const handleDrop = (e) => {

@@ -24,6 +24,7 @@ const CrewVisualPlanner = () => {
   const [compliance, setCompliance] = useState([]);
   const [vacancies, setVacancies] = useState([]);
   const [crewPool, setCrewPool] = useState([]);
+  const [crewPoolLoading, setCrewPoolLoading] = useState(true);
   const [rotationConflicts, setRotationConflicts] = useState(new Map());
   
   // Filters - Multi-select support
@@ -32,7 +33,7 @@ const CrewVisualPlanner = () => {
   const [crewSearch, setCrewSearch] = useState('');
   const [showAlertsOnly, setShowAlertsOnly] = useState(false);
   const [timelineZoom, setTimelineZoom] = useState(6); // months
-  const [periodFilter, setPeriodFilter] = useState('monthly'); // weekly, monthly, yearly
+  const [periodFilter, setPeriodFilter] = useState('monthly'); // daily, monthly, yearly
   
   // Date range
   const [startDate, setStartDate] = useState(new Date());
@@ -123,6 +124,7 @@ const CrewVisualPlanner = () => {
   // Fetch crew pool - support multiple ranks
   const fetchCrewPool = useCallback(async () => {
     try {
+      setCrewPoolLoading(true);
       const response = await api.get('/client/planner/crew-pool', {
         params: {
           ranks: selectedRanks.length > 0 ? selectedRanks.join(',') : undefined
@@ -134,6 +136,8 @@ const CrewVisualPlanner = () => {
       console.error('Error fetching crew pool:', error);
       console.error('Error details:', error.response?.data); // Debug log
       setCrewPool([]);
+    } finally {
+      setCrewPoolLoading(false);
     }
   }, [selectedRanks]);
 
@@ -144,9 +148,9 @@ const CrewVisualPlanner = () => {
   }, [fetchPlannerData, canView]);
 
   useEffect(() => {
-    // Always fetch crew pool, but show message if no edit permission
+    // Always fetch crew pool immediately on mount and when filters change
     fetchCrewPool();
-  }, [fetchCrewPool, selectedRanks]);
+  }, [fetchCrewPool]);
 
   // Update date range when zoom changes
   useEffect(() => {
@@ -268,16 +272,17 @@ const CrewVisualPlanner = () => {
     }
   };
 
-  // Handle rotation drag move (reschedule)
-  const handleRotationDragMove = async (rotation, newStartDate, newEndDate) => {
+  // Handle rotation drag move (reschedule and/or reassign vessel/rank)
+  const handleRotationDragMove = async (rotation, newStartDate, newEndDate, newVesselId = null, newRank = null) => {
     if (!canEdit) {
       toast.error('You do not have permission to edit rotations');
       return;
     }
 
     try {
-      // Calculate duration to maintain
-      const duration = (new Date(newEndDate) - new Date(newStartDate)) / (1000 * 60 * 60 * 24);
+      // Check if vessel or rank changed
+      const vesselChanged = newVesselId && newVesselId !== rotation.vessel?._id?.toString() && newVesselId !== rotation.vessel?._id;
+      const rankChanged = newRank && newRank !== rotation.rank;
       
       const updatedRotation = {
         ...rotation,
@@ -285,14 +290,41 @@ const CrewVisualPlanner = () => {
         endDate: newEndDate.toISOString()
       };
 
+      // Update vessel if changed
+      if (vesselChanged) {
+        const targetVessel = vessels.find(v => {
+          const vId = v._id?.toString() || v._id;
+          return vId === newVesselId;
+        });
+        if (targetVessel) {
+          updatedRotation.vessel = targetVessel._id || targetVessel._id?.toString();
+          updatedRotation.vesselName = targetVessel.name;
+        }
+      }
+
+      // Update rank if changed
+      if (rankChanged) {
+        updatedRotation.rank = newRank;
+      }
+
       await api.put(`/client/planner/rotation/${rotation._id}`, updatedRotation);
-      toast.success('Rotation rescheduled successfully');
+      
+      // Show appropriate success message
+      if (vesselChanged && rankChanged) {
+        toast.success('Rotation moved to new vessel and rank successfully');
+      } else if (vesselChanged) {
+        toast.success('Rotation moved to new vessel successfully');
+      } else if (rankChanged) {
+        toast.success('Rotation moved to new rank successfully');
+      } else {
+        toast.success('Rotation rescheduled successfully');
+      }
       
       // Refresh data to show updated rotation
       await fetchPlannerData();
     } catch (error) {
-      console.error('Error rescheduling rotation:', error);
-      toast.error(error.response?.data?.message || 'Failed to reschedule rotation');
+      console.error('Error moving/rescheduling rotation:', error);
+      toast.error(error.response?.data?.message || 'Failed to move/reschedule rotation');
       // Refresh data to revert visual changes
       await fetchPlannerData();
     }
@@ -581,7 +613,14 @@ const CrewVisualPlanner = () => {
       />
 
       {/* Available Crew Pool - Top Section */}
-      {crewPool.length > 0 ? (
+      {crewPoolLoading ? (
+        <Card>
+          <div className="p-4 text-center">
+            <Loading />
+            <p className="text-sm text-gray-500 mt-2">Loading crew pool...</p>
+          </div>
+        </Card>
+      ) : crewPool.length > 0 ? (
         <CrewPool
           crew={crewPool}
           ranks={ranks}
@@ -599,7 +638,7 @@ const CrewVisualPlanner = () => {
         <Card>
           <div className="p-4 text-center">
             <p className="text-sm text-gray-500 mb-2">
-              {canEdit ? 'No crew members available' : 'Crew Pool is loading...'}
+              {canEdit ? 'No crew members available' : 'No crew members found'}
             </p>
             <p className="text-xs text-gray-400">
               {canEdit 
