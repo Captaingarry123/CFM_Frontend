@@ -22,10 +22,10 @@ const VesselLogin = () => {
         hasPassword: !!data.password
       });
       
-      // Login using vessel name instead of email/password
+      // Login using vessel name and password
       const response = await api.post('/auth/vessel/login', {
         vesselName: data.vesselName.trim(),
-        password: data.password || '' // Optional password
+        password: data.password
       });
 
       console.log('[FRONTEND VESSEL LOGIN] Login response:', response);
@@ -114,18 +114,20 @@ const VesselLogin = () => {
 
             <div>
               <label htmlFor="password" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
-                PASSWORD <span className="text-gray-400 font-normal">(Optional)</span>
+                PASSWORD *
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Lock className="h-5 w-5 text-gray-400" />
                 </div>
                 <input
-                  {...register('password')}
+                  {...register('password', {
+                    required: 'Password is required'
+                  })}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   className="appearance-none block w-full pl-10 pr-10 py-2.5 border-0 border-b-2 border-gray-300 focus:border-primary-500 focus:outline-none text-sm text-gray-700 bg-transparent placeholder-gray-400 transition-all duration-200 hover:border-gray-400"
-                  placeholder="Enter password (optional)"
+                  placeholder="Enter password"
                 />
                 <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
                   <button
@@ -141,7 +143,9 @@ const VesselLogin = () => {
                   </button>
                 </div>
               </div>
-              <p className="mt-1 text-xs text-gray-500">Password is optional for now</p>
+              {errors.password && (
+                <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
+              )}
             </div>
 
             <div className="pt-4">

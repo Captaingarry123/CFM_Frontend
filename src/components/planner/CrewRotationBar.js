@@ -310,7 +310,7 @@ const CrewRotationBar = ({
             !rotation && canEdit ? 'border-2 border-dashed border-gray-400 cursor-pointer' : ''
           } ${rotation && canEdit && onDragMove ? 'cursor-move hover:opacity-90' : rotation ? 'cursor-pointer hover:opacity-80' : ''} ${
             hasConflict ? 'ring-2 ring-red-800 ring-offset-1' : ''
-          } ${isDragging ? 'z-50' : 'z-10'}`}
+          } ${isDragging ? 'z-50' : 'z-0'}`}
           style={{
             left: `${currentLeftOffset}%`,
             width: `${width}%`,
@@ -318,7 +318,8 @@ const CrewRotationBar = ({
             maxWidth: '100%',
             top: '2px',
             pointerEvents: 'auto',
-            userSelect: 'none'
+            userSelect: 'none',
+            zIndex: isDragging ? 50 : 1
           }}
           onClick={handleClick}
           onDrop={handleDrop}

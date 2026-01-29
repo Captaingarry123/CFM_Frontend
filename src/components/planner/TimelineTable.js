@@ -34,7 +34,7 @@ const TimelineTable = ({
   rotationConflicts,
   startDate,
   endDate,
-  periodFilter = 'monthly', // daily, monthly, yearly
+  periodFilter = 'monthly', // daily, weekly, monthly, yearly
   onRotationClick,
   onDrop,
   onDragMove, // Handler for dragging existing rotations
@@ -77,14 +77,26 @@ const TimelineTable = ({
     const end = new Date(endDate);
     
     if (periodFilter === 'daily') {
-      // Generate daily headers - Maximum 3 months only
+      // Generate daily headers - Maximum 12 months only
       const maxDate = new Date(startDate);
-      maxDate.setMonth(maxDate.getMonth() + 3);
+      maxDate.setMonth(maxDate.getMonth() + 12);
       const actualEnd = end < maxDate ? end : maxDate;
       
       while (current <= actualEnd) {
         headers.push(new Date(current));
         current.setDate(current.getDate() + 1); // Add 1 day for daily
+      }
+    } else if (periodFilter === 'weekly') {
+      // Generate weekly headers - start from the first Sunday of the start date's week
+      const startWeek = new Date(current);
+      const dayOfWeek = startWeek.getDay(); // 0 = Sunday, 1 = Monday, etc.
+      // Move to the start of the week (Sunday)
+      startWeek.setDate(startWeek.getDate() - dayOfWeek);
+      
+      let weekCurrent = new Date(startWeek);
+      while (weekCurrent <= end) {
+        headers.push(new Date(weekCurrent));
+        weekCurrent.setDate(weekCurrent.getDate() + 7); // Add 1 week
       }
     } else if (periodFilter === 'yearly') {
       // Generate yearly headers
@@ -111,6 +123,9 @@ const TimelineTable = ({
     
     if (periodFilter === 'daily') {
       // For daily view, show only this specific date
+      markers.push(new Date(date));
+    } else if (periodFilter === 'weekly') {
+      // For weekly view, show only the week itself (single marker, no day breakdown)
       markers.push(new Date(date));
     } else if (periodFilter === 'yearly') {
       // For yearly view, show quarters (every 3 months)
@@ -343,6 +358,10 @@ const TimelineTable = ({
       // For daily view, each day needs approximately 35-40px width
       const baseWidthPerDay = 35;
       return Math.max(600, dateHeaders.length * baseWidthPerDay);
+    } else if (periodFilter === 'weekly') {
+      // For weekly view, each week needs approximately 7 days * 35px = 245px width
+      const baseWidthPerWeek = 245;
+      return Math.max(600, dateHeaders.length * baseWidthPerWeek);
     }
     const monthsCount = dateHeaders.length;
     // Each month needs approximately 120-150px width (reduced because we show only 3-4 dates per month)
@@ -375,7 +394,7 @@ const TimelineTable = ({
             <div className="flex flex-col border-b border-gray-200 bg-gray-50">
               {/* Month Header Row */}
               <div className="flex">
-                <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-20">
+                <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-30">
                   Vessel / Rank
                 </div>
                 {(() => {
@@ -427,7 +446,7 @@ const TimelineTable = ({
               </div>
               {/* Day Header Row */}
               <div className="flex">
-                <div className="w-64 flex-shrink-0 border-r border-gray-200 sticky left-0 bg-gray-50 z-20"></div>
+                <div className="w-40 flex-shrink-0 border-r border-gray-200 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}></div>
                 <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
                   {dateHeaders.map((period, idx) => (
                     <div
@@ -451,7 +470,7 @@ const TimelineTable = ({
           ) : (
             // Other views: Original single-row header structure
             <div className="flex border-b border-gray-200 bg-gray-50">
-              <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-20">
+              <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}>
                 Vessel / Rank
               </div>
               <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
@@ -467,6 +486,8 @@ const TimelineTable = ({
                   // Calculate width per marker for consistent spacing
                   const widthPerMarker = periodFilter === 'monthly' 
                     ? timelineMinWidth / totalMarkers 
+                    : (periodFilter === 'weekly' || periodFilter === 'yearly')
+                    ? timelineMinWidth / dateHeaders.length
                     : timelineMinWidth / dateHeaders.length;
                   
                   return dateHeaders.map((period, idx) => {
@@ -475,10 +496,24 @@ const TimelineTable = ({
                       ? period.toLocaleDateString('en-US', { year: 'numeric' })
                       : periodFilter === 'daily'
                       ? period.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                      : periodFilter === 'weekly'
+                      ? (() => {
+                          const weekEnd = new Date(period);
+                          weekEnd.setDate(period.getDate() + 6);
+                          const startMonth = period.toLocaleDateString('en-US', { month: 'short' });
+                          const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
+                          const year = period.getFullYear();
+                          if (startMonth === endMonth) {
+                            return `${startMonth} ${period.getDate()}-${weekEnd.getDate()}, ${year}`;
+                          } else {
+                            return `${startMonth} ${period.getDate()} - ${endMonth} ${weekEnd.getDate()}, ${year}`;
+                          }
+                        })()
                       : period.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
                     
                     // For monthly view, calculate column width based on number of markers
-                    const columnWidth = periodFilter === 'monthly' 
+                    // For weekly view, use equal width per week (no markers breakdown)
+                    const columnWidth = periodFilter === 'monthly'
                       ? dateMarkers.length * widthPerMarker 
                       : timelineMinWidth / dateHeaders.length;
                     
@@ -490,21 +525,23 @@ const TimelineTable = ({
                         <div className="p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200 whitespace-nowrap">
                           {periodLabel}
                         </div>
-                        <div className="flex">
-                          {dateMarkers.map((marker, markerIdx) => (
-                            <div
-                              key={markerIdx}
-                              className="p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
-                              style={{ 
-                                minWidth: `${widthPerMarker}px`,
-                                width: `${widthPerMarker}px`,
-                                flexShrink: 0
-                              }}
-                            >
-                              {marker.getDate()}
-                            </div>
-                          ))}
-                        </div>
+                        {periodFilter !== 'weekly' && (
+                          <div className="flex">
+                            {dateMarkers.map((marker, markerIdx) => (
+                              <div
+                                key={markerIdx}
+                                className="p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
+                                style={{ 
+                                  minWidth: `${widthPerMarker}px`,
+                                  width: `${widthPerMarker}px`,
+                                  flexShrink: 0
+                                }}
+                              >
+                                {marker.getDate()}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   });
@@ -529,7 +566,7 @@ const TimelineTable = ({
                   <div key={vesselId}>
                     {/* Vessel Header */}
                     <div className="flex bg-gray-50 hover:bg-gray-100">
-                      <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 sticky left-0 bg-gray-50 z-10">
+                      <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}>
                         <button
                           onClick={() => toggleVessel(vesselId)}
                           className="flex items-center gap-2 text-sm font-semibold text-gray-900 w-full text-left"
@@ -558,7 +595,7 @@ const TimelineTable = ({
                     return (
                       <div key={key}>
                         <div className="flex hover:bg-gray-50">
-                          <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 pl-8 sticky left-0 bg-white z-10">
+                          <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 pl-8 sticky left-0 bg-white z-30" style={{ isolation: 'isolate' }}>
                             <span className="text-sm text-gray-700">{rank}</span>
                           </div>
                           <div
@@ -567,7 +604,7 @@ const TimelineTable = ({
                                 ? 'hover:bg-blue-50 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:shadow-md' 
                                 : ''
                             } transition-all`}
-                            style={{ minHeight: '40px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px` }}
+                            style={{ minHeight: '40px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px`, zIndex: 1 }}
                             data-vessel-id={vesselId}
                             data-rank={rank}
                             onDrop={(e) => handleDrop(e, vesselId, rank)}

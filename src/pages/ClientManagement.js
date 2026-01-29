@@ -161,7 +161,8 @@ const ClientManagementContent = () => {
     vesselType: '',
     status: 'Active',
     selectedFleetId: '',
-    fleet: ''
+    fleet: '',
+    password: ''
   });    
 
   // All vessel types from crew registration form
@@ -1076,9 +1077,10 @@ const ClientManagementContent = () => {
       mmsi: '', 
       imo: '', 
       vesselType: '', 
-      status: 'Active',
-      selectedFleetId: '',
-      fleet: ''
+      status: 'Active', 
+      selectedFleetId: '', 
+      fleet: '',
+      password: ''
     });
     setShowVesselModal(true);
   };
@@ -1107,7 +1109,8 @@ const ClientManagementContent = () => {
       vesselType: vessel.vesselType || '',
       status: vessel.status || 'Active',
       selectedFleetId: fleet._id,
-      fleet: fleet.country || ''
+      fleet: fleet.country || '',
+      password: vessel.password || ''
     });
     setShowVesselModal(true);
   };
@@ -3109,7 +3112,7 @@ const ClientManagementContent = () => {
             setSelectedFleetClient(null);
             setEditingVessel(null);
             setSelectedStaffForVessel(null);
-            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '' });
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '', password: '' });
           }}
           onSave={() => {
             handleCreateVessel({ preventDefault: () => {} });
@@ -3189,6 +3192,17 @@ const ClientManagementContent = () => {
               </select>
             </div>
 
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+              <input
+                type="password"
+                value={vesselForm.password}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, password: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                placeholder="Enter password (optional)"
+              />
+            </div>
+
             {selectedFleetClient && (
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -3247,7 +3261,7 @@ const ClientManagementContent = () => {
             setSelectedFleetClient(null);
             setEditingVessel(null);
             setSelectedStaffForVessel(null);
-            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '' });
+            setVesselForm({ name: '', mmsi: '', imo: '', vesselType: '', status: 'Active', selectedFleetId: '', fleet: '', password: '' });
           }}
           onSave={() => {
             handleCreateVessel({ preventDefault: () => {} });
@@ -3327,6 +3341,17 @@ const ClientManagementContent = () => {
                 <option value="In Maintenance">In Maintenance</option>
                 <option value="Archived">Archived</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+              <input
+                type="password"
+                value={vesselForm.password}
+                onChange={(e) => setVesselForm(prev => ({ ...prev, password: e.target.value }))}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+                placeholder="Enter password (optional)"
+              />
             </div>
 
             {selectedFleetClient && (

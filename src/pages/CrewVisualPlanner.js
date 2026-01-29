@@ -33,7 +33,7 @@ const CrewVisualPlanner = () => {
   const [crewSearch, setCrewSearch] = useState('');
   const [showAlertsOnly, setShowAlertsOnly] = useState(false);
   const [timelineZoom, setTimelineZoom] = useState(6); // months
-  const [periodFilter, setPeriodFilter] = useState('monthly'); // daily, monthly, yearly
+  const [periodFilter, setPeriodFilter] = useState('monthly'); // daily, weekly, monthly, yearly
   
   // Date range
   const [startDate, setStartDate] = useState(new Date());
