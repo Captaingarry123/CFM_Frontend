@@ -31,6 +31,16 @@ const DailyCrewList = () => {
   const [showSavedDates, setShowSavedDates] = useState(false);
   const [showAddCrewModal, setShowAddCrewModal] = useState(false);
   const [newCrewMember, setNewCrewMember] = useState({
+    // Vessel and Voyage Information
+    vesselName: '',
+    imoNumber: '',
+    callSign: '',
+    voyageNumber: '',
+    portOfArrivalDeparture: '',
+    dateOfArrivalDeparture: '',
+    flagState: '',
+    lastPortOfCall: '',
+    // Crew Member Information
     familyName: '',
     givenNames: '',
     rankOrRating: '',
@@ -129,6 +139,22 @@ const DailyCrewList = () => {
       return;
     }
 
+    // Update vessel info if provided
+    if (newCrewMember.vesselName || newCrewMember.imoNumber || newCrewMember.callSign || 
+        newCrewMember.voyageNumber || newCrewMember.portOfArrivalDeparture || 
+        newCrewMember.dateOfArrivalDeparture || newCrewMember.flagState || newCrewMember.lastPortOfCall) {
+      setVesselInfo({
+        name: newCrewMember.vesselName || vesselInfo.name,
+        imoNumber: newCrewMember.imoNumber || vesselInfo.imoNumber,
+        callSign: newCrewMember.callSign || vesselInfo.callSign,
+        voyageNumber: newCrewMember.voyageNumber || vesselInfo.voyageNumber,
+        portOfArrivalDeparture: newCrewMember.portOfArrivalDeparture || vesselInfo.portOfArrivalDeparture,
+        dateOfArrivalDeparture: newCrewMember.dateOfArrivalDeparture || vesselInfo.dateOfArrivalDeparture,
+        flagState: newCrewMember.flagState || vesselInfo.flagState,
+        lastPortOfCall: newCrewMember.lastPortOfCall || vesselInfo.lastPortOfCall
+      });
+    }
+
     // Create new crew member object
     const crewMember = {
       ...newCrewMember,
@@ -150,6 +176,16 @@ const DailyCrewList = () => {
     
     // Reset form
     setNewCrewMember({
+      // Vessel and Voyage Information
+      vesselName: '',
+      imoNumber: '',
+      callSign: '',
+      voyageNumber: '',
+      portOfArrivalDeparture: '',
+      dateOfArrivalDeparture: '',
+      flagState: '',
+      lastPortOfCall: '',
+      // Crew Member Information
       familyName: '',
       givenNames: '',
       rankOrRating: '',
@@ -676,11 +712,43 @@ const DailyCrewList = () => {
                   <h3 className="text-lg font-semibold text-gray-900">Crew List</h3>
                   {!isLocked && (
                     <button
-                      onClick={() => setShowAddCrewModal(true)}
+                      onClick={() => {
+                        setNewCrewMember({
+                          // Vessel and Voyage Information - pre-populate from vesselInfo
+                          vesselName: vesselInfo.name || '',
+                          imoNumber: vesselInfo.imoNumber || '',
+                          callSign: vesselInfo.callSign || '',
+                          voyageNumber: vesselInfo.voyageNumber || '',
+                          portOfArrivalDeparture: vesselInfo.portOfArrivalDeparture || '',
+                          dateOfArrivalDeparture: vesselInfo.dateOfArrivalDeparture || selectedDate,
+                          flagState: vesselInfo.flagState || '',
+                          lastPortOfCall: vesselInfo.lastPortOfCall || '',
+                          // Crew Member Information
+                          familyName: '',
+                          givenNames: '',
+                          rankOrRating: '',
+                          nationality: '',
+                          dateOfBirth: '',
+                          placeOfBirth: '',
+                          gender: '',
+                          identityDocument: {
+                            nature: '',
+                            number: '',
+                            issuingState: '',
+                            expiryDate: ''
+                          },
+                          onboardStatus: 'Signing On',
+                          signingOnDate: new Date().toISOString().split('T')[0],
+                          signingOffDate: '',
+                          workingHours: 0,
+                          remarks: ''
+                        });
+                        setShowAddCrewModal(true);
+                      }}
                       className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
                     >
                       <Plus className="h-4 w-4" />
-                      <span>Add Crew Member</span>
+                      <span>Add Passenger</span>
                     </button>
                   )}
                 </div>
@@ -1022,7 +1090,7 @@ const DailyCrewList = () => {
             <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
               <h2 className="text-xl font-bold flex items-center">
                 <Plus className="h-5 w-5 mr-2" />
-                Add New Crew Member (Signing On)
+                Add New Passenger
               </h2>
               <button
                 onClick={() => setShowAddCrewModal(false)}
@@ -1034,7 +1102,105 @@ const DailyCrewList = () => {
             
             {/* Scrollable Content */}
             <div className="overflow-y-auto flex-1 p-6" style={{ maxHeight: 'calc(90vh - 180px)' }}>
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              {/* Vessel and Voyage Information Section */}
+              <div className="mb-6 border border-gray-300 rounded-lg p-4">
+                <h3 className="text-lg font-semibold mb-4">Vessel and Voyage Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      1.1 Name of ship
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.vesselName}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, vesselName: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      1.2 IMO number
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.imoNumber}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, imoNumber: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      1.3 Call sign
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.callSign}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, callSign: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      1.4 Voyage number
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.voyageNumber}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, voyageNumber: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      2. Port of arrival/departure
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.portOfArrivalDeparture}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, portOfArrivalDeparture: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      3. Date of arrival/departure
+                    </label>
+                    <input
+                      type="date"
+                      value={newCrewMember.dateOfArrivalDeparture}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, dateOfArrivalDeparture: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      4. Flag State of ship
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.flagState}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, flagState: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      5. Last port of call
+                    </label>
+                    <input
+                      type="text"
+                      value={newCrewMember.lastPortOfCall}
+                      onChange={(e) => setNewCrewMember({ ...newCrewMember, lastPortOfCall: e.target.value })}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Crew Member Information Section */}
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold mb-4">Crew Member Information</h3>
+                <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Family Name *
@@ -1248,6 +1414,7 @@ const DailyCrewList = () => {
                 />
               </div>
               </div>
+              </div>
             </div>
 
             {/* Fixed Footer */}
@@ -1286,7 +1453,7 @@ const DailyCrewList = () => {
                 onClick={handleAddCrewMember}
                 className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
               >
-                Add Crew Member
+                Add Passenger
               </button>
               </div>
             </div>

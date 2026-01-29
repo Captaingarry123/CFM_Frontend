@@ -4,6 +4,27 @@ import CrewRotationBar from './CrewRotationBar';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+// Hide scrollbar styles
+const hideScrollbarStyle = {
+  scrollbarWidth: 'none', // Firefox
+  msOverflowStyle: 'none', // IE and Edge
+};
+
+// Add global style for WebKit browsers
+if (typeof document !== 'undefined') {
+  const styleId = 'timeline-table-hide-scrollbar';
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+      .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
 const TimelineTable = ({
   vessels,
   ranks,
@@ -24,21 +45,7 @@ const TimelineTable = ({
   
   // Debug: Log props when rotations change
   React.useEffect(() => {
-    console.log('TimelineTable received props:', {
-      vesselsCount: vessels?.length || 0,
-      ranksCount: ranks?.length || 0,
-      rotationsCount: rotations?.length || 0,
-      startDate: startDate?.toISOString(),
-      endDate: endDate?.toISOString()
-    });
-    if (rotations && rotations.length > 0) {
-      console.log('Sample rotation:', {
-        id: rotations[0]._id,
-        vessel: rotations[0].vessel,
-        rank: rotations[0].rank,
-        crew: rotations[0].crew?.fullName
-      });
-    }
+    // Props logging removed
   }, [vessels, ranks, rotations, startDate, endDate]);
   
   // Auto-expand all vessels when they load (only if not already set)
@@ -52,7 +59,6 @@ const TimelineTable = ({
         }
       });
       if (newExpanded.size > 0) {
-        console.log('Auto-expanding vessels:', Array.from(newExpanded));
         setExpandedVessels(newExpanded);
       }
     }
@@ -187,20 +193,6 @@ const TimelineTable = ({
       width: Math.max(0.5, Math.min(100, width)) // Minimum 0.5% width for very compact display (like 90-day bars)
     };
     
-    console.log('Calculated bar position:', {
-      rotationId: rotation._id,
-      crewName: rotation.crew?.fullName,
-      rotationStart: rotationStart.toISOString(),
-      rotationEnd: rotationEnd.toISOString(),
-      rangeStart: rangeStart.toISOString(),
-      rangeEnd: rangeEnd.toISOString(),
-      startOffset,
-      duration,
-      totalDays,
-      leftOffset: result.leftOffset,
-      width: result.width
-    });
-    
     return result;
   };
 
@@ -210,26 +202,8 @@ const TimelineTable = ({
     const filtered = rotations.filter(r => {
       const rotationVesselId = r.vessel?._id?.toString() || r.vessel?._id || r.vessel;
       const matches = rotationVesselId === vesselIdStr && r.rank === rank;
-      if (matches) {
-        console.log('Found rotation for position:', {
-          vesselId: vesselIdStr,
-          rank,
-          rotationId: r._id,
-          crewName: r.crew?.fullName,
-          startDate: r.startDate,
-          endDate: r.endDate
-        });
-      }
       return matches;
     });
-    if (filtered.length === 0 && rotations.length > 0) {
-      console.log('No rotations found for:', { vesselId: vesselIdStr, rank, totalRotations: rotations.length });
-      console.log('Available rotations:', rotations.map(r => ({
-        vesselId: r.vessel?._id?.toString(),
-        rank: r.rank,
-        crewName: r.crew?.fullName
-      })));
-    }
     return filtered;
   };
 
@@ -291,10 +265,9 @@ const TimelineTable = ({
   };
 
   const handleDrop = (e, vesselId, rank) => {
-    console.log('Drop event triggered:', { vesselId, rank, hasOnDrop: !!onDrop, canEdit });
-    
     // Check if this is a rotation drag (not a crew pool drag)
     const isRotationDrag = e.dataTransfer.getData('rotationDrag') === 'true';
+    
     if (isRotationDrag) {
       // Ignore rotation drags - they are handled by CrewRotationBar's handleDragEnd
       e.preventDefault();
@@ -303,7 +276,6 @@ const TimelineTable = ({
     }
     
     if (!onDrop) {
-      console.warn('onDrop handler not available');
       toast.error('You do not have permission to assign crew. Please contact admin to enable assignmentEdit permission.');
       e.preventDefault();
       e.stopPropagation();
@@ -314,16 +286,13 @@ const TimelineTable = ({
     e.stopPropagation();
     
     const crewId = e.dataTransfer.getData('crewId');
-    console.log('Drop data:', { crewId, vesselId, rank });
     
     if (!crewId) {
-      console.error('No crewId in dataTransfer');
       toast.error('Please drag a crew member from the Crew Pool');
       return;
     }
     
     if (!vesselId || !rank) {
-      console.error('Missing vesselId or rank:', { vesselId, rank });
       toast.error('Invalid drop location');
       return;
     }
@@ -336,8 +305,6 @@ const TimelineTable = ({
     const daysOffset = Math.max(0, Math.floor((x / totalWidth) * totalDays));
     const dropDate = new Date(startDate);
     dropDate.setDate(dropDate.getDate() + daysOffset);
-    
-    console.log('Calling onDrop with:', { crewId, vesselId, rank, dropDate: dropDate.toISOString() });
     
     // Call the drop handler
     onDrop(crewId, vesselId, rank, dropDate);
@@ -389,20 +356,23 @@ const TimelineTable = ({
   return (
     <Card style={{ width: '100%', maxWidth: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
       <div 
-        className="overflow-x-auto overflow-y-visible" 
+        className="overflow-x-auto overflow-y-auto hide-scrollbar" 
         style={{ 
           scrollBehavior: 'smooth', 
           width: '100%', 
           maxWidth: '100%',
           minHeight: '400px',
-          flex: 1
+          maxHeight: '80vh',
+          flex: 1,
+          scrollbarWidth: 'none', // Firefox
+          msOverflowStyle: 'none', // IE and Edge
         }}
       >
         <div className="min-w-full" style={{ minWidth: `${256 + timelineMinWidth}px` }}>
           {/* Header Row */}
           {periodFilter === 'daily' ? (
             // Daily view: Two-row header structure
-            <div className="flex flex-col border-b border-gray-200 bg-gray-50 sticky top-0 z-10">
+            <div className="flex flex-col border-b border-gray-200 bg-gray-50">
               {/* Month Header Row */}
               <div className="flex">
                 <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-20">
@@ -480,7 +450,7 @@ const TimelineTable = ({
             </div>
           ) : (
             // Other views: Original single-row header structure
-            <div className="flex border-b border-gray-200 bg-gray-50 sticky top-0 z-10">
+            <div className="flex border-b border-gray-200 bg-gray-50">
               <div className="w-64 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-20">
                 Vessel / Rank
               </div>
@@ -584,20 +554,6 @@ const TimelineTable = ({
                       const vacancyInfo = getVacancyInfo(vesselId, rank);
                       const vacancyMessage = getVacancyMessage(vacancyInfo);
                       
-                      // Debug logging
-                      if (positionRotations.length > 0) {
-                        console.log(`Rendering ${positionRotations.length} rotation(s) for ${vessel.name} - ${rank}`, {
-                          isRankExpanded,
-                          expandedRanksSize: expandedRanks.size,
-                          keyInMap: expandedRanks.has(key),
-                          rotations: positionRotations.map(r => ({
-                            id: r._id,
-                            crew: r.crew?.fullName,
-                            startDate: r.startDate,
-                            endDate: r.endDate
-                          }))
-                        });
-                      }
                     
                     return (
                       <div key={key}>

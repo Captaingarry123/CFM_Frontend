@@ -550,27 +550,49 @@ const ClientVesselOutboundData = () => {
             {selectedItem.crewList && selectedItem.crewList.length > 0 && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Crew List ({selectedItem.crewList.length} members)</label>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 border border-gray-300">
-                    <thead className="bg-gray-50">
+                <div className="overflow-x-auto border border-gray-300 rounded-lg" style={{ maxHeight: '600px' }}>
+                  <table className="min-w-full divide-y divide-gray-200" style={{ minWidth: '2160px' }}>
+                    <thead className="bg-gray-50 sticky top-0 z-10">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">No.</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rank</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nationality</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '60px' }}>No.</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '120px' }}>Family Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '120px' }}>Given Names</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '120px' }}>Rank or Rating</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '120px' }}>Nationality</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Date of Birth</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Place of Birth</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '100px' }}>Gender</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '180px' }}>Nature of ID</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '180px' }}>ID Number</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '130px' }}>Issuing State</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Expiry Date</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Onboard Status</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Signing On Date</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '140px' }}>Signing Off Date</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase border-r border-gray-300 whitespace-nowrap" style={{ minWidth: '120px' }}>Working Hours</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase whitespace-nowrap" style={{ minWidth: '180px' }}>Remarks</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {selectedItem.crewList.map((crew, idx) => (
-                        <tr key={idx}>
-                          <td className="px-3 py-2 text-sm">{crew.sequenceNumber || idx + 1}</td>
-                          <td className="px-3 py-2 text-sm">
-                            {crew.familyName || ''} {crew.givenNames || ''}
-                          </td>
-                          <td className="px-3 py-2 text-sm">{crew.rankOrRating || 'N/A'}</td>
-                          <td className="px-3 py-2 text-sm">{crew.nationality || 'N/A'}</td>
-                          <td className="px-3 py-2 text-sm">{crew.onboardStatus || 'N/A'}</td>
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="px-3 py-2 text-sm text-center border-r border-gray-300">{crew.sequenceNumber || idx + 1}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.familyName || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.givenNames || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.rankOrRating || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.nationality || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.dateOfBirth ? formatDate(crew.dateOfBirth) : 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.placeOfBirth || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.gender || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.identityDocument?.nature || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.identityDocument?.number || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.identityDocument?.issuingState || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.identityDocument?.expiryDate ? formatDate(crew.identityDocument.expiryDate) : 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.onboardStatus || 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.signingOnDate ? formatDate(crew.signingOnDate) : 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.signingOffDate ? formatDate(crew.signingOffDate) : 'N/A'}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.workingHours || 0}</td>
+                          <td className="px-3 py-2 text-sm whitespace-nowrap">{crew.remarks || 'N/A'}</td>
                         </tr>
                       ))}
                     </tbody>

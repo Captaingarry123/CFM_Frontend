@@ -15,7 +15,6 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
     // Always allow drag - permission check will happen on drop
     const crewId = crewMember._id || crewMember.id;
     if (!crewId) {
-      console.error('Crew member missing ID:', crewMember);
       e.preventDefault();
       return;
     }
@@ -30,19 +29,13 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
     e.currentTarget.style.opacity = '0.5';
     e.currentTarget.style.cursor = 'grabbing';
     
-    console.log('Drag started:', {
-      crewId: crewId.toString(),
-      name: crewMember.fullName,
-      rank: crewMember.rank,
-      canEdit: canEdit
-    });
-    
     // Note: vesselId will be determined by the drop target (timeline row)
   };
 
   const handleDragEnd = (e) => {
     // Reset opacity after drag
     e.currentTarget.style.opacity = '1';
+    e.currentTarget.style.cursor = 'grab';
   };
 
   return (
@@ -92,10 +85,14 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
               <p className="text-xs text-gray-400">Drag crew members here to assign them to rotations</p>
             </div>
           ) : (
-            filteredCrew.map(crewMember => (
+            filteredCrew.map(crewMember => {
+              const crewId = crewMember._id || crewMember.id;
+              const isDraggable = canEdit !== false;
+              
+              return (
               <div
-                key={crewMember._id || crewMember.id || `crew-${crewMember.fullName}-${crewMember.rank}`}
-                draggable={true}
+                key={crewId || `crew-${crewMember.fullName}-${crewMember.rank}`}
+                draggable={isDraggable}
                 onDragStart={(e) => handleDragStart(e, crewMember)}
                 onDragEnd={handleDragEnd}
                 onMouseDown={(e) => {
@@ -137,7 +134,8 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                   <div className="text-xs text-blue-600 mt-1">👆 Drag</div>
                 )}
               </div>
-            ))
+            );
+            })
           )}
         </div>
       </div>
