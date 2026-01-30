@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Card } from '../common';
 import CrewRotationBar from './CrewRotationBar';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -42,6 +42,8 @@ const TimelineTable = ({
 }) => {
   const [expandedVessels, setExpandedVessels] = useState(new Set());
   const [expandedRanks, setExpandedRanks] = useState(new Map());
+  const headerScrollRef = useRef(null);
+  const contentScrollRef = useRef(null);
   
   // Debug: Log props when rotations change
   React.useEffect(() => {
@@ -374,21 +376,24 @@ const TimelineTable = ({
 
   return (
     <Card style={{ width: '100%', maxWidth: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      {/* Calendar Header - Fixed */}
       <div 
-        className="overflow-x-auto overflow-y-auto hide-scrollbar" 
+        ref={headerScrollRef}
+        className="border-b border-gray-200 bg-gray-50 overflow-x-auto hide-scrollbar" 
         style={{ 
-          scrollBehavior: 'smooth', 
-          width: '100%', 
-          maxWidth: '100%',
-          minHeight: '400px',
-          maxHeight: '80vh',
-          flex: 1,
-          scrollbarWidth: 'none', // Firefox
-          msOverflowStyle: 'none', // IE and Edge
+          position: 'sticky', 
+          top: 0, 
+          zIndex: 40,
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none'
+        }}
+        onScroll={(e) => {
+          if (contentScrollRef.current) {
+            contentScrollRef.current.scrollLeft = e.target.scrollLeft;
+          }
         }}
       >
-        <div className="min-w-full" style={{ minWidth: `${256 + timelineMinWidth}px` }}>
-          {/* Header Row */}
+        <div className="min-w-full" style={{ minWidth: `${160 + timelineMinWidth}px` }}>
           {periodFilter === 'daily' ? (
             // Daily view: Two-row header structure
             <div className="flex flex-col border-b border-gray-200 bg-gray-50">
@@ -469,7 +474,7 @@ const TimelineTable = ({
             </div>
           ) : (
             // Other views: Original single-row header structure
-            <div className="flex border-b border-gray-200 bg-gray-50">
+            <div className="flex">
               <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}>
                 Vessel / Rank
               </div>
@@ -549,7 +554,28 @@ const TimelineTable = ({
               </div>
             </div>
           )}
+        </div>
+      </div>
 
+      {/* Rotation Bars - Scrollable */}
+      <div 
+        ref={contentScrollRef}
+        className="overflow-x-auto overflow-y-auto" 
+        style={{ 
+          scrollBehavior: 'smooth', 
+          width: '100%', 
+          maxWidth: '100%',
+          minHeight: '400px',
+          maxHeight: '80vh',
+          flex: 1
+        }}
+        onScroll={(e) => {
+          if (headerScrollRef.current) {
+            headerScrollRef.current.scrollLeft = e.target.scrollLeft;
+          }
+        }}
+      >
+        <div className="min-w-full" style={{ minWidth: `${160 + timelineMinWidth}px` }}>
           {/* Rows */}
           <div className="divide-y divide-gray-200">
             {vessels.length === 0 ? (
@@ -720,9 +746,9 @@ const TimelineTable = ({
                       No ranks available
                     </div>
                   )}
-                </div>
-              );
-            })
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

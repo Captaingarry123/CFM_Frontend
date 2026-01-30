@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, Users, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import { Card } from '../components/common';
 import ViewModal from '../components/common/ViewModal';
 
@@ -83,6 +83,10 @@ const ClientVesselOutboundData = () => {
     setViewModalOpen(false);
     setSelectedItem(null);
     setViewType(null);
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   // Get all unique vessels from all staff
@@ -505,6 +509,23 @@ const ClientVesselOutboundData = () => {
         onClose={handleCloseModal}
         title="Daily Crew List Details"
         size="xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors flex items-center gap-2"
+            >
+              <Printer className="h-4 w-4" />
+              Print
+            </button>
+            <button
+              onClick={handleCloseModal}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        }
       >
         {selectedItem && (
           <div className="space-y-6">
@@ -517,15 +538,43 @@ const ClientVesselOutboundData = () => {
                 <label className="block text-sm font-medium text-gray-700">Date</label>
                 <p className="mt-1 text-sm text-gray-900">{formatDate(selectedItem.date)}</p>
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Form Type</label>
+                <p className="mt-1 text-sm text-gray-900">{selectedItem.formType || 'N/A'}</p>
+              </div>
               {selectedItem.vesselInfo && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Form Type</label>
-                    <p className="mt-1 text-sm text-gray-900">{selectedItem.formType || 'N/A'}</p>
+                    <label className="block text-sm font-medium text-gray-700">1.1 Name of ship</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.name || 'N/A'}</p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">IMO Number</label>
+                    <label className="block text-sm font-medium text-gray-700">1.2 IMO Number</label>
                     <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.imoNumber || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">1.3 Call Sign</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.callSign || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">1.4 Voyage Number</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.voyageNumber || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">2. Port of Arrival/Departure</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.portOfArrivalDeparture || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">3. Date of Arrival/Departure</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.dateOfArrivalDeparture ? formatDate(selectedItem.vesselInfo.dateOfArrivalDeparture) : 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">4. Flag State of ship</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.flagState || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">5. Last port of call</label>
+                    <p className="mt-1 text-sm text-gray-900">{selectedItem.vesselInfo.lastPortOfCall || 'N/A'}</p>
                   </div>
                 </>
               )}
