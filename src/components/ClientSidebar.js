@@ -23,7 +23,8 @@ import {
   DollarSign,
   ChevronDown,
   Monitor,
-  Unlock
+  Unlock,
+  MapPin
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -87,6 +88,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       icon: Ship,
       path: '/client/vessel-outbound-data'
     }] : []),
+    { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/client/vessel-locations' },
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
     { 
       id: 'my-fleet', 

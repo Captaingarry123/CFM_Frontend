@@ -40,6 +40,7 @@ import StaffMonitor from './pages/StaffMonitor';
 import StaffVesselOutboundData from './pages/StaffVesselOutboundData';
 import VesselLogin from './pages/VesselLogin';
 import VesselDashboard from './pages/VesselDashboard';
+import VesselLocations from './pages/VesselLocations';
 
 // Payroll Module Pages
 import PayrollDashboard from './modules/payroll/pages/PayrollDashboard';
@@ -61,6 +62,7 @@ const AdminRoutes = () => {
       <Route path="/dashboard" element={<AdminDashboard />} />
       <Route path="/crew" element={<CrewManagement />} />
       <Route path="/clients" element={<ClientManagement />} />
+      <Route path="/vessel-locations" element={<VesselLocations />} />
       <Route path="/fleet-vessel" element={<FleetVesselManagement />} />
       <Route path="/assignments" element={<AdminAssignments />} />
       <Route path="/requests" element={<AdminRequests />} />
@@ -98,6 +100,7 @@ const ClientRoutes = () => {
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/staff-monitor" element={<StaffMonitor />} />
       <Route path="/vessel-outbound-data" element={<StaffVesselOutboundData />} />
+      <Route path="/vessel-locations" element={<VesselLocations />} />
       <Route path="/my-fleet" element={<MyFleet />} />
       <Route path="/my-fleet/planner" element={<CrewVisualPlanner />} />
       <Route path="/my-fleet/notifications" element={<ClientNotifications />} />

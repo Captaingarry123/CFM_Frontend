@@ -22,10 +22,131 @@ const VesselLogin = () => {
         hasPassword: !!data.password
       });
       
+      // Get user's location with improved accuracy
+      let locationData = {};
+      try {
+        // Check if geolocation is supported
+        if (!navigator.geolocation) {
+          console.warn('[FRONTEND VESSEL LOGIN] Geolocation not supported');
+          toast.error('Location access not supported in this browser');
+        } else {
+          // Try to get the most accurate location possible
+          // Use watchPosition to get multiple readings and pick the most accurate one
+          let bestPosition = null;
+          let bestAccuracy = Infinity;
+          let attempts = 0;
+          const maxAttempts = 3;
+          
+          const positionPromise = new Promise((resolve, reject) => {
+            const watchId = navigator.geolocation.watchPosition(
+              (position) => {
+                attempts++;
+                const accuracy = position.coords.accuracy || Infinity;
+                
+                console.log(`[FRONTEND VESSEL LOGIN] Location attempt ${attempts}:`, {
+                  lat: position.coords.latitude,
+                  lng: position.coords.longitude,
+                  accuracy: accuracy,
+                  bestAccuracy: bestAccuracy
+                });
+                
+                // Keep track of the most accurate reading
+                if (accuracy < bestAccuracy) {
+                  bestPosition = position;
+                  bestAccuracy = accuracy;
+                }
+                
+                // If we have a good reading (accuracy < 50 meters) or tried enough times, use it
+                if (accuracy < 50 || attempts >= maxAttempts) {
+                  navigator.geolocation.clearWatch(watchId);
+                  resolve(bestPosition || position);
+                }
+              },
+              (error) => {
+                navigator.geolocation.clearWatch(watchId);
+                if (error.code === error.PERMISSION_DENIED) {
+                  toast.error('Location permission denied. Please allow location access in browser settings.');
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                  toast.error('Location information unavailable.');
+                } else if (error.code === error.TIMEOUT) {
+                  // If timeout but we have a position, use it
+                  if (bestPosition) {
+                    resolve(bestPosition);
+                  } else {
+                    toast.error('Location request timed out. Trying fallback method...');
+                    // Fallback to getCurrentPosition
+                    navigator.geolocation.getCurrentPosition(
+                      resolve,
+                      reject,
+                      {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 0
+                      }
+                    );
+                  }
+                } else {
+                  reject(error);
+                }
+              },
+              {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 0
+              }
+            );
+            
+            // Safety timeout - if watchPosition doesn't resolve in 25 seconds, use getCurrentPosition
+            setTimeout(() => {
+              navigator.geolocation.clearWatch(watchId);
+              if (bestPosition) {
+                resolve(bestPosition);
+              } else {
+                // Fallback to getCurrentPosition
+                navigator.geolocation.getCurrentPosition(
+                  resolve,
+                  reject,
+                  {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                  }
+                );
+              }
+            }, 25000);
+          });
+          
+          const position = await positionPromise;
+          locationData = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          };
+          
+          const accuracy = position.coords.accuracy || 'Unknown';
+          console.log('[FRONTEND VESSEL LOGIN] Final location obtained:', {
+            ...locationData,
+            accuracy: accuracy,
+            attempts: attempts
+          });
+          
+          // Show accuracy info to user
+          if (accuracy && accuracy > 100) {
+            toast(`Location captured (Accuracy: ~${Math.round(accuracy)}m)`, { icon: '⚠️' });
+          } else {
+            toast.success(`Location captured successfully${accuracy ? ` (Accuracy: ~${Math.round(accuracy)}m)` : ''}`);
+          }
+        }
+      } catch (geoError) {
+        console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
+        toast.error('Could not get accurate location. Login will continue without location data.');
+        // Continue without location if geolocation fails
+      }
+      
       // Login using vessel name and password
       const response = await api.post('/auth/vessel/login', {
         vesselName: data.vesselName.trim(),
-        password: data.password
+        password: data.password,
+        ...locationData
       });
 
       console.log('[FRONTEND VESSEL LOGIN] Login response:', response);
