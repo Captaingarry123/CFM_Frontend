@@ -574,11 +574,17 @@ const CrewManagementContent = () => {
         responseType: 'blob',
         timeout: 120000
       });
-      
+
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', selectedCrew.documents.cv.name);
+
+      // Safe filename fallback if document metadata is missing
+      const safeName = (selectedCrew && selectedCrew.documents && selectedCrew.documents.cv && selectedCrew.documents.cv.name)
+        ? selectedCrew.documents.cv.name
+        : `CV_${(selectedCrew && selectedCrew.fullName) ? selectedCrew.fullName.replace(/\s+/g, '_') : crewId}.rtf`;
+
+      link.setAttribute('download', safeName);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -587,10 +593,21 @@ const CrewManagementContent = () => {
       console.error('Error downloading raw CV:', error);
     }
   };
+  // Raw CV functionality removed from UI; handler retained for backward compatibility if needed.
 
   const handleCVFileChange = (event) => {
     const file = event.target.files[0];
     if (file) {
+      // Client-side validation: accept only PDF
+      const name = file.name || '';
+      const type = file.type || '';
+      const isPdf = type.toLowerCase().includes('pdf') || name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        alert('Only PDF files are allowed for CV reupload. Please select a PDF.');
+        event.target.value = null;
+        setCvFile(null);
+        return;
+      }
       setCvFile(file);
     }
   };
@@ -1846,25 +1863,20 @@ const CrewManagementContent = () => {
                                   <Download className="h-3 w-3" />
                                   <span>Download</span>
                                 </button>
-                                <button
-                                  onClick={() => handleDownloadRawCV(selectedCrew._id)}
-                                  className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
-                                  title="Download Raw CV"
-                                >
-                                  <FileText className="h-3 w-3" />
-                                  <span>Raw CV</span>
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setShowDetailModal(false); // Close Crew Details modal
-                                    setShowCVFormatModal(true); // Open Format CV modal
-                                  }}
-                                  className="flex items-center space-x-1 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium"
-                                  title="Format CV"
-                                >
-                                  <FileText className="h-3 w-3" />
-                                  <span>Format</span>
-                                </button>
+                                {/* Raw CV button removed per request */}
+                                {false && (
+                                  <button
+                                    onClick={() => {
+                                      setShowDetailModal(false); // Close Crew Details modal
+                                      setShowCVFormatModal(true); // Open Format CV modal
+                                    }}
+                                    className="flex items-center space-x-1 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs font-medium"
+                                    title="Format CV"
+                                  >
+                                    <FileText className="h-3 w-3" />
+                                    <span>Format</span>
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => {
                                     setShowDetailModal(false);
@@ -2300,7 +2312,7 @@ const CrewManagementContent = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-2">Select New CV File</label>
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx"
+                    accept=".pdf"
                     onChange={handleCVFileChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                   />

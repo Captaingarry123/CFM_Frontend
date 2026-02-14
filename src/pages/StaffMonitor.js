@@ -118,7 +118,7 @@ const StaffMonitor = () => {
     overdue_tasks: 0
   });
   const [kpisLoading, setKpisLoading] = useState(true);
-  
+
   // Crew Stats (My Fleet)
   const [crewStats, setCrewStats] = useState({
     totalCrew: 0,
@@ -130,7 +130,7 @@ const StaffMonitor = () => {
     signedOffCrew: 0
   });
   const [crewStatsLoading, setCrewStatsLoading] = useState(true);
-  
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -150,7 +150,7 @@ const StaffMonitor = () => {
     date_to: ''
   });
   const filtersRef = useRef(filters);
-  
+
   // Keep filtersRef updated
   useEffect(() => {
     filtersRef.current = filters;
@@ -167,76 +167,76 @@ const StaffMonitor = () => {
   // Task assignment modal
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [taskAssignmentStaff, setTaskAssignmentStaff] = useState(null);
-  
+
   // Message modal
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [messageStaff, setMessageStaff] = useState(null);
 
   // Selected rows for bulk actions
   const [selectedRows, setSelectedRows] = useState([]);
-  
+
   // Escalations
   const [escalations, setEscalations] = useState([]);
   const [showEscalations, setShowEscalations] = useState(false);
   const [escalationsLoading, setEscalationsLoading] = useState(false);
-  
+
   // System Notes
   const [systemNotes, setSystemNotes] = useState([]);
   const [showSystemNotes, setShowSystemNotes] = useState(false);
   const [systemNotesLoading, setSystemNotesLoading] = useState(false);
-  
+
   // Saved views
   const [savedViews, setSavedViews] = useState([]);
   const [showSaveViewModal, setShowSaveViewModal] = useState(false);
   const [viewName, setViewName] = useState('');
-  
+
   // Export modal
   const [showExportModal, setShowExportModal] = useState(false);
-  
+
   // Search debounce
   const [searchValue, setSearchValue] = useState('');
-  
+
   // Overdue tasks
   const [overdueTasksCount, setOverdueTasksCount] = useState(0);
-  
+
   // Column visibility state - Default to show required columns per requirements
   const [visibleColumns, setVisibleColumns] = useState([
-    'select', 'photo', 'name', 'role', 'email', 'last_login', 
+    'select', 'photo', 'name', 'role', 'email', 'last_login',
     'today_count', 'actions_completed', 'pending_tasks', 'status', 'performance_bucket', 'actions'
     // Optional columns (can be shown/hidden via Column Visibility modal):
     // 'department', 'task_priority', 'task_type',
     // 'last_activity_date', 'avg_response_time', 'completion_rate', 'performance_score'
   ]);
   const [showColumnVisibilityModal, setShowColumnVisibilityModal] = useState(false);
-  
+
   // Sort state
   const [sortConfig, setSortConfig] = useState({
     column: null,
     direction: 'asc'
   });
-  
+
   // Handle table sort
   const handleTableSort = (newSortConfig) => {
     setSortConfig(newSortConfig);
   };
-  
+
   // Handle column visibility save
   const handleColumnVisibilitySave = (newVisibleColumns) => {
     setVisibleColumns(newVisibleColumns);
     toast.success('Column visibility updated');
   };
-  
+
   // Editing view state
   const [editingViewId, setEditingViewId] = useState(null);
-  
+
   // Modals
   const [showOverdueTasksModal, setShowOverdueTasksModal] = useState(false);
   const [showEscalationAlertsModal, setShowEscalationAlertsModal] = useState(false);
   const [showAdvancedSearchModal, setShowAdvancedSearchModal] = useState(false);
-  
+
   // Active Tab State
   const [activeTab, setActiveTab] = useState('activity');
-  
+
   // Handle update existing view
   const handleUpdateView = (view) => {
     setViewName(view.name);
@@ -258,11 +258,12 @@ const StaffMonitor = () => {
 
   // Fetch KPIs
   const fetchKPIs = useCallback(async () => {
-    if (!user?._id) return;
-    
+    const userId = user?._id || user?.id;
+    if (!userId) return;
+
     try {
       setKpisLoading(true);
-      const data = await getKPIs(user._id, {
+      const data = await getKPIs(userId, {
         date_from: filters.date_from,
         date_to: filters.date_to
       });
@@ -277,11 +278,12 @@ const StaffMonitor = () => {
 
   // Fetch Crew Stats (My Fleet)
   const fetchCrewStats = useCallback(async () => {
-    if (!user?._id) return;
-    
+    const userId = user?._id || user?.id;
+    if (!userId) return;
+
     try {
       setCrewStatsLoading(true);
-      const data = await getCrewStats(user._id);
+      const data = await getCrewStats(userId);
       setCrewStats(data || {
         totalCrew: 0,
         onboardCrew: 0,
@@ -301,7 +303,8 @@ const StaffMonitor = () => {
 
   // Fetch staff list
   const fetchStaffList = useCallback(async () => {
-    if (!user?._id) return;
+    const userId = user?._id || user?.id;
+    if (!userId) return;
 
     try {
       setLoading(true);
@@ -317,15 +320,14 @@ const StaffMonitor = () => {
         date_from: filters.date_from,
         date_to: filters.date_to
       };
-      console.log('[fetchStaffList] Calling API with filters:', currentFilters, 'page:', currentPage);
-      const response = await getStaffList(user._id, currentFilters, {
+      const response = await getStaffList(userId, currentFilters, {
         page: currentPage,
         per_page: perPage
       });
 
       // Filter out any undefined/null entries and remove duplicates by staff_id
       const validStaffList = (response.data || []).filter(staff => staff != null);
-      
+
       // Remove duplicates based on staff_id
       const uniqueStaffMap = new Map();
       validStaffList.forEach(staff => {
@@ -335,17 +337,16 @@ const StaffMonitor = () => {
         }
       });
       const uniqueStaffList = Array.from(uniqueStaffMap.values());
-      
-      console.log('[StaffMonitor] Received staff list:', uniqueStaffList.length, 'items');
-      console.log('[StaffMonitor] Sample staff data:', uniqueStaffList[0]);
-      
+
       setStaffList(uniqueStaffList);
       setTotalPages(response.meta?.total_pages || 1);
       setTotal(response.meta?.total || 0);
-      
+
+      // Force loading to false explicitly
+      setLoading(false);
+
       // Show info message if no staff found
       if (validStaffList.length === 0 && response.meta?.total === 0 && !currentFilters.q && !currentFilters.role && !currentFilters.status) {
-        console.log('[StaffMonitor] No staff records found. Staff must be created by Admin in Client Management.');
       }
     } catch (error) {
       console.error('Error fetching staff list:', error);
@@ -357,11 +358,12 @@ const StaffMonitor = () => {
 
   // Fetch escalations (must be defined before useEffect that uses it)
   const fetchEscalations = useCallback(async () => {
-    if (!user?._id) return;
-    
+    const userId = user?._id || user?.id;
+    if (!userId) return;
+
     try {
       setEscalationsLoading(true);
-      const response = await getEscalations(user._id, 10);
+      const response = await getEscalations(userId, 10);
       setEscalations(response.data || []);
     } catch (error) {
       console.error('Error fetching escalations:', error);
@@ -393,8 +395,8 @@ const StaffMonitor = () => {
   // Fetch staff list when filters or page changes
   useEffect(() => {
     if (user && hasAccess) {
-      console.log('[StaffMonitor] Fetching staff list with filters:', filters);
       fetchStaffList();
+    } else {
     }
   }, [
     filters.role,
@@ -413,16 +415,24 @@ const StaffMonitor = () => {
     fetchStaffList
   ]);
 
-  // Initial load - only once on mount
+  // Initial load - only once on mount (for data NOT dependent on filters)
   useEffect(() => {
-    if (user && hasAccess) {
-      fetchKPIs();
+    const userId = user?._id || user?.id;
+    if (userId && hasAccess) {
+      // KPIs depend on date filters, handled below
       fetchCrewStats();
-      fetchStaffList();
       fetchEscalations();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?._id, hasAccess]); // Only depend on user ID and access, not callbacks
+  }, [user?.id, user?._id, hasAccess]); // Only depend on user ID and access
+
+  // Fetch KPIs when user/access or date filters change
+  useEffect(() => {
+    const userId = user?._id || user?.id;
+    if (userId && hasAccess) {
+      fetchKPIs();
+    }
+  }, [user, hasAccess, filters.date_from, filters.date_to, fetchKPIs]);
 
   // Enhanced realtime updates with polling (DISABLED - No automatic polling)
   // useEffect(() => {
@@ -449,7 +459,7 @@ const StaffMonitor = () => {
   // Fetch overdue tasks count
   const fetchOverdueTasks = useCallback(async () => {
     if (!user?._id) return;
-    
+
     try {
       const response = await api.get(`/v1/clients/${user._id}/tasks`, {
         params: {
@@ -471,7 +481,7 @@ const StaffMonitor = () => {
   //     return () => clearInterval(interval);
   //   }
   // }, [user, hasAccess, isCrewingManager, fetchOverdueTasks]);
-  
+
   // Load overdue tasks only once on mount
   useEffect(() => {
     if (user && hasAccess && isCrewingManager) {
@@ -497,7 +507,7 @@ const StaffMonitor = () => {
     setDatePreset(preset);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     let dateFrom = '';
     let dateTo = new Date().toISOString().split('T')[0]; // Today as default end date
 
@@ -593,11 +603,11 @@ const StaffMonitor = () => {
   // Handle task creation with optimistic UI and realtime updates
   const handleTaskCreated = async (taskData) => {
     const staffId = taskAssignmentStaff?.staff_id;
-    
+
     // Optimistic update - increment pending tasks count
     if (staffId) {
-      setStaffList(prev => prev.map(staff => 
-        staff.staff_id === staffId 
+      setStaffList(prev => prev.map(staff =>
+        staff.staff_id === staffId
           ? { ...staff, pending_tasks: (staff.pending_tasks || 0) + 1 }
           : staff
       ));
@@ -630,8 +640,8 @@ const StaffMonitor = () => {
       console.error('Task creation error:', error);
       // Rollback optimistic updates
       if (staffId) {
-        setStaffList(prev => prev.map(staff => 
-          staff.staff_id === staffId 
+        setStaffList(prev => prev.map(staff =>
+          staff.staff_id === staffId
             ? { ...staff, pending_tasks: Math.max(0, (staff.pending_tasks || 1) - 1) }
             : staff
         ));
@@ -652,9 +662,9 @@ const StaffMonitor = () => {
     }
 
     const staffIds = selectedRows.map(row => row.staff_id);
-    
+
     // Optimistic update - increment pending tasks for all selected staff
-    setStaffList(prev => prev.map(staff => 
+    setStaffList(prev => prev.map(staff =>
       staffIds.includes(staff.staff_id)
         ? { ...staff, pending_tasks: (staff.pending_tasks || 0) + 1 }
         : staff
@@ -675,7 +685,7 @@ const StaffMonitor = () => {
     } catch (error) {
       console.error('Bulk task creation error:', error);
       // Rollback optimistic update
-      setStaffList(prev => prev.map(staff => 
+      setStaffList(prev => prev.map(staff =>
         staffIds.includes(staff.staff_id)
           ? { ...staff, pending_tasks: Math.max(0, (staff.pending_tasks || 1) - 1) }
           : staff
@@ -719,7 +729,7 @@ const StaffMonitor = () => {
     try {
       const staffIds = selectedRows.map(row => row.staff_id);
       const tasksToUpdate = [];
-      
+
       // Get all tasks for selected staff
       for (const staffId of staffIds) {
         try {
@@ -776,7 +786,7 @@ const StaffMonitor = () => {
   // Fetch system notes
   const fetchSystemNotes = useCallback(async () => {
     if (!user?._id) return;
-    
+
     try {
       setSystemNotesLoading(true);
       // For now, we'll use activity log as system notes
@@ -805,7 +815,7 @@ const StaffMonitor = () => {
   // Fetch saved views
   const fetchSavedViews = useCallback(async () => {
     if (!user?._id) return;
-    
+
     try {
       const response = await getSavedViews(user._id);
       setSavedViews(response.data || []);
@@ -986,7 +996,7 @@ const StaffMonitor = () => {
       render: (value, row) => {
         if (!row) return 'Never';
         const loginDate = row.last_login || value;
-        return loginDate 
+        return loginDate
           ? new Date(loginDate).toLocaleDateString()
           : 'Never';
       }
@@ -1291,695 +1301,695 @@ const StaffMonitor = () => {
         {activeTab === 'activity' && (
           <>
             {/* Header Row */}
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div className="flex-1 w-full sm:w-auto">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search staff by name, email, or role..."
-                  value={searchValue}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-            <div className="flex gap-2 w-full sm:w-auto flex-wrap">
-              {selectedRows.length > 0 && (
-                <div className="flex gap-2 items-center">
-                  <span className="text-sm text-gray-600">{selectedRows.length} selected</span>
-                  {isCrewingManager && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setTaskAssignmentStaff(null);
-                        setShowTaskModal(true);
-                      }}
-                    >
-                      <Plus className="h-4 w-4 mr-1" />
-                      Assign to Selected
-                    </Button>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                <div className="flex-1 w-full sm:w-auto">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search staff by name, email, or role..."
+                      value={searchValue}
+                      onChange={(e) => handleSearch(e.target.value)}
+                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto flex-wrap">
+                  {selectedRows.length > 0 && (
+                    <div className="flex gap-2 items-center">
+                      <span className="text-sm text-gray-600">{selectedRows.length} selected</span>
+                      {isCrewingManager && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setTaskAssignmentStaff(null);
+                            setShowTaskModal(true);
+                          }}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Assign to Selected
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleBulkExport}
+                      >
+                        <Download className="h-4 w-4 mr-1" />
+                        Export Selected
+                      </Button>
+                      {isCrewingManager && (
+                        <MenuDropdown
+                          trigger={
+                            <Button size="sm" variant="outline">
+                              Update Task Status
+                              <ChevronDown className="h-4 w-4 ml-1" />
+                            </Button>
+                          }
+                          options={[
+                            {
+                              label: 'Mark as Done',
+                              onClick: () => handleBulkTaskStatusUpdate('done')
+                            },
+                            {
+                              label: 'Mark as In Progress',
+                              onClick: () => handleBulkTaskStatusUpdate('in_progress')
+                            },
+                            {
+                              label: 'Mark as Blocked',
+                              onClick: () => handleBulkTaskStatusUpdate('blocked')
+                            }
+                          ]}
+                        />
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSelectedRows([])}
+                      >
+                        Clear
+                      </Button>
+                    </div>
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleBulkExport}
-                  >
-                    <Download className="h-4 w-4 mr-1" />
-                    Export Selected
-                  </Button>
-                  {isCrewingManager && (
+                  {/* Saved Views Dropdown */}
+                  {savedViews.length > 0 && (
                     <MenuDropdown
                       trigger={
-                        <Button size="sm" variant="outline">
-                          Update Task Status
-                          <ChevronDown className="h-4 w-4 ml-1" />
+                        <Button variant="outline">
+                          <Save className="h-4 w-4 mr-2" />
+                          Saved Views
+                          <ChevronDown className="h-4 w-4 ml-2" />
                         </Button>
                       }
                       options={[
+                        ...savedViews.map(view => ({
+                          label: `📂 ${view.name}`,
+                          onClick: () => handleLoadView(view)
+                        })),
+                        { label: '---', disabled: true },
+                        ...savedViews.map(view => ({
+                          label: `✏️ Update: ${view.name}`,
+                          onClick: () => handleUpdateView(view)
+                        })),
+                        ...savedViews.map(view => ({
+                          label: `🗑️ Delete: ${view.name}`,
+                          onClick: () => handleDeleteView(view._id, view.name)
+                        })),
+                        { label: '---', disabled: true },
                         {
-                          label: 'Mark as Done',
-                          onClick: () => handleBulkTaskStatusUpdate('done')
-                        },
-                        {
-                          label: 'Mark as In Progress',
-                          onClick: () => handleBulkTaskStatusUpdate('in_progress')
-                        },
-                        {
-                          label: 'Mark as Blocked',
-                          onClick: () => handleBulkTaskStatusUpdate('blocked')
+                          label: '💾 Save Current View',
+                          onClick: () => {
+                            setEditingViewId(null);
+                            setViewName('');
+                            setShowSaveViewModal(true);
+                          }
                         }
                       ]}
                     />
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setSelectedRows([])}
-                  >
-                    Clear
-                  </Button>
-                </div>
-              )}
-              {/* Saved Views Dropdown */}
-              {savedViews.length > 0 && (
-                <MenuDropdown
-                  trigger={
-                    <Button variant="outline">
+                  {savedViews.length === 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowSaveViewModal(true)}
+                    >
                       <Save className="h-4 w-4 mr-2" />
-                      Saved Views
-                      <ChevronDown className="h-4 w-4 ml-2" />
+                      Save View
                     </Button>
-                  }
-                  options={[
-                    ...savedViews.map(view => ({
-                      label: `📂 ${view.name}`,
-                      onClick: () => handleLoadView(view)
-                    })),
-                    { label: '---', disabled: true },
-                    ...savedViews.map(view => ({
-                      label: `✏️ Update: ${view.name}`,
-                      onClick: () => handleUpdateView(view)
-                    })),
-                    ...savedViews.map(view => ({
-                      label: `🗑️ Delete: ${view.name}`,
-                      onClick: () => handleDeleteView(view._id, view.name)
-                    })),
-                    { label: '---', disabled: true },
-                    {
-                      label: '💾 Save Current View',
-                      onClick: () => {
-                        setEditingViewId(null);
-                        setViewName('');
-                        setShowSaveViewModal(true);
-                      }
-                    }
-                  ]}
-                />
-              )}
-              {savedViews.length === 0 && (
-                <Button
-                  variant="outline"
-                  onClick={() => setShowSaveViewModal(true)}
-                >
-                  <Save className="h-4 w-4 mr-2" />
-                  Save View
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                onClick={() => setShowColumnVisibilityModal(true)}
-                title="Manage Column Visibility"
-              >
-                <Eye className="h-4 w-4 mr-2" />
-                Columns
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowQuickFilters(!showQuickFilters)}
-                title="Toggle Quick Filters"
-              >
-                <Filter className="h-4 w-4 mr-2" />
-                Quick Filters
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <Filter className="h-4 w-4 mr-2" />
-                Filters
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleExportCSV}
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Export CSV
-              </Button>
-              {/* Notification Widget */}
-              <NotificationWidget />
-              {/* Overdue Tasks Alert */}
-              {isCrewingManager && (kpis.overdue_tasks || 0) > 0 && (
-                <Button
-                  variant="outline"
-                  onClick={() => setShowOverdueTasksModal(true)}
-                  className="text-red-600 border-red-300 hover:bg-red-50"
-                >
-                  <AlertTriangle className="h-4 w-4 mr-2" />
-                  {kpis.overdue_tasks || 0} Overdue
-                </Button>
-              )}
-              {/* Escalation Alerts */}
-              {isCrewingManager && escalations.length > 0 && (
-                <Button
-                  variant="outline"
-                  onClick={() => setShowEscalationAlertsModal(true)}
-                  className="text-yellow-600 border-yellow-300 hover:bg-yellow-50"
-                >
-                  <AlertTriangle className="h-4 w-4 mr-2" />
-                  {escalations.length} Escalation{escalations.length > 1 ? 's' : ''}
-                </Button>
-              )}
-              {isCrewingManager && (
-                <Button
-                  onClick={() => handleAssignTask()}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Task
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Quick Filters - Toggleable */}
-          {showQuickFilters && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="flex items-center justify-between mb-3">
-                <label className="block text-sm font-medium text-gray-700">
-                  Quick Filters
-                </label>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setShowFilters(!showFilters)}
-                >
-                  {showFilters ? 'Hide' : 'Show'} Advanced Filters
-                </Button>
-              </div>
-            {/* Date Range Presets - Always Visible */}
-            <div className="mb-3">
-              <label className="block text-xs text-gray-600 mb-2">
-                Date Range
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant={datePreset === 'today' ? 'default' : 'outline'}
-                  onClick={() => handleDatePresetChange('today')}
-                >
-                  Today
-                </Button>
-                <Button
-                  size="sm"
-                  variant={datePreset === 'this_week' ? 'default' : 'outline'}
-                  onClick={() => handleDatePresetChange('this_week')}
-                >
-                  This Week
-                </Button>
-                <Button
-                  size="sm"
-                  variant={datePreset === 'this_month' ? 'default' : 'outline'}
-                  onClick={() => handleDatePresetChange('this_month')}
-                >
-                  This Month
-                </Button>
-                <Button
-                  size="sm"
-                  variant={datePreset === 'custom' || datePreset === '' ? 'default' : 'outline'}
-                  onClick={() => handleDatePresetChange('custom')}
-                >
-                  Custom
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDatePresetChange('')}
-                >
-                  Clear
-                </Button>
-              </div>
-            </div>
-          </div>
-          )}
-
-          {/* Active Filter Chips */}
-          {(filters.role || filters.status || filters.activity_type || filters.performance_bucket || filters.task_priority || filters.task_type || filters.date_from || filters.date_to || filters.q) && (
-            <div className="mt-2 pt-2 border-t border-gray-200">
-              <div className="flex flex-wrap gap-2 items-center">
-                <span className="text-sm text-gray-600 font-medium">Active filters:</span>
-                {filters.q && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Search: {filters.q}
-                    <button
-                      onClick={() => {
-                        setSearchValue('');
-                        handleFilterChange('q', '');
-                      }}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.role && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Role: {filters.role}
-                    <button
-                      onClick={() => handleFilterChange('role', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.status && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Status: {filters.status}
-                    <button
-                      onClick={() => handleFilterChange('status', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.activity_type && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Activity: {filters.activity_type}
-                    <button
-                      onClick={() => handleFilterChange('activity_type', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.performance_bucket && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Performance: {filters.performance_bucket}
-                    <button
-                      onClick={() => handleFilterChange('performance_bucket', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.task_priority && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Priority: {filters.task_priority}
-                    <button
-                      onClick={() => handleFilterChange('task_priority', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {filters.task_type && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Task Type: {filters.task_type}
-                    <button
-                      onClick={() => handleFilterChange('task_type', '')}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {(filters.date_from || filters.date_to) && (
-                  <Badge variant="default" className="flex items-center gap-1">
-                    Date: {filters.date_from || '...'} to {filters.date_to || '...'}
-                    <button
-                      onClick={() => {
-                        handleFilterChange('date_from', '');
-                        handleFilterChange('date_to', '');
-                        setDatePreset('');
-                      }}
-                      className="ml-1 hover:text-gray-900"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setFilters({
-                      q: '',
-                      role: '',
-                      status: '',
-                      activity_type: '',
-                      performance_bucket: '',
-                      task_priority: '',
-                      task_type: '',
-                      date_from: '',
-                      date_to: ''
-                    });
-                    setSearchValue('');
-                    setDatePreset('');
-                  }}
-                >
-                  Clear all
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Advanced Filters Panel */}
-          {showFilters && (
-            <div className="mt-4 pt-4 border-t border-gray-200 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Role
-                </label>
-                <select
-                  value={filters.role}
-                  onChange={(e) => handleFilterChange('role', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Roles</option>
-                  <option value="recruiter">Recruiter</option>
-                  <option value="hr">HR</option>
-                  <option value="ops">Ops</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Status
-                </label>
-                <select
-                  value={filters.status}
-                  onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Status</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Performance
-                </label>
-                <select
-                  value={filters.performance_bucket}
-                  onChange={(e) => handleFilterChange('performance_bucket', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Performance</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Task Priority
-                </label>
-                <select
-                  value={filters.task_priority || ''}
-                  onChange={(e) => handleFilterChange('task_priority', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Priorities</option>
-                  <option value="urgent">Urgent</option>
-                  <option value="high">High</option>
-                  <option value="normal">Normal</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Task Type
-                </label>
-                <select
-                  value={filters.task_type || ''}
-                  onChange={(e) => handleFilterChange('task_type', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Types</option>
-                  <option value="shortlist">Shortlist</option>
-                  <option value="book">Booking</option>
-                  <option value="interview">Interview</option>
-                  <option value="request_doc">Document Request</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-              {(datePreset === 'custom' || datePreset === '') && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Date From
-                    </label>
-                    <input
-                      type="date"
-                      value={filters.date_from}
-                      onChange={(e) => handleFilterChange('date_from', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Date To
-                    </label>
-                    <input
-                      type="date"
-                      value={filters.date_to}
-                      onChange={(e) => handleFilterChange('date_to', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </>
-              )}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Activity Type
-                </label>
-                <select
-                  value={filters.activity_type}
-                  onChange={(e) => handleFilterChange('activity_type', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">All Activities</option>
-                  <option value="shortlist">Shortlists</option>
-                  <option value="book">Bookings</option>
-                  <option value="interview">Interviews</option>
-                  <option value="request_doc">Document Requests</option>
-                  <option value="flight_request">Flight Requests</option>
-                </select>
-              </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* KPI Cards - Payroll Style */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-blue-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Active Staff</p>
-                <Users className="h-5 w-5 text-blue-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : kpis.active_staff}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-500 to-green-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Tasks Completed Today</p>
-                <CheckCircle className="h-5 w-5 text-green-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : kpis.tasks_completed_today}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Pending Tasks</p>
-                <Clock className="h-5 w-5 text-yellow-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : kpis.pending_tasks}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-purple-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Interviews Scheduled</p>
-                <Calendar className="h-5 w-5 text-purple-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : kpis.interviews_scheduled}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-indigo-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Shortlists Created</p>
-                <FileText className="h-5 w-5 text-indigo-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : kpis.shortlists_created}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 to-teal-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Bookings Created</p>
-                <Briefcase className="h-5 w-5 text-teal-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : (kpis.bookings_created || 0)}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-cyan-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Docs Requested</p>
-                <FileText className="h-5 w-5 text-cyan-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : (kpis.docs_requested || 0)}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-sky-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Flight Requests</p>
-                <Plane className="h-5 w-5 text-sky-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : (kpis.flight_requests_created || 0)}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-500 to-red-600"></div>
-            <div className="pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-600">Overdue Tasks</p>
-                <AlertTriangle className="h-5 w-5 text-red-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {kpisLoading ? '...' : (kpis.overdue_tasks || 0)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Grid - Payroll Style */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column - Staff Activity Table */}
-          <div className={`lg:col-span-2 ${showDetailPanel && selectedStaff ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
-            <Card className="h-full flex flex-col" padding={false}>
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-3 px-4 pt-4">
-                <h2 className="text-lg font-semibold text-gray-900">Staff Activity</h2>
-                <div className="flex gap-2">
+                  )}
                   <Button
-                    variant="ghost"
-                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowColumnVisibilityModal(true)}
+                    title="Manage Column Visibility"
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    Columns
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowQuickFilters(!showQuickFilters)}
+                    title="Toggle Quick Filters"
+                  >
+                    <Filter className="h-4 w-4 mr-2" />
+                    Quick Filters
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowFilters(!showFilters)}
+                  >
+                    <Filter className="h-4 w-4 mr-2" />
+                    Filters
+                  </Button>
+                  <Button
+                    variant="outline"
                     onClick={handleExportCSV}
                   >
                     <Download className="h-4 w-4 mr-2" />
-                    Export
+                    Export CSV
                   </Button>
+                  {/* Notification Widget */}
+                  <NotificationWidget />
+                  {/* Overdue Tasks Alert */}
+                  {isCrewingManager && (kpis.overdue_tasks || 0) > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowOverdueTasksModal(true)}
+                      className="text-red-600 border-red-300 hover:bg-red-50"
+                    >
+                      <AlertTriangle className="h-4 w-4 mr-2" />
+                      {kpis.overdue_tasks || 0} Overdue
+                    </Button>
+                  )}
+                  {/* Escalation Alerts */}
+                  {isCrewingManager && escalations.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowEscalationAlertsModal(true)}
+                      className="text-yellow-600 border-yellow-300 hover:bg-yellow-50"
+                    >
+                      <AlertTriangle className="h-4 w-4 mr-2" />
+                      {escalations.length} Escalation{escalations.length > 1 ? 's' : ''}
+                    </Button>
+                  )}
+                  {isCrewingManager && (
+                    <Button
+                      onClick={() => handleAssignTask()}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Task
+                    </Button>
+                  )}
                 </div>
               </div>
-              
-              {total === 0 && !loading && !filters.q && !filters.role && !filters.status ? (
-                <div className="p-8 text-center">
-                  <Users className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No Staff Records Found</h3>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Staff members need to be created by Admin in the Client Management section.
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    Once staff records are created, they will appear here with their activity data, tasks, and KPIs.
+
+              {/* Quick Filters - Toggleable */}
+              {showQuickFilters && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Quick Filters
+                    </label>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setShowFilters(!showFilters)}
+                    >
+                      {showFilters ? 'Hide' : 'Show'} Advanced Filters
+                    </Button>
+                  </div>
+                  {/* Date Range Presets - Always Visible */}
+                  <div className="mb-3">
+                    <label className="block text-xs text-gray-600 mb-2">
+                      Date Range
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant={datePreset === 'today' ? 'default' : 'outline'}
+                        onClick={() => handleDatePresetChange('today')}
+                      >
+                        Today
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={datePreset === 'this_week' ? 'default' : 'outline'}
+                        onClick={() => handleDatePresetChange('this_week')}
+                      >
+                        This Week
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={datePreset === 'this_month' ? 'default' : 'outline'}
+                        onClick={() => handleDatePresetChange('this_month')}
+                      >
+                        This Month
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={datePreset === 'custom' || datePreset === '' ? 'default' : 'outline'}
+                        onClick={() => handleDatePresetChange('custom')}
+                      >
+                        Custom
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDatePresetChange('')}
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Active Filter Chips */}
+              {(filters.role || filters.status || filters.activity_type || filters.performance_bucket || filters.task_priority || filters.task_type || filters.date_from || filters.date_to || filters.q) && (
+                <div className="mt-2 pt-2 border-t border-gray-200">
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <span className="text-sm text-gray-600 font-medium">Active filters:</span>
+                    {filters.q && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Search: {filters.q}
+                        <button
+                          onClick={() => {
+                            setSearchValue('');
+                            handleFilterChange('q', '');
+                          }}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.role && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Role: {filters.role}
+                        <button
+                          onClick={() => handleFilterChange('role', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.status && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Status: {filters.status}
+                        <button
+                          onClick={() => handleFilterChange('status', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.activity_type && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Activity: {filters.activity_type}
+                        <button
+                          onClick={() => handleFilterChange('activity_type', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.performance_bucket && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Performance: {filters.performance_bucket}
+                        <button
+                          onClick={() => handleFilterChange('performance_bucket', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.task_priority && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Priority: {filters.task_priority}
+                        <button
+                          onClick={() => handleFilterChange('task_priority', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {filters.task_type && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Task Type: {filters.task_type}
+                        <button
+                          onClick={() => handleFilterChange('task_type', '')}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    {(filters.date_from || filters.date_to) && (
+                      <Badge variant="default" className="flex items-center gap-1">
+                        Date: {filters.date_from || '...'} to {filters.date_to || '...'}
+                        <button
+                          onClick={() => {
+                            handleFilterChange('date_from', '');
+                            handleFilterChange('date_to', '');
+                            setDatePreset('');
+                          }}
+                          className="ml-1 hover:text-gray-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setFilters({
+                          q: '',
+                          role: '',
+                          status: '',
+                          activity_type: '',
+                          performance_bucket: '',
+                          task_priority: '',
+                          task_type: '',
+                          date_from: '',
+                          date_to: ''
+                        });
+                        setSearchValue('');
+                        setDatePreset('');
+                      }}
+                    >
+                      Clear all
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Advanced Filters Panel */}
+              {showFilters && (
+                <div className="mt-4 pt-4 border-t border-gray-200 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Role
+                      </label>
+                      <select
+                        value={filters.role}
+                        onChange={(e) => handleFilterChange('role', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Roles</option>
+                        <option value="recruiter">Recruiter</option>
+                        <option value="hr">HR</option>
+                        <option value="ops">Ops</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Status
+                      </label>
+                      <select
+                        value={filters.status}
+                        onChange={(e) => handleFilterChange('status', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Performance
+                      </label>
+                      <select
+                        value={filters.performance_bucket}
+                        onChange={(e) => handleFilterChange('performance_bucket', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Performance</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Task Priority
+                      </label>
+                      <select
+                        value={filters.task_priority || ''}
+                        onChange={(e) => handleFilterChange('task_priority', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Priorities</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="high">High</option>
+                        <option value="normal">Normal</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Task Type
+                      </label>
+                      <select
+                        value={filters.task_type || ''}
+                        onChange={(e) => handleFilterChange('task_type', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Types</option>
+                        <option value="shortlist">Shortlist</option>
+                        <option value="book">Booking</option>
+                        <option value="interview">Interview</option>
+                        <option value="request_doc">Document Request</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    {(datePreset === 'custom' || datePreset === '') && (
+                      <>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Date From
+                          </label>
+                          <input
+                            type="date"
+                            value={filters.date_from}
+                            onChange={(e) => handleFilterChange('date_from', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Date To
+                          </label>
+                          <input
+                            type="date"
+                            value={filters.date_to}
+                            onChange={(e) => handleFilterChange('date_to', e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Activity Type
+                      </label>
+                      <select
+                        value={filters.activity_type}
+                        onChange={(e) => handleFilterChange('activity_type', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">All Activities</option>
+                        <option value="shortlist">Shortlists</option>
+                        <option value="book">Bookings</option>
+                        <option value="interview">Interviews</option>
+                        <option value="request_doc">Document Requests</option>
+                        <option value="flight_request">Flight Requests</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* KPI Cards - Payroll Style */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-blue-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Active Staff</p>
+                    <Users className="h-5 w-5 text-blue-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : kpis.active_staff}
                   </p>
                 </div>
-              ) : (
-                <>
-                  <div className="px-4">
-                    <Table
-                      columns={columns}
-                      data={staffList}
-                      loading={loading}
-                      emptyMessage={filters.q || filters.role || filters.status 
-                        ? "No staff found matching your filters" 
-                        : "No staff found"}
-                      onRowClick={handleRowClick}
-                      onSort={handleTableSort}
-                    />
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-500 to-green-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Tasks Completed Today</p>
+                    <CheckCircle className="h-5 w-5 text-green-500" />
                   </div>
-                  <div className="px-4 pb-4">
-                    <TableFooter
-                      currentPage={currentPage}
-                      totalPages={totalPages}
-                      totalItems={total}
-                      itemsPerPage={perPage}
-                      onPageChange={setCurrentPage}
-                    />
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : kpis.tasks_completed_today}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Pending Tasks</p>
+                    <Clock className="h-5 w-5 text-yellow-500" />
                   </div>
-                </>
-              )}
-            </Card>
-          </div>
-
-          {/* Right Column - Staff Detail Panel */}
-          {showDetailPanel && selectedStaff && (
-            <div className="lg:col-span-1">
-              <Card className="h-full" padding={false}>
-                <StaffDetailPanel
-                  staffId={selectedStaff.staff_id}
-                  isOpen={showDetailPanel}
-                  onClose={() => {
-                    setShowDetailPanel(false);
-                    setSelectedStaff(null);
-                    setRefreshDetailPanel(null);
-                  }}
-                  onAssignTask={handleAssignTask}
-                  isCrewingManager={isCrewingManager}
-                  isSidePanel={true}
-                  onRefresh={setRefreshDetailPanel}
-                  onTaskStatusChange={handleTaskStatusChange}
-                />
-              </Card>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : kpis.pending_tasks}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-purple-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Interviews Scheduled</p>
+                    <Calendar className="h-5 w-5 text-purple-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : kpis.interviews_scheduled}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-indigo-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Shortlists Created</p>
+                    <FileText className="h-5 w-5 text-indigo-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : kpis.shortlists_created}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 to-teal-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Bookings Created</p>
+                    <Briefcase className="h-5 w-5 text-teal-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : (kpis.bookings_created || 0)}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-cyan-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Docs Requested</p>
+                    <FileText className="h-5 w-5 text-cyan-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : (kpis.docs_requested || 0)}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-sky-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Flight Requests</p>
+                    <Plane className="h-5 w-5 text-sky-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : (kpis.flight_requests_created || 0)}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-500 to-red-600"></div>
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600">Overdue Tasks</p>
+                    <AlertTriangle className="h-5 w-5 text-red-500" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {kpisLoading ? '...' : (kpis.overdue_tasks || 0)}
+                  </p>
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+
+            {/* Main Content Grid - Payroll Style */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Column - Staff Activity Table */}
+              <div className={`lg:col-span-2 ${showDetailPanel && selectedStaff ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
+                <Card className="h-full flex flex-col" padding={false}>
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-3 px-4 pt-4">
+                    <h2 className="text-lg font-semibold text-gray-900">Staff Activity</h2>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleExportCSV}
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Export
+                      </Button>
+                    </div>
+                  </div>
+
+                  {total === 0 && !loading && !filters.q && !filters.role && !filters.status ? (
+                    <div className="p-8 text-center">
+                      <Users className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">No Staff Records Found</h3>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Staff members need to be created by Admin in the Client Management section.
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Once staff records are created, they will appear here with their activity data, tasks, and KPIs.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="px-4">
+                        <Table
+                          columns={columns}
+                          data={staffList}
+                          loading={loading}
+                          emptyMessage={filters.q || filters.role || filters.status
+                            ? "No staff found matching your filters"
+                            : "No staff found"}
+                          onRowClick={handleRowClick}
+                          onSort={handleTableSort}
+                        />
+                      </div>
+                      <div className="px-4 pb-4">
+                        <TableFooter
+                          currentPage={currentPage}
+                          totalPages={totalPages}
+                          totalItems={total}
+                          itemsPerPage={perPage}
+                          onPageChange={setCurrentPage}
+                        />
+                      </div>
+                    </>
+                  )}
+                </Card>
+              </div>
+
+              {/* Right Column - Staff Detail Panel */}
+              {showDetailPanel && selectedStaff && (
+                <div className="lg:col-span-1">
+                  <Card className="h-full" padding={false}>
+                    <StaffDetailPanel
+                      staffId={selectedStaff.staff_id}
+                      isOpen={showDetailPanel}
+                      onClose={() => {
+                        setShowDetailPanel(false);
+                        setSelectedStaff(null);
+                        setRefreshDetailPanel(null);
+                      }}
+                      onAssignTask={handleAssignTask}
+                      isCrewingManager={isCrewingManager}
+                      isSidePanel={true}
+                      onRefresh={setRefreshDetailPanel}
+                      onTaskStatusChange={handleTaskStatusChange}
+                    />
+                  </Card>
+                </div>
+              )}
+            </div>
           </>
         )}
 
@@ -1992,7 +2002,7 @@ const StaffMonitor = () => {
               {/* Performance Metrics Chart */}
               <div>
                 <h3 className="text-md font-semibold text-gray-900 mb-4">Performance Metrics</h3>
-                <PerformanceChart 
+                <PerformanceChart
                   data={staffList.map(staff => ({
                     date: staff.name?.substring(0, 10) || 'N/A',
                     score: staff.performance_score || 0,
@@ -2004,7 +2014,7 @@ const StaffMonitor = () => {
               {/* Staff Activity Chart */}
               <div>
                 <h3 className="text-md font-semibold text-gray-900 mb-4">Staff Activity Overview</h3>
-                <ActivityChart 
+                <ActivityChart
                   data={staffList.map(staff => ({
                     date: staff.name?.substring(0, 10) || 'N/A',
                     shortlists: staff.today_count || 0,
@@ -2028,7 +2038,7 @@ const StaffMonitor = () => {
               {/* Response Time Chart */}
               <div>
                 <h3 className="text-md font-semibold text-gray-900 mb-4">Average Response Time</h3>
-                <ResponseTimeChart 
+                <ResponseTimeChart
                   data={staffList
                     .filter(s => s.avg_response_time)
                     .map(staff => ({
@@ -2048,108 +2058,108 @@ const StaffMonitor = () => {
               <h2 className="text-lg font-semibold text-gray-900">My Fleet - Crew Statistics</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Total Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-blue-100 rounded-lg">
-                    <Users className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.totalCrew}
-                    </p>
+              {/* Total Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <Users className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Total Crew</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.totalCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Onboard Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-green-100 rounded-lg">
-                    <Ship className="h-5 w-5 text-green-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.onboardCrew}
-                    </p>
+              {/* Onboard Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Ship className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.onboardCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Active Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-emerald-100 rounded-lg">
-                    <UserCheck className="h-5 w-5 text-emerald-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Active Crew</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.activeCrew}
-                    </p>
+              {/* Active Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-emerald-100 rounded-lg">
+                      <UserCheck className="h-5 w-5 text-emerald-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Active Crew</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.activeCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Reliever Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-purple-100 rounded-lg">
-                    <UserPlus className="h-5 w-5 text-purple-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Reliever Crew</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.relieverCrew}
-                    </p>
+              {/* Reliever Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <UserPlus className="h-5 w-5 text-purple-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Reliever Crew</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.relieverCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Returnees Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-orange-100 rounded-lg">
-                    <RotateCcw className="h-5 w-5 text-orange-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Returnees</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.returneesCrew}
-                    </p>
+              {/* Returnees Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-orange-100 rounded-lg">
+                      <RotateCcw className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Returnees</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.returneesCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Signed Off Crew Card */}
-            <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="p-2 bg-gray-100 rounded-lg">
-                    <LogOut className="h-5 w-5 text-gray-600" />
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-xs font-medium text-gray-600">Signed Off</p>
-                    <p className="text-xl font-semibold text-gray-900">
-                      {crewStatsLoading ? '...' : crewStats.signedOffCrew}
-                    </p>
+              {/* Signed Off Crew Card */}
+              <div className="bg-white rounded-lg shadow p-4 hover:shadow-lg transition-shadow duration-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-gray-100 rounded-lg">
+                      <LogOut className="h-5 w-5 text-gray-600" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-xs font-medium text-gray-600">Signed Off</p>
+                      <p className="text-xl font-semibold text-gray-900">
+                        {crewStatsLoading ? '...' : crewStats.signedOffCrew}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
           </Card>
         )}
 
@@ -2160,119 +2170,119 @@ const StaffMonitor = () => {
         {/* Footer Section - Recent Escalations & System Notes (Hidden for Vessel Outbound Data tab) */}
         {activeTab !== 'vessel-outbound' && (
           <div className="space-y-4">
-          {/* Recent Escalations */}
-          <div className="bg-white rounded-lg shadow">
-            <button
-              onClick={() => setShowEscalations(!showEscalations)}
-              className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-yellow-600" />
-                <span className="font-semibold text-gray-900">
-                  Recent Escalations ({escalations.length})
-                </span>
-              </div>
-              {showEscalations ? (
-                <ChevronUp className="h-5 w-5 text-gray-500" />
-              ) : (
-                <ChevronDown className="h-5 w-5 text-gray-500" />
-              )}
-            </button>
-            {showEscalations && (
-              <div className="border-t border-gray-200 p-4">
-                {escalationsLoading ? (
-                  <div className="text-center py-4">
-                    <Loading />
-                  </div>
-                ) : escalations.length > 0 ? (
-                  <div className="space-y-2">
-                    {escalations.map((escalation) => (
-                      <div
-                        key={escalation._id}
-                        className="flex items-start gap-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200"
-                      >
-                        <AlertTriangle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-gray-900">
-                            {escalation.type} - {escalation.staff_id?.fullName || escalation.staff_name || 'Unassigned'}
-                          </p>
-                          <p className="text-xs text-gray-600 mt-1">
-                            {escalation.meta?.escalated_reason || escalation.reason || 'No reason provided'}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-1">
-                            {new Date(escalation.meta?.escalated_at || escalation.createdAt || escalation.created_at).toLocaleString()}
-                          </p>
-                        </div>
-                        <Badge variant="warning">Urgent</Badge>
-                      </div>
-                    ))}
-                  </div>
+            {/* Recent Escalations */}
+            <div className="bg-white rounded-lg shadow">
+              <button
+                onClick={() => setShowEscalations(!showEscalations)}
+                className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                  <span className="font-semibold text-gray-900">
+                    Recent Escalations ({escalations.length})
+                  </span>
+                </div>
+                {showEscalations ? (
+                  <ChevronUp className="h-5 w-5 text-gray-500" />
                 ) : (
-                  <p className="text-sm text-gray-500 text-center py-4">
-                    No recent escalations
-                  </p>
+                  <ChevronDown className="h-5 w-5 text-gray-500" />
                 )}
-              </div>
-            )}
-          </div>
+              </button>
+              {showEscalations && (
+                <div className="border-t border-gray-200 p-4">
+                  {escalationsLoading ? (
+                    <div className="text-center py-4">
+                      <Loading />
+                    </div>
+                  ) : escalations.length > 0 ? (
+                    <div className="space-y-2">
+                      {escalations.map((escalation) => (
+                        <div
+                          key={escalation._id}
+                          className="flex items-start gap-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200"
+                        >
+                          <AlertTriangle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">
+                              {escalation.type} - {escalation.staff_id?.fullName || escalation.staff_name || 'Unassigned'}
+                            </p>
+                            <p className="text-xs text-gray-600 mt-1">
+                              {escalation.meta?.escalated_reason || escalation.reason || 'No reason provided'}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(escalation.meta?.escalated_at || escalation.createdAt || escalation.created_at).toLocaleString()}
+                            </p>
+                          </div>
+                          <Badge variant="warning">Urgent</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 text-center py-4">
+                      No recent escalations
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
-          {/* System Notes */}
-          <div className="bg-white rounded-lg shadow">
-            <button
-              onClick={() => setShowSystemNotes(!showSystemNotes)}
-              className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-blue-600" />
-                <span className="font-semibold text-gray-900">
-                  System Notes ({systemNotes.length})
-                </span>
-              </div>
-              {showSystemNotes ? (
-                <ChevronUp className="h-5 w-5 text-gray-500" />
-              ) : (
-                <ChevronDown className="h-5 w-5 text-gray-500" />
-              )}
-            </button>
-            {showSystemNotes && (
-              <div className="border-t border-gray-200 p-4">
-                {systemNotesLoading ? (
-                  <div className="text-center py-4">
-                    <Loading />
-                  </div>
-                ) : systemNotes.length > 0 ? (
-                  <div className="space-y-3">
-                    {systemNotes.map((note, index) => (
-                      <div
-                        key={note._id || note.id || index}
-                        className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
-                      >
-                        <div className="flex-shrink-0">
-                          <div className="h-2 w-2 rounded-full bg-blue-500 mt-2" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-gray-900">
-                            {note.title || note.type || 'System Note'}
-                          </p>
-                          <p className="text-xs text-gray-600 mt-1">
-                            {note.content || note.message || note.description || 'No content'}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-1">
-                            {new Date(note.createdAt || note.created_at || note.timestamp).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            {/* System Notes */}
+            <div className="bg-white rounded-lg shadow">
+              <button
+                onClick={() => setShowSystemNotes(!showSystemNotes)}
+                className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-blue-600" />
+                  <span className="font-semibold text-gray-900">
+                    System Notes ({systemNotes.length})
+                  </span>
+                </div>
+                {showSystemNotes ? (
+                  <ChevronUp className="h-5 w-5 text-gray-500" />
                 ) : (
-                  <p className="text-sm text-gray-500 text-center py-4">
-                    No system notes available
-                  </p>
+                  <ChevronDown className="h-5 w-5 text-gray-500" />
                 )}
-              </div>
-            )}
+              </button>
+              {showSystemNotes && (
+                <div className="border-t border-gray-200 p-4">
+                  {systemNotesLoading ? (
+                    <div className="text-center py-4">
+                      <Loading />
+                    </div>
+                  ) : systemNotes.length > 0 ? (
+                    <div className="space-y-3">
+                      {systemNotes.map((note, index) => (
+                        <div
+                          key={note._id || note.id || index}
+                          className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
+                        >
+                          <div className="flex-shrink-0">
+                            <div className="h-2 w-2 rounded-full bg-blue-500 mt-2" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">
+                              {note.title || note.type || 'System Note'}
+                            </p>
+                            <p className="text-xs text-gray-600 mt-1">
+                              {note.content || note.message || note.description || 'No content'}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(note.createdAt || note.created_at || note.timestamp).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 text-center py-4">
+                      No system notes available
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         )}
       </div>
 
@@ -2287,8 +2297,8 @@ const StaffMonitor = () => {
           staff={taskAssignmentStaff}
           clientId={user._id}
           isBulk={selectedRows.length > 0 && !taskAssignmentStaff}
-          onTaskCreated={selectedRows.length > 0 && !taskAssignmentStaff 
-            ? handleBulkAssignTask 
+          onTaskCreated={selectedRows.length > 0 && !taskAssignmentStaff
+            ? handleBulkAssignTask
             : handleTaskCreated}
         />
       )}

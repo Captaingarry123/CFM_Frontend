@@ -2,7 +2,7 @@ import {
     AlertCircle,
     Anchor,
     ArrowRightLeft,
-    Calendar, 
+    Calendar,
     CheckCircle,
     ChevronDown,
     ChevronLeft,
@@ -20,7 +20,8 @@ import {
     Upload,
     User,
     Users,
-    X
+    X,
+    Lock
 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import toast from 'react-hot-toast';
@@ -57,7 +58,7 @@ const ClientPortal = () => {
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [showBookingModal, setShowBookingModal] = useState(false);
     const [bookingNotes, setBookingNotes] = useState('');
-    
+
     const [bookingCrewId, setBookingCrewId] = useState(null);
     const [shortlistedCrew, setShortlistedCrew] = useState([]);
     const [requestHistory, setRequestHistory] = useState([]);
@@ -101,13 +102,13 @@ const ClientPortal = () => {
         } else {
             result = crews; // 'all' tab or default
         }
-        
+
         // Filter out crews with active requests from "All Crew" tab
         // They should only appear in "My Requests" tab
         if (activeTab === 'all' && Array.isArray(requestHistory) && requestHistory.length > 0) {
             // Active statuses that indicate a request is in progress
             const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
-            
+
             // Get crew IDs that have any active request (including booking requests)
             const crewsWithActiveRequests = new Set(
                 requestHistory
@@ -124,7 +125,7 @@ const ClientPortal = () => {
                     })
                     .filter(Boolean)
             );
-            
+
             // Filter out crews with active requests (including onboarded)
             if (crewsWithActiveRequests.size > 0) {
                 const beforeFilter = result.length;
@@ -135,13 +136,13 @@ const ClientPortal = () => {
                 console.log('[GET DISPLAYED CREWS] Filtered out', crewsWithActiveRequests.size, 'crews with active requests (from', beforeFilter, 'to', result.length, ')');
             }
         }
-        
+
         // Apply sorting if sortColumn is set
         if (sortColumn && result.length > 0) {
             result = [...result].sort((a, b) => {
                 let aValue = a[sortColumn];
                 let bValue = b[sortColumn];
-                
+
                 // Handle nested properties
                 if (sortColumn === 'crew') {
                     aValue = a.fullName || '';
@@ -150,11 +151,11 @@ const ClientPortal = () => {
                     aValue = a.preferredVesselType || a.vesselType || '';
                     bValue = b.preferredVesselType || b.vesselType || '';
                 }
-                
+
                 // Convert to strings for comparison
                 aValue = String(aValue || '').toLowerCase();
                 bValue = String(bValue || '').toLowerCase();
-                
+
                 if (sortDirection === 'asc') {
                     return aValue.localeCompare(bValue);
                 } else {
@@ -162,7 +163,7 @@ const ClientPortal = () => {
                 }
             });
         }
-        
+
         console.log('[GET DISPLAYED CREWS]', {
             activeTab,
             crewsLength: crews.length,
@@ -172,7 +173,7 @@ const ClientPortal = () => {
             sortDirection,
             result: result.slice(0, 3).map(c => ({ id: c._id, name: c.fullName })) // Log first 3 for debugging
         });
-        
+
         return result;
     };
 
@@ -376,10 +377,10 @@ const ClientPortal = () => {
     const fetchApprovedCrew = async (pageOverride = null) => {
         try {
             setLoading(true);
-            
+
             // Use pageOverride if provided, otherwise use currentPage from state
             const pageToUse = pageOverride !== null ? pageOverride : currentPage;
-            
+
             // Build params - for 'all' tab, don't filter by status (show all available crew)
             // For other tabs or if status is in filters, use that status
             const paramsObj = {
@@ -387,7 +388,7 @@ const ClientPortal = () => {
                 limit: limit,
                 ...filters
             };
-            
+
             // Only add status filter if:
             // 1. Not on 'all' tab AND status not already in filters, OR
             // 2. Status is explicitly in filters (user filtered)
@@ -398,7 +399,7 @@ const ClientPortal = () => {
             if (activeTab === 'all' && paramsObj.status) {
                 delete paramsObj.status;
             }
-            
+
             const params = new URLSearchParams(paramsObj);
 
             // Add timeout to prevent hanging (30 seconds max)
@@ -417,7 +418,7 @@ const ClientPortal = () => {
 
             // Merge contract documents into new data (defensive: ensure array)
             const incomingCrews = Array.isArray(response.data?.crews) ? response.data.crews : [];
-            
+
             // Use functional update to access current crews state for contract preservation
             setCrews(prevCrews => {
                 // Preserve contract documents from previous state
@@ -870,21 +871,22 @@ const ClientPortal = () => {
                 urgency: 'normal'
             });
             toast.success('Booking request submitted successfully! Admin will review and respond soon.');
-            
+
             // Close modal
             setShowBookingModal(false);
             setBookingNotes('');
             setBookingCrewId(null);
-            
+
             // Reset to page 1 to ensure we see updated list
             setCurrentPage(1);
-            
+
             // Refresh request history and crew lists to update UI immediately
             // Pass page 1 explicitly to ensure we fetch from page 1 even if state hasn't updated yet
             await Promise.all([
                 fetchRequestHistory(),
-                fetchShortlistedCrew(),
-                fetchApprovedCrew(1) // Force page 1 for immediate refresh
+                fetchShortlistedCrew()
+                // Intentionally do NOT refresh approved crew here to avoid showing 'Approved' status
+                // until admin actually approves the client request.
             ]);
         } catch (error) {
             console.error('Error booking crew:', error);
@@ -915,7 +917,7 @@ const ClientPortal = () => {
         // Check if Interview Request or Booking Request already exists (only one can be sent at a time)
         const hasInterview = hasInterviewRequest(selectedCrew._id);
         const hasBooking = hasBookingRequest(selectedCrew._id);
-        
+
         // Prevent sending "Booking and Interview Request" if Interview or Booking already exists
         if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
             toast.error(`You have already sent a ${hasInterview ? 'Interview' : 'Booking'} Request for this crew member. Only one request can be sent at a time.`);
@@ -937,14 +939,14 @@ const ClientPortal = () => {
             setShowRequestModal(false);
             // Close View Details modal as well
             setShowDetailModal(false);
-            
+
             // If it's a Booking Request, reset to page 1 and refresh to remove crew from list
-            const isBookingRequest = requestForm.requestType === 'Booking Request' || 
-                                     requestForm.requestType === 'Booking and Interview Request';
+            const isBookingRequest = requestForm.requestType === 'Booking Request' ||
+                requestForm.requestType === 'Booking and Interview Request';
             if (isBookingRequest) {
                 setCurrentPage(1);
             }
-            
+
             await fetchRequestHistory();
             // Refresh crew lists to update button states
             // For booking requests, force page 1 to ensure crew is removed from view
@@ -1305,7 +1307,7 @@ const ClientPortal = () => {
 
             // Get content type from response headers
             const contentType = response.headers['content-type'] || 'application/pdf';
-            
+
             // Quick validation - check if it's JSON error (fast check)
             if (contentType.includes('application/json')) {
                 try {
@@ -1320,7 +1322,7 @@ const ClientPortal = () => {
                     // If parsing fails, might not be JSON - continue
                 }
             }
-            
+
             // Validate that we have actual blob data
             if (!response.data || !(response.data instanceof Blob)) {
                 throw new Error('Invalid document data received');
@@ -1334,35 +1336,35 @@ const ClientPortal = () => {
             // Create blob with proper MIME type - preserve original content type
             // This is important for Word documents and other file types
             const blobType = contentType || 'application/pdf';
-            
+
             const blob = new Blob([response.data], { type: blobType });
-            
+
             // Create blob URL immediately (very fast operation)
             const blobUrl = window.URL.createObjectURL(blob);
-            
+
             // Dismiss loading toast
             toast.dismiss('view-document');
 
             // Set document URL and show modal immediately (no delays)
-                setDocumentUrl(blobUrl);
-                setDocumentType(docType);
-                setDocumentContentType(contentType);
-                setCurrentCrewId(crewId);
-                setDocumentLoading(false);
-                setDocumentError(false);
-                setShowDocumentModal(true);
-            
-            console.log('[DEBUG] PDF loaded:', { 
-                size: blob.size, 
+            setDocumentUrl(blobUrl);
+            setDocumentType(docType);
+            setDocumentContentType(contentType);
+            setCurrentCrewId(crewId);
+            setDocumentLoading(false);
+            setDocumentError(false);
+            setShowDocumentModal(true);
+
+            console.log('[DEBUG] PDF loaded:', {
+                size: blob.size,
                 type: blob.type,
                 time: new Date().toISOString()
             });
 
-            console.log('[DEBUG] Viewing document:', { 
-                crewId, 
-                docType, 
-                endpoint, 
-                contentType, 
+            console.log('[DEBUG] Viewing document:', {
+                crewId,
+                docType,
+                endpoint,
+                contentType,
                 blobSize: blob.size,
                 blobUrl: blobUrl.substring(0, 50) + '...'
             });
@@ -1374,9 +1376,9 @@ const ClientPortal = () => {
                 status: error.response?.status,
                 headers: error.response?.headers
             });
-            
+
             toast.dismiss('view-document');
-            
+
             // Try to extract error message from blob if it's a JSON error
             let errorMessage = error.message || 'Unknown error';
             if (error.response?.data instanceof Blob) {
@@ -1390,7 +1392,7 @@ const ClientPortal = () => {
             } else if (error.response?.data?.message) {
                 errorMessage = error.response.data.message;
             }
-            
+
             toast.error('Error viewing document: ' + errorMessage);
             setDocumentError(true);
             setDocumentLoading(false);
@@ -1420,7 +1422,7 @@ const ClientPortal = () => {
                 const crewIdStr = String(row._id);
                 const highlightIdStr = highlightedCrewId ? String(highlightedCrewId) : null;
                 const isHighlighted = highlightIdStr === crewIdStr;
-                
+
                 return (
                     <div className="flex items-center">
                         <div className="mr-4">
@@ -1482,7 +1484,7 @@ const ClientPortal = () => {
                 const isAssigned = isCrewAssigned(row._id);
                 const hasBooking = hasBookingRequest(row._id);
                 const isShortlistedCrew = isShortlisted(row._id);
-                
+
                 return (
                     <div className="flex items-center justify-center">
                         {isAssigned ? (
@@ -1530,8 +1532,8 @@ const ClientPortal = () => {
                             handleShortlist(row._id);
                         }}
                         className={`inline-flex items-center px-2 py-1 border text-xs font-medium rounded-md transition-colors ${isShortlisted(row._id)
-                                ? 'border-red-300 text-red-700 bg-red-50 hover:bg-red-100'
-                                : 'border-gray-300 text-gray-700 bg-gray-50 hover:bg-gray-100'
+                            ? 'border-red-300 text-red-700 bg-red-50 hover:bg-red-100'
+                            : 'border-gray-300 text-gray-700 bg-gray-50 hover:bg-gray-100'
                             }`}
                         title={isShortlisted(row._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
                     >
@@ -1548,8 +1550,8 @@ const ClientPortal = () => {
                                 }}
                                 disabled={!!existingBooking}
                                 className={`inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md transition-colors ${existingBooking
-                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                        : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
+                                    ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
+                                    : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
                                     }`}
                                 title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
                             >
@@ -1599,14 +1601,14 @@ const ClientPortal = () => {
                                         value === 'contract_uploaded' ? 'bg-blue-100 text-blue-800' :
                                             value === 'onboarded' ? 'bg-green-100 text-green-800' :
                                                 'bg-red-100 text-red-800';
-                
+
                 const statusLabel = value === 'approved_to_view' ? 'Approved to View' :
                     value === 'interview_scheduled' ? 'Interview Scheduled' :
                         value === 'contract_requested' ? 'Contract Requested' :
                             value === 'contract_uploaded' ? 'Contract Uploaded' :
                                 value === 'onboarded' ? 'Successfully Onboarded' :
                                     value || 'Unknown';
-                
+
                 return (
                     <div className={`text-xs px-2 py-1 rounded inline-block ${statusClass}`}>
                         {statusLabel}
@@ -1777,509 +1779,548 @@ const ClientPortal = () => {
             className="client-portal-container page-layout-stable"
         >
             <div className={styles.clientPortalContainer}>
-                        {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-blue-100 rounded-lg">
-                                        <Users className="h-3 w-3 text-blue-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Available Crew</p>
-                                        <p className="text-lg font-semibold text-gray-900">{total}</p>
-                                    </div>
-                                </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-pink-100 rounded-lg">
-                                        <Heart className="h-3 w-3 text-pink-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Shortlisted</p>
-                                        <p className="text-lg font-semibold text-gray-900">{shortlistedCrew.length}</p>
-                                    </div>
-                                </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-green-100 rounded-lg">
-                                        <MessageSquare className="h-3 w-3 text-green-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Requests Sent</p>
-                                        <p className="text-lg font-semibold text-gray-900">{Array.isArray(requestHistory) ? requestHistory.length : 0}</p>
-                                    </div>
-                                </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-purple-100 rounded-lg">
-                                        <CheckCircle className="h-3 w-3 text-purple-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Approved</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {Array.isArray(requestHistory) ? requestHistory.filter(r => r.status === 'approved').length : 0}
-                                        </p>
-                                    </div>
-                                </div>
-                            </Card>
+                {/* Stats Bar */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+                    <Card className="hover:shadow-lg transition-shadow duration-200">
+                        <div className="flex items-center">
+                            <div className="p-1 bg-blue-100 rounded-lg">
+                                <Users className="h-3 w-3 text-blue-600" />
+                            </div>
+                            <div className="ml-2">
+                                <p className="text-xs font-medium text-gray-600">Available Crew</p>
+                                <p className="text-lg font-semibold text-gray-900">{total}</p>
+                            </div>
                         </div>
+                    </Card>
+                    <Card className="hover:shadow-lg transition-shadow duration-200">
+                        <div className="flex items-center">
+                            <div className="p-1 bg-pink-100 rounded-lg">
+                                <Heart className="h-3 w-3 text-pink-600" />
+                            </div>
+                            <div className="ml-2">
+                                <p className="text-xs font-medium text-gray-600">Shortlisted</p>
+                                <p className="text-lg font-semibold text-gray-900">{shortlistedCrew.length}</p>
+                            </div>
+                        </div>
+                    </Card>
+                    <Card className="hover:shadow-lg transition-shadow duration-200">
+                        <div className="flex items-center">
+                            <div className="p-1 bg-green-100 rounded-lg">
+                                <MessageSquare className="h-3 w-3 text-green-600" />
+                            </div>
+                            <div className="ml-2">
+                                <p className="text-xs font-medium text-gray-600">Requests Sent</p>
+                                <p className="text-lg font-semibold text-gray-900">{Array.isArray(requestHistory) ? requestHistory.length : 0}</p>
+                            </div>
+                        </div>
+                    </Card>
+                    <Card className="hover:shadow-lg transition-shadow duration-200">
+                        <div className="flex items-center">
+                            <div className="p-1 bg-purple-100 rounded-lg">
+                                <CheckCircle className="h-3 w-3 text-purple-600" />
+                            </div>
+                            <div className="ml-2">
+                                <p className="text-xs font-medium text-gray-600">Approved</p>
+                                <p className="text-lg font-semibold text-gray-900">
+                                    {Array.isArray(requestHistory) ? requestHistory.filter(r => r.status === 'approved').length : 0}
+                                </p>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
 
-                        {/* Search and Filters - Single Row */}
-                        <Card padding={false}>
-                            <div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
-                                    {/* Vessel Type Dropdown */}
-                                    <Dropdown
-                                        // label="Vessel Type"
-                                            value={filters.vesselType}
-                                        onChange={(value) => handleFilterChange('vesselType', value)}
-                                        placeholder="All Vessel Types"
-                                        options={[
-                                            { label: 'All Vessel Types', value: '' },
-                                            ...VESSEL_TYPES.map(type => ({
-                                                label: type,
-                                                value: type
-                                            }))
-                                        ]}
-                                        className="w-full"
-                                    />
+                {/* Search and Filters - Single Row */}
+                <Card padding={false}>
+                    <div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
+                            {/* Vessel Type Dropdown */}
+                            <Dropdown
+                                // label="Vessel Type"
+                                value={filters.vesselType}
+                                onChange={(value) => handleFilterChange('vesselType', value)}
+                                placeholder="All Vessel Types"
+                                options={[
+                                    { label: 'All Vessel Types', value: '' },
+                                    ...VESSEL_TYPES.map(type => ({
+                                        label: type,
+                                        value: type
+                                    }))
+                                ]}
+                                className="w-full"
+                            />
 
-                                    {/* Availability Date */}
-                                    <div className="relative dateInputWrapper">
-                                        <input
-                                            type="date"
-                                            placeholder="mm/dd/yyyy"
-                                            value={filters.availabilityDate}
-                                            onChange={(e) => handleFilterChange('availabilityDate', e.target.value)}
-                                            className="w-full pl-3 pr-10 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-gray-400 transition-colors duration-200 date-input-responsive"
-                                        />
-                                    </div>
+                            {/* Availability Date */}
+                            <div className="relative dateInputWrapper">
+                                <input
+                                    type="date"
+                                    placeholder="mm/dd/yyyy"
+                                    value={filters.availabilityDate}
+                                    onChange={(e) => handleFilterChange('availabilityDate', e.target.value)}
+                                    className="w-full pl-3 pr-10 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-gray-400 transition-colors duration-200 date-input-responsive"
+                                />
+                            </div>
 
-                                    {/* Search Bar */}
-                                    <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none z-10" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search..."
-                                            value={filters.search}
-                                            onChange={(e) => handleFilterChange('search', e.target.value)}
-                                            className="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full appearance-none hover:border-gray-400 transition-colors duration-200"
-                                        />
+                            {/* Search Bar */}
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none z-10" />
+                                <input
+                                    type="text"
+                                    placeholder="Search..."
+                                    value={filters.search}
+                                    onChange={(e) => handleFilterChange('search', e.target.value)}
+                                    className="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full appearance-none hover:border-gray-400 transition-colors duration-200"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </Card>
+
+                {/* Crew Table */}
+                <div className="mb-3">
+                    {/* Tab Switcher */}
+                    <Card className="mb-3" padding={false}>
+                        <div className="border-b border-gray-200">
+                            <nav className="flex space-x-1 px-4">
+                                <button
+                                    onClick={() => {
+                                        setSearchParams({});
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'all'
+                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
+                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+                                        }`}
+                                >
+                                    All Crew ({total})
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setSearchParams({ tab: 'shortlisted' });
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'shortlisted'
+                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
+                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+                                        }`}
+                                >
+                                    Shortlisted ({shortlistedCrew.length})
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setSearchParams({ tab: 'requests' });
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'requests'
+                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
+                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+                                        }`}
+                                >
+                                    My Requests ({requestHistory.length})
+                                </button>
+                            </nav>
+                        </div>
+                    </Card>
+
+                    {/* Main Content */}
+                    <div className="w-full">
+                        {loading ? (
+                            <div className="bg-white rounded-lg shadow">
+                                <div className="p-12 text-center">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
+                                        <p className="text-gray-600 font-medium">Loading crew data...</p>
+                                        <p className="text-sm text-gray-500 mt-2">Please wait, this may take a few seconds</p>
                                     </div>
                                 </div>
                             </div>
-                        </Card>
+                        ) : activeTab === 'requests' ? null : (() => {
+                            const displayedCrews = getDisplayedCrews();
+                            console.log('[RENDER CHECK]', {
+                                activeTab,
+                                loading,
+                                displayedCrewsLength: displayedCrews.length,
+                                crewsLength: crews.length,
+                                total,
+                                willShowEmpty: displayedCrews.length === 0
+                            });
 
-                        {/* Crew Table */}
-                        <div className="mb-3">
-                            {/* Tab Switcher */}
-                            <Card className="mb-3" padding={false}>
-                                <div className="border-b border-gray-200">
-                                    <nav className="flex space-x-1 px-4">
-                                        <button
-                                            onClick={() => {
-                                                setSearchParams({});
-                                                setCurrentPage(1);
-                                            }}
-                                            className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'all'
-                                                    ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            All Crew ({total})
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setSearchParams({ tab: 'shortlisted' });
-                                                setCurrentPage(1);
-                                            }}
-                                            className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'shortlisted'
-                                                    ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            Shortlisted ({shortlistedCrew.length})
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setSearchParams({ tab: 'requests' });
-                                                setCurrentPage(1);
-                                            }}
-                                            className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'requests'
-                                                    ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            My Requests ({requestHistory.length})
-                                        </button>
-                                    </nav>
-                                </div>
-                            </Card>
-
-                            {/* Main Content */}
-                            <div className="w-full">
-                                {loading ? (
-                                    <div className="bg-white rounded-lg shadow">
-                                        <div className="p-12 text-center">
-                                            <div className="flex flex-col items-center justify-center">
-                                                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
-                                                <p className="text-gray-600 font-medium">Loading crew data...</p>
-                                                <p className="text-sm text-gray-500 mt-2">Please wait, this may take a few seconds</p>
-                                            </div>
-                                        </div>
+                            return displayedCrews.length === 0 ? (
+                                <div className="bg-white rounded-lg shadow">
+                                    <div className="text-center py-12">
+                                        <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                                        <p className="text-gray-500">
+                                            {activeTab === 'shortlisted'
+                                                ? 'No shortlisted crew members found'
+                                                : total > 0
+                                                    ? `Found ${total} crew members, but data is loading. Please refresh.`
+                                                    : 'No crew found. Try adjusting filters or refresh.'}
+                                        </p>
+                                        {total > 0 && displayedCrews.length === 0 && (
+                                            <button
+                                                onClick={() => {
+                                                    console.log('[MANUAL REFRESH] Triggering fetch...');
+                                                    fetchApprovedCrew();
+                                                }}
+                                                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                                            >
+                                                Refresh Data
+                                            </button>
+                                        )}
                                     </div>
-                                ) : activeTab === 'requests' ? null : (() => {
-                                    const displayedCrews = getDisplayedCrews();
-                                    console.log('[RENDER CHECK]', {
-                                        activeTab,
-                                        loading,
-                                        displayedCrewsLength: displayedCrews.length,
-                                        crewsLength: crews.length,
-                                        total,
-                                        willShowEmpty: displayedCrews.length === 0
-                                    });
-                                    
-                                    return displayedCrews.length === 0 ? (
-                                        <div className="bg-white rounded-lg shadow">
-                                            <div className="text-center py-12">
-                                                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                                                <p className="text-gray-500">
-                                                    {activeTab === 'shortlisted'
-                                                        ? 'No shortlisted crew members found'
-                                                        : total > 0 
-                                                            ? `Found ${total} crew members, but data is loading. Please refresh.`
-                                                            : 'No crew found. Try adjusting filters or refresh.'}
-                                                </p>
-                                                {total > 0 && displayedCrews.length === 0 && (
-                                                    <button
-                                                        onClick={() => {
-                                                            console.log('[MANUAL REFRESH] Triggering fetch...');
-                                                            fetchApprovedCrew();
-                                                        }}
-                                                        className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                                                    >
-                                                        Refresh Data
-                                                    </button>
+                                </div>
+                            ) : (
+                                <Card className="overflow-hidden">
+                                    <Table
+                                        columns={crewTableColumns}
+                                        data={getDisplayedCrews()}
+                                        emptyMessage="No crew members found"
+                                        onRowClick={(row) => handleViewDetails(row._id)}
+                                        headerBgColor="#00AADB"
+                                        onSort={handleSort}
+                                    />
+                                </Card>
+                            );
+                        })()}
+
+                        {/* Requests Tab View */}
+                        {activeTab === 'requests' && (
+                            <Card className="overflow-hidden">
+                                <Table
+                                    columns={requestTableColumns}
+                                    data={Array.isArray(requestHistory) ? requestHistory : []}
+                                    emptyMessage={
+                                        <div className="text-center py-8">
+                                            <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                                            <p className="text-sm text-gray-500">No requests found</p>
+                                        </div>
+                                    }
+                                    headerBgColor="#00AADB"
+                                />
+                            </Card>
+                        )}
+                    </div>
+                </div>
+
+                {/* Pagination - Show for All Crew tab when there are more items than limit */}
+                {activeTab === 'all' && total > limit && (
+                    <div className="flex items-center justify-end mt-4 mb-4">
+                        <TableFooter
+                            currentPage={currentPage}
+                            totalPages={totalPages || Math.ceil(total / limit)}
+                            totalItems={total}
+                            itemsPerPage={limit}
+                            onPageChange={setCurrentPage}
+                            itemsPerPageOptions={[10, 12, 20, 50]}
+                        />
+                    </div>
+                )}
+
+                {/* Crew Detail Modal */}
+                {showDetailModal && (
+                    <div
+                        className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4"
+                        onClick={(e) => {
+                            if (e.target === e.currentTarget) {
+                                setShowDetailModal(false);
+                                setSidebarOpen(true);
+                            }
+                        }}
+                    >
+                        <div
+                            className="relative mx-auto pb-5 border w-full max-w-4xl shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto mt-8 hide-scrollbar"
+                        >
+                            <div className="">
+                                <div className="bg-gradient-to-r from-blue-300 to-blue-700 rounded-lg p-4 mb-6">
+                                    <div className="flex justify-between items-center">
+                                        <h3 className="text-xl font-semibold text-white text-center flex-1">Crew Profile</h3>
+                                        <button
+                                            onClick={() => {
+                                                setShowDetailModal(false);
+                                                // Restore sidebar when modal closes
+                                                setSidebarOpen(true);
+                                            }}
+                                            className="text-white hover:text-gray-200 ml-4"
+                                        >
+                                            <X className="h-6 w-6" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {!selectedCrew ? (
+                                    <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
+                                        <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-5">
+                                            {/* Personal Information */}
+                                            <div>
+                                                <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
+                                                <div className="space-y-2">
+                                                    <div className="flex">
+                                                        <span className="font-medium text-gray-700 w-32">Name:</span>
+                                                        <span className="text-gray-900">{selectedCrew.fullName}</span>
+                                                    </div>
+                                                    <div className="flex">
+                                                        <span className="font-medium text-gray-700 w-32">Location:</span>
+                                                        <span className="text-gray-900">{selectedCrew.currentLocation}</span>
+                                                    </div>
+                                                    <div className="flex">
+                                                        <span className="font-medium text-gray-700 w-32">Joining Date:</span>
+                                                        <span className="text-gray-900">{formatDate(selectedCrew.availabilityDate)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Professional Information */}
+                                            <div className=''>
+                                                <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
+                                                <div className="space-y-2">
+                                                    <div className="flex">
+                                                        <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
+                                                        <span className="text-gray-900">{selectedCrew.preferredVesselType || 'Not specified'}</span>
+                                                    </div>
+                                                    <div className="flex">
+                                                        <span className="font-medium text-gray-700 w-32">Status:</span>
+                                                        {(() => {
+                                                            const status = selectedCrew.status || 'pending';
+                                                            const approvedForClients = !!selectedCrew.approvedForClients;
+                                                            const showApproved = status === 'approved' && approvedForClients;
+                                                            const displayLabel = showApproved ? 'Approved' : (status ? status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Pending');
+                                                            const statusClass = showApproved ? 'bg-green-100 text-green-800' : (status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800');
+                                                            return (
+                                                                <span className={`px-2 py-1 text-xs rounded-full ${statusClass}`}>{displayLabel}</span>
+                                                            );
+                                                        })()}
+                                                    </div>
+                                                </div>
+
+                                                {/* Assignment Information */}
+                                                {isCrewAssigned(selectedCrew._id) && (() => {
+                                                    const assignment = getCrewAssignment(selectedCrew._id);
+                                                    return (
+                                                        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                                            <h5 className="font-semibold text-blue-900 mb-2 flex items-center">
+                                                                <Anchor className="h-4 w-4 mr-2" />
+                                                                Current Assignment
+                                                            </h5>
+                                                            <div className="space-y-1 text-sm">
+                                                                <div className="flex">
+                                                                    <span className="font-medium text-blue-700 w-24">Vessel:</span>
+                                                                    <span className="text-blue-900">{assignment.vessel?.name || 'N/A'}</span>
+                                                                </div>
+                                                                <div className="flex">
+                                                                    <span className="font-medium text-blue-700 w-24">Joining Date:</span>
+                                                                    <span className="text-blue-900">{formatDate(assignment.joiningDate)}</span>
+                                                                </div>
+                                                                {assignment.joiningPort && (
+                                                                    <div className="flex">
+                                                                        <span className="font-medium text-blue-700 w-24">Port:</span>
+                                                                        <span className="text-blue-900">{assignment.joiningPort}</span>
+                                                                    </div>
+                                                                )}
+                                                                {assignment.joiningLocation && (
+                                                                    <div className="flex">
+                                                                        <span className="font-medium text-blue-700 w-24">Location:</span>
+                                                                        <span className="text-blue-900">{assignment.joiningLocation}</span>
+                                                                    </div>
+                                                                )}
+                                                                <div className="flex">
+                                                                    <span className="font-medium text-blue-700 w-24">Status:</span>
+                                                                    <span className={`px-2 py-0.5 text-xs rounded-full ${assignment.status === 'Active' ? 'bg-green-100 text-green-800' :
+                                                                        assignment.status === 'Pending Joining' ? 'bg-yellow-100 text-yellow-800' :
+                                                                            'bg-gray-100 text-gray-800'
+                                                                        }`}>
+                                                                        {assignment.status}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })()}
+
+                                                {selectedCrew.seaTimeSummary && (
+                                                    <div className="mt-4">
+                                                        <h5 className="font-medium text-gray-700 mb-2">Experience:</h5>
+                                                        <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{selectedCrew.seaTimeSummary}</p>
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
-                                    ) : (
-                                    <Card className="overflow-hidden">
-                                        <Table
-                                            columns={crewTableColumns}
-                                            data={getDisplayedCrews()}
-                                            emptyMessage="No crew members found"
-                                            onRowClick={(row) => handleViewDetails(row._id)}
-                                            headerBgColor="#00AADB"
-                                            onSort={handleSort}
-                                        />
-                                    </Card>
-                                    );
-                                })()}
 
-                                {/* Requests Tab View */}
-                                {activeTab === 'requests' && (
-                                    <Card className="overflow-hidden">
-                                        <Table
-                                            columns={requestTableColumns}
-                                            data={Array.isArray(requestHistory) ? requestHistory : []}
-                                            emptyMessage={
-                                                <div className="text-center py-8">
-                                                    <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                                                    <p className="text-sm text-gray-500">No requests found</p>
-                                                </div>
-                                            }
-                                            headerBgColor="#00AADB"
-                                        />
-                                    </Card>
-                                )}
-                            </div>
-                        </div>
+                                        {/* Documents Section */}
+                                        <div className="mt-6 px-5">
+                                            <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {Object.entries(selectedCrew.documents || {})
+                                                    .filter(([docType]) => {
+                                                        // Filter to show only viewable documents
+                                                        const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
+                                                        const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
 
-                        {/* Pagination - Show for All Crew tab when there are more items than limit */}
-                        {activeTab === 'all' && total > limit && (
-                            <div className="flex items-center justify-end mt-4 mb-4">
-                                <TableFooter
-                                    currentPage={currentPage}
-                                    totalPages={totalPages || Math.ceil(total / limit)}
-                                    totalItems={total}
-                                    itemsPerPage={limit}
-                                    onPageChange={setCurrentPage}
-                                    itemsPerPageOptions={[10, 12, 20, 50]}
-                                />
-                            </div>
-                        )}
+                                                        // Show all documents, but some will be disabled/restricted
+                                                        return allowedDocs.includes(docType) || additionalAllowedDocs.includes(docType);
+                                                    })
+                                                    .map(([docType, doc]) => {
+                                                        // Required documents: only cv and passport
+                                                        const requiredDocs = ['cv', 'passport'];
+                                                        const isRequired = requiredDocs.includes(docType);
 
-            {/* Crew Detail Modal */}
-            {showDetailModal && (
-                <div
-                    className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget) {
-                            setShowDetailModal(false);
-                            setSidebarOpen(true);
-                        }
-                    }}
-                >
-                     <div 
-                        className="relative mx-auto pb-5 border w-full max-w-4xl shadow-2xl rounded-xl bg-white max-h-[90vh] overflow-y-auto mt-8 hide-scrollbar"
-                    >
-                        <div className="">
-                            <div className="bg-gradient-to-r from-blue-300 to-blue-700 rounded-lg p-4 mb-6">
-                                <div className="flex justify-between items-center">
-                                    <h3 className="text-xl font-semibold text-white text-center flex-1">Crew Profile</h3>
-                                    <button
-                                        onClick={() => {
-                                            setShowDetailModal(false);
-                                            // Restore sidebar when modal closes
-                                            setSidebarOpen(true);
-                                        }}
-                                        className="text-white hover:text-gray-200 ml-4"
-                                    >
-                                        <X className="h-6 w-6" />
-                                    </button>
-                                </div>
-                            </div>
+                                                        // Check if document is restricted (not CV and not approved)
+                                                        const isRestricted = docType !== 'cv' && selectedCrew.status !== 'approved';
 
-                            {!selectedCrew ? (
-                                <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
-                                    <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                    </svg>
-                                    <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-5">
-                                {/* Personal Information */}
-                                <div>
-                                    <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
-                                    <div className="space-y-2">
-                                        <div className="flex">
-                                            <span className="font-medium text-gray-700 w-32">Name:</span>
-                                            <span className="text-gray-900">{selectedCrew.fullName}</span>
-                                        </div>
-                                        <div className="flex">
-                                            <span className="font-medium text-gray-700 w-32">Location:</span>
-                                            <span className="text-gray-900">{selectedCrew.currentLocation}</span>
-                                        </div>
-                                        <div className="flex">
-                                            <span className="font-medium text-gray-700 w-32">Joining Date:</span>
-                                            <span className="text-gray-900">{formatDate(selectedCrew.availabilityDate)}</span>
-                                        </div>
-                                    </div>
-                                </div>
+                                                        return (
+                                                            <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${isRestricted
+                                                                ? 'border-gray-200 bg-gray-50'
+                                                                : (doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100')
+                                                                }`}>
+                                                                <div className="flex items-start justify-between">
+                                                                    <div className="flex-1">
+                                                                        <div className="flex items-center space-x-3 mb-2">
+                                                                            <div className={`p-2 rounded-lg ${isRestricted
+                                                                                ? 'bg-gray-200'
+                                                                                : (doc ? 'bg-green-200' : 'bg-red-200')
+                                                                                }`}>
+                                                                                {isRestricted ? (
+                                                                                    <Lock className="h-5 w-5 text-gray-500" />
+                                                                                ) : doc ? (
+                                                                                    <CheckCircle className="h-5 w-5 text-green-700" />
+                                                                                ) : (
+                                                                                    <AlertCircle className="h-5 w-5 text-red-700" />
+                                                                                )}
+                                                                            </div>
+                                                                            <div>
+                                                                                {isRequired ? (
+                                                                                    <>
+                                                                                        <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
+                                                                                        <p className="text-xs text-gray-600">
+                                                                                            {isRestricted
+                                                                                                ? 'Approval Required'
+                                                                                                : (doc ? 'Available' : 'Not Available')}
+                                                                                        </p>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <>
+                                                                                        <p className="text-sm font-semibold text-gray-900 break-all">
+                                                                                            {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'}
+                                                                                        </p>
+                                                                                        <p className="text-xs text-gray-600">
+                                                                                            {isRestricted
+                                                                                                ? 'Approval Required'
+                                                                                                : (doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available')}
+                                                                                        </p>
+                                                                                    </>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
 
-                                {/* Professional Information */}
-                                <div className=''>
-                                    <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
-                                    <div className="space-y-2">
-                                        <div className="flex">
-                                            <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
-                                            <span className="text-gray-900">{selectedCrew.preferredVesselType || 'Not specified'}</span>
-                                        </div>
-                                        <div className="flex">
-                                            <span className="font-medium text-gray-700 w-32">Status:</span>
-                                            <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Approved</span>
-                                        </div>
-                                    </div>
+                                                                        {!doc && !isRestricted && (
+                                                                            <div className="ml-11">
+                                                                                <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
+                                                                                    Missing Document
+                                                                                </p>
+                                                                            </div>
+                                                                        )}
 
-                                    {/* Assignment Information */}
-                                    {isCrewAssigned(selectedCrew._id) && (() => {
-                                        const assignment = getCrewAssignment(selectedCrew._id);
-                                        return (
-                                            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                                <h5 className="font-semibold text-blue-900 mb-2 flex items-center">
-                                                    <Anchor className="h-4 w-4 mr-2" />
-                                                    Current Assignment
-                                                </h5>
-                                                <div className="space-y-1 text-sm">
-                                                    <div className="flex">
-                                                        <span className="font-medium text-blue-700 w-24">Vessel:</span>
-                                                        <span className="text-blue-900">{assignment.vessel?.name || 'N/A'}</span>
-                                                    </div>
-                                                    <div className="flex">
-                                                        <span className="font-medium text-blue-700 w-24">Joining Date:</span>
-                                                        <span className="text-blue-900">{formatDate(assignment.joiningDate)}</span>
-                                                    </div>
-                                                    {assignment.joiningPort && (
-                                                        <div className="flex">
-                                                            <span className="font-medium text-blue-700 w-24">Port:</span>
-                                                            <span className="text-blue-900">{assignment.joiningPort}</span>
-                                                        </div>
-                                                    )}
-                                                    {assignment.joiningLocation && (
-                                                        <div className="flex">
-                                                            <span className="font-medium text-blue-700 w-24">Location:</span>
-                                                            <span className="text-blue-900">{assignment.joiningLocation}</span>
-                                                        </div>
-                                                    )}
-                                                    <div className="flex">
-                                                        <span className="font-medium text-blue-700 w-24">Status:</span>
-                                                        <span className={`px-2 py-0.5 text-xs rounded-full ${assignment.status === 'Active' ? 'bg-green-100 text-green-800' :
-                                                                assignment.status === 'Pending Joining' ? 'bg-yellow-100 text-yellow-800' :
-                                                                    'bg-gray-100 text-gray-800'
-                                                            }`}>
-                                                            {assignment.status}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {selectedCrew.seaTimeSummary && (
-                                        <div className="mt-4">
-                                            <h5 className="font-medium text-gray-700 mb-2">Experience:</h5>
-                                            <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{selectedCrew.seaTimeSummary}</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Documents Section */}
-                            <div className="mt-6 px-5">
-                                <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {Object.entries(selectedCrew.documents || {})
-                                        .filter(([docType]) => {
-                                            // Filter to show only viewable documents
-                                            const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
-                                            const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
-                                            return allowedDocs.includes(docType) || additionalAllowedDocs.includes(docType);
-                                        })
-                                        .map(([docType, doc]) => {
-                                            // Required documents: only cv and passport
-                                            const requiredDocs = ['cv', 'passport'];
-                                            const isRequired = requiredDocs.includes(docType);
-
-                                            return (
-                                                <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
-                                                    <div className="flex items-start justify-between">
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center space-x-3 mb-2">
-                                                                <div className={`p-2 rounded-lg ${doc ? 'bg-green-200' : 'bg-red-200'}`}>
-                                                                    {doc ? (
-                                                                        <CheckCircle className="h-5 w-5 text-green-700" />
-                                                                    ) : (
-                                                                        <AlertCircle className="h-5 w-5 text-red-700" />
-                                                                    )}
-                                                                </div>
-                                                                <div>
-                                                                    {isRequired ? (
-                                                                        <>
-                                                                            <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
-                                                                            <p className="text-xs text-gray-600">
-                                                                                {doc ? 'Available' : 'Not Available'}
-                                                                            </p>
-                                                                        </>
-                                                                    ) : (
-                                                                        <>
-                                                                            <p className="text-sm font-semibold text-gray-900 break-all">
-                                                                                {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'}
-                                                                            </p>
-                                                                            <p className="text-xs text-gray-600">
-                                                                                {doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available'}
-                                                                            </p>
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-
-                                                            {!doc && (
-                                                                <div className="ml-11">
-                                                                    <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
-                                                                        Missing Document
-                                                                    </p>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="flex flex-col items-end space-y-2">
-                                                            {docType === 'cv' ? (
-                                                                doc ? (
-                                                                    <div className="flex flex-col space-y-2">
-                                                                        <button
-                                                                            onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                                                            className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
-                                                                            title="View CV (Watermarked)"
-                                                                        >
-                                                                            <Eye className="h-3 w-3" />
-                                                                            <span>View CV</span>
-                                                                        </button>
-                                                                        {(hasApprovedRequest(selectedCrew._id) || (selectedCrew?.approvedForClients && selectedCrew?.priority)) && selectedCrew?.documents?.cv?.canDownload !== false ? (
-                                                                            <button
-                                                                                onClick={() => handleDownloadCV(selectedCrew._id)}
-                                                                                className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                                                                title="Download CV (Watermarked)"
-                                                                            >
-                                                                                <Download className="h-3 w-3" />
-                                                                                <span>Download CV</span>
-                                                                            </button>
-                                                                        ) : (
-                                                                            <button
-                                                                                disabled
-                                                                                className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
-                                                                                title={hasApprovedRequest(selectedCrew._id) ? "CV download available after admin approval" : "CV download requires admin approval of your request or 'Approve for Client View' and 'Mark as Priority' to be enabled by admin"}
-                                                                            >
-                                                                                <Download className="h-3 w-3" />
-                                                                                <span>Download CV</span>
-                                                                            </button>
+                                                                        {isRestricted && doc && (
+                                                                            <div className="ml-11">
+                                                                                <p className="text-xs text-gray-600 bg-gray-200/50 px-2 py-1 rounded-md inline-block">
+                                                                                    View Restricted
+                                                                                </p>
+                                                                            </div>
                                                                         )}
                                                                     </div>
-                                                                ) : (
-                                                                    <div className="text-center">
-                                                                        <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
-                                                                            ❌ Not Available
-                                                                        </div>
-                                                                        <p className="text-xs text-red-500 mt-1">Missing Document</p>
-                                                                    </div>
-                                                                )
-                                                            ) : doc ? (
-                                                                // Check if document has S3 URL - use it directly
-                                                                doc.url ? (
-                                                                    <button
-                                                                        onClick={() => {
-                                                                            // Open S3 URL in new tab
-                                                                            window.open(doc.url, '_blank', 'noopener,noreferrer');
-                                                                        }}
-                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                                                        title="View File (Opens in new tab)"
-                                                                    >
-                                                                        <Eye className="h-3 w-3" />
-                                                                        <span>View File</span>
-                                                                    </button>
-                                                                ) : (
-                                                                    <button
-                                                                        onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
-                                                                        title="View Document (Watermarked)"
-                                                                    >
-                                                                        <Eye className="h-3 w-3" />
-                                                                        <span>View</span>
-                                                                    </button>
-                                                                )
-                                                            ) : (
-                                                                <div className="text-center">
-                                                                    <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
-                                                                        ❌ Not Available
-                                                                    </div>
-                                                                    <p className="text-xs text-red-500 mt-1">Missing Document</p>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                </div>
 
-                                {/* Document Access Notice */}
-                                {/* <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                                                    <div className="flex flex-col items-end space-y-2">
+                                                                        {docType === 'cv' ? (
+                                                                            doc ? (
+                                                                                <div className="flex flex-col space-y-2">
+                                                                                    {doc.url ? (
+                                                                                        <button
+                                                                                            onClick={() => {
+                                                                                                window.open(doc.url, '_blank', 'noopener,noreferrer');
+                                                                                            }}
+                                                                                            className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                                                                            title="View CV"
+                                                                                        >
+                                                                                            <Eye className="h-3 w-3" />
+                                                                                            <span>View CV</span>
+                                                                                        </button>
+                                                                                    ) : (
+                                                                                        <button
+                                                                                            onClick={() => handleViewCertificate(selectedCrew._id, docType)}
+                                                                                            className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                                                                            title="View CV (Watermarked)"
+                                                                                        >
+                                                                                            <Eye className="h-3 w-3" />
+                                                                                            <span>View CV</span>
+                                                                                        </button>
+                                                                                    )}
+                                                                                </div>
+                                                                            ) : (
+                                                                                <div className="text-center">
+                                                                                    <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
+                                                                                        ❌ Not Available
+                                                                                    </div>
+                                                                                    <p className="text-xs text-red-500 mt-1">Missing Document</p>
+                                                                                </div>
+                                                                            )
+                                                                        ) : doc ? (
+                                                                            isRestricted ? (
+                                                                                <button
+                                                                                    disabled
+                                                                                    className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
+                                                                                    title="This document is only available for approved members"
+                                                                                >
+                                                                                    <Lock className="h-3 w-3" />
+                                                                                    <span>Restricted</span>
+                                                                                </button>
+                                                                            ) : (
+                                                                                // Check if document has S3 URL - use it directly
+                                                                                doc.url ? (
+                                                                                    <button
+                                                                                        onClick={() => {
+                                                                                            // Open S3 URL in new tab
+                                                                                            window.open(doc.url, '_blank', 'noopener,noreferrer');
+                                                                                        }}
+                                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                                        title="View File (Opens in new tab)"
+                                                                                    >
+                                                                                        <Eye className="h-3 w-3" />
+                                                                                        <span>View File</span>
+                                                                                    </button>
+                                                                                ) : (
+                                                                                    <button
+                                                                                        onClick={() => handleViewCertificate(selectedCrew._id, docType)}
+                                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                                        title="View Document (Watermarked)"
+                                                                                    >
+                                                                                        <Eye className="h-3 w-3" />
+                                                                                        <span>View</span>
+                                                                                    </button>
+                                                                                )
+                                                                            )
+                                                                        ) : (
+                                                                            <div className="text-center">
+                                                                                <div className="text-red-500 text-xs bg-red-100 px-2 py-1 rounded-md">
+                                                                                    ❌ Not Available
+                                                                                </div>
+                                                                                <p className="text-xs text-red-500 mt-1">Missing Document</p>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                            </div>
+
+                                            {/* Document Access Notice */}
+                                            {/* <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                     <div className="flex items-start space-x-2">
                                         <div className="p-1 bg-blue-100 rounded-full">
                                             <svg className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2294,850 +2335,850 @@ const ClientPortal = () => {
                                         </div>
                                     </div>
                                 </div> */}
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div className="mt-6 px-5 pb-4 border-t border-gray-200 pt-4">
-                                <div className="flex justify-end space-x-3">
-                                    <button
-                                        onClick={() => handleShortlist(selectedCrew._id)}
-                                        className={`px-5 py-2.5 rounded-lg font-medium transition-all duration-200 flex items-center ${isShortlisted(selectedCrew._id)
-                                                ? 'bg-red-100 text-red-700 hover:bg-red-200 border border-red-300'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
-                                            }`}
-                                    >
-                                        <Heart className={`h-4 w-4 mr-2 ${isShortlisted(selectedCrew._id) ? 'fill-current' : ''}`} />
-                                        {isShortlisted(selectedCrew._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
-                                    </button>
-                                    {(() => {
-                                        const existingBooking = hasBookingRequest(selectedCrew._id);
-                                        return (
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleBooking(selectedCrew._id);
-                                                }}
-                                                disabled={!!existingBooking}
-                                                className={`px-5 py-2.5 rounded-lg font-medium transition-all duration-200 flex items-center ${existingBooking
-                                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-60 border border-gray-500'
-                                                        : 'bg-green-600 text-white hover:bg-green-700 border border-green-700'
-                                                    }`}
-                                                title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
-                                            >
-                                                <Calendar className="h-4 w-4 mr-2" />
-                                                {existingBooking ? 'Booking Sent' : 'Booking'}
-                                            </button>
-                                        );
-                                    })()}
-                                    <button
-                                        onClick={() => {
-                                            setShowDetailModal(false);
-                                            // Restore sidebar when modal closes
-                                            setSidebarOpen(true);
-                                        }}
-                                        className="px-5 py-2.5 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 font-medium transition-all duration-200 border border-gray-400"
-                                    >
-                                        Close
-                                    </button>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Request Modal */}
-            {showRequestModal && selectedCrew && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-                    <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white">
-                        <div className="mt-3">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-lg font-medium text-gray-900">Send Request</h3>
-                                <button
-                                    onClick={() => {
-                                        setShowRequestModal(false);
-                                        // Close View Details modal as well
-                                        setShowDetailModal(false);
-                                    }}
-                                    className="text-gray-400 hover:text-gray-600"
-                                >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
-
-                            <div className="mb-4">
-                                <p className="text-sm text-gray-600">Requesting for: <strong>{selectedCrew.fullName}</strong></p>
-                            </div>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <Dropdown
-                                        label="Request Type"
-                                        value={requestForm.requestType}
-                                        onChange={(value) => setRequestForm(prev => ({ ...prev, requestType: value }))}
-                                        placeholder="Select request type"
-                                        options={[
-                                            { label: 'Select request type', value: '' },
-                                            ...REQUEST_TYPES.map(type => {
-                                            const existingRequest = hasExistingRequest(selectedCrew._id, type);
-                                            
-                                            // Check if Interview Request or Booking Request already exists (for backward compatibility with old requests)
-                                            const hasInterview = hasInterviewRequest(selectedCrew._id);
-                                            const hasBooking = hasBookingRequest(selectedCrew._id);
-                                            
-                                            // Disable "Booking and Interview Request" if either Interview or Booking request already exists
-                                            let isDisabled = !!existingRequest;
-                                            if (type === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
-                                                isDisabled = true;
-                                            }
-                                            
-                                                // Filter out disabled options or show them with indicator
-                                                if (isDisabled) {
-                                                    return null; // Don't show disabled options
-                                                }
-                                                
-                                                return {
-                                                    label: type + (existingRequest ? ` (Already sent - ${existingRequest.status})` : ''),
-                                                    value: type
-                                                };
-                                            }).filter(opt => opt !== null)
-                                        ]}
-                                        className="w-full"
-                                    />
-                                    {requestForm.requestType && (() => {
-                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
-                                        const hasBooking = hasBookingRequest(selectedCrew._id);
-                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
-                                        
-                                        // Show warning if trying to select "Booking and Interview Request" when Interview or Booking already exists
-                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
-                                            return (
-                                                <p className="mt-1 text-xs text-red-600">
-                                                    You have already sent a {hasInterview ? 'Interview' : 'Booking'} Request for this crew member. Only one request can be sent at a time.
-                                                </p>
-                                            );
-                                        }
-                                        
-                                        if (existingRequest) {
-                                            return (
-                                                <p className="mt-1 text-xs text-red-600">
-                                                    You have already sent a {requestForm.requestType} request for this crew member. Please select a different request type.
-                                                </p>
-                                            );
-                                        }
-                                        
-                                        return null;
-                                    })()}
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Urgency</label>
-                                    <select
-                                        value={requestForm.urgency}
-                                        onChange={(e) => setRequestForm(prev => ({ ...prev, urgency: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                    >
-                                        <option value="normal">Normal</option>
-                                        <option value="urgent">Urgent</option>
-                                        <option value="asap">ASAP</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
-                                    <textarea
-                                        value={requestForm.message}
-                                        onChange={(e) => setRequestForm(prev => ({ ...prev, message: e.target.value }))}
-                                        rows={4}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                        placeholder="Please provide details about your request..."
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="mt-6 flex justify-end space-x-3">
-                                <button
-                                    onClick={() => {
-                                        setShowRequestModal(false);
-                                        // Close View Details modal as well
-                                        setShowDetailModal(false);
-                                    }}
-                                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSubmitRequest}
-                                    disabled={(() => {
-                                        if (!requestForm.requestType) return true;
-                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
-                                        const hasBooking = hasBookingRequest(selectedCrew._id);
-                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
-                                        
-                                        // Disable if exact request type already exists
-                                        if (existingRequest) return true;
-                                        
-                                        // Disable "Booking and Interview Request" if Interview or Booking already exists
-                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return true;
-                                        
-                                        return false;
-                                    })()}
-                                    className={`px-4 py-2 rounded-lg transition-colors ${(() => {
-                                        if (!requestForm.requestType) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
-                                        const hasInterview = hasInterviewRequest(selectedCrew._id);
-                                        const hasBooking = hasBookingRequest(selectedCrew._id);
-                                        const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
-                                        
-                                        if (existingRequest) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
-                                        if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
-                                        
-                                        return 'bg-primary-600 text-white hover:bg-primary-700';
-                                    })()}`}
-                                >
-                                    Send Request
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Booking Modal */}
-            {showBookingModal && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-[9999] flex items-center justify-center p-4" onClick={(e) => {
-                    if (e.target === e.currentTarget) {
-                        setShowBookingModal(false);
-                        setBookingNotes('');
-                        setBookingCrewId(null);
-                    }
-                }}>
-                    <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white" onClick={(e) => e.stopPropagation()}>
-                        <div className="mt-3">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-lg font-medium text-gray-900">Booking Request</h3>
-                                <button
-                                    onClick={() => {
-                                        setShowBookingModal(false);
-                                        setBookingNotes('');
-                                        setBookingCrewId(null);
-                                    }}
-                                    className="text-gray-400 hover:text-gray-600"
-                                >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
-
-                            <div className="mb-4">
-                                {(() => {
-                                    const crewIdStr = bookingCrewId ? String(bookingCrewId) : null;
-                                    const crewForBooking = crewIdStr ? (
-                                        crews.find(c => String(c._id) === crewIdStr) || 
-                                        shortlistedCrew.find(c => String(c._id) === crewIdStr)
-                                    ) : null;
-                                    return (
-                                        <p className="text-sm text-gray-600">Booking request for: <strong>{crewForBooking?.fullName || 'Crew Member'}</strong></p>
-                                    );
-                                })()}
-                            </div>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Notes <span className="text-gray-500 text-xs">(Optional)</span>
-                                    </label>
-                                    <textarea
-                                        value={bookingNotes}
-                                        onChange={(e) => setBookingNotes(e.target.value)}
-                                        rows={4}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                                        placeholder="Add any additional notes or requirements for this booking request..."
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="mt-6 flex justify-end space-x-3">
-                                <button
-                                    onClick={() => {
-                                        setShowBookingModal(false);
-                                        setBookingNotes('');
-                                        setBookingCrewId(null);
-                                    }}
-                                    className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSubmitBooking}
-                                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-                                >
-                                    Submit Booking Request
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Assign Vessel Modal */}
-            {showAssignModal && selectedCrew && (
-                <div className={styles.modalOverlay} onClick={(e) => {
-                    if (e.target === e.currentTarget) {
-                        setShowAssignModal(false);
-                    }
-                }}>
-                    <div className={styles.modalContainer}>
-                        <div className={styles.modalContent}>
-                            <div className={styles.modalHeader}>
-                                <div className={styles.modalHeaderTitle}>
-                                    <Anchor className="h-5 w-5 text-primary-600" />
-                                    <h3 className={styles.modalTitle}>Assign Vessel</h3>
-                                </div>
-                                <button
-                                    onClick={() => setShowAssignModal(false)}
-                                    className={styles.modalCloseButton}
-                                >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
-                            <div className={styles.crewInfoBox}>
-                                <p className={styles.crewInfoText}>
-                                    <span className={styles.crewInfoLabel}>Crew:</span> {selectedCrew.fullName}
-                                </p>
-                            </div>
-                            <div className={styles.formFields}>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Vessel Name <span className={styles.requiredStar}>*</span>
-                                    </label>
-                                    {vessels.length === 0 ? (
-                                        <div className={styles.warningBox}>
-                                            <div className={styles.warningContent}>
-                                                <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                                                <div className={styles.warningText}>
-                                                    <p className={styles.warningTitle}>
-                                                        No Vessels Available
-                                                    </p>
-                                                    <p className={styles.warningMessage}>
-                                                        Please contact admin to create and assign vessels to your account. Vessels must be created by admin first.
-                                                    </p>
-                                                </div>
-                                            </div>
                                         </div>
-                                    ) : (
-                                        <>
-                                            <select
-                                                value={assignForm.vesselId}
-                                                onChange={(e) => setAssignForm({ ...assignForm, vesselId: e.target.value })}
-                                                className={styles.formSelect}
-                                            >
-                                                <option value="" disabled>-- Select Vessel --</option>
-                                                {vessels.map(vessel => (
-                                                    <option key={vessel._id} value={vessel._id}>
-                                                        {vessel.name} {vessel.fleet?.name ? `(${vessel.fleet.name})` : ''} {vessel.vesselId ? `- ${vessel.vesselId}` : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <p className={styles.vesselInfo}>
-                                                <Ship className="h-3 w-3" />
-                                                <span>{vessels.length} active vessel(s) available for assignment</span>
-                                            </p>
-                                        </>
-                                    )}
-                                </div>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Joining Date <span className={styles.requiredStar}>*</span>
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={assignForm.joiningDate}
-                                        onChange={(e) => setAssignForm({ ...assignForm, joiningDate: e.target.value })}
-                                        className={styles.formInput}
-                                    />
-                                </div>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Joining Port
-                                        <span className={styles.optionalText}>(optional)</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={assignForm.joiningPort}
-                                        onChange={(e) => setAssignForm({ ...assignForm, joiningPort: e.target.value })}
-                                        placeholder="Enter port name"
-                                        className={styles.formInput}
-                                    />
-                                </div>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Joining Location
-                                        <span className={styles.optionalText}>(optional)</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={assignForm.joiningLocation}
-                                        onChange={(e) => setAssignForm({ ...assignForm, joiningLocation: e.target.value })}
-                                        placeholder="Enter location/city"
-                                        className={styles.formInput}
-                                    />
-                                </div>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Joining Time
-                                        <span className={styles.optionalText}>(optional)</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={assignForm.joiningTime}
-                                        onChange={(e) => setAssignForm({ ...assignForm, joiningTime: e.target.value })}
-                                        placeholder="e.g., 10:00 AM"
-                                        className={styles.formInput}
-                                    />
-                                </div>
-                                <div className={styles.formField}>
-                                    <label className={styles.formLabel}>
-                                        Notes
-                                        <span className={styles.optionalText}>(optional)</span>
-                                    </label>
-                                    <textarea
-                                        value={assignForm.joiningNotes}
-                                        onChange={(e) => setAssignForm({ ...assignForm, joiningNotes: e.target.value })}
-                                        placeholder="Additional notes or instructions"
-                                        rows="3"
-                                        className={styles.formTextarea}
-                                    />
-                                </div>
-                            </div>
-                            <div className={styles.modalActions}>
-                                <button
-                                    onClick={() => setShowAssignModal(false)}
-                                    className={`${styles.actionButton} ${styles.cancelButton}`}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSubmitAssign}
-                                    disabled={vessels.length === 0}
-                                    className={`${styles.actionButton} ${styles.submitButton}`}
-                                >
-                                    <Anchor className="h-4 w-4" />
-                                    Assign Vessel
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
 
-            {/* Swap Crew Modal */}
-            {showSwapModal && selectedCrew && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-                    <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white">
-                        <div className="mt-3">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-lg font-medium text-gray-900">Swap Crew</h3>
-                                <button
-                                    onClick={() => setShowSwapModal(false)}
-                                    className="text-gray-400 hover:text-gray-600"
-                                >
-                                    <X className="h-6 w-6" />
-                                </button>
-                            </div>
-                            <div className="mb-4">
-                                <p className="text-sm text-gray-600">
-                                    Swapping: <span className="font-semibold">{selectedCrew.fullName}</span>
-                                </p>
-                                {getCrewAssignment(selectedCrew._id) && (
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        Current Vessel: {getCrewAssignment(selectedCrew._id).vessel?.name}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">New Vessel *</label>
-                                    {vessels.length === 0 ? (
-                                        <div className="w-full px-3 py-2 border border-yellow-300 rounded-lg bg-yellow-50">
-                                            <p className="text-sm text-yellow-800">
-                                                No vessels available. Please contact admin to create vessels for your account.
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <select
-                                            value={swapForm.newVesselId}
-                                            onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
-                                            style={{ minHeight: '40px' }}
-                                        >
-                                            <option value="">Select New Vessel</option>
-                                            {vessels
-                                                .filter(v => v._id !== getCrewAssignment(selectedCrew._id)?.vessel?._id)
-                                                .map(vessel => (
-                                                    <option key={vessel._id} value={vessel._id}>
-                                                        {vessel.name} {vessel.fleet?.name ? `(${vessel.fleet.name})` : ''} {vessel.vesselId ? `- ${vessel.vesselId}` : ''}
-                                                    </option>
-                                                ))}
-                                        </select>
-                                    )}
-                                    {vessels.length > 0 && (
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {vessels.filter(v => v._id !== getCrewAssignment(selectedCrew._id)?.vessel?._id).length} vessel(s) available
-                                        </p>
-                                    )}
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Effective Date
-                                        <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={swapForm.effectiveDate}
-                                        onChange={(e) => setSwapForm({ ...swapForm, effectiveDate: e.target.value })}
-                                        className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white cursor-pointer"
-                                        style={{ minHeight: '44px' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Swap Reason
-                                        <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
-                                    </label>
-                                    <textarea
-                                        value={swapForm.swapReason}
-                                        onChange={(e) => setSwapForm({ ...swapForm, swapReason: e.target.value })}
-                                        placeholder="Reason for swap (e.g., operational requirements, vessel rotation)"
-                                        rows="3"
-                                        className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex justify-end space-x-3 mt-6">
-                                <button
-                                    onClick={() => setShowSwapModal(false)}
-                                    className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSubmitSwap}
-                                    disabled={(() => {
-                                        const currentVesselId = getCrewAssignment(selectedCrew._id)?.vessel?._id;
-                                        const availableVessels = vessels.filter(v => v._id !== currentVesselId);
-                                        return availableVessels.length === 0 || !swapForm.newVesselId;
-                                    })()}
-                                    className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-                                >
-                                    <ArrowRightLeft className="h-4 w-4" />
-                                    Swap Crew
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Document Viewer Modal - View Only (No Download/Print) */}
-            {showDocumentModal && (
-                <div 
-                    className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4" 
-                    style={{
-                        left: sidebarOpen ? '256px' : '64px',
-                        transition: 'left 0.3s ease-in-out'
-                    }}
-                    onClick={() => {
-                        if (documentUrl && documentUrl.startsWith('blob:')) {
-                            window.URL.revokeObjectURL(documentUrl);
-                        }
-                        setShowDocumentModal(false);
-                        setDocumentUrl('');
-                        setDocumentContentType('');
-                        setCurrentCrewId(null);
-                    }}
-                >
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl h-[92%] flex flex-col overflow-hidden mx-auto" onClick={(e) => e.stopPropagation()}>
-                        {/* Header */}
-                        <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
-                            <div className="flex items-center space-x-2">
-                                <FileText className="h-5 w-5" />
-                                <h3 className="text-base font-bold capitalize">{documentType} Document - View Only</h3>
-                            </div>
-                            <button
-                                onClick={() => {
-                                    // Clean up blob URL when closing modal
-                                    if (documentUrl && documentUrl.startsWith('blob:')) {
-                                        window.URL.revokeObjectURL(documentUrl);
-                                    }
-                                    setShowDocumentModal(false);
-                                    setDocumentUrl('');
-                                    setDocumentContentType('');
-                                    setCurrentCrewId(null);
-                                }}
-                                className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        {/* View Only Notice */}
-                        <div className="border-b border-yellow-200 px-4 py-2 flex items-center justify-between">
-                            <div className="flex items-center space-x-2 text-xs text-yellow-800">
-                                <AlertCircle className="h-4 w-4" />
-                                <span className="font-medium"></span>
-                            </div>
-                        </div>
-
-                        {/* Document Viewer - Handle both PDF and Images */}
-                        <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
-                            <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
-                                {documentLoading && !documentError && (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
-                                        <div className="text-center">
-                                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                                            <p className="text-gray-600">Loading document...</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {documentError ? (
-                                    <div className="text-center p-8">
-                                        <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-                                        <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
-                                        <p className="text-sm text-gray-600 mb-4">
-                                            Unable to load the document. Please try again or contact admin.
-                                        </p>
-                                        <button
-                                            onClick={() => {
-                                                setDocumentError(false);
-                                                setDocumentLoading(true);
-                                                // Reload by resetting URL
-                                                const currentUrl = documentUrl;
-                                                setDocumentUrl('');
-                                                setTimeout(() => setDocumentUrl(currentUrl), 100);
-                                            }}
-                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                                        >
-                                            Retry
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <>
-                                        {/* Check if document is an image or PDF */}
-                                        {documentType === 'photo' || documentUrl.toLowerCase().match(/\.(jpg|jpeg|png|gif)$/i) ? (
-                                            <div className="w-full h-full flex items-center justify-center p-4">
-                                                <img
-                                                    src={documentUrl}
-                                                    alt={`${documentType} document`}
-                                                    className="max-w-full max-h-full object-contain"
-                                                    onLoad={() => {
-                                                        setDocumentLoading(false);
-                                                        setDocumentError(false);
-                                                    }}
-                                                    onError={(e) => {
-                                                        console.error('Image load error:', e);
-                                                        setDocumentLoading(false);
-                                                        setDocumentError(true);
-                                                    }}
-                                                />
-                                            </div>
-                                        ) : (
-                                            // Check if document is a Word document (.doc, .docx)
-                                            (() => {
-                                                // Detect Word documents by checking content type
-                                                const isWordDoc = documentContentType?.includes('msword') || 
-                                                                  documentContentType?.includes('wordprocessingml') ||
-                                                                  documentContentType?.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
-                                                                  documentUrl.toLowerCase().match(/\.(doc|docx)$/i);
-                                                
-                                                if (isWordDoc) {
-                                                    // For Word documents, try multiple viewing methods
-                                                    const token = localStorage.getItem('token');
-                                                    const endpoint = documentType === 'cv'
-                                                        ? `/client/crew/${currentCrewId}/cv`
-                                                        : `/client/crew/${currentCrewId}/certificate/${documentType}`;
-                                                    
-                                                    const backendUrl = getFullApiUrl(endpoint);
-                                                    const isLocalhost = window.location.origin.includes('localhost');
-                                                    
-                                                    // For production, use Office Online Viewer
-                                                    // For localhost, try Google Docs Viewer or direct blob
-                                                    let viewerUrl = '';
-                                                    if (!isLocalhost) {
-                                                        // Production: Use Microsoft Office Online Viewer
-                                                        const fullUrl = `${window.location.origin}${backendUrl}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-                                                        viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
-                                                    } else {
-                                                        // Localhost: Try Google Docs Viewer with the blob URL
-                                                        // Convert blob URL to a format Google Docs can use
-                                                        // Note: Google Docs Viewer works better with publicly accessible URLs
-                                                        // For localhost, we'll use the blob URL directly and let browser handle it
-                                                        viewerUrl = documentUrl;
-                                                    }
-                                                    
+                                        {/* Action Buttons */}
+                                        <div className="mt-6 px-5 pb-4 border-t border-gray-200 pt-4">
+                                            <div className="flex justify-end space-x-3">
+                                                <button
+                                                    onClick={() => handleShortlist(selectedCrew._id)}
+                                                    className={`px-5 py-2.5 rounded-lg font-medium transition-all duration-200 flex items-center ${isShortlisted(selectedCrew._id)
+                                                        ? 'bg-red-100 text-red-700 hover:bg-red-200 border border-red-300'
+                                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+                                                        }`}
+                                                >
+                                                    <Heart className={`h-4 w-4 mr-2 ${isShortlisted(selectedCrew._id) ? 'fill-current' : ''}`} />
+                                                    {isShortlisted(selectedCrew._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
+                                                </button>
+                                                {(() => {
+                                                    const existingBooking = hasBookingRequest(selectedCrew._id);
                                                     return (
-                                                        <div className="w-full h-full relative">
-                                                            {!isLocalhost ? (
-                                                                // Production: Use Office Online Viewer
-                                                                <iframe
-                                                                    key={viewerUrl}
-                                                                    src={viewerUrl}
-                                                                    className="w-full h-full border-none"
-                                                                    style={{ minHeight: '600px' }}
-                                                                    title={`${documentType} document viewer`}
-                                                                    onLoad={() => {
-                                                                        console.log('[WORD VIEWER] Office Online Viewer loaded successfully');
-                                                                        setDocumentLoading(false);
-                                                                        setDocumentError(false);
-                                                                    }}
-                                                                    onError={() => {
-                                                                        console.error('[WORD VIEWER] Office Online Viewer load error');
-                                                                        setDocumentLoading(false);
-                                                                        setDocumentError(true);
-                                                                    }}
-                                                                />
-                                                            ) : (
-                                                                // Localhost: Try blob URL directly (browser may handle it)
-                                                                <iframe
-                                                                    key={viewerUrl}
-                                                                    src={viewerUrl}
-                                                                    className="w-full h-full border-none"
-                                                                    style={{ minHeight: '600px' }}
-                                                                    title={`${documentType} document viewer`}
-                                                                    onLoad={() => {
-                                                                        console.log('[WORD VIEWER] Blob URL loaded');
-                                                                        setDocumentLoading(false);
-                                                                        setDocumentError(false);
-                                                                    }}
-                                                                    onError={() => {
-                                                                        console.error('[WORD VIEWER] Blob URL load error');
-                                                                        setDocumentLoading(false);
-                                                                        setDocumentError(true);
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            {/* Fallback: If viewer fails */}
-                                                            {documentError && (
-                                                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
-                                                                    <FileText className="h-16 w-16 text-blue-600 mb-4" />
-                                                                    <p className="text-lg font-semibold text-gray-900 mb-2">Word Document Viewing</p>
-                                                                    <p className="text-sm text-gray-600 mb-4 text-center max-w-md">
-                                                                        {isLocalhost 
-                                                                            ? 'Word documents cannot be displayed directly in the browser on localhost. Please try opening it in a new window.'
-                                                                            : 'The Word document could not be displayed in the viewer. Please try opening it in a new window.'}
-                                                                    </p>
-                                                                    <div className="flex gap-3">
-                                                                        <button
-                                                                            onClick={() => {
-                                                                                const newWindow = window.open(viewerUrl, '_blank');
-                                                                                if (!newWindow) {
-                                                                                    toast.error('Please allow popups to view document');
-                                                                                } else {
-                                                                                    toast.success('Opening document in new window...');
-                                                                                }
-                                                                            }}
-                                                                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                                                                        >
-                                                                            Open in New Window
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                        </div>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleBooking(selectedCrew._id);
+                                                            }}
+                                                            disabled={!!existingBooking}
+                                                            className={`px-5 py-2.5 rounded-lg font-medium transition-all duration-200 flex items-center ${existingBooking
+                                                                ? 'bg-gray-400 text-white cursor-not-allowed opacity-60 border border-gray-500'
+                                                                : 'bg-green-600 text-white hover:bg-green-700 border border-green-700'
+                                                                }`}
+                                                            title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
+                                                        >
+                                                            <Calendar className="h-4 w-4 mr-2" />
+                                                            {existingBooking ? 'Booking Sent' : 'Booking'}
+                                                        </button>
                                                     );
-                                                }
-                                                
-                                                // For PDFs and other documents, use iframe
-                                                return (
-                                                    <div className="w-full h-full relative">
-                                                        <iframe
-                                                            key={documentUrl}
-                                                            src={documentUrl}
-                                                            className="w-full h-full border-none"
-                                                            style={{ minHeight: '600px' }}
-                                                            title={`${documentType} document viewer`}
-                                                            onLoad={() => {
-                                                                console.log('[DOCUMENT VIEWER] Iframe loaded successfully');
-                                                                setDocumentLoading(false);
-                                                                setDocumentError(false);
-                                                            }}
-                                                            onError={() => {
-                                                                console.error('[DOCUMENT VIEWER] Iframe load error');
-                                                                setDocumentLoading(false);
-                                                                setDocumentError(true);
-                                                            }}
-                                                        />
-                                                        {/* Fallback: If iframe fails, show option to open in new window */}
-                                                        {documentError && (
-                                                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
-                                                                <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
-                                                                <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Document</p>
-                                                                <p className="text-sm text-gray-600 mb-4 text-center">
-                                                                    The document could not be displayed in the viewer. Click below to open it in a new window.
-                                                                </p>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        const newWindow = window.open(documentUrl, '_blank');
-                                                                        if (!newWindow) {
-                                                                            toast.error('Please allow popups to view document');
-                                                                        } else {
-                                                                            toast.success('Opening document in new window...');
-                                                                        }
-                                                                    }}
-                                                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                                                                >
-                                                                    Open Document in New Window
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })()
-                                        )}
+                                                })()}
+                                                <button
+                                                    onClick={() => {
+                                                        setShowDetailModal(false);
+                                                        // Restore sidebar when modal closes
+                                                        setSidebarOpen(true);
+                                                    }}
+                                                    className="px-5 py-2.5 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 font-medium transition-all duration-200 border border-gray-400"
+                                                >
+                                                    Close
+                                                </button>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
                             </div>
                         </div>
+                    </div>
+                )}
 
-                        {/* Footer */}
-                        <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
-                            <div className="flex items-center space-x-4 text-xs text-gray-600">
-                                <div className="flex items-center space-x-1">
-                                    <CheckCircle className="h-3 w-3 text-green-600" />
-                                    <span>Verified & Approved</span>
+                {/* Request Modal */}
+                {showRequestModal && selectedCrew && (
+                    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+                        <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white">
+                            <div className="mt-3">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-lg font-medium text-gray-900">Send Request</h3>
+                                    <button
+                                        onClick={() => {
+                                            setShowRequestModal(false);
+                                            // Close View Details modal as well
+                                            setShowDetailModal(false);
+                                        }}
+                                        className="text-gray-400 hover:text-gray-600"
+                                    >
+                                        <X className="h-6 w-6" />
+                                    </button>
                                 </div>
-                                <div className="flex items-center space-x-1">
-                                    <AlertCircle className="h-3 w-3 text-blue-600" />
-                                    <span>Watermarked</span>
+
+                                <div className="mb-4">
+                                    <p className="text-sm text-gray-600">Requesting for: <strong>{selectedCrew.fullName}</strong></p>
                                 </div>
-                                <div className="flex items-center space-x-1">
-                                    <AlertCircle className="h-3 w-3 text-purple-600" />
-                                    <span>View Only - No Download</span>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <Dropdown
+                                            label="Request Type"
+                                            value={requestForm.requestType}
+                                            onChange={(value) => setRequestForm(prev => ({ ...prev, requestType: value }))}
+                                            placeholder="Select request type"
+                                            options={[
+                                                { label: 'Select request type', value: '' },
+                                                ...REQUEST_TYPES.map(type => {
+                                                    const existingRequest = hasExistingRequest(selectedCrew._id, type);
+
+                                                    // Check if Interview Request or Booking Request already exists (for backward compatibility with old requests)
+                                                    const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                                    const hasBooking = hasBookingRequest(selectedCrew._id);
+
+                                                    // Disable "Booking and Interview Request" if either Interview or Booking request already exists
+                                                    let isDisabled = !!existingRequest;
+                                                    if (type === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
+                                                        isDisabled = true;
+                                                    }
+
+                                                    // Filter out disabled options or show them with indicator
+                                                    if (isDisabled) {
+                                                        return null; // Don't show disabled options
+                                                    }
+
+                                                    return {
+                                                        label: type + (existingRequest ? ` (Already sent - ${existingRequest.status})` : ''),
+                                                        value: type
+                                                    };
+                                                }).filter(opt => opt !== null)
+                                            ]}
+                                            className="w-full"
+                                        />
+                                        {requestForm.requestType && (() => {
+                                            const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                            const hasBooking = hasBookingRequest(selectedCrew._id);
+                                            const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+
+                                            // Show warning if trying to select "Booking and Interview Request" when Interview or Booking already exists
+                                            if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) {
+                                                return (
+                                                    <p className="mt-1 text-xs text-red-600">
+                                                        You have already sent a {hasInterview ? 'Interview' : 'Booking'} Request for this crew member. Only one request can be sent at a time.
+                                                    </p>
+                                                );
+                                            }
+
+                                            if (existingRequest) {
+                                                return (
+                                                    <p className="mt-1 text-xs text-red-600">
+                                                        You have already sent a {requestForm.requestType} request for this crew member. Please select a different request type.
+                                                    </p>
+                                                );
+                                            }
+
+                                            return null;
+                                        })()}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Urgency</label>
+                                        <select
+                                            value={requestForm.urgency}
+                                            onChange={(e) => setRequestForm(prev => ({ ...prev, urgency: e.target.value }))}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                                        >
+                                            <option value="normal">Normal</option>
+                                            <option value="urgent">Urgent</option>
+                                            <option value="asap">ASAP</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
+                                        <textarea
+                                            value={requestForm.message}
+                                            onChange={(e) => setRequestForm(prev => ({ ...prev, message: e.target.value }))}
+                                            rows={4}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                                            placeholder="Please provide details about your request..."
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 flex justify-end space-x-3">
+                                    <button
+                                        onClick={() => {
+                                            setShowRequestModal(false);
+                                            // Close View Details modal as well
+                                            setShowDetailModal(false);
+                                        }}
+                                        className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSubmitRequest}
+                                        disabled={(() => {
+                                            if (!requestForm.requestType) return true;
+                                            const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                            const hasBooking = hasBookingRequest(selectedCrew._id);
+                                            const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+
+                                            // Disable if exact request type already exists
+                                            if (existingRequest) return true;
+
+                                            // Disable "Booking and Interview Request" if Interview or Booking already exists
+                                            if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return true;
+
+                                            return false;
+                                        })()}
+                                        className={`px-4 py-2 rounded-lg transition-colors ${(() => {
+                                            if (!requestForm.requestType) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+                                            const hasInterview = hasInterviewRequest(selectedCrew._id);
+                                            const hasBooking = hasBookingRequest(selectedCrew._id);
+                                            const existingRequest = hasExistingRequest(selectedCrew._id, requestForm.requestType);
+
+                                            if (existingRequest) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+                                            if (requestForm.requestType === 'Booking and Interview Request' && (hasInterview || hasBooking)) return 'bg-gray-400 text-white cursor-not-allowed opacity-60';
+
+                                            return 'bg-primary-600 text-white hover:bg-primary-700';
+                                        })()}`}
+                                    >
+                                        Send Request
+                                    </button>
                                 </div>
                             </div>
-                            <button
-                                onClick={() => {
-                                    // Clean up blob URL when closing modal
-                                    if (documentUrl && documentUrl.startsWith('blob:')) {
-                                        window.URL.revokeObjectURL(documentUrl);
-                                    }
-                                    setShowDocumentModal(false);
-                                    setDocumentUrl('');
-                                    setDocumentContentType('');
-                                    setCurrentCrewId(null);
-                                }}
-                                className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
-                            >
-                                Close Viewer
-                            </button>
                         </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* Calendar Responsive Styles */}
-            <style>{`
+                {/* Booking Modal */}
+                {showBookingModal && (
+                    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-[9999] flex items-center justify-center p-4" onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setShowBookingModal(false);
+                            setBookingNotes('');
+                            setBookingCrewId(null);
+                        }
+                    }}>
+                        <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white" onClick={(e) => e.stopPropagation()}>
+                            <div className="mt-3">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-lg font-medium text-gray-900">Booking Request</h3>
+                                    <button
+                                        onClick={() => {
+                                            setShowBookingModal(false);
+                                            setBookingNotes('');
+                                            setBookingCrewId(null);
+                                        }}
+                                        className="text-gray-400 hover:text-gray-600"
+                                    >
+                                        <X className="h-6 w-6" />
+                                    </button>
+                                </div>
+
+                                <div className="mb-4">
+                                    {(() => {
+                                        const crewIdStr = bookingCrewId ? String(bookingCrewId) : null;
+                                        const crewForBooking = crewIdStr ? (
+                                            crews.find(c => String(c._id) === crewIdStr) ||
+                                            shortlistedCrew.find(c => String(c._id) === crewIdStr)
+                                        ) : null;
+                                        return (
+                                            <p className="text-sm text-gray-600">Booking request for: <strong>{crewForBooking?.fullName || 'Crew Member'}</strong></p>
+                                        );
+                                    })()}
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Notes <span className="text-gray-500 text-xs">(Optional)</span>
+                                        </label>
+                                        <textarea
+                                            value={bookingNotes}
+                                            onChange={(e) => setBookingNotes(e.target.value)}
+                                            rows={4}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                                            placeholder="Add any additional notes or requirements for this booking request..."
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 flex justify-end space-x-3">
+                                    <button
+                                        onClick={() => {
+                                            setShowBookingModal(false);
+                                            setBookingNotes('');
+                                            setBookingCrewId(null);
+                                        }}
+                                        className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSubmitBooking}
+                                        className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                                    >
+                                        Submit Booking Request
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Assign Vessel Modal */}
+                {showAssignModal && selectedCrew && (
+                    <div className={styles.modalOverlay} onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setShowAssignModal(false);
+                        }
+                    }}>
+                        <div className={styles.modalContainer}>
+                            <div className={styles.modalContent}>
+                                <div className={styles.modalHeader}>
+                                    <div className={styles.modalHeaderTitle}>
+                                        <Anchor className="h-5 w-5 text-primary-600" />
+                                        <h3 className={styles.modalTitle}>Assign Vessel</h3>
+                                    </div>
+                                    <button
+                                        onClick={() => setShowAssignModal(false)}
+                                        className={styles.modalCloseButton}
+                                    >
+                                        <X className="h-6 w-6" />
+                                    </button>
+                                </div>
+                                <div className={styles.crewInfoBox}>
+                                    <p className={styles.crewInfoText}>
+                                        <span className={styles.crewInfoLabel}>Crew:</span> {selectedCrew.fullName}
+                                    </p>
+                                </div>
+                                <div className={styles.formFields}>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Vessel Name <span className={styles.requiredStar}>*</span>
+                                        </label>
+                                        {vessels.length === 0 ? (
+                                            <div className={styles.warningBox}>
+                                                <div className={styles.warningContent}>
+                                                    <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                                                    <div className={styles.warningText}>
+                                                        <p className={styles.warningTitle}>
+                                                            No Vessels Available
+                                                        </p>
+                                                        <p className={styles.warningMessage}>
+                                                            Please contact admin to create and assign vessels to your account. Vessels must be created by admin first.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <select
+                                                    value={assignForm.vesselId}
+                                                    onChange={(e) => setAssignForm({ ...assignForm, vesselId: e.target.value })}
+                                                    className={styles.formSelect}
+                                                >
+                                                    <option value="" disabled>-- Select Vessel --</option>
+                                                    {vessels.map(vessel => (
+                                                        <option key={vessel._id} value={vessel._id}>
+                                                            {vessel.name} {vessel.fleet?.name ? `(${vessel.fleet.name})` : ''} {vessel.vesselId ? `- ${vessel.vesselId}` : ''}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <p className={styles.vesselInfo}>
+                                                    <Ship className="h-3 w-3" />
+                                                    <span>{vessels.length} active vessel(s) available for assignment</span>
+                                                </p>
+                                            </>
+                                        )}
+                                    </div>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Joining Date <span className={styles.requiredStar}>*</span>
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={assignForm.joiningDate}
+                                            onChange={(e) => setAssignForm({ ...assignForm, joiningDate: e.target.value })}
+                                            className={styles.formInput}
+                                        />
+                                    </div>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Joining Port
+                                            <span className={styles.optionalText}>(optional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={assignForm.joiningPort}
+                                            onChange={(e) => setAssignForm({ ...assignForm, joiningPort: e.target.value })}
+                                            placeholder="Enter port name"
+                                            className={styles.formInput}
+                                        />
+                                    </div>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Joining Location
+                                            <span className={styles.optionalText}>(optional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={assignForm.joiningLocation}
+                                            onChange={(e) => setAssignForm({ ...assignForm, joiningLocation: e.target.value })}
+                                            placeholder="Enter location/city"
+                                            className={styles.formInput}
+                                        />
+                                    </div>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Joining Time
+                                            <span className={styles.optionalText}>(optional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={assignForm.joiningTime}
+                                            onChange={(e) => setAssignForm({ ...assignForm, joiningTime: e.target.value })}
+                                            placeholder="e.g., 10:00 AM"
+                                            className={styles.formInput}
+                                        />
+                                    </div>
+                                    <div className={styles.formField}>
+                                        <label className={styles.formLabel}>
+                                            Notes
+                                            <span className={styles.optionalText}>(optional)</span>
+                                        </label>
+                                        <textarea
+                                            value={assignForm.joiningNotes}
+                                            onChange={(e) => setAssignForm({ ...assignForm, joiningNotes: e.target.value })}
+                                            placeholder="Additional notes or instructions"
+                                            rows="3"
+                                            className={styles.formTextarea}
+                                        />
+                                    </div>
+                                </div>
+                                <div className={styles.modalActions}>
+                                    <button
+                                        onClick={() => setShowAssignModal(false)}
+                                        className={`${styles.actionButton} ${styles.cancelButton}`}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSubmitAssign}
+                                        disabled={vessels.length === 0}
+                                        className={`${styles.actionButton} ${styles.submitButton}`}
+                                    >
+                                        <Anchor className="h-4 w-4" />
+                                        Assign Vessel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Swap Crew Modal */}
+                {showSwapModal && selectedCrew && (
+                    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+                        <div className="relative mx-auto p-5 border w-full max-w-md shadow-2xl rounded-xl bg-white">
+                            <div className="mt-3">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-lg font-medium text-gray-900">Swap Crew</h3>
+                                    <button
+                                        onClick={() => setShowSwapModal(false)}
+                                        className="text-gray-400 hover:text-gray-600"
+                                    >
+                                        <X className="h-6 w-6" />
+                                    </button>
+                                </div>
+                                <div className="mb-4">
+                                    <p className="text-sm text-gray-600">
+                                        Swapping: <span className="font-semibold">{selectedCrew.fullName}</span>
+                                    </p>
+                                    {getCrewAssignment(selectedCrew._id) && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            Current Vessel: {getCrewAssignment(selectedCrew._id).vessel?.name}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">New Vessel *</label>
+                                        {vessels.length === 0 ? (
+                                            <div className="w-full px-3 py-2 border border-yellow-300 rounded-lg bg-yellow-50">
+                                                <p className="text-sm text-yellow-800">
+                                                    No vessels available. Please contact admin to create vessels for your account.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <select
+                                                value={swapForm.newVesselId}
+                                                onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
+                                                style={{ minHeight: '40px' }}
+                                            >
+                                                <option value="">Select New Vessel</option>
+                                                {vessels
+                                                    .filter(v => v._id !== getCrewAssignment(selectedCrew._id)?.vessel?._id)
+                                                    .map(vessel => (
+                                                        <option key={vessel._id} value={vessel._id}>
+                                                            {vessel.name} {vessel.fleet?.name ? `(${vessel.fleet.name})` : ''} {vessel.vesselId ? `- ${vessel.vesselId}` : ''}
+                                                        </option>
+                                                    ))}
+                                            </select>
+                                        )}
+                                        {vessels.length > 0 && (
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                {vessels.filter(v => v._id !== getCrewAssignment(selectedCrew._id)?.vessel?._id).length} vessel(s) available
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Effective Date
+                                            <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={swapForm.effectiveDate}
+                                            onChange={(e) => setSwapForm({ ...swapForm, effectiveDate: e.target.value })}
+                                            className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white cursor-pointer"
+                                            style={{ minHeight: '44px' }}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Swap Reason
+                                            <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                                        </label>
+                                        <textarea
+                                            value={swapForm.swapReason}
+                                            onChange={(e) => setSwapForm({ ...swapForm, swapReason: e.target.value })}
+                                            placeholder="Reason for swap (e.g., operational requirements, vessel rotation)"
+                                            rows="3"
+                                            className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex justify-end space-x-3 mt-6">
+                                    <button
+                                        onClick={() => setShowSwapModal(false)}
+                                        className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSubmitSwap}
+                                        disabled={(() => {
+                                            const currentVesselId = getCrewAssignment(selectedCrew._id)?.vessel?._id;
+                                            const availableVessels = vessels.filter(v => v._id !== currentVesselId);
+                                            return availableVessels.length === 0 || !swapForm.newVesselId;
+                                        })()}
+                                        className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                                    >
+                                        <ArrowRightLeft className="h-4 w-4" />
+                                        Swap Crew
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Document Viewer Modal - View Only (No Download/Print) */}
+                {showDocumentModal && (
+                    <div
+                        className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4"
+                        style={{
+                            left: sidebarOpen ? '256px' : '64px',
+                            transition: 'left 0.3s ease-in-out'
+                        }}
+                        onClick={() => {
+                            if (documentUrl && documentUrl.startsWith('blob:')) {
+                                window.URL.revokeObjectURL(documentUrl);
+                            }
+                            setShowDocumentModal(false);
+                            setDocumentUrl('');
+                            setDocumentContentType('');
+                            setCurrentCrewId(null);
+                        }}
+                    >
+                        <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl h-[92%] flex flex-col overflow-hidden mx-auto" onClick={(e) => e.stopPropagation()}>
+                            {/* Header */}
+                            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3 flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                    <FileText className="h-5 w-5" />
+                                    <h3 className="text-base font-bold capitalize">{documentType} Document - View Only</h3>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        // Clean up blob URL when closing modal
+                                        if (documentUrl && documentUrl.startsWith('blob:')) {
+                                            window.URL.revokeObjectURL(documentUrl);
+                                        }
+                                        setShowDocumentModal(false);
+                                        setDocumentUrl('');
+                                        setDocumentContentType('');
+                                        setCurrentCrewId(null);
+                                    }}
+                                    className="text-white hover:text-red-200 transition-colors p-1 rounded-lg hover:bg-white hover:bg-opacity-20"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+
+                            {/* View Only Notice */}
+                            <div className="border-b border-yellow-200 px-4 py-2 flex items-center justify-between">
+                                <div className="flex items-center space-x-2 text-xs text-yellow-800">
+                                    <AlertCircle className="h-4 w-4" />
+                                    <span className="font-medium"></span>
+                                </div>
+                            </div>
+
+                            {/* Document Viewer - Handle both PDF and Images */}
+                            <div className="flex-1 bg-gray-100 p-4 overflow-hidden">
+                                <div className="bg-white rounded-lg shadow-lg h-full overflow-hidden border border-gray-300 flex items-center justify-center relative">
+                                    {documentLoading && !documentError && (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-10">
+                                            <div className="text-center">
+                                                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                                                <p className="text-gray-600">Loading document...</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {documentError ? (
+                                        <div className="text-center p-8">
+                                            <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
+                                            <p className="text-lg font-semibold text-gray-900 mb-2">Error Loading Document</p>
+                                            <p className="text-sm text-gray-600 mb-4">
+                                                Unable to load the document. Please try again or contact admin.
+                                            </p>
+                                            <button
+                                                onClick={() => {
+                                                    setDocumentError(false);
+                                                    setDocumentLoading(true);
+                                                    // Reload by resetting URL
+                                                    const currentUrl = documentUrl;
+                                                    setDocumentUrl('');
+                                                    setTimeout(() => setDocumentUrl(currentUrl), 100);
+                                                }}
+                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                            >
+                                                Retry
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* Check if document is an image or PDF */}
+                                            {documentType === 'photo' || documentUrl.toLowerCase().match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                                                <div className="w-full h-full flex items-center justify-center p-4">
+                                                    <img
+                                                        src={documentUrl}
+                                                        alt={`${documentType} document`}
+                                                        className="max-w-full max-h-full object-contain"
+                                                        onLoad={() => {
+                                                            setDocumentLoading(false);
+                                                            setDocumentError(false);
+                                                        }}
+                                                        onError={(e) => {
+                                                            console.error('Image load error:', e);
+                                                            setDocumentLoading(false);
+                                                            setDocumentError(true);
+                                                        }}
+                                                    />
+                                                </div>
+                                            ) : (
+                                                // Check if document is a Word document (.doc, .docx)
+                                                (() => {
+                                                    // Detect Word documents by checking content type
+                                                    const isWordDoc = documentContentType?.includes('msword') ||
+                                                        documentContentType?.includes('wordprocessingml') ||
+                                                        documentContentType?.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
+                                                        documentUrl.toLowerCase().match(/\.(doc|docx)$/i);
+
+                                                    if (isWordDoc) {
+                                                        // For Word documents, try multiple viewing methods
+                                                        const token = localStorage.getItem('token');
+                                                        const endpoint = documentType === 'cv'
+                                                            ? `/client/crew/${currentCrewId}/cv`
+                                                            : `/client/crew/${currentCrewId}/certificate/${documentType}`;
+
+                                                        const backendUrl = getFullApiUrl(endpoint);
+                                                        const isLocalhost = window.location.origin.includes('localhost');
+
+                                                        // For production, use Office Online Viewer
+                                                        // For localhost, try Google Docs Viewer or direct blob
+                                                        let viewerUrl = '';
+                                                        if (!isLocalhost) {
+                                                            // Production: Use Microsoft Office Online Viewer
+                                                            const fullUrl = `${window.location.origin}${backendUrl}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+                                                            viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
+                                                        } else {
+                                                            // Localhost: Try Google Docs Viewer with the blob URL
+                                                            // Convert blob URL to a format Google Docs can use
+                                                            // Note: Google Docs Viewer works better with publicly accessible URLs
+                                                            // For localhost, we'll use the blob URL directly and let browser handle it
+                                                            viewerUrl = documentUrl;
+                                                        }
+
+                                                        return (
+                                                            <div className="w-full h-full relative">
+                                                                {!isLocalhost ? (
+                                                                    // Production: Use Office Online Viewer
+                                                                    <iframe
+                                                                        key={viewerUrl}
+                                                                        src={viewerUrl}
+                                                                        className="w-full h-full border-none"
+                                                                        style={{ minHeight: '600px' }}
+                                                                        title={`${documentType} document viewer`}
+                                                                        onLoad={() => {
+                                                                            console.log('[WORD VIEWER] Office Online Viewer loaded successfully');
+                                                                            setDocumentLoading(false);
+                                                                            setDocumentError(false);
+                                                                        }}
+                                                                        onError={() => {
+                                                                            console.error('[WORD VIEWER] Office Online Viewer load error');
+                                                                            setDocumentLoading(false);
+                                                                            setDocumentError(true);
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    // Localhost: Try blob URL directly (browser may handle it)
+                                                                    <iframe
+                                                                        key={viewerUrl}
+                                                                        src={viewerUrl}
+                                                                        className="w-full h-full border-none"
+                                                                        style={{ minHeight: '600px' }}
+                                                                        title={`${documentType} document viewer`}
+                                                                        onLoad={() => {
+                                                                            console.log('[WORD VIEWER] Blob URL loaded');
+                                                                            setDocumentLoading(false);
+                                                                            setDocumentError(false);
+                                                                        }}
+                                                                        onError={() => {
+                                                                            console.error('[WORD VIEWER] Blob URL load error');
+                                                                            setDocumentLoading(false);
+                                                                            setDocumentError(true);
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                                {/* Fallback: If viewer fails */}
+                                                                {documentError && (
+                                                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                        <FileText className="h-16 w-16 text-blue-600 mb-4" />
+                                                                        <p className="text-lg font-semibold text-gray-900 mb-2">Word Document Viewing</p>
+                                                                        <p className="text-sm text-gray-600 mb-4 text-center max-w-md">
+                                                                            {isLocalhost
+                                                                                ? 'Word documents cannot be displayed directly in the browser on localhost. Please try opening it in a new window.'
+                                                                                : 'The Word document could not be displayed in the viewer. Please try opening it in a new window.'}
+                                                                        </p>
+                                                                        <div className="flex gap-3">
+                                                                            <button
+                                                                                onClick={() => {
+                                                                                    const newWindow = window.open(viewerUrl, '_blank');
+                                                                                    if (!newWindow) {
+                                                                                        toast.error('Please allow popups to view document');
+                                                                                    } else {
+                                                                                        toast.success('Opening document in new window...');
+                                                                                    }
+                                                                                }}
+                                                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                            >
+                                                                                Open in New Window
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    }
+
+                                                    // For PDFs and other documents, use iframe
+                                                    return (
+                                                        <div className="w-full h-full relative">
+                                                            <iframe
+                                                                key={documentUrl}
+                                                                src={documentUrl}
+                                                                className="w-full h-full border-none"
+                                                                style={{ minHeight: '600px' }}
+                                                                title={`${documentType} document viewer`}
+                                                                onLoad={() => {
+                                                                    console.log('[DOCUMENT VIEWER] Iframe loaded successfully');
+                                                                    setDocumentLoading(false);
+                                                                    setDocumentError(false);
+                                                                }}
+                                                                onError={() => {
+                                                                    console.error('[DOCUMENT VIEWER] Iframe load error');
+                                                                    setDocumentLoading(false);
+                                                                    setDocumentError(true);
+                                                                }}
+                                                            />
+                                                            {/* Fallback: If iframe fails, show option to open in new window */}
+                                                            {documentError && (
+                                                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-8 z-20">
+                                                                    <AlertCircle className="h-16 w-16 text-red-500 mb-4" />
+                                                                    <p className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Document</p>
+                                                                    <p className="text-sm text-gray-600 mb-4 text-center">
+                                                                        The document could not be displayed in the viewer. Click below to open it in a new window.
+                                                                    </p>
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            const newWindow = window.open(documentUrl, '_blank');
+                                                                            if (!newWindow) {
+                                                                                toast.error('Please allow popups to view document');
+                                                                            } else {
+                                                                                toast.success('Opening document in new window...');
+                                                                            }
+                                                                        }}
+                                                                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                                                                    >
+                                                                        Open Document in New Window
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })()
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Footer */}
+                            <div className="bg-gray-50 border-t border-gray-200 px-4 py-2 flex items-center justify-between">
+                                <div className="flex items-center space-x-4 text-xs text-gray-600">
+                                    <div className="flex items-center space-x-1">
+                                        <CheckCircle className="h-3 w-3 text-green-600" />
+                                        <span>Verified & Approved</span>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                        <AlertCircle className="h-3 w-3 text-blue-600" />
+                                        <span>Watermarked</span>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                        <AlertCircle className="h-3 w-3 text-purple-600" />
+                                        <span>View Only - No Download</span>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        // Clean up blob URL when closing modal
+                                        if (documentUrl && documentUrl.startsWith('blob:')) {
+                                            window.URL.revokeObjectURL(documentUrl);
+                                        }
+                                        setShowDocumentModal(false);
+                                        setDocumentUrl('');
+                                        setDocumentContentType('');
+                                        setCurrentCrewId(null);
+                                    }}
+                                    className="px-3 py-1.5 bg-gray-600 text-white text-xs rounded-lg hover:bg-gray-700 transition-colors"
+                                >
+                                    Close Viewer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Calendar Responsive Styles */}
+                <style>{`
                 /* Date Input Wrapper - Responsive */
                 .dateInputWrapper {
                     position: relative;
