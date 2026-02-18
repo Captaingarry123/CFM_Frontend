@@ -8,6 +8,16 @@ import { NotificationProvider } from './contexts/NotificationContext';
 
 // Pages
 import HomePage from './pages/HomePage';
+// Landing Page
+import LandingHome from './landing_page/pages/Home';
+import LandingAdminLogin from './landing_page/pages/AdminLogin';
+import LandingAbout from './landing_page/pages/About';
+import LandingFinance from './landing_page/pages/Finance';
+import LandingTraining from './landing_page/pages/Training';
+import LandingContact from './landing_page/pages/Contact';
+import LandingITSolutions from './landing_page/pages/ITSolutions';
+import LandingCareers from './landing_page/pages/Careers';
+import LandingLayout from './landing_page/components/LandingLayout';
 // import CrewRegistration from './pages/CrewRegistration';
 import AdminLogin from './pages/AdminLogin';
 import ClientLogin from './pages/ClientLogin';
@@ -95,7 +105,7 @@ const AdminRoutes = () => {
 const ClientRoutes = () => {
   return (
     <Routes>
-              
+
       <Route path="/portal" element={<ClientPortal />} />
       <Route path="/dashboard" element={<ClientDashboard />} />
       <Route path="/staff-monitor" element={<StaffMonitor />} />
@@ -131,7 +141,7 @@ const ClientRoutes = () => {
 // Protected Route Component
 const ProtectedRoute = ({ children, userType }) => {
   const { user, userType: currentUserType, loading } = useAuth();
-  
+
   // Show loading spinner while checking authentication
   if (loading) {
     return (
@@ -144,7 +154,7 @@ const ProtectedRoute = ({ children, userType }) => {
       </div>
     );
   }
-  
+
   if (!user) {
     // Redirect to appropriate login based on userType
     if (userType === 'client') {
@@ -155,11 +165,11 @@ const ProtectedRoute = ({ children, userType }) => {
     }
     return <Navigate to="/admin/login" />;
   }
-  
+
   if (userType && currentUserType !== userType) {
     return <Navigate to="/" />;
   }
-  
+
   return children;
 };
 
@@ -173,7 +183,7 @@ function App() {
         }}
       >
         <div className="min-h-screen bg-gray-50">
-          <Toaster 
+          <Toaster
             position="top-right"
             containerStyle={{
               zIndex: 10001,
@@ -207,19 +217,27 @@ function App() {
               },
             }}
           />
-          
+
           <Routes>
             {/* Public Routes */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/register" element={<Navigate to="/" replace />} />
+            <Route path="/" element={<LandingLayout><LandingHome /></LandingLayout>} />
+            <Route path="/login" element={<HomePage />} />
+            <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
+            <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
+            <Route path="/training" element={<LandingLayout><LandingTraining /></LandingLayout>} />
+            <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
+            <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
+            <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
+            <Route path="/home-old" element={<HomePage />} />
+            <Route path="/register" element={<HomePage />} />
             <Route path="/track-application" element={<TrackApplication />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/client/login" element={<ClientLogin />} />
             <Route path="/vessel/login" element={<VesselLogin />} />
-            
+
             {/* Admin Routes */}
-            <Route 
-              path="/admin/*" 
+            <Route
+              path="/admin/*"
               element={
                 <ProtectedRoute userType="admin">
                   <NotificationProvider>
@@ -230,12 +248,12 @@ function App() {
                     </SidebarProvider>
                   </NotificationProvider>
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+
             {/* Client Routes */}
-            <Route 
-              path="/client/*" 
+            <Route
+              path="/client/*"
               element={
                 <ProtectedRoute userType="client">
                   <NotificationProvider>
@@ -244,24 +262,24 @@ function App() {
                     </SidebarProvider>
                   </NotificationProvider>
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+
             {/* Vessel Routes */}
-            <Route 
-              path="/vessel/*" 
+            <Route
+              path="/vessel/*"
               element={
                 <ProtectedRoute userType="vessel">
                   <VesselDashboard />
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+
             {/* Catch all route */}
             <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
-          </div>
-        </Router>
+          </Routes>
+        </div>
+      </Router>
     </AuthProvider>
   );
 }

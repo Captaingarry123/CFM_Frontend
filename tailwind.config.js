@@ -7,9 +7,11 @@ module.exports = {
     extend: {
       fontFamily: {
         'poppins': ['Poppins', 'sans-serif'],
+        'display': ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         primary: {
+          DEFAULT: '#0d1d31',  // Used by landing page as `text-primary`, `bg-primary`, etc.Matches footer color.
           50: '#e6f2ff',   // Very light pastel baby blue (5th stripe - lightest)
           100: '#b3d9ff',  // Light soft blue (4th stripe - light)
           200: '#80bfff',  // Medium vibrant blue (3rd stripe - medium)
@@ -92,7 +94,12 @@ module.exports = {
           700: '#7e22ce',
           800: '#6b21a8',
           900: '#581c87',
-        }
+        },
+        // Landing page background and accent tokens
+        'background-light': '#f8fafc',
+        'background-dark': '#0d1d31',
+        'accent-teal': '#14b8a6',
+        'accent-success': '#22c55e',
       },
       backgroundImage: {
         'gradient-primary': 'linear-gradient(135deg, #001429 0%, #002952 20%, #003d7a 40%, #0052a3 60%, #0066cc 80%, #1a8cff 100%)',
