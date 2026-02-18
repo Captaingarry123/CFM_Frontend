@@ -802,7 +802,7 @@ const HomePage = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Top Bar */}
-      <div className="bg-primary-900 text-white py-2">
+      {/* <div className="bg-primary-900 text-white py-2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-6">
@@ -830,8 +830,8 @@ const HomePage = () => {
               </a>
             </div>
           </div>
-        </div>
-      </div>
+        </div> */}
+      {/* </div> */}
 
       {/* Header */}
       <header className="bg-white shadow-sm">
@@ -1712,277 +1712,274 @@ const HomePage = () => {
       </section>
 
       {/* Features Section - Powerful Features */}
-      {false && (
-        <section className="py-16 md:py-20 lg:py-24 bg-white relative overflow-hidden">
-          {/* Animated Background Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 via-transparent to-indigo-50/20 animate-gradient-shift"></div>
+      <section className="py-16 md:py-20 lg:py-24 bg-white relative overflow-hidden">
+        {/* Animated Background Gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 via-transparent to-indigo-50/20 animate-gradient-shift"></div>
 
-          {/* Floating Orbs */}
-          <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-float-orb-1"></div>
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl animate-float-orb-2"></div>
-          <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-purple-400/15 rounded-full blur-3xl animate-float-orb-3"></div>
+        {/* Floating Orbs */}
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-float-orb-1"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl animate-float-orb-2"></div>
+        <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-purple-400/15 rounded-full blur-3xl animate-float-orb-3"></div>
 
-          {/* Animated Particles */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(20)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-2 h-2 bg-primary-400/30 rounded-full animate-particle"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 5}s`,
-                  animationDuration: `${5 + Math.random() * 5}s`
-                }}
-              ></div>
-            ))}
-          </div>
-
-          {/* Wave Effect */}
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-blue-50/40 to-transparent">
-            <svg className="absolute bottom-0 w-full h-20" viewBox="0 0 1200 120" preserveAspectRatio="none">
-              <path d="M0,60 Q300,20 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-1)" className="animate-wave"></path>
-              <defs>
-                <linearGradient id="wave-gradient-1" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="rgba(59, 130, 246, 0.1)" />
-                  <stop offset="50%" stopColor="rgba(99, 102, 241, 0.15)" />
-                  <stop offset="100%" stopColor="rgba(59, 130, 246, 0.1)" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          {/* Grid Pattern Overlay */}
-          <div className="absolute inset-0 opacity-[0.02]">
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#3b82f6_1px,transparent_1px),linear-gradient(to_bottom,#3b82f6_1px,transparent_1px)] bg-[size:50px_50px] animate-grid-move"></div>
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            {/* Section Header */}
+        {/* Animated Particles */}
+        <div className="absolute inset-0 overflow-hidden">
+          {[...Array(20)].map((_, i) => (
             <div
-              className="section-header text-center mb-12 md:mb-16 lg:mb-20 pt-8 md:pt-12"
+              key={i}
+              className="absolute w-2 h-2 bg-primary-400/30 rounded-full animate-particle"
               style={{
-                opacity: visibleCards.has('header-1') ? 1 : 0,
-                transform: visibleCards.has('header-1') ? 'translateY(0)' : 'translateY(30px)',
-                transition: 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                animationDelay: `${Math.random() * 5}s`,
+                animationDuration: `${5 + Math.random() * 5}s`
               }}
-              id="header-1"
-            >
-              <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-transparent animate-text-shimmer">
-                Powerful Features
-              </h2>
-              <p className="text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
-                Everything you need to manage your maritime crew efficiently
-              </p>
-            </div>
+            ></div>
+          ))}
+        </div>
 
-            {/* Features Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 lg:gap-10">
-              {features.map((feature, index) => {
-                const cardId = `feature-card-${index}`;
-                const isVisible = visibleCards.has(cardId);
-                return (
-                  <div
-                    key={index}
-                    className={`feature-card group bg-white p-6 md:p-8 lg:p-10 mb-4 md:mb-6 rounded-xl shadow-lg border-2 border-gray-200 hover:border-primary-400 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:scale-105 relative overflow-hidden ${isVisible ? 'animate-slide-up' : 'opacity-0 translate-y-10'
-                      }`}
-                    id={cardId}
-                    style={{
-                      transitionDelay: `${index * 0.1}s`,
-                      animationDelay: `${index * 0.1}s`
-                    }}
-                  >
-                    {/* Glow Effect on Hover */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary-400/0 via-primary-300/0 to-primary-500/0 group-hover:from-primary-400/10 group-hover:via-primary-300/5 group-hover:to-primary-500/10 transition-all duration-500 rounded-xl"></div>
+        {/* Wave Effect */}
+        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-blue-50/40 to-transparent">
+          <svg className="absolute bottom-0 w-full h-20" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0,60 Q300,20 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-1)" className="animate-wave"></path>
+            <defs>
+              <linearGradient id="wave-gradient-1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(59, 130, 246, 0.1)" />
+                <stop offset="50%" stopColor="rgba(99, 102, 241, 0.15)" />
+                <stop offset="100%" stopColor="rgba(59, 130, 246, 0.1)" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
 
-                    {/* Number and Icon Container */}
-                    <div className="flex items-center mb-6 md:mb-8 relative z-10">
-                      <div className="bg-gradient-to-br from-primary-600 to-primary-700 text-white w-12 h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 min-w-[3rem] min-h-[3rem] rounded-full flex items-center justify-center text-base md:text-lg lg:text-xl font-bold mr-4 md:mr-5 shadow-xl flex-shrink-0 ring-2 ring-primary-200 group-hover:ring-4 group-hover:ring-primary-300 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 animate-pulse-slow">
-                        {String(index + 1).padStart(2, '0')}
-                      </div>
-                      <div className="text-primary-600 transition-all duration-500 group-hover:scale-125 group-hover:rotate-12 group-hover:text-primary-700">
-                        {feature.icon}
-                      </div>
+        {/* Grid Pattern Overlay */}
+        <div className="absolute inset-0 opacity-[0.02]">
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#3b82f6_1px,transparent_1px),linear-gradient(to_bottom,#3b82f6_1px,transparent_1px)] bg-[size:50px_50px] animate-grid-move"></div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          {/* 
+          {/* Section Header * /}
+          <div
+            className="section-header text-center mb-12 md:mb-16 lg:mb-20 pt-8 md:pt-12"
+            style={{
+              opacity: visibleCards.has('header-1') ? 1 : 0,
+              transform: visibleCards.has('header-1') ? 'translateY(0)' : 'translateY(30px)',
+              transition: 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
+            }}
+            id="header-1"
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-transparent animate-text-shimmer">
+              Powerful Features
+            </h2>
+            <p className="text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
+              Everything you need to manage your maritime crew efficiently
+            </p>
+          </div>
+
+          {/* Features Grid * /}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 lg:gap-10">
+            {features.map((feature, index) => {
+              const cardId = `feature-card-${index}`;
+              const isVisible = visibleCards.has(cardId);
+              return (
+                <div
+                  key={index}
+                  className={`feature-card group bg-white p-6 md:p-8 lg:p-10 mb-4 md:mb-6 rounded-xl shadow-lg border-2 border-gray-200 hover:border-primary-400 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:scale-105 relative overflow-hidden ${isVisible ? 'animate-slide-up' : 'opacity-0 translate-y-10'
+                    }`}
+                  id={cardId}
+                  style={{
+                    transitionDelay: `${index * 0.1}s`,
+                    animationDelay: `${index * 0.1}s`
+                  }}
+                >
+                  {/* Glow Effect on Hover * /}
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary-400/0 via-primary-300/0 to-primary-500/0 group-hover:from-primary-400/10 group-hover:via-primary-300/5 group-hover:to-primary-500/10 transition-all duration-500 rounded-xl"></div>
+
+                  {/* Number and Icon Container * /}
+                  <div className="flex items-center mb-6 md:mb-8 relative z-10">
+                    <div className="bg-gradient-to-br from-primary-600 to-primary-700 text-white w-12 h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 min-w-[3rem] min-h-[3rem] rounded-full flex items-center justify-center text-base md:text-lg lg:text-xl font-bold mr-4 md:mr-5 shadow-xl flex-shrink-0 ring-2 ring-primary-200 group-hover:ring-4 group-hover:ring-primary-300 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 animate-pulse-slow">
+                      {String(index + 1).padStart(2, '0')}
                     </div>
-
-                    {/* Title */}
-                    <h3 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight relative z-10 group-hover:text-primary-700 transition-colors duration-300">
-                      {feature.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="text-sm md:text-base lg:text-lg text-gray-600 leading-relaxed relative z-10 group-hover:text-gray-700 transition-colors duration-300">
-                      {feature.description}
-                    </p>
-
-                    {/* Shine Effect */}
-                    <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                    <div className="text-primary-600 transition-all duration-500 group-hover:scale-125 group-hover:rotate-12 group-hover:text-primary-700">
+                      {feature.icon}
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Title * /}
+                  <h3 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight relative z-10 group-hover:text-primary-700 transition-colors duration-300">
+                    {feature.title}
+                  </h3>
+
+                  {/* Description * /}
+                  <p className="text-sm md:text-base lg:text-lg text-gray-600 leading-relaxed relative z-10 group-hover:text-gray-700 transition-colors duration-300">
+                    {feature.description}
+                  </p>
+
+                  {/* Shine Effect * /}
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                </div>
+              );
+            })}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
-      {/* Crew Management Features Section */}
-      {false && (
-        <section className="py-16 md:py-20 lg:py-24 bg-gray-50 relative overflow-hidden">
-          {/* Animated Background Pattern */}
-          <div className="absolute inset-0 opacity-5">
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] animate-pattern-move"></div>
-          </div>
+      {/* Crew Management Features Section * /}
+      <section className="py-16 md:py-20 lg:py-24 bg-gray-50 relative overflow-hidden">
+        {/* Animated Background Pattern * /}
+        <div className="absolute inset-0 opacity-5">
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] animate-pattern-move"></div>
+        </div>
 
-          {/* Floating Orbs */}
-          <div className="absolute top-10 right-20 w-80 h-80 bg-gray-400/15 rounded-full blur-3xl animate-float-orb-4"></div>
-          <div className="absolute bottom-10 left-20 w-96 h-96 bg-blue-300/15 rounded-full blur-3xl animate-float-orb-5"></div>
-          <div className="absolute top-1/3 right-1/3 w-72 h-72 bg-indigo-300/12 rounded-full blur-3xl animate-float-orb-6"></div>
+        {/* Floating Orbs * /}
+        <div className="absolute top-10 right-20 w-80 h-80 bg-gray-400/15 rounded-full blur-3xl animate-float-orb-4"></div>
+        <div className="absolute bottom-10 left-20 w-96 h-96 bg-blue-300/15 rounded-full blur-3xl animate-float-orb-5"></div>
+        <div className="absolute top-1/3 right-1/3 w-72 h-72 bg-indigo-300/12 rounded-full blur-3xl animate-float-orb-6"></div>
 
-          {/* Animated Particles */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(25)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-1.5 h-1.5 bg-gray-500/20 rounded-full animate-particle-2"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 6}s`,
-                  animationDuration: `${6 + Math.random() * 4}s`
-                }}
-              ></div>
-            ))}
-          </div>
-
-          {/* Wave Effect Top */}
-          <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-gray-100/30 to-transparent">
-            <svg className="absolute top-0 w-full h-20 rotate-180" viewBox="0 0 1200 120" preserveAspectRatio="none">
-              <path d="M0,60 Q300,20 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-2)" className="animate-wave-2"></path>
-              <defs>
-                <linearGradient id="wave-gradient-2" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="rgba(107, 114, 128, 0.08)" />
-                  <stop offset="50%" stopColor="rgba(59, 130, 246, 0.1)" />
-                  <stop offset="100%" stopColor="rgba(107, 114, 128, 0.08)" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          {/* Wave Effect Bottom */}
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-gray-100/30 to-transparent">
-            <svg className="absolute bottom-0 w-full h-20" viewBox="0 0 1200 120" preserveAspectRatio="none">
-              <path d="M0,60 Q300,100 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-3)" className="animate-wave-3"></path>
-              <defs>
-                <linearGradient id="wave-gradient-3" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="rgba(107, 114, 128, 0.08)" />
-                  <stop offset="50%" stopColor="rgba(99, 102, 241, 0.1)" />
-                  <stop offset="100%" stopColor="rgba(107, 114, 128, 0.08)" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          {/* Radial Gradient Overlay */}
-          <div className="absolute inset-0" style={{
-            background: 'radial-gradient(circle at 30% 50%, rgba(59, 130, 246, 0.05) 0%, transparent 50%), radial-gradient(circle at 70% 50%, rgba(99, 102, 241, 0.05) 0%, transparent 50%)'
-          }}></div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        {/* Animated Particles * /}
+        <div className="absolute inset-0 overflow-hidden">
+          {[...Array(25)].map((_, i) => (
             <div
-              className="section-header text-center mb-12 md:mb-16 lg:mb-20 pt-8 md:pt-12"
+              key={i}
+              className="absolute w-1.5 h-1.5 bg-gray-500/20 rounded-full animate-particle-2"
               style={{
-                opacity: visibleCards.has('header-2') ? 1 : 0,
-                transform: visibleCards.has('header-2') ? 'translateY(0)' : 'translateY(30px)',
-                transition: 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                animationDelay: `${Math.random() * 6}s`,
+                animationDuration: `${6 + Math.random() * 4}s`
               }}
-              id="header-2"
-            >
-              <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-transparent animate-text-shimmer">
-                Crew Management
-              </h2>
-              <p className="text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
-                Our innovative solutions transform how you manage your maritime crew
-              </p>
-            </div>
+            ></div>
+          ))}
+        </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 lg:gap-10">
-              {crewFeatures.map((feature, index) => {
-                const cardId = `crew-card-${index}`;
-                const isVisible = visibleCards.has(cardId);
-                return (
-                  <div
-                    key={index}
-                    className={`crew-card group bg-white p-6 md:p-8 lg:p-10 mb-4 md:mb-6 rounded-xl shadow-lg border-2 border-gray-200 hover:border-primary-400 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:scale-105 relative overflow-hidden ${isVisible ? 'animate-slide-up' : 'opacity-0 translate-y-10'
-                      }`}
-                    id={cardId}
-                    style={{
-                      transitionDelay: `${index * 0.1}s`,
-                      animationDelay: `${index * 0.1}s`
-                    }}
-                  >
-                    {/* Glow Effect on Hover */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary-400/0 via-primary-300/0 to-primary-500/0 group-hover:from-primary-400/10 group-hover:via-primary-300/5 group-hover:to-primary-500/10 transition-all duration-500 rounded-xl"></div>
+        {/* Wave Effect Top * /}
+        <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-gray-100/30 to-transparent">
+          <svg className="absolute top-0 w-full h-20 rotate-180" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0,60 Q300,20 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-2)" className="animate-wave-2"></path>
+            <defs>
+              <linearGradient id="wave-gradient-2" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(107, 114, 128, 0.08)" />
+                <stop offset="50%" stopColor="rgba(59, 130, 246, 0.1)" />
+                <stop offset="100%" stopColor="rgba(107, 114, 128, 0.08)" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
 
-                    {/* Icon with Animation */}
-                    <div className="text-primary-600 mb-6 md:mb-8 flex justify-end relative z-10 transition-all duration-500 group-hover:scale-125 group-hover:rotate-12 group-hover:text-primary-700">
-                      <div className="relative">
-                        <div className="absolute inset-0 bg-primary-200 rounded-full blur-xl opacity-0 group-hover:opacity-50 transition-opacity duration-500"></div>
-                        {feature.icon}
-                      </div>
-                    </div>
+        {/* Wave Effect Bottom * /}
+        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-gray-100/30 to-transparent">
+          <svg className="absolute bottom-0 w-full h-20" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0,60 Q300,100 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-3)" className="animate-wave-3"></path>
+            <defs>
+              <linearGradient id="wave-gradient-3" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(107, 114, 128, 0.08)" />
+                <stop offset="50%" stopColor="rgba(99, 102, 241, 0.1)" />
+                <stop offset="100%" stopColor="rgba(107, 114, 128, 0.08)" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
 
-                    {/* Title */}
-                    <h3 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight relative z-10 group-hover:text-primary-700 transition-colors duration-300">
-                      {feature.title}
-                    </h3>
+        {/* Radial Gradient Overlay * /}
+        <div className="absolute inset-0" style={{
+          background: 'radial-gradient(circle at 30% 50%, rgba(59, 130, 246, 0.05) 0%, transparent 50%), radial-gradient(circle at 70% 50%, rgba(99, 102, 241, 0.05) 0%, transparent 50%)'
+        }}></div>
 
-                    {/* Description */}
-                    <p className="text-sm md:text-base lg:text-lg text-gray-600 mb-4 md:mb-5 leading-relaxed relative z-10 group-hover:text-gray-700 transition-colors duration-300">
-                      {feature.description}
-                    </p>
-
-                    {/* Learn More Link with Animation */}
-                    <Link
-                      to="/"
-                      className="text-primary-600 font-semibold hover:text-primary-700 transition-all duration-300 inline-flex items-center group/link relative z-10"
-                    >
-                      <span className="relative">
-                        Learn More
-                        <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-primary-600 group-hover/link:w-full transition-all duration-300"></span>
-                      </span>
-                      <ArrowRight className="inline h-4 w-4 ml-1 group-hover/link:translate-x-2 transition-transform duration-300" />
-                    </Link>
-
-                    {/* Shine Effect */}
-                    <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-
-                    {/* Floating Particles Effect */}
-                    <div className="absolute top-4 right-4 w-2 h-2 bg-primary-400 rounded-full opacity-0 group-hover:opacity-100 group-hover:animate-float transition-opacity duration-500"></div>
-                    <div className="absolute bottom-4 left-4 w-1.5 h-1.5 bg-primary-300 rounded-full opacity-0 group-hover:opacity-100 group-hover:animate-float-delayed transition-opacity duration-500"></div>
-                  </div>
-                );
-              })}
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div
+            className="section-header text-center mb-12 md:mb-16 lg:mb-20 pt-8 md:pt-12"
+            style={{
+              opacity: visibleCards.has('header-2') ? 1 : 0,
+              transform: visibleCards.has('header-2') ? 'translateY(0)' : 'translateY(30px)',
+              transition: 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
+            }}
+            id="header-2"
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-transparent animate-text-shimmer">
+              Crew Management
+            </h2>
+            <p className="text-base md:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
+              Our innovative solutions transform how you manage your maritime crew
+            </p>
           </div>
-        </section>
-      )}
 
-      {/* CTA Section */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 lg:gap-10">
+            {crewFeatures.map((feature, index) => {
+              const cardId = `crew-card-${index}`;
+              const isVisible = visibleCards.has(cardId);
+              return (
+                <div
+                  key={index}
+                  className={`crew-card group bg-white p-6 md:p-8 lg:p-10 mb-4 md:mb-6 rounded-xl shadow-lg border-2 border-gray-200 hover:border-primary-400 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:scale-105 relative overflow-hidden ${isVisible ? 'animate-slide-up' : 'opacity-0 translate-y-10'
+                    }`}
+                  id={cardId}
+                  style={{
+                    transitionDelay: `${index * 0.1}s`,
+                    animationDelay: `${index * 0.1}s`
+                  }}
+                >
+                  {/* Glow Effect on Hover * /}
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary-400/0 via-primary-300/0 to-primary-500/0 group-hover:from-primary-400/10 group-hover:via-primary-300/5 group-hover:to-primary-500/10 transition-all duration-500 rounded-xl"></div>
+
+                  {/* Icon with Animation * /}
+                  <div className="text-primary-600 mb-6 md:mb-8 flex justify-end relative z-10 transition-all duration-500 group-hover:scale-125 group-hover:rotate-12 group-hover:text-primary-700">
+                    <div className="relative">
+                      <div className="absolute inset-0 bg-primary-200 rounded-full blur-xl opacity-0 group-hover:opacity-50 transition-opacity duration-500"></div>
+                      {feature.icon}
+                    </div>
+                  </div>
+
+                  {/* Title * /}
+                  <h3 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-4 md:mb-5 leading-tight relative z-10 group-hover:text-primary-700 transition-colors duration-300">
+                    {feature.title}
+                  </h3>
+
+                  {/* Description * /}
+                  <p className="text-sm md:text-base lg:text-lg text-gray-600 mb-4 md:mb-5 leading-relaxed relative z-10 group-hover:text-gray-700 transition-colors duration-300">
+                    {feature.description}
+                  </p>
+
+                  {/* Learn More Link with Animation * /}
+                  <Link
+                    to="/"
+                    className="text-primary-600 font-semibold hover:text-primary-700 transition-all duration-300 inline-flex items-center group/link relative z-10"
+                  >
+                    <span className="relative">
+                      Learn More
+                      <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-primary-600 group-hover/link:w-full transition-all duration-300"></span>
+                    </span>
+                    <ArrowRight className="inline h-4 w-4 ml-1 group-hover/link:translate-x-2 transition-transform duration-300" />
+                  </Link>
+
+                  {/* Shine Effect * /}
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+                  {/* Floating Particles Effect * /}
+                  <div className="absolute top-4 right-4 w-2 h-2 bg-primary-400 rounded-full opacity-0 group-hover:opacity-100 group-hover:animate-float transition-opacity duration-500"></div>
+                  <div className="absolute bottom-4 left-4 w-1.5 h-1.5 bg-primary-300 rounded-full opacity-0 group-hover:opacity-100 group-hover:animate-float-delayed transition-opacity duration-500"></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section * /}
       <section className="relative bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 text-white py-20 md:py-28 overflow-hidden">
-        {/* Base Background */}
+        {/* Base Background * /}
         <div className="absolute inset-0 bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700"></div>
 
-        {/* Animated Background Gradient */}
+        {/* Animated Background Gradient * /}
         <div className="absolute inset-0 bg-gradient-to-br from-blue-900/50 via-indigo-900/50 to-purple-900/50 animate-gradient-shift-cta"></div>
 
-        {/* Floating Glowing Orbs - More Visible */}
+        {/* Floating Glowing Orbs - More Visible * /}
         <div className="absolute top-10 left-10 w-96 h-96 bg-blue-400/40 rounded-full blur-3xl animate-float-orb-cta-1"></div>
         <div className="absolute bottom-10 right-10 w-[500px] h-[500px] bg-indigo-400/40 rounded-full blur-3xl animate-float-orb-cta-2"></div>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-400/30 rounded-full blur-3xl animate-float-orb-cta-3"></div>
         <div className="absolute top-20 right-1/4 w-80 h-80 bg-cyan-400/35 rounded-full blur-3xl animate-float-orb-cta-4"></div>
         <div className="absolute bottom-1/4 left-1/3 w-72 h-72 bg-blue-300/30 rounded-full blur-3xl animate-float-orb-cta-5"></div>
 
-        {/* Animated Particles - More Visible */}
+        {/* Animated Particles - More Visible * /}
         <div className="absolute inset-0 overflow-hidden">
           {[...Array(40)].map((_, i) => (
             <div
@@ -1998,7 +1995,7 @@ const HomePage = () => {
           ))}
         </div>
 
-        {/* Wave Effects - More Visible */}
+        {/* Wave Effects - More Visible * /}
         <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-white/10 to-transparent">
           <svg className="absolute top-0 w-full h-32 rotate-180" viewBox="0 0 1200 120" preserveAspectRatio="none">
             <path d="M0,60 Q300,20 600,60 T1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient-cta-1)" className="animate-wave-cta-1"></path>
@@ -2025,44 +2022,44 @@ const HomePage = () => {
           </svg>
         </div>
 
-        {/* Grid Pattern Overlay - More Visible */}
+        {/* Grid Pattern Overlay - More Visible * /}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:60px_60px] animate-grid-move-cta"></div>
         </div>
 
-        {/* Radial Light Beams - More Visible */}
+        {/* Radial Light Beams - More Visible * /}
         <div className="absolute inset-0" style={{
           background: 'radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.12) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.2) 0%, transparent 60%)'
         }}></div>
 
-        {/* Subtle Dark Overlay - Reduced */}
+        {/* Subtle Dark Overlay - Reduced * /}
         <div className="absolute inset-0 bg-black/10"></div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
           <div className="text-center">
-            {/* Animated Icon */}
+            {/* Animated Icon * /}
             <div className="flex justify-center mb-6">
               <div className="relative">
                 <div className="absolute inset-0 bg-white/20 rounded-full blur-xl animate-pulse-icon"></div>
                 <div className="bg-gradient-to-br from-primary-500 to-primary-600 text-white w-20 h-20 md:w-24 md:h-24 rounded-full flex items-center justify-center shadow-2xl relative z-10 animate-bounce-slow group/icon hover:scale-110 transition-transform duration-300">
                   <UserCheck className="h-10 w-10 md:h-12 md:w-12 group-hover/icon:rotate-12 transition-transform duration-300" />
                 </div>
-                {/* Rotating Ring */}
+                {/* Rotating Ring * /}
                 <div className="absolute inset-0 border-4 border-white/20 rounded-full animate-spin-slow"></div>
               </div>
             </div>
 
-            {/* Animated Title */}
+            {/* Animated Title * /}
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in-up bg-gradient-to-r from-white via-blue-100 to-white bg-clip-text text-transparent bg-[length:200%_auto] animate-text-shimmer-cta">
               Ready to Transform Your Crew Management?
             </h2>
 
-            {/* Animated Description */}
+            {/* Animated Description * /}
             <p className="text-xl md:text-2xl text-primary-100 mb-8 max-w-3xl mx-auto animate-fade-in-up-delayed leading-relaxed">
               Join the maritime industry leaders who trust Charter Fleet Marine for their crew management needs
             </p>
 
-            {/* Animated Buttons */}
+            {/* Animated Buttons * /}
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8 animate-fade-in-up-delayed-2">
               <Link
                 to="/register"
@@ -2088,7 +2085,7 @@ const HomePage = () => {
               </Link>
             </div>
 
-            {/* Animated Contact Info */}
+            {/* Animated Contact Info * /}
             <div className="flex flex-col sm:flex-row gap-6 justify-center text-primary-100 animate-fade-in-up-delayed-3">
               <div className="flex items-center justify-center group/info hover:text-white transition-colors duration-300">
                 <FileText className="h-5 w-5 mr-2 group-hover/info:scale-110 transition-transform duration-300" />
@@ -2099,8 +2096,9 @@ const HomePage = () => {
                 <span>24/7 Support Available</span>
               </div>
             </div>
-          </div>
+            */ }
         </div>
+        {/* </div> */}
       </section>
 
       {/* Footer */}
@@ -3025,7 +3023,7 @@ const HomePage = () => {
           )}
         </div>
       </Modal>
-    </div>
+    </div >
   );
 };
 
