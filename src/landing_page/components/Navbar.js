@@ -93,8 +93,8 @@ const Navbar = () => {
                                 key={link.path}
                                 to={link.path}
                                 className={`relative h-20 flex items-center text-sm font-bold transition-colors ${location.pathname === link.path
-                                        ? 'text-primary dark:text-white'
-                                        : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                                    ? 'text-primary dark:text-white'
+                                    : 'text-primary/70 hover:text-primary dark:text-slate-300'
                                     }`}
                             >
                                 {link.label}
@@ -107,8 +107,8 @@ const Navbar = () => {
                         {/* More Dropdown */}
                         <div className="relative group h-20 flex items-center">
                             <button className={`flex items-center gap-1 text-sm font-bold transition-colors ${['/contact', '/it-solutions', '/careers'].includes(location.pathname)
-                                    ? 'text-primary dark:text-white'
-                                    : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                                ? 'text-primary dark:text-white'
+                                : 'text-primary/70 hover:text-primary dark:text-slate-300'
                                 }`}>
                                 More <span className="material-symbols-outlined text-sm">expand_more</span>
                                 {['/contact', '/it-solutions', '/careers'].includes(location.pathname) && (
@@ -206,12 +206,15 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {isOpen && (
-                <div className="md:hidden bg-white dark:bg-background-dark border-t border-primary/10 dark:border-white/10 px-4 py-6 space-y-4 shadow-xl">
+                <div className="xl:hidden bg-white dark:bg-background-dark border-t border-primary/10 dark:border-white/10 px-4 py-6 space-y-4 shadow-xl">
                     <Link to="/" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Home</Link>
                     <Link to="/crew-management" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Crew management</Link>
                     <Link to="/about" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Procurement Marketplace</Link>
-                    <Link to="/finance" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Payroll &amp; Compliance</Link>
-                    <Link to="/training" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Training &amp; Analytics</Link>
+                    <Link to="/finance" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Payroll & Compliance</Link>
+                    <Link to="/training" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Training & Analytics</Link>
+                    <Link to="/contact" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Contact Us</Link>
+                    <Link to="/it-solutions" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">IT Solutions</Link>
+                    <Link to="/careers" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Careers</Link>
                     <button
                         onClick={() => {
                             setIsOpen(false);
