@@ -834,158 +834,24 @@ const HomePage = () => {
       {/* </div> */}
 
       {/* Header */}
-      <header className="bg-white shadow-sm">
+      <header className="bg-white shadow-sm border-b border-primary/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-3">
+          <div className="flex justify-between items-center py-4">
             <div className="flex items-center">
-              <div className="flex items-center">
+              <Link to="/">
                 <img
                   src="/logo-main1.png"
                   alt="CFM Logo"
                   className="h-12 sm:h-16 w-auto"
                 />
-              </div>
+              </Link>
             </div>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-4">
-              <button
-                onClick={() => setShowTrackModal(true)}
-                className="bg-white text-primary-600 border-2 border-primary-600 px-6 py-2 rounded-lg font-medium hover:bg-primary-50 transition-all duration-300 flex items-center shadow-md"
-              >
-                <Search className="h-4 w-4 mr-2" />
-                Track Application
-              </button>
-              <div className="relative signup-dropdown-container">
-                <button
-                  onClick={() => setShowSignUpDropdown(!showSignUpDropdown)}
-                  className="bg-gradient-to-r from-primary-400 to-primary-600 text-white px-6 py-2 rounded-lg font-medium hover:from-primary-500 hover:to-primary-700 transition-all duration-300 flex items-center shadow-lg"
-                >
-                  Sign Up
-                  <ChevronDown className={`ml-2 h-4 w-4 transition-transform duration-200 ${showSignUpDropdown ? 'rotate-180' : ''}`} />
-                </button>
-
-                {showSignUpDropdown && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50">
-                    <Link
-                      to="/admin/login"
-                      onClick={() => setShowSignUpDropdown(false)}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <UserCheck className="h-4 w-4 mr-2" />
-                        Admin Login
-                      </div>
-                    </Link>
-                    <Link
-                      to="/client/login"
-                      onClick={() => setShowSignUpDropdown(false)}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Users className="h-4 w-4 mr-2" />
-                        Client Login
-                      </div>
-                    </Link>
-                    <Link
-                      to="/vessel/login"
-                      onClick={() => setShowSignUpDropdown(false)}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Ship className="h-4 w-4 mr-2" />
-                        Vessel Login
-                      </div>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </nav>
-
-            {/* Mobile Menu Button */}
-            <div className="md:hidden">
-              <button
-                onClick={() => setShowMobileMenu(!showMobileMenu)}
-                className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
-                aria-label="Toggle menu"
-              >
-                {showMobileMenu ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
+            {/* Empty space or additional links if needed */}
+            <div className="hidden md:flex items-center space-x-4">
+              {/* Buttons removed from here as requested */}
             </div>
           </div>
-
-          {/* Mobile Menu */}
-          {showMobileMenu && (
-            <div className="md:hidden border-t border-gray-200 py-4 space-y-3">
-              <button
-                onClick={() => {
-                  setShowTrackModal(true);
-                  setShowMobileMenu(false);
-                }}
-                className="w-full bg-white text-primary-600 border-2 border-primary-600 px-4 py-2.5 rounded-lg font-medium hover:bg-primary-50 transition-all duration-300 flex items-center justify-center shadow-md"
-              >
-                <Search className="h-4 w-4 mr-2" />
-                Track Application
-              </button>
-              <div className="relative signup-dropdown-container">
-                <button
-                  onClick={() => setShowSignUpDropdown(!showSignUpDropdown)}
-                  className="w-full bg-gradient-to-r from-primary-400 to-primary-600 text-white px-4 py-2.5 rounded-lg font-medium hover:from-primary-500 hover:to-primary-700 transition-all duration-300 flex items-center justify-center shadow-lg"
-                >
-                  Sign Up
-                  <ChevronDown className={`ml-2 h-4 w-4 transition-transform duration-200 ${showSignUpDropdown ? 'rotate-180' : ''}`} />
-                </button>
-
-                {showSignUpDropdown && (
-                  <div className="mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-50">
-                    <Link
-                      to="/admin/login"
-                      onClick={() => {
-                        setShowSignUpDropdown(false);
-                        setShowMobileMenu(false);
-                      }}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <UserCheck className="h-4 w-4 mr-2" />
-                        Admin Login
-                      </div>
-                    </Link>
-                    <Link
-                      to="/client/login"
-                      onClick={() => {
-                        setShowSignUpDropdown(false);
-                        setShowMobileMenu(false);
-                      }}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Users className="h-4 w-4 mr-2" />
-                        Client Login
-                      </div>
-                    </Link>
-                    <Link
-                      to="/vessel/login"
-                      onClick={() => {
-                        setShowSignUpDropdown(false);
-                        setShowMobileMenu(false);
-                      }}
-                      className="block px-4 py-3 text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
-                      <div className="flex items-center">
-                        <Ship className="h-4 w-4 mr-2" />
-                        Vessel Login
-                      </div>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </header>
 

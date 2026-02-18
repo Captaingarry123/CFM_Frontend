@@ -1,21 +1,54 @@
 import FeaturesSection from "../components/FeaturesSection";
-import VideoHero from "../components/VideoHero";
+import HeroCarousel from "../components/VideoHero";
+import { useRef, useState, useEffect } from "react";
 
 export default function Home() {
+    const videoRef = useRef(null);
+    const [isMuted, setIsMuted] = useState(false);
+
+    useEffect(() => {
+        if (videoRef.current) {
+            videoRef.current.play().catch(error => {
+                console.log("Autoplay with audio was blocked by browser:", error);
+                // If blocked, we stay muted to at least allow autoplay
+                setIsMuted(true);
+            });
+        }
+    }, []);
+
     return (
         <main className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100">
-            <VideoHero />
+            <HeroCarousel />
 
             {/* About Section */}
             <section className="py-16 lg:py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div className="order-2 lg:order-1 relative flex items-center justify-center">
-                            <img
-                                alt="Crewdex Logo"
-                                className="rounded-2xl shadow-2xl w-full h-auto object-contain"
-                                src="/images/logoo.jpeg"
-                            />
+                            <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl bg-slate-900 group">
+                                <video
+                                    ref={videoRef}
+                                    className="w-full h-auto aspect-video block"
+                                    autoPlay
+                                    muted={isMuted}
+                                    loop
+                                    playsInline
+                                    src="/images/home_videoo.mp4"
+                                />
+                                <button
+                                    onClick={() => {
+                                        if (videoRef.current) {
+                                            videoRef.current.muted = !videoRef.current.muted;
+                                            setIsMuted(videoRef.current.muted);
+                                        }
+                                    }}
+                                    className="absolute bottom-4 right-4 size-10 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white flex items-center justify-center hover:bg-black/60 transition-all opacity-0 group-hover:opacity-100"
+                                >
+                                    <span className="material-symbols-outlined text-sm">
+                                        {isMuted ? "volume_off" : "volume_up"}
+                                    </span>
+                                </button>
+                            </div>
                         </div>
                         <div className="order-1 lg:order-2">
                             <h2 className="text-primary/40 dark:text-white/40 text-sm font-black uppercase tracking-[0.3em] mb-3">
@@ -98,15 +131,7 @@ export default function Home() {
                 </div>
             </section>
 
-            {/* Features Section */}
-            <FeaturesSection includeFeatures={[
-                'Sign On / Off Records',
-                'Crew Visual Planner',
-                'Documents Storage & Controlling',
-                'Record on Rehire / Returnees',
-                'Crew Swap Management',
-                'Payroll & Allotments'
-            ]} />
+            {/* Features Section removed and moved to Crew Management page */}
 
             {/* Compliance Section */}
             <section className="py-16 lg:py-24">

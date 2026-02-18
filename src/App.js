@@ -17,6 +17,7 @@ import LandingTraining from './landing_page/pages/Training';
 import LandingContact from './landing_page/pages/Contact';
 import LandingITSolutions from './landing_page/pages/ITSolutions';
 import LandingCareers from './landing_page/pages/Careers';
+import LandingCrewManagement from './landing_page/pages/CrewManagementPage';
 import LandingLayout from './landing_page/components/LandingLayout';
 // import CrewRegistration from './pages/CrewRegistration';
 import AdminLogin from './pages/AdminLogin';
@@ -231,6 +232,7 @@ function App() {
             <Route path="/home-old" element={<HomePage />} />
             <Route path="/register" element={<HomePage />} />
             <Route path="/track-application" element={<TrackApplication />} />
+            <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/client/login" element={<ClientLogin />} />
             <Route path="/vessel/login" element={<VesselLogin />} />
