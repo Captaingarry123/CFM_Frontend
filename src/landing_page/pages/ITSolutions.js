@@ -6,7 +6,7 @@ const ITSolutionsPage = () => {
     const [activeSlide, setActiveSlide] = useState(0);
 
     const projects = [
-        { name: "Crudex", category: "Fintech", tag: "Infrastructure", desc: "Advanced enterprise resource planning and financial management systems for global scale.", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2026&auto=format&fit=crop" },
+        { name: "Crewdex", category: "Fintech", tag: "Infrastructure", desc: "Advanced enterprise resource planning and financial management systems for global scale.", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2026&auto=format&fit=crop" },
         { name: "Skynav", category: "Aviation", tag: "Flight Booking", desc: "A premium flight booking platform providing a seamless travel experience with real-time availability and smart navigation.", image: "/images/skynav.jpg" },
         { name: "Charterfleet Marine", category: "Maritime", tag: "Logistics", desc: "Real-time vessel tracking and automated fleet management for global shipping operations.", image: "https://images.unsplash.com/photo-1524522173746-f628baad3644?q=80&w=2070&auto=format&fit=crop" },
         { name: "SmartManufacture IoT", category: "Manufacturing", tag: "Industry 4.0", desc: "AI-driven IoT solutions for smart factories, optimizing throughput and predictive maintenance.", image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2070&auto=format&fit=crop" },

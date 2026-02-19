@@ -54,7 +54,7 @@ export default function Contact() {
                                         </div>
                                         <div>
                                             <p className="font-bold text-slate-900 dark:text-white">Email Us</p>
-                                            <p className="text-slate-600 dark:text-slate-400 text-sm">support@crewdex.com</p>
+                                            <p className="text-slate-600 dark:text-slate-400 text-sm">support@crewdex.com.au</p>
                                             <p className="text-slate-600 dark:text-slate-400 text-sm">Response within 24 hours</p>
                                         </div>
                                     </div>
@@ -70,21 +70,21 @@ export default function Contact() {
                                 </div>
                             </div>
                             <div className="space-y-4">
-                                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Global Offices</h3>
+                                {/* <h3 className="text-xl font-bold text-slate-900 dark:text-white">Global Offices</h3> */}
                                 <div className="space-y-6">
                                     <div className="flex items-start gap-3">
-                                        <span className="material-symbols-outlined text-primary mt-1">location_on</span>
+                                        {/* <span className="material-symbols-outlined text-primary mt-1">location_on</span> */}
                                         <div>
-                                            <p className="font-bold text-slate-900 dark:text-white">Singapore Headquarters</p>
-                                            <p className="text-slate-600 dark:text-slate-400 text-sm">12 Marina View, Asia Square Tower 2<br />Singapore 018961</p>
+                                            {/* <p className="font-bold text-slate-900 dark:text-white">Singapore Headquarters</p> */}
+                                            {/* <p className="text-slate-600 dark:text-slate-400 text-sm">12 Marina View, Asia Square Tower 2<br />Singapore 018961</p> */}
                                         </div>
                                     </div>
-                                    <div className="flex items-start gap-3">
-                                        <span className="material-symbols-outlined text-primary mt-1">location_on</span>
-                                        <div>
-                                            <p className="font-bold text-slate-900 dark:text-white">Hamburg Office</p>
-                                            <p className="text-slate-600 dark:text-slate-400 text-sm">HafenCity, Am Sandtorkai 74<br />20457 Hamburg, Germany</p>
-                                        </div>
+
+                                    {/* <span className="material-symbols-outlined text-primary mt-1">location_on</span> */}
+                                    <div>
+                                        {/* <p className="font-bold text-slate-900 dark:text-white">Hamburg Office</p> */}
+                                        {/* <p className="text-slate-600 dark:text-slate-400 text-sm">HafenCity, Am Sandtorkai 74<br />20457 Hamburg, Germany</p> */}
+
                                     </div>
                                 </div>
                             </div>

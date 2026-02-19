@@ -16,7 +16,7 @@ const Footer = () => {
                             The world&apos;s leading maritime crew planning and management ecosystem. Built for trust and scale.
                         </p>
                         <div className="flex gap-4">
-                            <a className="size-10 bg-white/5 backdrop-blur-sm rounded-full flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white transition-all border border-white/10" href="mailto:support@crewdex.com" aria-label="Email">
+                            <a className="size-10 bg-white/5 backdrop-blur-sm rounded-full flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white transition-all border border-white/10" href="mailto:support@crewdex.com.au" aria-label="Email">
                                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
                                 </svg>
@@ -53,7 +53,7 @@ const Footer = () => {
                                     Email Us
                                 </h6>
                                 <a href="mailto:support@crewdex.com" className="text-slate-400 text-sm hover:text-white transition-colors pl-7">
-                                    support@crewdex.com
+                                    support@crewdex.com.au
                                 </a>
                                 <p className="text-slate-500 text-[10px] mt-1 pl-7 uppercase tracking-wider font-medium">
                                     Response within 24 hours

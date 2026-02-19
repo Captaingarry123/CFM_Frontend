@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { api } from '../../utils/api';
 import Modal from '../../components/common/Modal';
 
-const Navbar = () => {
+const Navbar = ({ transparent = false }) => {
     const location = useLocation();
     const [isOpen, setIsOpen] = useState(false);
 
@@ -72,7 +72,10 @@ const Navbar = () => {
     };
 
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-primary/10 bg-white/80 backdrop-blur-md dark:bg-background-dark/80 dark:border-white/10">
+        <header className={`${transparent
+            ? "absolute top-0 left-0 w-full border-none bg-transparent"
+            : "sticky top-0 border-b border-primary/10 bg-white dark:bg-background-dark dark:border-white/10"
+            } z-50 w-full transition-all duration-300`}>
             <div className="w-full px-4 sm:px-6 lg:px-10">
                 <div className="flex justify-between items-center h-20">
                     {/* Logo - Left Side Corner */}
@@ -92,13 +95,15 @@ const Navbar = () => {
                             <Link
                                 key={link.path}
                                 to={link.path}
-                                className={`relative h-20 flex items-center text-sm font-bold transition-colors ${location.pathname === link.path
-                                    ? 'text-primary dark:text-white'
-                                    : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                                className={`relative h-20 flex items-center text-sm font-bold transition-colors ${transparent
+                                    ? 'text-white/80 hover:text-white'
+                                    : location.pathname === link.path
+                                        ? 'text-primary dark:text-white'
+                                        : 'text-primary/70 hover:text-primary dark:text-slate-300'
                                     }`}
                             >
                                 {link.label}
-                                {location.pathname === link.path && (
+                                {(location.pathname === link.path && !transparent) && (
                                     <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary dark:bg-white animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
                                 )}
                             </Link>
@@ -106,12 +111,14 @@ const Navbar = () => {
 
                         {/* More Dropdown */}
                         <div className="relative group h-20 flex items-center">
-                            <button className={`flex items-center gap-1 text-sm font-bold transition-colors ${['/contact', '/it-solutions', '/careers'].includes(location.pathname)
-                                ? 'text-primary dark:text-white'
-                                : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                            <button className={`flex items-center gap-1 text-sm font-bold transition-colors ${transparent
+                                ? 'text-white/80 hover:text-white'
+                                : ['/contact', '/it-solutions', '/careers'].includes(location.pathname)
+                                    ? 'text-primary dark:text-white'
+                                    : 'text-primary/70 hover:text-primary dark:text-slate-300'
                                 }`}>
                                 More <span className="material-symbols-outlined text-sm">expand_more</span>
-                                {['/contact', '/it-solutions', '/careers'].includes(location.pathname) && (
+                                {(['/contact', '/it-solutions', '/careers'].includes(location.pathname) && !transparent) && (
                                     <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary dark:bg-white animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
                                 )}
                             </button>
@@ -131,14 +138,17 @@ const Navbar = () => {
 
                     {/* Actions - Right Side Corner */}
                     <div className="flex items-center gap-6">
-                        <Link to="/register" className="hidden lg:block text-sm font-black text-primary dark:text-white hover:text-primary/70 transition-colors uppercase tracking-wider">
+                        <Link to="/register" className={`hidden lg:block text-sm font-black transition-colors uppercase tracking-wider ${transparent ? 'text-white hover:text-white/80' : 'text-primary dark:text-white hover:text-primary/70'}`}>
                             Register
                         </Link>
 
                         {/* Track Application */}
                         <button
                             onClick={() => setShowTrackModal(true)}
-                            className="hidden lg:flex items-center gap-2 bg-white border-2 border-primary-600 text-primary-600 px-6 py-2.5 rounded-lg text-sm font-bold hover:bg-primary-50 transition-all shadow-md shrink-0"
+                            className={`hidden lg:flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all shadow-md shrink-0 ${transparent
+                                ? "bg-white/10 backdrop-blur-md border-2 border-white/20 text-white hover:bg-white/20"
+                                : "bg-white border-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                                }`}
                         >
                             <span className="material-symbols-outlined text-lg">search</span>
                             Track Application
@@ -153,7 +163,7 @@ const Navbar = () => {
 
                                 {/* Crewdex Login Section */}
                                 <div className="px-5 mb-2">
-                                    <p className="text-[10px] font-black text-primary/40 uppercase tracking-[0.2em] mb-2">Crewdex Login</p>
+                                    <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.2em] mb-2">Crewdex Login</p>
                                     <div className="space-y-1">
                                         <Link to="/admin/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
                                             <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
@@ -174,21 +184,15 @@ const Navbar = () => {
 
                                 {/* Procurement Login Section */}
                                 <div className="px-5">
-                                    <p className="text-[10px] font-black text-primary/40 uppercase tracking-[0.2em] mb-2">Procurement Login</p>
-                                    <div className="space-y-1">
-                                        <Link to="#" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
-                                            Admin Login
-                                        </Link>
-                                        <Link to="#" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">storefront</span>
-                                            Vendor Login
-                                        </Link>
-                                        <Link to="#" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">person</span>
-                                            Client Login
-                                        </Link>
-                                    </div>
+                                    <a
+                                        href="https://procurement-frontend-yana.onrender.com/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300"
+                                    >
+                                        <span className="material-symbols-outlined text-xl opacity-70">shopping_cart</span>
+                                        Procurement Login
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -229,7 +233,7 @@ const Navbar = () => {
                     <div className="pt-6 border-t border-gray-100 space-y-6">
                         {/* Crewdex Login Mobile */}
                         <div>
-                            <p className="text-[10px] font-black text-primary/40 uppercase tracking-[0.2em] mb-4 pl-1">Crewdex Login</p>
+                            <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.2em] mb-4 pl-1">Crewdex Login</p>
                             <div className="space-y-4">
                                 <Link to="/admin/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
                                     <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
@@ -248,28 +252,23 @@ const Navbar = () => {
 
                         {/* Procurement Login Mobile */}
                         <div>
-                            <p className="text-[10px] font-black text-primary/40 uppercase tracking-[0.2em] mb-4 pl-1">Procurement Login</p>
-                            <div className="space-y-4">
-                                <Link to="#" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
-                                    Admin Login
-                                </Link>
-                                <Link to="#" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">storefront</span>
-                                    Vendor Login
-                                </Link>
-                                <Link to="#" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">person</span>
-                                    Client Login
-                                </Link>
-                            </div>
+                            <a
+                                href="https://procurement-frontend-yana.onrender.com/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300 pl-1"
+                            >
+                                <span className="material-symbols-outlined text-xl opacity-70">shopping_cart</span>
+                                Procurement Login
+                            </a>
                         </div>
                     </div>
 
                     <Link to="/register" onClick={() => setIsOpen(false)} className="block w-full px-6 py-3 bg-gradient-to-r from-primary-400 to-primary-600 text-white font-bold rounded-xl mt-6 text-center shadow-lg shadow-primary/20">
                         Register Now
                     </Link>
-                </div>
+                </div >
             )}
             {/* Track Application Modal */}
             <Modal
@@ -374,7 +373,7 @@ const Navbar = () => {
                     )}
                 </div>
             </Modal>
-        </header>
+        </header >
     );
 };
 

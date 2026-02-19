@@ -217,13 +217,8 @@ export default function About() {
                                 </p>
                                 <div className="grid grid-cols-2 gap-6">
                                     <div>
-                                        <h5 className="text-2xl font-bold">5,500+</h5>
-                                        <p className="text-xs text-white/50 font-medium uppercase tracking-widest mt-1">Items Tracked</p>
                                     </div>
-                                    <div>
-                                        <h5 className="text-2xl font-bold">12 Vessels</h5>
-                                        <p className="text-xs text-white/50 font-medium uppercase tracking-widest mt-1">Active Hubs</p>
-                                    </div>
+
                                 </div>
                                 <button className="mt-10 h-12 px-8 rounded-lg bg-white text-primary font-bold hover:bg-white/90 transition-all">
                                     Audit Inventory

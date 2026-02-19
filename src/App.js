@@ -221,7 +221,7 @@ function App() {
 
           <Routes>
             {/* Public Routes */}
-            <Route path="/" element={<LandingLayout><LandingHome /></LandingLayout>} />
+            <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
             <Route path="/login" element={<HomePage />} />
             <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
             <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />

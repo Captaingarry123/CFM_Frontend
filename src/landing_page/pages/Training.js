@@ -100,11 +100,96 @@ export default function Training() {
                 </div>
             </section>
 
+            {/* Specialized Training Modules */}
+            <section className="py-24 bg-slate-900 overflow-hidden relative">
+                {/* Background decorative elements */}
+                <div className="absolute top-0 right-0 w-96 h-96 bg-orange-500/5 rounded-full blur-3xl"></div>
+                <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
+
+                <div className="max-w-7xl mx-auto px-6 relative z-10">
+                    <div className="text-center mb-16">
+                        <span className="inline-block px-4 py-1.5 rounded-full bg-orange-500/10 text-orange-400 text-xs font-bold uppercase tracking-widest border border-orange-500/20 mb-4">
+                            Tailored For Every Role
+                        </span>
+                        <h3 className="text-3xl md:text-4xl font-display font-medium text-white mb-4">
+                            Specialized Modules
+                        </h3>
+                        <p className="text-white/60 max-w-2xl mx-auto text-lg">
+                            Targeted learning pathways designed for specific maritime functions and career stages.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap justify-center gap-6">
+                        {/* Row 1: 3 Items */}
+                        <div className="flex flex-col sm:flex-row gap-6 items-start p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group w-full lg:w-[calc(33.33%-1rem)]">
+                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-white/10 border border-white/10 shadow-lg">
+                                <img src="/images/Crew_Swap_management.jpg" alt="Deck Officers" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div>
+                                <h4 className="text-lg font-bold text-orange-400 mb-2 group-hover:text-orange-300 transition-colors">Deck Officers</h4>
+                                <p className="text-sm text-white/70 leading-relaxed group-hover:text-white/90 transition-colors">
+                                    Navigation, cargo handling, and bridge resource management modules tailored for senior ranks.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-6 items-start p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group w-full lg:w-[calc(33.33%-1rem)]">
+                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-white/10 border border-white/10 shadow-lg">
+                                <img src="/images/equipment_records.jpg" alt="Engineering Crew" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div>
+                                <h4 className="text-lg font-bold text-orange-400 mb-2 group-hover:text-orange-300 transition-colors">Engineering Crew</h4>
+                                <p className="text-sm text-white/70 leading-relaxed group-hover:text-white/90 transition-colors">
+                                    Technical training on propulsion systems, electrical maintenance, and troubleshooting.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-6 items-start p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group w-full lg:w-[calc(33.33%-1rem)]">
+                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-white/10 border border-white/10 shadow-lg">
+                                <img src="/images/Documents_storage.jpg" alt="Port Operations" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div>
+                                <h4 className="text-lg font-bold text-orange-400 mb-2 group-hover:text-orange-300 transition-colors">Port Operations</h4>
+                                <p className="text-sm text-white/70 leading-relaxed group-hover:text-white/90 transition-colors">
+                                    Logistics coordination and regulatory compliance training for shore-based staff.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Row 2: 2 Items Centered */}
+                        <div className="flex flex-col sm:flex-row gap-6 items-start p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group w-full lg:w-[calc(33.33%-1rem)]">
+                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-white/10 border border-white/10 shadow-lg">
+                                <img src="/images/skynav.jpg" alt="Safety Inspectors" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div>
+                                <h4 className="text-lg font-bold text-orange-400 mb-2 group-hover:text-orange-300 transition-colors">Safety Inspectors</h4>
+                                <p className="text-sm text-white/70 leading-relaxed group-hover:text-white/90 transition-colors">
+                                    Specialized courses on ISPS code, risk assessment, and incident investigation techniques.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-6 items-start p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group w-full lg:w-[calc(33.33%-1rem)]">
+                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-white/10 border border-white/10 shadow-lg">
+                                <img src="/images/inventory_management.jpg" alt="Fleet Managers" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div>
+                                <h4 className="text-lg font-bold text-orange-400 mb-2 group-hover:text-orange-300 transition-colors">Fleet Managers</h4>
+                                <p className="text-sm text-white/70 leading-relaxed group-hover:text-white/90 transition-colors">
+                                    Strategic leadership training focused on operational efficiency and crew performance analytics.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             {/* Final CTA */}
             <section className="mb-24 py-16 bg-background-light dark:bg-slate-900/50 rounded-3xl text-center px-6">
                 <h3 className="text-4xl font-display font-medium text-primary dark:text-white mb-6">Ready to Modernize Your Fleet?</h3>
                 <p className="text-primary/70 dark:text-white/70 max-w-xl mx-auto mb-10 text-lg leading-relaxed">
-                    Join 50+ leading maritime organizations who have already unified their operations with Crewdex.
+
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                     <button className="h-14 px-10 rounded-xl bg-primary text-white font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all">Schedule a Demo</button>
