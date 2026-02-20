@@ -98,37 +98,37 @@ export default function Advisory() {
                             {
                                 title: "Pathway Planning",
                                 desc: "Personalized career pathway planning tailored to your specific goals and seatime.",
-                                image: "/images/Crew_Swap_management.jpg",
+                                image: "/images/PathwayPlanning.jpeg",
                                 icon: Anchor
                             },
                             {
                                 title: "Certification Guidance",
                                 desc: "Expert advice on required certifications and mandatory STCW/technical upgrades.",
-                                image: "/images/Logistics_optimization.jpg",
+                                image: "/images/CertificationGuidance.jpeg",
                                 icon: Shield
                             },
                             {
                                 title: "Sector Transitions",
                                 desc: "Strategic advice on transitioning between vessel types including Offshore and Superyachts.",
-                                image: "/images/inventory_management.jpg",
+                                image: "/images/SectorTransitions.jpeg",
                                 icon: Globe
                             },
                             {
                                 title: "Market Insights",
                                 desc: "Up-to-date salary progression data and opportunities based on global maritime trends.",
-                                image: "/images/it solutions.jpg",
+                                image: "/images/MarketInsights.jpeg",
                                 icon: BarChart3
                             },
                             {
                                 title: "Profile Optimization",
                                 desc: "Comprehensive review of your professional digital presence and documentation.",
-                                image: "/images/skynav.jpg",
+                                image: "/images/ProfileOptimization.jpeg",
                                 icon: Users
                             },
                             {
                                 title: "Strategic Roadmap",
                                 desc: "Actionable recommendations and a clear roadmap toward your next career milestone.",
-                                image: "/images/home.png",
+                                image: "/images/StrategicRoadmap.jpeg",
                                 icon: Zap
                             }
                         ].map((item, idx) => (
@@ -157,63 +157,15 @@ export default function Advisory() {
                 </div>
             </section>
 
-            {/* Why Crewdex - Unified Premium Box Theme */}
-            <section className="py-24 relative overflow-hidden bg-white">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-blue-50/20 blur-[150px] rounded-full opacity-50 pointer-events-none"></div>
-
-                <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-                    <div className="grid lg:grid-cols-2 gap-20 xl:gap-32 items-center">
-                        {/* Image Column - Increased Scale */}
-                        <div className="order-2 lg:order-1 relative group/img">
-                            <div className="absolute -inset-10 bg-blue-600/5 rounded-full blur-3xl opacity-0 group-hover/img:opacity-100 transition-opacity duration-1000"></div>
-                            <div className="relative rounded-[4rem] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.15)] border-[16px] border-slate-50 transition-all duration-700 group-hover/img:border-white">
-                                <img
-                                    src="/images/it solutions.jpg"
-                                    alt="Strategy Partners"
-                                    className="w-full object-cover aspect-[4/5] transition-all duration-1000 scale-110 group-hover/img:scale-100"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 via-transparent to-transparent"></div>
-                            </div>
-                        </div>
-
-                        {/* Content Column - Single Unified Box */}
-                        <div className="order-1 lg:order-2">
-                            <div className="relative group/box">
-                                <div className="bg-white p-10 lg:p-12 rounded-[3.5rem] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.1)] border border-slate-50 group-hover/box:shadow-[0_48px_100px_-20px_rgba(59,130,246,0.15)] transition-all duration-700 transform group-hover/box:-translate-y-3 relative z-10">
-                                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100/50 text-blue-600 text-[10px] font-black uppercase tracking-[0.3em] mb-6">
-                                        <Shield className="size-3" />
-                                        Built By Professionals
-                                    </div>
-
-                                    <h2 className="text-4xl lg:text-6xl font-[1000] text-slate-900 mb-6 leading-[0.95] tracking-[-0.04em]">
-                                        Why Maritime <br />
-                                        <span className="text-blue-600">Professionals Trust Us</span>
-                                    </h2>
-
-                                    <p className="text-lg text-slate-500 font-medium leading-relaxed mb-8 max-w-xl">
-                                        Crewdex is built by maritime veterans with direct experience in global deployments, vessel operations, and elite recruitment.
-                                    </p>
-
-                                    <div className="grid gap-6">
-                                        {[
-                                            { title: "Direct Experience", desc: "Expertise in deployments and vessel operations." },
-                                            { title: "Industry Aligned", desc: "Guidance aligned with operator hiring standards." },
-                                            { title: "Measurable Progress", desc: "Practical advisor focused on achieved career milestones." }
-                                        ].map((feat, i) => (
-                                            <div key={i} className="flex gap-5 group/item cursor-pointer">
-                                                <div className="size-12 rounded-[1rem] bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 group-hover/item:bg-[#0d1d31] group-hover/item:border-[#0d1d31] group-hover/item:text-white transition-all duration-300 shadow-sm flex-shrink-0">
-                                                    <span className="material-symbols-outlined text-xl font-black">verified</span>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-black text-slate-900 text-lg mb-0.5 tracking-tight group-hover/item:text-[#0d1d31] transition-colors">{feat.title}</h4>
-                                                    <p className="text-slate-500 text-sm font-medium leading-normal">{feat.desc}</p>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            {/* Why Crewdex - Gallery Section */}
+            <section className="py-16 relative overflow-hidden bg-white">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="relative rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-slate-100 group">
+                        <img
+                            src="/images/WhyMaritime.jpeg"
+                            alt="Why Maritime Professionals Trust Us"
+                            className="w-full h-auto object-contain transform scale-100 hover:scale-105 transition-transform duration-[3000ms]"
+                        />
                     </div>
                 </div>
             </section>
