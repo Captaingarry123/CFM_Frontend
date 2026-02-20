@@ -74,7 +74,7 @@ const Navbar = ({ transparent = false }) => {
     return (
         <header className={`${transparent
             ? "absolute top-0 left-0 w-full border-none bg-transparent"
-            : "sticky top-0 border-b border-primary/10 bg-white dark:bg-background-dark dark:border-white/10"
+            : "sticky top-0 border-b border-primary/5 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md dark:border-white/5 shadow-sm"
             } z-50 w-full transition-all duration-300`}>
             <div className="w-full px-4 sm:px-6 lg:px-10">
                 <div className="flex justify-between items-center h-20">
@@ -95,31 +95,31 @@ const Navbar = ({ transparent = false }) => {
                             <Link
                                 key={link.path}
                                 to={link.path}
-                                className={`relative h-20 flex items-center text-sm font-bold transition-colors ${transparent
+                                className={`relative h-20 flex items-center text-[13px] font-bold tracking-tight transition-all duration-300 ${transparent
                                     ? 'text-white/80 hover:text-white'
                                     : location.pathname === link.path
                                         ? 'text-primary dark:text-white'
-                                        : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                                        : 'text-slate-600 hover:text-primary dark:text-slate-400 dark:hover:text-white'
                                     }`}
                             >
                                 {link.label}
                                 {(location.pathname === link.path && !transparent) && (
-                                    <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary dark:bg-white animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
+                                    <div className="absolute bottom-4 left-0 w-full h-0.5 bg-primary dark:bg-white rounded-full animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
                                 )}
                             </Link>
                         ))}
 
                         {/* More Dropdown */}
                         <div className="relative group h-20 flex items-center">
-                            <button className={`flex items-center gap-1 text-sm font-bold transition-colors ${transparent
+                            <button className={`flex items-center gap-1 text-[13px] font-bold tracking-tight transition-all duration-300 ${transparent
                                 ? 'text-white/80 hover:text-white'
                                 : ['/contact', '/it-solutions', '/careers'].includes(location.pathname)
                                     ? 'text-primary dark:text-white'
-                                    : 'text-primary/70 hover:text-primary dark:text-slate-300'
+                                    : 'text-slate-600 hover:text-primary dark:text-slate-400 dark:hover:text-white'
                                 }`}>
-                                More <span className="material-symbols-outlined text-sm">expand_more</span>
+                                More <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
                                 {(['/contact', '/it-solutions', '/careers'].includes(location.pathname) && !transparent) && (
-                                    <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary dark:bg-white animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
+                                    <div className="absolute bottom-4 left-0 w-full h-0.5 bg-primary dark:bg-white rounded-full animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
                                 )}
                             </button>
                             <div className="absolute top-full left-0 w-48 bg-white dark:bg-background-dark border border-primary/10 dark:border-white/10 rounded-xl shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
@@ -138,26 +138,31 @@ const Navbar = ({ transparent = false }) => {
 
                     {/* Actions - Right Side Corner */}
                     <div className="flex items-center gap-6">
-                        <Link to="/register" className={`hidden lg:block text-sm font-black transition-colors uppercase tracking-wider ${transparent ? 'text-white hover:text-white/80' : 'text-primary dark:text-white hover:text-primary/70'}`}>
-                            Register
-                        </Link>
-
                         {/* Track Application */}
                         <button
                             onClick={() => setShowTrackModal(true)}
-                            className={`hidden lg:flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all shadow-md shrink-0 ${transparent
-                                ? "bg-white/10 backdrop-blur-md border-2 border-white/20 text-white hover:bg-white/20"
-                                : "bg-white border-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                            className={`hidden lg:flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-md shrink-0 border border-slate-200 dark:border-white/10 ${transparent
+                                ? "bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20"
+                                : "bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 dark:bg-white/5 dark:text-slate-300 shadow-slate-200/50"
                                 }`}
                         >
-                            <span className="material-symbols-outlined text-lg">search</span>
+                            <span className="material-symbols-outlined text-lg opacity-70">search</span>
                             Track Application
                         </button>
 
+                        <Link to="/register" className={`hidden lg:flex items-center text-center leading-tight
+  bg-gradient-to-r from-primary-600 to-primary-800 hover:from-primary-700 hover:to-primary-900
+  text-white text-[11px] font-black 
+  uppercase tracking-[0.15em]
+  px-5 py-2.5 rounded-xl 
+  transition-all duration-300 transform hover:scale-105 shadow-lg shadow-primary-500/20 active:scale-95`}>
+                            Seafarers <br />Registration
+                        </Link>
+
                         {/* Login Dropdown - Right Corner */}
                         <div className="relative group hidden lg:block">
-                            <button className="flex items-center gap-2 bg-gradient-to-r from-primary-400 to-primary-600 text-white px-6 py-2.5 rounded-lg text-sm font-bold hover:from-primary-500 hover:to-primary-700 transition-all shadow-lg shrink-0">
-                                Login <span className="material-symbols-outlined text-sm">expand_more</span>
+                            <button className="flex items-center gap-2 bg-gradient-to-r from-primary-600 to-primary-800 text-white px-6 py-2.5 rounded-xl text-[13px] font-black uppercase tracking-wider hover:from-primary-700 hover:to-primary-900 transition-all shadow-lg shadow-primary-500/20 shrink-0">
+                                Login <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
                             </button>
                             <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-background-dark border border-primary-100 dark:border-white/10 rounded-2xl shadow-2xl py-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 transform translate-y-2 group-hover:translate-y-0">
 
@@ -265,8 +270,8 @@ const Navbar = ({ transparent = false }) => {
                         </div>
                     </div>
 
-                    <Link to="/register" onClick={() => setIsOpen(false)} className="block w-full px-6 py-3 bg-gradient-to-r from-primary-400 to-primary-600 text-white font-bold rounded-xl mt-6 text-center shadow-lg shadow-primary/20">
-                        Register Now
+                    <Link to="/register" onClick={() => setIsOpen(false)} className="block w-full px-6 py-4 bg-gradient-to-r from-primary-600 to-primary-800 text-white font-black uppercase tracking-widest rounded-2xl mt-6 text-center shadow-xl shadow-primary-500/20 active:scale-95 transition-all">
+                        Seafarers Registration
                     </Link>
                 </div >
             )}
