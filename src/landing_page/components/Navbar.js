@@ -90,7 +90,7 @@ const Navbar = ({ transparent = false }) => {
                             { path: '/crew-management', label: 'Crew management' },
                             { path: '/about', label: 'Procurement Marketplace' },
                             { path: '/finance', label: 'Payroll & Compliance' },
-                            { path: '/training', label: 'Training & Analytics' },
+                            { path: '/training', label: 'Advisory' },
                         ].map((link) => (
                             <Link
                                 key={link.path}
@@ -154,7 +154,7 @@ const Navbar = ({ transparent = false }) => {
   bg-gradient-to-r from-primary-600 to-primary-800 hover:from-primary-700 hover:to-primary-900
   text-white text-[11px] font-black 
   uppercase tracking-[0.15em]
-  px-5 py-2.5 rounded-xl 
+  px-5 py-2.5 rounded-xl
   transition-all duration-300 transform hover:scale-105 shadow-lg shadow-primary-500/20 active:scale-95`}>
                             Seafarers <br />Registration
                         </Link>
@@ -220,7 +220,7 @@ const Navbar = ({ transparent = false }) => {
                     <Link to="/crew-management" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Crew management</Link>
                     <Link to="/about" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Procurement Marketplace</Link>
                     <Link to="/finance" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Payroll & Compliance</Link>
-                    <Link to="/training" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Training & Analytics</Link>
+                    <Link to="/training" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Advisory</Link>
                     <Link to="/contact" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Contact Us</Link>
                     <Link to="/it-solutions" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">IT Solutions</Link>
                     <Link to="/careers" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Careers</Link>

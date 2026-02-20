@@ -1,6 +1,7 @@
 import FeaturesSection from "../components/FeaturesSection";
 import HeroCarousel from "../components/VideoHero";
 import { useRef, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 
 export default function Home() {
     const videoRef = useRef(null);
@@ -139,6 +140,7 @@ export default function Home() {
                     <div className="flex flex-col lg:flex-row gap-16 items-start">
                         <div className="lg:w-1/3 sticky top-32">
                             <h2 className="text-4xl font-bold font-display mb-6 text-primary dark:text-white">
+                                <br />
                                 Compliance &amp; Risk Control Excellence
                             </h2>
                             <p className="text-primary/70 dark:text-white/70 mb-8">
@@ -154,10 +156,7 @@ export default function Home() {
                                     </li>
                                 ))}
                             </ul>
-                            <button className="mt-10 w-full bg-primary/5 border border-primary/20 text-primary dark:text-white py-4 rounded-lg font-bold hover:bg-primary/10 transition-all flex items-center justify-center gap-2">
-                                <span className="material-symbols-outlined">security</span>
-                                Open Compliance Audit
-                            </button>
+
                         </div>
                         <div className="lg:w-2/3 w-full space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -307,8 +306,8 @@ export default function Home() {
                                 Join hundreds of maritime companies that trust Crewdex for their daily operations.
                             </p>
                             <div className="flex flex-col sm:flex-row justify-center gap-4">
-                                <button className="bg-white text-primary px-10 py-4 rounded-xl text-lg font-bold hover:shadow-xl transition-all">Get Started Now</button>
-                                <button className="bg-primary/20 backdrop-blur-md border border-white/20 text-white px-10 py-4 rounded-xl text-lg font-bold hover:bg-primary/40 transition-all">Contact Sales</button>
+                                <Link to="/register" className="bg-white text-primary px-10 py-4 rounded-xl text-lg font-bold hover:shadow-xl transition-all">Get Started Now</Link>
+                                <Link to="/contact" className="bg-primary/20 backdrop-blur-md border border-white/20 text-white px-10 py-4 rounded-xl text-lg font-bold hover:bg-primary/40 transition-all">Contact Sales</Link>
                             </div>
                         </div>
                     </div>
