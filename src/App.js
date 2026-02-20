@@ -5,7 +5,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SidebarProvider } from './contexts/SidebarContext';
 import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
-import ScrollToTop from './components/common/ScrollToTop';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -184,7 +183,6 @@ function App() {
           v7_relativeSplatPath: true
         }}
       >
-        <ScrollToTop />
         <div className="min-h-screen bg-gray-50">
           <Toaster
             position="top-right"

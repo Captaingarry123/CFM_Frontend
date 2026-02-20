@@ -234,7 +234,7 @@ const ITSolutionsPage = () => {
                                 {[...techStack, ...techStack].map((tech, i) => (
                                     <div key={i} className="flex-shrink-0 flex flex-col items-center">
                                         <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-2xl flex items-center justify-center mb-4 shadow-sm hover:shadow-lg transition-all border border-gray-100 dark:border-gray-700">
-                                            <img src={tech.icon} alt={tech.name} className="w-12 h-12 transition-all duration-300" />
+                                            <img src={tech.icon} alt={tech.name} className="w-12 h-12 grayscale group-hover:grayscale-0 transition-all duration-300" />
                                         </div>
                                         <span className="font-semibold text-sm tracking-wide uppercase opacity-70 group-hover:opacity-100 transition-opacity dark:text-slate-300">{tech.name}</span>
                                     </div>

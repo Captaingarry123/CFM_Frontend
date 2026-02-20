@@ -1,5 +1,4 @@
 import React from "react";
-import { Link } from "react-router-dom";
 
 const HeroCarousel = () => {
     const backgroundImage = "/images/home.png";
@@ -30,14 +29,12 @@ const HeroCarousel = () => {
                             Solutions
                         </h1>
                         <div className="flex flex-wrap gap-5 mt-10">
-                            <Link to="/training" className="bg-white text-slate-900 px-10 py-4.5 rounded-xl font-black hover:bg-primary hover:text-white transition-all flex items-center gap-2 text-lg shadow-[0_20px_40px_-15px_rgba(255,255,255,0.3)]">
+                            <button className="bg-white text-slate-900 px-10 py-4.5 rounded-xl font-black hover:bg-primary hover:text-white transition-all flex items-center gap-2 text-lg shadow-[0_20px_40px_-15px_rgba(255,255,255,0.3)]">
                                 Our Services <span className="material-symbols-outlined">arrow_forward</span>
-                            </Link>
-
-                            <Link to="/contact" className="bg-white/5 backdrop-blur-xl border-2 border-white/20 text-white px-10 py-4.5 rounded-xl font-bold hover:bg-white/20 transition-all text-lg shadow-2xl">
+                            </button>
+                            <button className="bg-white/5 backdrop-blur-xl border-2 border-white/20 text-white px-10 py-4.5 rounded-xl font-bold hover:bg-white/20 transition-all text-lg shadow-2xl">
                                 Contact Us
-                            </Link>
-
+                            </button>
                         </div>
                     </div>
                 </div>
