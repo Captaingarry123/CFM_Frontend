@@ -17,7 +17,7 @@ export default function Contact() {
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
                                         <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="John Doe" type="text" />
-                                    </div>
+                                    </div> 
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Company Name</label>
                                         <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Maritime Logistics Ltd." type="text" />
