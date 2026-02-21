@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -7,62 +7,66 @@ import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import ScrollToTop from './components/common/ScrollToTop';
 
-// Lazy-loaded pages (code splitting for smaller initial bundle)
-const HomePage = lazy(() => import('./pages/HomePage'));
-const LandingHome = lazy(() => import('./landing_page/pages/Home'));
-const LandingAbout = lazy(() => import('./landing_page/pages/About'));
-const LandingFinance = lazy(() => import('./landing_page/pages/Finance'));
-const LandingTraining = lazy(() => import('./landing_page/pages/Training'));
-const LandingContact = lazy(() => import('./landing_page/pages/Contact'));
-const LandingScheduleConsultation = lazy(() => import('./landing_page/pages/ScheduleConsultation'));
-const LandingITSolutions = lazy(() => import('./landing_page/pages/ITSolutions'));
-const LandingCareers = lazy(() => import('./landing_page/pages/Careers'));
-const LandingPricing = lazy(() => import('./landing_page/pages/Pricing'));
-const LandingCrewManagement = lazy(() => import('./landing_page/pages/CrewManagementPage'));
-const LandingLayout = lazy(() => import('./landing_page/components/LandingLayout'));
-const AdminLogin = lazy(() => import('./pages/AdminLogin'));
-const ClientLogin = lazy(() => import('./pages/ClientLogin'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
-const ClientPortal = lazy(() => import('./pages/ClientPortal'));
-const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
-const CrewManagement = lazy(() => import('./pages/CrewManagement'));
-const ClientManagement = lazy(() => import('./pages/ClientManagement'));
-const ClientRequests = lazy(() => import('./pages/ClientRequests'));
-const ClientUnlockRequests = lazy(() => import('./pages/ClientUnlockRequests'));
-const AdminRequests = lazy(() => import('./pages/AdminRequests'));
-const AdminUnlockRequests = lazy(() => import('./pages/AdminUnlockRequests'));
-const RemindersManagement = lazy(() => import('./pages/RemindersManagement'));
-const Reports = lazy(() => import('./pages/Reports'));
-const AdminManagement = lazy(() => import('./pages/AdminManagement'));
-const Settings = lazy(() => import('./pages/Settings'));
-const FleetVesselManagement = lazy(() => import('./pages/FleetVesselManagement'));
-const AdminAssignments = lazy(() => import('./pages/AdminAssignments'));
-const AdminNotifications = lazy(() => import('./pages/AdminNotifications'));
-const ClientNotifications = lazy(() => import('./pages/ClientNotifications'));
-const CrewFlightRequest = lazy(() => import('./pages/CrewFlightRequest'));
-const FlightRequestsList = lazy(() => import('./pages/FlightRequestsList'));
-const MyFleet = lazy(() => import('./pages/MyFleet'));
-const CrewVisualPlanner = lazy(() => import('./pages/CrewVisualPlanner'));
-const CrewSchedule = lazy(() => import('./pages/CrewSchedule'));
-const VesselCrewList = lazy(() => import('./pages/VesselCrewList'));
-const ClientCrewRegistration = lazy(() => import('./pages/ClientCrewRegistration'));
-const TrackApplication = lazy(() => import('./pages/TrackApplication'));
-const StaffMonitor = lazy(() => import('./pages/StaffMonitor'));
-const StaffVesselOutboundData = lazy(() => import('./pages/StaffVesselOutboundData'));
-const VesselLogin = lazy(() => import('./pages/VesselLogin'));
-const VesselDashboard = lazy(() => import('./pages/VesselDashboard'));
-const VesselLocations = lazy(() => import('./pages/VesselLocations'));
-const PayrollDashboard = lazy(() => import('./modules/payroll/pages/PayrollDashboard'));
-const EmployeePayrollProfiles = lazy(() => import('./modules/payroll/pages/EmployeePayrollProfiles'));
-const PayrollRuns = lazy(() => import('./modules/payroll/pages/PayrollRuns'));
-const PayrollRunDetail = lazy(() => import('./modules/payroll/pages/PayrollRunDetail'));
-const Payslips = lazy(() => import('./modules/payroll/pages/Payslips'));
-const PayrollReports = lazy(() => import('./modules/payroll/pages/PayrollReports'));
-const PayrollSettings = lazy(() => import('./modules/payroll/pages/PayrollSettings'));
-const PayrollCountryManagement = lazy(() => import('./modules/payroll/pages/PayrollCountryManagement'));
-const SalaryStructures = lazy(() => import('./modules/payroll/pages/SalaryStructures'));
-const PayrollAdvancedAnalysis = lazy(() => import('./modules/payroll/pages/PayrollAdvancedAnalysis'));
-const EmployeeSelfService = lazy(() => import('./modules/payroll/pages/EmployeeSelfService'));
+// Pages
+import HomePage from './pages/HomePage';
+// Landing Page
+import LandingHome from './landing_page/pages/Home';
+import LandingAdminLogin from './landing_page/pages/AdminLogin';
+import LandingAbout from './landing_page/pages/About';
+import LandingFinance from './landing_page/pages/Finance';
+import LandingTraining from './landing_page/pages/Training';
+import LandingContact from './landing_page/pages/Contact';
+import LandingScheduleConsultation from './landing_page/pages/ScheduleConsultation';
+import LandingITSolutions from './landing_page/pages/ITSolutions';
+import LandingCareers from './landing_page/pages/Careers';
+import LandingCrewManagement from './landing_page/pages/CrewManagementPage';
+import LandingLayout from './landing_page/components/LandingLayout';
+// import CrewRegistration from './pages/CrewRegistration';
+import AdminLogin from './pages/AdminLogin';
+import ClientLogin from './pages/ClientLogin';
+import AdminDashboard from './pages/AdminDashboard';
+import ClientPortal from './pages/ClientPortal';
+import ClientDashboard from './pages/ClientDashboard';
+import CrewManagement from './pages/CrewManagement';
+import ClientManagement from './pages/ClientManagement';
+import ClientRequests from './pages/ClientRequests';
+import ClientUnlockRequests from './pages/ClientUnlockRequests';
+import AdminRequests from './pages/AdminRequests';
+import AdminUnlockRequests from './pages/AdminUnlockRequests';
+import RemindersManagement from './pages/RemindersManagement';
+import Reports from './pages/Reports';
+import AdminManagement from './pages/AdminManagement';
+import Settings from './pages/Settings';
+import FleetVesselManagement from './pages/FleetVesselManagement';
+import AdminAssignments from './pages/AdminAssignments';
+import AdminNotifications from './pages/AdminNotifications';
+import ClientNotifications from './pages/ClientNotifications';
+import CrewFlightRequest from './pages/CrewFlightRequest';
+import FlightRequestsList from './pages/FlightRequestsList';
+import MyFleet from './pages/MyFleet';
+import CrewVisualPlanner from './pages/CrewVisualPlanner';
+import CrewSchedule from './pages/CrewSchedule';
+import VesselCrewList from './pages/VesselCrewList';
+import ClientCrewRegistration from './pages/ClientCrewRegistration';
+import TrackApplication from './pages/TrackApplication';
+import StaffMonitor from './pages/StaffMonitor';
+import StaffVesselOutboundData from './pages/StaffVesselOutboundData';
+import VesselLogin from './pages/VesselLogin';
+import VesselDashboard from './pages/VesselDashboard';
+import VesselLocations from './pages/VesselLocations';
+
+// Payroll Module Pages
+import PayrollDashboard from './modules/payroll/pages/PayrollDashboard';
+import EmployeePayrollProfiles from './modules/payroll/pages/EmployeePayrollProfiles';
+import PayrollRuns from './modules/payroll/pages/PayrollRuns';
+import PayrollRunDetail from './modules/payroll/pages/PayrollRunDetail';
+import Payslips from './modules/payroll/pages/Payslips';
+import PayrollReports from './modules/payroll/pages/PayrollReports';
+import PayrollSettings from './modules/payroll/pages/PayrollSettings';
+import PayrollCountryManagement from './modules/payroll/pages/PayrollCountryManagement';
+import SalaryStructures from './modules/payroll/pages/SalaryStructures';
+import PayrollAdvancedAnalysis from './modules/payroll/pages/PayrollAdvancedAnalysis';
+import EmployeeSelfService from './modules/payroll/pages/EmployeeSelfService';
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -218,27 +222,17 @@ function App() {
             }}
           />
 
-          <Suspense fallback={
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-                <p className="mt-4 text-gray-600">Loading...</p>
-              </div>
-            </div>
-          }>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
             <Route path="/login" element={<HomePage />} />
             <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
             <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
-            <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
-            <Route path="/training" element={<Navigate to="/advisory" replace />} />
+            <Route path="/training" element={<LandingLayout><LandingTraining /></LandingLayout>} />
             <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
             <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
             <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
             <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
-            <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
             <Route path="/home-old" element={<HomePage />} />
             <Route path="/register" element={<HomePage />} />
             <Route path="/track-application" element={<TrackApplication />} />
@@ -290,7 +284,6 @@ function App() {
             {/* Catch all route */}
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
-          </Suspense>
         </div>
       </Router>
     </AuthProvider>

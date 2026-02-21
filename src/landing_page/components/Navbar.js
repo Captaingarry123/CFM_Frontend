@@ -90,7 +90,7 @@ const Navbar = ({ transparent = false }) => {
                             { path: '/crew-management', label: 'Crew management' },
                             { path: '/about', label: 'Procurement Marketplace' },
                             { path: '/finance', label: 'Payroll & Compliance' },
-                            { path: '/advisory', label: 'Advisory' },
+                            { path: '/training', label: 'Advisory' },
                         ].map((link) => (
                             <Link
                                 key={link.path}
@@ -113,12 +113,12 @@ const Navbar = ({ transparent = false }) => {
                         <div className="relative group h-20 flex items-center">
                             <button className={`flex items-center gap-1 text-[13px] font-bold tracking-tight transition-all duration-300 ${transparent
                                 ? 'text-white/80 hover:text-white'
-                                : ['/contact', '/it-solutions', '/careers', '/pricing'].includes(location.pathname)
+                                : ['/contact', '/it-solutions', '/careers'].includes(location.pathname)
                                     ? 'text-primary dark:text-white'
                                     : 'text-slate-600 hover:text-primary dark:text-slate-400 dark:hover:text-white'
                                 }`}>
                                 More <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
-                                {(['/contact', '/it-solutions', '/careers', '/pricing'].includes(location.pathname) && !transparent) && (
+                                {(['/contact', '/it-solutions', '/careers'].includes(location.pathname) && !transparent) && (
                                     <div className="absolute bottom-4 left-0 w-full h-0.5 bg-primary dark:bg-white rounded-full animate-in fade-in slide-in-from-bottom-1 duration-300"></div>
                                 )}
                             </button>
@@ -131,9 +131,6 @@ const Navbar = ({ transparent = false }) => {
                                 </Link>
                                 <Link to="/careers" className="block px-4 py-2 text-sm font-semibold text-primary/70 hover:text-primary hover:bg-primary/5 transition-colors dark:text-slate-300">
                                     Careers
-                                </Link>
-                                <Link to="/pricing" className="block px-4 py-2 text-sm font-semibold text-primary/70 hover:text-primary hover:bg-primary/5 transition-colors dark:text-slate-300">
-                                    Pricing
                                 </Link>
                             </div>
                         </div>
@@ -223,11 +220,10 @@ const Navbar = ({ transparent = false }) => {
                     <Link to="/crew-management" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Crew management</Link>
                     <Link to="/about" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Procurement Marketplace</Link>
                     <Link to="/finance" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Payroll & Compliance</Link>
-                    <Link to="/advisory" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Advisory</Link>
+                    <Link to="/training" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Advisory</Link>
                     <Link to="/contact" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Contact Us</Link>
                     <Link to="/it-solutions" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">IT Solutions</Link>
                     <Link to="/careers" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Careers</Link>
-                    <Link to="/pricing" onClick={() => setIsOpen(false)} className="block text-base font-bold text-primary dark:text-white">Pricing</Link>
                     <button
                         onClick={() => {
                             setIsOpen(false);

@@ -1,37 +1,17 @@
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-
-// Min date = 28 days from today; dates before that show as "booked"
-function getMinConsultationDate() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const min = new Date(today);
-    min.setDate(min.getDate() + 28);
-    return min;
-}
-
-function isBookedDate(date, minDate) {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d >= today && d < minDate;
-}
 
 export default function ScheduleConsultation() {
-    const minConsultationDate = useMemo(getMinConsultationDate, []);
     const [submitted, setSubmitted] = useState(false);
     const [form, setForm] = useState({
         fullName: "",
         workEmail: "",
         phoneCountryCode: "61",
         phoneNumber: "",
-        messageNote: "",
         preferredDate: "",
         preferredTime: "",
         timezone: "",
+        messageNote: "",
     });
 
     const handleChange = (e) => {
@@ -94,26 +74,7 @@ export default function ScheduleConsultation() {
                                     <div className="grid sm:grid-cols-3 gap-4">
                                         <div className="space-y-2">
                                             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Date</label>
-                                            <DatePicker
-                                                id="preferredDate-picker"
-                                                selected={form.preferredDate ? (() => { const [y, m, d] = form.preferredDate.split("-").map(Number); return new Date(y, m - 1, d); })() : null}
-                                                onChange={(date) => {
-                                                if (!date) { setForm((prev) => ({ ...prev, preferredDate: "" })); return; }
-                                                const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
-                                                setForm((prev) => ({ ...prev, preferredDate: `${y}-${m}-${d}` }));
-                                            }}
-                                                minDate={minConsultationDate}
-                                                dateFormat="dd-MM-yyyy"
-                                                placeholderText="dd-mm-yyyy"
-                                                className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                                dayClassName={(date) => isBookedDate(date, minConsultationDate) ? "consultation-day-booked" : ""}
-                                                showMonthDropdown
-                                                showYearDropdown
-                                                dropdownMode="select"
-                                                isClearable
-                                            />
-                                            <input type="hidden" name="preferredDate" value={form.preferredDate} required readOnly aria-hidden="true" tabIndex={-1} />
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Consultations open from 28 days from today. Earlier dates are fully booked.</p>
+                                            <input name="preferredDate" value={form.preferredDate} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" type="date" required />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Time</label>
@@ -124,9 +85,12 @@ export default function ScheduleConsultation() {
                                             <input name="timezone" value={form.timezone} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="e.g. Australia/Sydney, Asia/Kolkata" type="text" />
                                         </div>
                                     </div>
-                                    <div className="space-y-2 mt-4">
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-4">Message</h3>
+                                    <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message note</label>
-                                        <textarea name="messageNote" value={form.messageNote} onChange={handleChange} rows={2} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none" placeholder="Any message or note for us..." />
+                                        <textarea name="messageNote" value={form.messageNote} onChange={handleChange} rows={4} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-y" placeholder="Any message or note for us..." />
                                     </div>
                                 </div>
                                 <div className="pt-4">
@@ -143,17 +107,6 @@ export default function ScheduleConsultation() {
                     </p>
                 </div>
             </section>
-            <style>{`
-                .consultation-day-booked.react-datepicker__day {
-                    background-color: rgba(148, 163, 184, 0.3);
-                    color: #64748b;
-                    cursor: not-allowed;
-                    text-decoration: line-through;
-                }
-                .consultation-day-booked.react-datepicker__day:hover {
-                    background-color: rgba(148, 163, 184, 0.3);
-                }
-            `}</style>
         </main>
     );
 }
