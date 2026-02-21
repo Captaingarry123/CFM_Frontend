@@ -27,16 +27,7 @@ export default function Contact() {
                                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Work Email</label>
                                     <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="j.doe@company.com" type="email" />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">How can we help?</label>
-                                    <select className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all">
-                                        <option>Select an inquiry type</option>
-                                        <option>Sales Inquiry</option>
-                                        <option>Technical Support</option>
-                                        <option>Partnership Opportunities</option>
-                                        <option>General Feedback</option>
-                                    </select>
-                                </div>
+                              
                                 <div className="space-y-2">
                                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message</label>
                                     <textarea className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Tell us more about your fleet requirements..." rows={4}></textarea>

@@ -21,7 +21,7 @@ export default function Advisory() {
                         {/* DESKTOP ONLY: Overlay Content - Bottom Left */}
                         <div className="hidden sm:flex absolute inset-0 items-end justify-start p-10 md:p-14 z-20">
                             <Link
-                                to="/contact"
+                                to="/schedule-consultation"
                                 className="px-7 py-3.5 bg-slate-950/90 backdrop-blur-md text-white border border-white/10 rounded-xl font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-900 transition-all shadow-2xl transform hover:-translate-y-1 active:scale-95 flex items-center gap-2.5 group/btn whitespace-nowrap"
                             >
                                 Book a Consultation
@@ -35,7 +35,7 @@ export default function Advisory() {
                     {/* MOBILE ONLY: Button Below Image */}
                     <div className="mt-8 flex justify-center sm:hidden pb-4">
                         <Link
-                            to="/contact"
+                            to="/schedule-consultation"
                             className="px-6 py-4 bg-slate-950 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center gap-3 active:scale-95 transition-all"
                         >
                             Book a Consultation
@@ -202,7 +202,7 @@ export default function Advisory() {
                                 ))}
                             </div>
 
-                            <Link to="/contact" className="inline-flex items-center gap-3 px-16 py-6 bg-slate-900 text-white rounded-2xl font-black text-xl hover:bg-blue-600 transition-all shadow-2xl hover:shadow-blue-600/30 active:scale-95 group">
+                            <Link to="/schedule-consultation" className="inline-flex items-center gap-3 px-16 py-6 bg-slate-900 text-white rounded-2xl font-black text-xl hover:bg-blue-600 transition-all shadow-2xl hover:shadow-blue-600/30 active:scale-95 group">
                                 Book Your Session
                                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">calendar_month</span>
                             </Link>
@@ -243,7 +243,7 @@ export default function Advisory() {
                             <p className="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-medium">
                                 Your career progression deserves the right strategy and guidance. Book a consultation today and gain the clarity needed to move forward with confidence.
                             </p>
-                            <Link to="/contact" className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
+                            <Link to="/schedule-consultation" className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
                                 Schedule Your Consultation
                                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
                             </Link>

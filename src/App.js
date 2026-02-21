@@ -16,6 +16,7 @@ import LandingAbout from './landing_page/pages/About';
 import LandingFinance from './landing_page/pages/Finance';
 import LandingTraining from './landing_page/pages/Training';
 import LandingContact from './landing_page/pages/Contact';
+import LandingScheduleConsultation from './landing_page/pages/ScheduleConsultation';
 import LandingITSolutions from './landing_page/pages/ITSolutions';
 import LandingCareers from './landing_page/pages/Careers';
 import LandingCrewManagement from './landing_page/pages/CrewManagementPage';
@@ -229,6 +230,7 @@ function App() {
             <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
             <Route path="/training" element={<LandingLayout><LandingTraining /></LandingLayout>} />
             <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
+            <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
             <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
             <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
             <Route path="/home-old" element={<HomePage />} />
