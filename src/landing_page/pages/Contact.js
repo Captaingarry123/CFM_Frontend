@@ -30,7 +30,7 @@ export default function Contact() {
                               
                                 <div className="space-y-2">
                                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message</label>
-                                    <textarea className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Tell us more about your fleet requirements..." rows={4}></textarea>
+                                    <textarea className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none" placeholder="Tell us more about your fleet requirements..." rows={2}></textarea>
                                 </div>
                                 <button className="w-full py-4 bg-primary text-white font-bold rounded hover:bg-primary/90 transition-all shadow-lg shadow-primary/20" type="submit">Send Message</button>
                             </form>
@@ -102,7 +102,7 @@ export default function Contact() {
                             <p className="text-slate-600 dark:text-slate-400 mb-10 max-w-xl mx-auto">Join hundreds of ship managers who trust Crewdex to manage their most valuable asset—their crew.</p>
                             <div className="flex flex-col sm:flex-row gap-4 justify-center">
                                 <button className="px-8 py-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">Request Personalized Demo</button>
-                                <button className="px-8 py-4 bg-transparent text-primary font-bold border-2 border-primary rounded-lg hover:bg-primary/5 transition-all">View Pricing</button>
+                                <Link to="/pricing" className="px-8 py-4 bg-transparent text-primary font-bold border-2 border-primary rounded-lg hover:bg-primary/5 transition-all inline-block text-center">View Pricing</Link>
                             </div>
                             <p className="mt-8 text-sm text-slate-500 font-medium">Trusted by leading ship managers worldwide</p>
                         </div>
