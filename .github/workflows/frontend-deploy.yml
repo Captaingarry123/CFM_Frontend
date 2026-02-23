@@ -18,18 +18,18 @@ jobs:
           port: 22
           script_stop: true
           script: |
-            echo "🚀 Starting Frontend Deployment..."
+            echo "📦 Updating Frontend..."
 
             cd /home/cfm/CFM-Group-Frontend
 
-            echo "📦 Fetching latest code..."
+            echo "📥 Pulling latest code..."
             git fetch --all
             git reset --hard origin/main
 
             echo "📦 Installing dependencies..."
             npm install
 
-            echo "🏗 Building React app..."
+            echo "🏗 Building project..."
             npm run build
 
             echo "🌐 Reloading Nginx..."
