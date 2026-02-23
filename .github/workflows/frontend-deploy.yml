@@ -1,4 +1,4 @@
-name: 🚀 Deploy Backend to VPS
+name: 🚀 Deploy Frontend to VPS
 
 on:
   push:
@@ -9,24 +9,23 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 🔐 Deploy via SSH
+      - name: 🔐 Deploy Frontend
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            echo "📦 Updating Backend..."
-            cd /home/cfm/CFM-Group-Backends
+            echo "📦 Updating Frontend..."
+            cd /home/cfm/CFM-Group-Frontend
 
             git fetch --all
             git reset --hard origin/main
 
-            npm install --production
+            npm install
+            npm run build
 
-            echo "♻️ Restarting PM2..."
-            pm2 restart cfm-backend || pm2 start index.js --name cfm-backend
+            echo "🌐 Reloading Nginx..."
+            systemctl reload nginx
 
-            pm2 save
-
-            echo "✅ Backend deployed successfully!"
+            echo "✅ Frontend deployed successfully!"
