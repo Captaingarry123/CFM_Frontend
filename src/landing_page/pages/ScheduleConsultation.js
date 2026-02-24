@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import api from "../../utils/api";
 
 // Min date = 28 days from today; dates before that show as "booked"
 function getMinConsultationDate() {
@@ -23,6 +24,8 @@ function isBookedDate(date, minDate) {
 export default function ScheduleConsultation() {
     const minConsultationDate = useMemo(getMinConsultationDate, []);
     const [submitted, setSubmitted] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
     const [form, setForm] = useState({
         fullName: "",
         workEmail: "",
@@ -44,9 +47,107 @@ export default function ScheduleConsultation() {
         setForm((prev) => ({ ...prev, phoneCountryCode: digits }));
     };
 
-    const handleProceedToPayment = (e) => {
+    const loadRazorpayScript = () => {
+        return new Promise((resolve) => {
+            if (window.Razorpay) {
+                resolve(true);
+                return;
+            }
+
+            const script = document.createElement("script");
+            script.src = "https://checkout.razorpay.com/v1/checkout.js";
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.body.appendChild(script);
+        });
+    };
+
+    const handleProceedToPayment = async (e) => {
         e.preventDefault();
-        setSubmitted(true);
+        setError("");
+        setLoading(true);
+
+        try {
+            const scriptLoaded = await loadRazorpayScript();
+            if (!scriptLoaded) {
+                setError("Unable to load payment gateway. Please try again.");
+                setLoading(false);
+                return;
+            }
+
+            const amountUsd = 89;
+
+            const orderResponse = await api.post("/payment/order", {
+                amount: amountUsd,
+                currency: "USD",
+                notes: {
+                    fullName: form.fullName,
+                    workEmail: form.workEmail,
+                    phone: `+${form.phoneCountryCode} ${form.phoneNumber}`,
+                    preferredDate: form.preferredDate,
+                    preferredTime: form.preferredTime,
+                    timezone: form.timezone,
+                    messageNote: form.messageNote,
+                    source: "career_consultation",
+                },
+            });
+
+            const { order } = orderResponse.data || {};
+            if (!order || !order.id) {
+                setError("Unable to create payment order. Please try again.");
+                setLoading(false);
+                return;
+            }
+
+            const options = {
+                key: process.env.REACT_APP_RAZORPAY_KEY_ID || "",
+                amount: order.amount,
+                currency: order.currency,
+                name: "CFM Group",
+                description: "Professional Career Consultation",
+                order_id: order.id,
+                prefill: {
+                    name: form.fullName,
+                    email: form.workEmail,
+                    contact: form.phoneNumber,
+                },
+                notes: order.notes,
+                handler: async function (response) {
+                    try {
+                        const verifyRes = await api.post("/payment/verify", {
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                        });
+
+                        if (verifyRes.data?.isValid) {
+                            setSubmitted(true);
+                        } else {
+                            setError("Payment could not be verified. Please contact support.");
+                        }
+                    } catch (err) {
+                        console.error("Payment verification error:", err);
+                        setError("Something went wrong while verifying payment. Please try again.");
+                    } finally {
+                        setLoading(false);
+                    }
+                },
+                theme: {
+                    color: "#1d4ed8",
+                },
+            };
+
+            const rzp = new window.Razorpay(options);
+            rzp.on("payment.failed", function () {
+                setError("Payment failed or was cancelled. Please try again.");
+                setLoading(false);
+            });
+            rzp.open();
+        } catch (err) {
+            console.error("Error during payment process:", err);
+            setError("Something went wrong while starting payment. Please try again.");
+            setLoading(false);
+        }
     };
 
     return (
@@ -138,10 +239,21 @@ export default function ScheduleConsultation() {
                                     </div>
                                 </div>
                                 <div className="pt-4">
-                                    <button type="submit" className="w-full py-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
-                                        Proceed to Payment
-                                        <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                    <button
+                                        type="submit"
+                                        disabled={loading}
+                                        className="w-full py-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 disabled:bg-primary/60 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                                    >
+                                        {loading ? "Processing Payment..." : "Proceed to Payment"}
+                                        {!loading && (
+                                            <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                        )}
                                     </button>
+                                    {error && (
+                                        <p className="mt-3 text-sm text-red-600 dark:text-red-400 text-center">
+                                            {error}
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         )}

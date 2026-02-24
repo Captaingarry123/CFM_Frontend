@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../../utils/api";
 
 const plans = [
   {
@@ -134,6 +135,21 @@ const plans = [
   },
 ];
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 const CheckIcon = ({ included }) => (
   <span
     style={{
@@ -157,6 +173,92 @@ const CheckIcon = ({ included }) => (
 
 export default function CrewdexPricing() {
   const [annual, setAnnual] = useState(false);
+  const [loadingPlanId, setLoadingPlanId] = useState(null);
+  const [error, setError] = useState("");
+
+  const handlePayNow = async (plan) => {
+    try {
+      setError("");
+      setLoadingPlanId(plan.id);
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        setError("Unable to load payment gateway. Please try again.");
+        setLoadingPlanId(null);
+        return;
+      }
+
+      const billingCycle = annual ? "annual" : "monthly";
+      const amount = annual ? plan.annual : plan.monthly;
+
+      if (!amount) {
+        setError("Pricing for this plan is not available. Please contact sales.");
+        setLoadingPlanId(null);
+        return;
+      }
+
+      const orderResponse = await api.post("/payment/order", {
+        amount,
+        currency: "USD",
+        notes: {
+          planId: plan.id,
+          planName: plan.name,
+          billingCycle,
+          setupFee: plan.setup,
+          source: "pricing_page",
+        },
+      });
+
+      const { order } = orderResponse.data || {};
+      if (!order || !order.id) {
+        setError("Unable to create payment order. Please try again.");
+        setLoadingPlanId(null);
+        return;
+      }
+
+      const options = {
+        key: process.env.REACT_APP_RAZORPAY_KEY_ID || "",
+        amount: order.amount,
+        currency: order.currency,
+        name: "CFM Group",
+        description: `${plan.name} plan (${billingCycle})`,
+        order_id: order.id,
+        notes: order.notes,
+        handler: async function (response) {
+          try {
+            const verifyRes = await api.post("/payment/verify", {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+
+            if (!verifyRes.data?.isValid) {
+              setError("Payment could not be verified. Please contact support.");
+            }
+          } catch (err) {
+            console.error("Payment verification error:", err);
+            setError("Something went wrong while verifying payment. Please try again.");
+          } finally {
+            setLoadingPlanId(null);
+          }
+        },
+        theme: {
+          color: "#1d4ed8",
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", function () {
+        setError("Payment failed or was cancelled. Please try again.");
+        setLoadingPlanId(null);
+      });
+      rzp.open();
+    } catch (err) {
+      console.error("Error during payment process:", err);
+      setError("Something went wrong while starting payment. Please try again.");
+      setLoadingPlanId(null);
+    }
+  };
 
   return (
     <main className="font-display bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 antialiased">
@@ -347,13 +449,25 @@ export default function CrewdexPricing() {
 
               {/* CTA */}
               <button
-                className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${plan.featured ? "pricing-btn-primary text-white bg-[#1a56f5] border-0" : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"}`}
+                onClick={() => handlePayNow(plan)}
+                disabled={loadingPlanId === plan.id}
+                className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${
+                  plan.featured
+                    ? "pricing-btn-primary text-white bg-[#1a56f5] border-0"
+                    : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"
+                } ${loadingPlanId === plan.id ? "opacity-70 cursor-not-allowed" : ""}`}
               >
-                Pay Now
+                {loadingPlanId === plan.id ? "Processing..." : "Pay Now"}
               </button>
             </div>
           ))}
         </div>
+
+        {error && (
+          <div className="max-w-3xl mx-auto mb-6 text-center text-sm text-red-600">
+            {error}
+          </div>
+        )}
 
         {/* Enterprise: full-width horizontal card below */}
         {(() => {
