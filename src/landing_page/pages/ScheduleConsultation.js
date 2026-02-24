@@ -117,15 +117,7 @@ export default function ScheduleConsultation() {
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Time</label>
-                                            <select name="preferredTime" value={form.preferredTime} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" required>
-                                                <option value="">Select time (UTC)</option>
-                                                <option value="05:00">05:00 UTC</option>
-                                                <option value="07:00">07:00 UTC</option>
-                                                <option value="09:00">09:00 UTC</option>
-                                                <option value="11:00">11:00 UTC</option>
-                                                <option value="13:00">13:00 UTC</option>
-                                                <option value="17:00">17:00 UTC</option>
-                                            </select>
+                                            <input name="preferredTime" value={form.preferredTime} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" type="time" required />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Timezone</label>

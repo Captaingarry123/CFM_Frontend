@@ -15,7 +15,6 @@ const LandingFinance = lazy(() => import('./landing_page/pages/Finance'));
 const LandingTraining = lazy(() => import('./landing_page/pages/Training'));
 const LandingContact = lazy(() => import('./landing_page/pages/Contact'));
 const LandingScheduleConsultation = lazy(() => import('./landing_page/pages/ScheduleConsultation'));
-const LandingBookConsultation = lazy(() => import('./landing_page/pages/BookConsultation'));
 const LandingITSolutions = lazy(() => import('./landing_page/pages/ITSolutions'));
 const LandingCareers = lazy(() => import('./landing_page/pages/Careers'));
 const LandingPricing = lazy(() => import('./landing_page/pages/Pricing'));
@@ -236,7 +235,6 @@ function App() {
             <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
             <Route path="/training" element={<Navigate to="/advisory" replace />} />
             <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
-            <Route path="/book-consultation" element={<LandingLayout><LandingBookConsultation /></LandingLayout>} />
             <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
             <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
             <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
