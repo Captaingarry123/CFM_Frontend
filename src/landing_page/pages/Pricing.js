@@ -349,7 +349,7 @@ export default function CrewdexPricing() {
               <button
                 className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${plan.featured ? "pricing-btn-primary text-white bg-[#1a56f5] border-0" : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"}`}
               >
-                Get Started
+                Pay Now
               </button>
             </div>
           ))}
