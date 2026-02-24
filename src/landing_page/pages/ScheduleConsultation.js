@@ -9,7 +9,7 @@ function getMinConsultationDate() {
     today.setHours(0, 0, 0, 0);
     const min = new Date(today);
     min.setDate(min.getDate() + 28);
-    return min;
+    return min ;
 }
 
 function isBookedDate(date, minDate) {
