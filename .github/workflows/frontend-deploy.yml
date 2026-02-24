@@ -9,6 +9,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUBTOKENS }}  # 👈 Token yahan use hoga
+
       - name: 🔐 Deploy Frontend via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -19,20 +24,14 @@ jobs:
           script_stop: true
           script: |
             echo "📦 Updating Frontend..."
-
             cd /home/cfm/CFM-Group-Frontend
-
             echo "📥 Pulling latest code..."
             git fetch --all
             git reset --hard origin/main
-
             echo "📦 Installing dependencies..."
             npm install
-
             echo "🏗 Building project..."
             npm run build
-
             echo "🌐 Reloading Nginx..."
             systemctl reload nginx
-
             echo "✅ Frontend deployed successfully!"
