@@ -10,7 +10,7 @@ function getMinConsultationDate() {
     today.setHours(0, 0, 0, 0);
     const min = new Date(today);
     min.setDate(min.getDate() + 28);
-    return min ;
+    return min;
 }
 
 function isBookedDate(date, minDate) {
@@ -75,7 +75,8 @@ export default function ScheduleConsultation() {
                 return;
             }
 
-            const amountUsd = 89;
+            // Set amount to 159 USD
+            const amountUsd = 159;
 
             const orderResponse = await api.post("/payment/order", {
                 amount: amountUsd,
@@ -103,7 +104,7 @@ export default function ScheduleConsultation() {
                 key: process.env.REACT_APP_RAZORPAY_KEY_ID || "",
                 amount: order.amount,
                 currency: order.currency,
-                name: "CFM Group",
+                name: "Crewdex",
                 description: "Professional Career Consultation",
                 order_id: order.id,
                 prefill: {
@@ -121,6 +122,16 @@ export default function ScheduleConsultation() {
                         });
 
                         if (verifyRes.data?.isValid) {
+                            try {
+                                await api.post("/consultations", {
+                                    ...form,
+                                    razorpayOrderId: order.id,
+                                    razorpayPaymentId: response.razorpay_payment_id,
+                                    amount: amountUsd
+                                });
+                            } catch (err) {
+                                console.error("Failed to save consultation booking:", err);
+                            }
                             setSubmitted(true);
                         } else {
                             setError("Payment could not be verified. Please contact support.");
@@ -199,10 +210,10 @@ export default function ScheduleConsultation() {
                                                 id="preferredDate-picker"
                                                 selected={form.preferredDate ? (() => { const [y, m, d] = form.preferredDate.split("-").map(Number); return new Date(y, m - 1, d); })() : null}
                                                 onChange={(date) => {
-                                                if (!date) { setForm((prev) => ({ ...prev, preferredDate: "" })); return; }
-                                                const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
-                                                setForm((prev) => ({ ...prev, preferredDate: `${y}-${m}-${d}` }));
-                                            }}
+                                                    if (!date) { setForm((prev) => ({ ...prev, preferredDate: "" })); return; }
+                                                    const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
+                                                    setForm((prev) => ({ ...prev, preferredDate: `${y}-${m}-${d}` }));
+                                                }}
                                                 minDate={minConsultationDate}
                                                 dateFormat="dd-MM-yyyy"
                                                 placeholderText="dd-mm-yyyy"

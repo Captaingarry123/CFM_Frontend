@@ -39,6 +39,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const FleetVesselManagement = lazy(() => import('./pages/FleetVesselManagement'));
 const AdminAssignments = lazy(() => import('./pages/AdminAssignments'));
 const AdminNotifications = lazy(() => import('./pages/AdminNotifications'));
+const AdminConsultations = lazy(() => import('./pages/AdminConsultations'));
 const ClientNotifications = lazy(() => import('./pages/ClientNotifications'));
 const CrewFlightRequest = lazy(() => import('./pages/CrewFlightRequest'));
 const FlightRequestsList = lazy(() => import('./pages/FlightRequestsList'));
@@ -79,6 +80,7 @@ const AdminRoutes = () => {
       <Route path="/unlock-requests" element={<AdminUnlockRequests />} />
       <Route path="/flight-requests" element={<FlightRequestsList />} />
       <Route path="/flight-request" element={<CrewFlightRequest />} />
+      <Route path="/consultations" element={<AdminConsultations />} />
       <Route path="/notifications" element={<AdminNotifications />} />
       <Route path="/reminders" element={<RemindersManagement />} />
       <Route path="/reports" element={<Reports />} />
@@ -227,71 +229,71 @@ function App() {
               </div>
             </div>
           }>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
-            <Route path="/login" element={<HomePage />} />
-            <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
-            <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
-            <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
-            <Route path="/training" element={<Navigate to="/advisory" replace />} />
-            <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
-            <Route path="/book-consultation" element={<LandingLayout><LandingBookConsultation /></LandingLayout>} />
-            <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
-            <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
-            <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
-            <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
-            <Route path="/home-old" element={<HomePage />} />
-            <Route path="/register" element={<HomePage />} />
-            <Route path="/track-application" element={<TrackApplication />} />
-            <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/client/login" element={<ClientLogin />} />
-            <Route path="/vessel/login" element={<VesselLogin />} />
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
+              <Route path="/login" element={<HomePage />} />
+              <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
+              <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
+              <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
+              <Route path="/training" element={<Navigate to="/advisory" replace />} />
+              <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
+              <Route path="/book-consultation" element={<LandingLayout><LandingBookConsultation /></LandingLayout>} />
+              <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
+              <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
+              <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
+              <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
+              <Route path="/home-old" element={<HomePage />} />
+              <Route path="/register" element={<HomePage />} />
+              <Route path="/track-application" element={<TrackApplication />} />
+              <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/client/login" element={<ClientLogin />} />
+              <Route path="/vessel/login" element={<VesselLogin />} />
 
-            {/* Admin Routes */}
-            <Route
-              path="/admin/*"
-              element={
-                <ProtectedRoute userType="admin">
-                  <NotificationProvider>
-                    <SidebarProvider type="admin">
-                      <UrgentCrewProvider>
-                        <AdminRoutes />
-                      </UrgentCrewProvider>
-                    </SidebarProvider>
-                  </NotificationProvider>
-                </ProtectedRoute>
-              }
-            />
+              {/* Admin Routes */}
+              <Route
+                path="/admin/*"
+                element={
+                  <ProtectedRoute userType="admin">
+                    <NotificationProvider>
+                      <SidebarProvider type="admin">
+                        <UrgentCrewProvider>
+                          <AdminRoutes />
+                        </UrgentCrewProvider>
+                      </SidebarProvider>
+                    </NotificationProvider>
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Client Routes */}
-            <Route
-              path="/client/*"
-              element={
-                <ProtectedRoute userType="client">
-                  <NotificationProvider>
-                    <SidebarProvider type="client">
-                      <ClientRoutes />
-                    </SidebarProvider>
-                  </NotificationProvider>
-                </ProtectedRoute>
-              }
-            />
+              {/* Client Routes */}
+              <Route
+                path="/client/*"
+                element={
+                  <ProtectedRoute userType="client">
+                    <NotificationProvider>
+                      <SidebarProvider type="client">
+                        <ClientRoutes />
+                      </SidebarProvider>
+                    </NotificationProvider>
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Vessel Routes */}
-            <Route
-              path="/vessel/*"
-              element={
-                <ProtectedRoute userType="vessel">
-                  <VesselDashboard />
-                </ProtectedRoute>
-              }
-            />
+              {/* Vessel Routes */}
+              <Route
+                path="/vessel/*"
+                element={
+                  <ProtectedRoute userType="vessel">
+                    <VesselDashboard />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* Catch all route */}
-            <Route path="*" element={<Navigate to="/" />} />
-          </Routes>
+              {/* Catch all route */}
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
           </Suspense>
         </div>
       </Router>

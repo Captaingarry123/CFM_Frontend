@@ -3,81 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../../utils/api";
 
 const plans = [
-  {
-    id: "starter",
-    icon: "🌱",
-    name: "Starter",
-    desc: "Perfect for small manning agents just getting started.",
-    monthly: 399,
-    annual: 319,
-    setup: "2,500",
-    crew: "100 Crew",
-    vessels: "5 Vessels",
-    featured: false,
-    features: [
-      { label: "100 Crew storage profiles", included: true },
-      { label: "5 Vessels fleet management", included: true },
-      { label: "Document upload & storage", included: true },
-      { label: "Document expiry alerts", included: true },
-      { label: "Basic crew scheduling", included: true },
-      { label: "Crew self-service portal", included: true },
-      { label: "Email support", included: true },
-      { label: "Procurement Marketplace", included: false },
-      { label: "Inventory Management", included: false },
-      { label: "Country-wise Payroll", included: false },
-      { label: "PMS / MOMS", included: false },
-    ],
-  },
-  {
-    id: "basic",
-    icon: "⚡",
-    name: "Basic",
-    desc: "For growing fleets ready to streamline procurement.",
-    monthly: 799,
-    annual: 639,
-    setup: "4,500",
-    crew: "250 Crew",
-    vessels: "15 Vessels",
-    featured: false,
-    features: [
-      { label: "250 Crew storage profiles", included: true },
-      { label: "15 Vessels fleet management", included: true },
-      { label: "Document upload & storage", included: true },
-      { label: "Document expiry alerts", included: true },
-      { label: "Advanced crew scheduling", included: true },
-      { label: "Crew self-service portal", included: true },
-      { label: "Priority email support", included: true },
-      { label: "Procurement Marketplace — browse & buy from approved suppliers", included: true },
-      { label: "Inventory Management", included: false },
-      { label: "Country-wise Payroll", included: false },
-      { label: "PMS / MOMS", included: false },
-    ],
-  },
-  {
-    id: "professional",
-    icon: "🚢",
-    name: "Professional",
-    desc: "Full operations platform for serious fleet operators.",
-    monthly: 1500,
-    annual: 1199,
-    setup: "7,500",
-    crew: "500 Crew",
-    vessels: "50 Vessels",
-    featured: true,
-    features: [
-      { label: "500 Crew storage profiles", included: true },
-      { label: "50 Vessels fleet management", included: true },
-      { label: "Document upload & storage", included: true },
-      { label: "Document expiry alerts", included: true },
-      { label: "Advanced crew scheduling & visual planner", included: true },
-      { label: "Crew self-service portal", included: true },
-      { label: "Dedicated account manager", included: true },
-      { label: "Procurement Marketplace — browse & buy from approved suppliers", included: true },
-      { label: "Inventory Management — spares, consumables & bonded stores", included: true },
-      { label: "Standard Payroll module", included: true },
-      { label: "PMS — Planned Maintenance System", included: true },
-    ],
-  },
+
   {
     id: "enterprise",
     icon: "🏢",
@@ -189,16 +115,18 @@ export default function CrewdexPricing() {
       }
 
       const billingCycle = annual ? "annual" : "monthly";
-      const amount = annual ? plan.annual : plan.monthly;
+      const recurringAmount = annual ? plan.annual * 12 : plan.monthly;
+      const setupFee = parseInt(plan.setup.replace(/,/g, "")) || 0;
+      const totalAmount = recurringAmount + setupFee;
 
-      if (!amount) {
+      if (!totalAmount) {
         setError("Pricing for this plan is not available. Please contact sales.");
         setLoadingPlanId(null);
         return;
       }
 
       const orderResponse = await api.post("/payment/order", {
-        amount,
+        amount: totalAmount,
         currency: "USD",
         notes: {
           planId: plan.id,
@@ -220,7 +148,7 @@ export default function CrewdexPricing() {
         key: process.env.REACT_APP_RAZORPAY_KEY_ID || "",
         amount: order.amount,
         currency: order.currency,
-        name: "CFM Group",
+        name: "Crewdex",
         description: `${plan.name} plan (${billingCycle})`,
         order_id: order.id,
         notes: order.notes,
@@ -288,7 +216,7 @@ export default function CrewdexPricing() {
         `}</style>
 
         {/* Header */}
-        <div className="max-w-3xl mx-auto text-center mb-16">
+        {/* <div className="max-w-3xl mx-auto text-center mb-16">
           <div
             style={{
               display: "inline-block",
@@ -323,9 +251,13 @@ export default function CrewdexPricing() {
             Manage your crew and fleet with confidence. One-time setup, then pay monthly or annually.
           </p>
 
-          {/* Toggle */}
           <div className="inline-flex items-center gap-4 px-5 py-3 rounded-2xl bg-white/80 border border-slate-200/80 shadow-sm" style={{ fontSize: 14, fontWeight: 600, color: "#475569" }}>
-            <span className={!annual ? "text-slate-900" : ""}>Monthly</span>
+            <span
+              className={`cursor-pointer ${!annual ? "text-slate-900" : ""}`}
+              onClick={() => setAnnual(false)}
+            >
+              Monthly
+            </span>
             <span
               className={`toggle-slider ${annual ? "toggle-on" : ""}`}
               onClick={() => setAnnual(!annual)}
@@ -334,14 +266,17 @@ export default function CrewdexPricing() {
               onKeyDown={(e) => e.key === "Enter" && setAnnual(!annual)}
               aria-label={annual ? "Switch to monthly" : "Switch to annual"}
             />
-            <span className={annual ? "text-slate-900" : ""}>
+            <span
+              className={`cursor-pointer ${annual ? "text-slate-900" : ""}`}
+              onClick={() => setAnnual(true)}
+            >
               Annual{" "}
               <span style={{ fontSize: 11, fontWeight: 700, color: "#15803d", background: "#dcfce7", padding: "3px 10px", borderRadius: 100 }}>
                 Save 20%
               </span>
             </span>
           </div>
-        </div>
+        </div> */}
 
         {/* Top row: 3 cards (Starter, Basic, Professional) */}
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 md:mb-8 items-stretch">
@@ -451,11 +386,10 @@ export default function CrewdexPricing() {
               <button
                 onClick={() => handlePayNow(plan)}
                 disabled={loadingPlanId === plan.id}
-                className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${
-                  plan.featured
-                    ? "pricing-btn-primary text-white bg-[#1a56f5] border-0"
-                    : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"
-                } ${loadingPlanId === plan.id ? "opacity-70 cursor-not-allowed" : ""}`}
+                className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${plan.featured
+                  ? "pricing-btn-primary text-white bg-[#1a56f5] border-0"
+                  : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"
+                  } ${loadingPlanId === plan.id ? "opacity-70 cursor-not-allowed" : ""}`}
               >
                 {loadingPlanId === plan.id ? "Processing..." : "Pay Now"}
               </button>

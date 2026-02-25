@@ -1,26 +1,27 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
-import { 
-  Home, 
-  Users, 
-  Building, 
-  MessageSquare, 
-  Bell, 
-  BarChart3, 
-  Settings, 
-  User, 
+import {
+  Home,
+  Users,
+  Building,
+  MessageSquare,
+  Bell,
+  BarChart3,
+  Settings,
+  User,
   LogOut,
   Menu,
   Plane,
-  DollarSign
+  DollarSign,
+  Calendar
 } from 'lucide-react';
 /////////////////
 
 const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   // Prevent automatic sidebar state changes
   const handleSidebarToggle = (e) => {
     e.preventDefault();
@@ -66,6 +67,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
+    { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
@@ -94,7 +96,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
   };
 
   return (
-    <div 
+    <div
       id="admin-sidebar-unique"
       className={`admin-sidebar-stable ${sidebarOpen ? 'w-64' : 'w-16'} bg-white shadow-lg transition-all duration-300 flex flex-col h-screen`}
       style={{ position: 'relative', zIndex: 1000 }}
@@ -104,9 +106,9 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
         <div className="flex items-center justify-between">
           {sidebarOpen && (
             <div className="flex items-center">
-              <img 
-                src="/logo-main1.png" 
-                alt="CFM Logo" 
+              <img
+                src="/logo-main1.png"
+                alt="CFM Logo"
                 className="h-8 w-auto"
               />
               <div className="ml-3">
@@ -132,19 +134,18 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
             <button
               key={item.id}
               onClick={(e) => handleNavigation(item.path, e)}
-              className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${
-                isActive(item.path)
-                  ? 'bg-blue-600 text-white border-r-2 border-blue-700' 
+              className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${isActive(item.path)
+                  ? 'bg-blue-600 text-white border-r-2 border-blue-700'
                   : 'text-gray-600 hover:bg-gray-100'
-              }`}
+                }`}
             >
-              <Icon 
-                className="h-5 w-5 flex-shrink-0" 
-                style={{ 
-                  color: isActive(item.path) 
+              <Icon
+                className="h-5 w-5 flex-shrink-0"
+                style={{
+                  color: isActive(item.path)
                     ? '#ffffff'
                     : '#4b5563'
-                }} 
+                }}
               />
               {sidebarOpen && (
                 <>

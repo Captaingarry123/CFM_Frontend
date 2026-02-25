@@ -2,16 +2,16 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUrgentCrew } from '../contexts/UrgentCrewContext';
 import { useNotifications } from '../contexts/NotificationContext';
-import { 
-  Home, 
-  Users, 
-  Building, 
-  MessageSquare, 
-  Bell, 
-  BarChart3, 
-  Settings, 
+import {
+  Home,
+  Users,
+  Building,
+  MessageSquare,
+  Bell,
+  BarChart3,
+  Settings,
   Shield,
-  User, 
+  User,
   LogOut,
   Menu,
   TrendingUp,
@@ -20,7 +20,8 @@ import {
   X,
   DollarSign,
   Unlock,
-  MapPin
+  MapPin,
+  Calendar
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -73,11 +74,11 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/admin/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
-    { 
-      id: 'payroll', 
-      label: 'Payroll', 
-      icon: DollarSign, 
-      path: '/admin/payroll', 
+    {
+      id: 'payroll',
+      label: 'Payroll',
+      icon: DollarSign,
+      path: '/admin/payroll',
       requiresPermission: 'payrollView',
       submenu: [
         { id: 'payroll-dashboard', label: 'Dashboard', path: '/admin/payroll' },
@@ -93,6 +94,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'urgent-crew', label: 'Urgent Crew', icon: AlertTriangle, path: '/admin/dashboard?tab=urgent-crew', badge: urgentCrew.length },
     { id: 'screening', label: 'Screening Analytics', icon: TrendingUp, path: '/admin/dashboard?tab=screening' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
+    { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
@@ -140,7 +142,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
     };
-    
+
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -159,12 +161,12 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
       }
     `;
     style.setAttribute('data-sidebar-scrollbar', 'true');
-    
+
     // Check if style already exists
     if (!document.head.querySelector('style[data-sidebar-scrollbar]')) {
       document.head.appendChild(style);
     }
-    
+
     return () => {
       const existingStyle = document.head.querySelector('style[data-sidebar-scrollbar]');
       if (existingStyle && existingStyle.parentNode) {
@@ -177,27 +179,27 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     <>
       {/* Mobile Overlay */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={handleSidebarToggle}
           style={{ zIndex: 999 }}
         />
       )}
-      <div 
+      <div
         className={`fixed top-0 h-full shadow-lg transition-all duration-300 flex flex-col ${
           // Mobile: right side, completely hidden when closed
           'right-0'
-        } ${
+          } ${
           // Mobile: toggleable - hidden when closed, visible when open
           sidebarOpen ? 'w-64 translate-x-0' : 'w-0 translate-x-full'
-        } ${
+          } ${
           // Desktop: left side, collapsed (icons only) when closed, expanded when open
           'lg:left-0 lg:right-auto lg:translate-x-0'
-        } ${
+          } ${
           // Desktop width: collapsed (w-16) or expanded (w-64)
           sidebarOpen ? 'lg:w-64' : 'lg:w-16'
-        }`}
-        style={{ 
+          }`}
+        style={{
           position: 'fixed',
           top: 0,
           // Mobile: always right side
@@ -221,9 +223,9 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
           <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
             {sidebarOpen && (
               <div className="flex items-center">
-                <img 
-                  src="/logo-main1.png" 
-                  alt="CFM Logo" 
+                <img
+                  src="/logo-main1.png"
+                  alt="CFM Logo"
                   className="h-8 w-auto"
                 />
                 <div className="ml-3">
@@ -262,7 +264,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
             const active = isActive(item.path);
             const hasSubmenu = item.submenu && sidebarOpen;
             const isExpanded = expandedMenus[item.id] || (active && hasSubmenu);
-            
+
             return (
               <div key={item.id} className="space-y-1">
                 <button
@@ -273,11 +275,10 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
                       handleNavigation(item.path);
                     }
                   }}
-                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${
-                    active
+                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${active
                       ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
                       : ''
-                  }`}
+                    }`}
                   style={active ? {
                     backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',
                     color: '#ffffff',
@@ -324,7 +325,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
                     </>
                   )}
                 </button>
-                
+
                 {/* Submenu */}
                 {hasSubmenu && isExpanded && (
                   <div className="ml-8 space-y-1">
