@@ -23,13 +23,14 @@ export default function Advisory() {
 
                         {/* DESKTOP ONLY: Overlay Content - Bottom Left */}
                         <div className="hidden sm:flex absolute inset-0 items-end justify-start p-10 md:p-14 z-20 pointer-events-none">
-                            <button
-                                onClick={() => document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth' })}
+                            <Link
+                                to="/schedule-consultation"
+                                onClick={goToBookConsultationPage}
                                 className="px-7 py-3.5 bg-slate-950/90 backdrop-blur-md text-white border border-white/10 rounded-xl font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-900 transition-all shadow-2xl transform hover:-translate-y-1 active:scale-95 flex items-center gap-2.5 group/btn whitespace-nowrap pointer-events-auto"
                             >
-                                Book Your Session
+                                Book a Consultation
                                 <span className="material-symbols-outlined text-sm group-hover/btn:translate-x-1 transition-transform">calendar_month</span>
-                            </button>
+                            </Link>
                         </div>
 
                         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
@@ -37,26 +38,27 @@ export default function Advisory() {
 
                     {/* MOBILE ONLY: Button Below Image */}
                     <div className="mt-8 flex justify-center sm:hidden pb-4">
-                        <button
-                            onClick={() => document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth' })}
+                        <Link
+                            to="/schedule-consultation"
+                            onClick={goToBookConsultationPage}
                             className="px-6 py-4 bg-slate-950 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center gap-3 active:scale-95 transition-all"
                         >
                             Book a Consultation
                             <span className="material-symbols-outlined text-sm">calendar_month</span>
-                        </button>
+                        </Link>
                     </div>
                 </div>
             </section>
 
             {/* Problem Recognition Section */}
-            <section id="problem" className="py-32 bg-slate-50 relative overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <section id="problem" className="py-20 lg:py-24 bg-slate-50 relative overflow-hidden">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
                         <div className="relative">
                             <img
-                                src="/images/skynav.jpg"
-                                alt="Maritime Professional"
-                                className="rounded-[2.5rem] shadow-2xl transition-all duration-1000"
+                                src="/images/path.jpeg"
+                                alt="Career path - maritime professionals"
+                                className="rounded-[2.5rem] shadow-2xl transition-all duration-1000 w-full object-cover"
                             />
                             <div className="absolute -bottom-8 -right-8 bg-white p-8 rounded-3xl shadow-xl max-w-xs border border-slate-100 hidden md:block">
                                 <p className="text-blue-600 font-black text-4xl mb-2">72%</p>
@@ -84,8 +86,8 @@ export default function Advisory() {
             </section>
 
             {/* What You Will Receive - Visual Gallery */}
-            <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <section className="pt-16 pb-10 bg-white">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-3xl mx-auto mb-20">
                         <h2 className="text-4xl md:text-6xl font-black text-slate-900 mb-6 tracking-tight">
                             What Our Career <br />
@@ -160,84 +162,122 @@ export default function Advisory() {
                 </div>
             </section>
 
-            {/* Why Crewdex - Gallery Section */}
-            <section className="py-16 relative overflow-hidden bg-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="relative rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-slate-100 group">
-                        <img
-                            src="/images/WhyMaritime.jpeg"
-                            alt="Why Maritime Professionals Trust Us"
-                            className="w-full h-auto object-contain transform scale-100 hover:scale-105 transition-transform duration-[3000ms]"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            {/* Pricing Section */}
-            <section id="booking-section" className="py-20 bg-white">
-                <div className="max-w-4xl mx-auto px-4">
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">
-                            Professional Career Consultation
-                        </h2>
-                        <p className="text-slate-500 text-lg font-medium">One-on-one private consultation session with Crewdex experts.</p>
-                    </div>
-
-                    <div className="bg-white rounded-[3rem] border border-slate-200 shadow-3xl shadow-slate-200/50 overflow-hidden relative group">
-                        <div className="p-12 lg:p-16 text-center">
-                            <p className="text-blue-600 font-black text-sm uppercase tracking-[0.3em] mb-6">Consultation Fee</p>
-                            <h3 className="text-7xl font-black text-slate-900 mb-4">$159 <span className="text-xl text-slate-400 font-bold tracking-normal uppercase">USD</span></h3>
-                            <p className="text-slate-500 font-medium mb-6">Comprehensive advisory for ambitious maritime leaders.</p>
-
-                            <div className="max-w-lg mx-auto text-slate-600 font-medium text-sm mb-8 space-y-2">
-                                <p><span className="font-semibold text-slate-700">Session Includes:</span></p>
-                                <p>🕐 1 Hour 30 Min — Private Expert Consultation</p>
-                                <p>🎁 BONUS: 30-Min Follow-Up Strategy Session — On Us</p>
+            {/* Why Trust Crewdex + Consultation Pricing - Two Column */}
+            <section className="pt-10 pb-16 bg-white">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid lg:grid-cols-[1.08fr_0.92fr] gap-8 lg:gap-10 items-start">
+                        {/* Left: Image + Why Maritime Professionals Trust Crewdex */}
+                        <div className="space-y-8">
+                            <div className="relative rounded-[2rem] overflow-hidden shadow-xl border border-slate-100 aspect-[16/10] max-h-[280px] lg:max-h-[320px] bg-slate-100">
+                                <img
+                                    src="/images/marine.jpeg"
+                                    alt="Why Maritime Professionals Trust Crewdex"
+                                    className="w-full h-full object-cover"
+                                />
                             </div>
+                            <div>
+                                <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-6 tracking-tight">
+                                    Why Maritime Professionals Trust Crewdex
+                                </h2>
+                                <ul className="space-y-5">
+                                    <li className="flex gap-4 items-start">
+                                        <span className="mt-1.5 size-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                            <span className="material-symbols-outlined text-sm font-bold">check</span>
+                                        </span>
+                                        <span className="text-slate-600 font-medium leading-relaxed">
+                                            Crewdex is built by maritime professionals with direct experience in crew deployment, vessel operations, and global maritime recruitment.
+                                        </span>
+                                    </li>
+                                    <li className="flex gap-4 items-start">
+                                        <span className="mt-1.5 size-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                            <span className="material-symbols-outlined text-sm font-bold">check</span>
+                                        </span>
+                                        <span className="text-slate-600 font-medium leading-relaxed">
+                                            We understand the real requirements of vessel operators and provide guidance aligned with industry standards and hiring expectations.
+                                        </span>
+                                    </li>
+                                    <li className="flex gap-4 items-start">
+                                        <span className="mt-1.5 size-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                            <span className="material-symbols-outlined text-sm font-bold">check</span>
+                                        </span>
+                                        <span className="text-slate-600 font-medium leading-relaxed">
+                                            Our advisory is practical, realistic, and focused on helping you achieve measurable career progress.
+                                        </span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
 
-                            <div className="max-w-md mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-left mb-4">
-                                {[
-                                    "Private 1-on-1 Session",
-                                    "Personalized Career Guidance",
-                                    "Pathway Strategic Planning",
-                                    "Professional Recommendations",
-                                    "Complimentary 30-Min Follow-Up Strategy Session"
-                                ].map((item, i) => (
-                                    <div key={i} className="flex items-center gap-3">
-                                        <div className="size-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                                            <span className="material-symbols-outlined text-[10px] font-black">done</span>
-                                        </div>
-                                        <p className="text-sm font-bold text-slate-700">{item}</p>
+                        {/* Right: Professional Career Consultation + Pricing Card */}
+                        <div className="lg:sticky lg:top-24 space-y-6">
+                            <div>
+                                <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 tracking-tight">
+                                    Professional Career Consultation
+                                </h2>
+                                <p className="text-slate-500 text-lg font-medium">
+                                    One-on-one private consultation session with Crewdex experts.
+                                </p>
+                            </div>
+                            <div className="bg-white rounded-[3rem] border border-slate-200 shadow-2xl shadow-slate-200/50 overflow-hidden border-slate-200">
+                                <div className="p-8 lg:p-12 text-center">
+                                    <p className="text-blue-600 font-black text-sm uppercase tracking-[0.3em] mb-4">Consultation Fee</p>
+                                    <h3 className="text-5xl lg:text-6xl font-black text-slate-900 mb-3">$159 <span className="text-lg text-slate-400 font-bold uppercase">USD</span></h3>
+                                    <p className="text-slate-500 font-medium mb-6 text-sm">Comprehensive advisory for ambitious maritime leaders.</p>
+
+                                    <div className="max-w-lg mx-auto text-slate-600 font-medium text-sm mb-6 space-y-2">
+                                        <p><span className="font-semibold text-slate-700">Session Includes:</span></p>
+                                        <p>🕐 1 Hour 30 Min — Private Expert Consultation</p>
+                                        <p>🎁 BONUS: 30-Min Follow-Up Strategy Session — On Us</p>
                                     </div>
-                                ))}
-                            </div>
-                            <p className="text-slate-500 text-xs font-medium italic mb-12 max-w-md mx-auto">
-                                Your follow-up session is our commitment to your success — included at no extra cost.
-                            </p>
 
-                            <Link to="/schedule-consultation" onClick={goToScheduleConsultation} className="inline-flex items-center gap-3 px-16 py-6 bg-slate-900 text-white rounded-2xl font-black text-xl hover:bg-blue-600 transition-all shadow-2xl hover:shadow-blue-600/30 active:scale-95 group">
-                                Book Your Session
-                                <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">calendar_month</span>
-                            </Link>
+                                    <div className="max-w-md mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-4">
+                                        {[
+                                            "Private 1-on-1 Session",
+                                            "Personalized Career Guidance",
+                                            "Pathway Strategic Planning",
+                                            "Professional Recommendations",
+                                            "Complimentary 30-Min Follow-Up Strategy Session"
+                                        ].map((item, i) => (
+                                            <div key={i} className="flex items-center gap-2">
+                                                <div className="size-4 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                                    <span className="material-symbols-outlined text-[8px] font-black">done</span>
+                                                </div>
+                                                <p className="text-xs font-bold text-slate-700">{item}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p className="text-slate-500 text-xs font-medium italic mb-8 max-w-md mx-auto">
+                                        Your follow-up session is our commitment to your success — included at no extra cost.
+                                    </p>
+
+                                    <Link to="/schedule-consultation" onClick={goToScheduleConsultation} className="inline-flex items-center gap-3 px-12 py-5 bg-slate-900 text-white rounded-2xl font-black text-lg hover:bg-blue-600 transition-all shadow-2xl hover:shadow-blue-600/30 active:scale-95 group">
+                                        Book Your Session
+                                        <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">calendar_month</span>
+                                    </Link>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Trust & Professional Positioning */}
-            <section className="py-32 bg-slate-50 text-center">
-                <div className="max-w-4xl mx-auto px-4">
-                    <h2 className="text-4xl font-black text-slate-900 mb-8 tracking-tight">Built for Serious Maritime Professionals</h2>
-                    <p className="text-xl text-slate-600 font-medium leading-relaxed mb-10 text-balance">
-                        Crewdex supports maritime professionals globally by providing structured career support, professional guidance, and access to international opportunities. Our mission is to help crew not only find jobs, but build long-term, successful maritime careers.
-                    </p>
-                    <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full"></div>
+            <section className="py-20 lg:py-24 bg-slate-50 text-center">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-4xl mx-auto">
+                        <h2 className="text-4xl font-black text-slate-900 mb-8 tracking-tight">Built for Serious Maritime Professionals</h2>
+                        <p className="text-xl text-slate-600 font-medium leading-relaxed mb-10 text-balance">
+                            Crewdex supports maritime professionals globally by providing structured career support, professional guidance, and access to international opportunities. Our mission is to help crew not only find jobs, but build long-term, successful maritime careers.
+                        </p>
+                        <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full"></div>
+                    </div>
                 </div>
             </section>
 
             {/* Final CTA */}
-            <section className="py-32 px-4 bg-white">
-                <div className="max-w-5xl mx-auto">
+            <section className="py-20 lg:py-24 bg-white">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-5xl mx-auto">
                     <div className="bg-gradient-to-br from-[#0d1d31] to-[#091623] rounded-[4rem] p-12 lg:p-24 relative overflow-hidden text-center border border-white/5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.5)] transform hover:scale-[1.005] transition-all duration-1000">
                         {/* Dynamic Background Glows */}
                         <div className="absolute top-0 -right-20 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
@@ -256,18 +296,19 @@ export default function Advisory() {
                             <p className="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-medium">
                                 Your career progression deserves the right strategy and guidance. Book a consultation today and gain the clarity needed to move forward with confidence.
                             </p>
-                            <button onClick={() => document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
-                                Book Your Session
+                            <Link to="/schedule-consultation" onClick={goToBookConsultationPage} className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
+                                Schedule Your Consultation
                                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
-                            </button>
+                            </Link>
                         </div>
+                    </div>
                     </div>
                 </div>
             </section>
 
             {/* Disclaimer Footer Note */}
-            <section className="py-12 bg-white border-t border-slate-100">
-                <div className="max-w-7xl mx-auto px-4 text-center">
+            <section className="py-8 bg-white border-t border-slate-100">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em] leading-relaxed">
                         Consultations are conducted by experienced maritime professionals. <br />
                         Crewdex provides career advisory services and does not guarantee employment outcomes.

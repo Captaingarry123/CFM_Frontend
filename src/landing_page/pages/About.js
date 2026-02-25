@@ -4,8 +4,9 @@ export default function About() {
     return (
         <div className="bg-background-light dark:bg-background-dark text-primary">
             {/* Hero Section */}
-            <div className="px-6 lg:px-40 py-16 lg:py-24 bg-gradient-to-b from-white to-background-light dark:from-background-dark dark:to-background-dark">
-                <div className="max-w-[1200px] mx-auto flex flex-col lg:flex-row items-center gap-12">
+            <div className="pt-8 pb-16 lg:pt-12 lg:pb-24 bg-gradient-to-b from-white to-background-light dark:from-background-dark dark:to-background-dark">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col lg:flex-row items-center gap-12">
                     <div className="flex flex-col gap-8 flex-1">
                         <div className="flex flex-col gap-4">
                             <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest w-fit">
@@ -35,6 +36,7 @@ export default function About() {
                         </div>
                     </div>
                 </div>
+                </div>
             </div>
 
             {/* Features Section */}
@@ -48,8 +50,8 @@ export default function About() {
             ]} />
 
             {/* 7-Step Timeline */}
-            <section className="px-6 lg:px-40 py-24 bg-background-light dark:bg-slate-900/50">
-                <div className="max-w-[1200px] mx-auto">
+            <section className="py-16 bg-background-light dark:bg-slate-900/50">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-20">
                         <h2 className="text-primary dark:text-white text-4xl font-black mb-4">How It Works: Our 7-Step Process</h2>
                         <p className="text-primary/60 dark:text-slate-400 max-w-xl mx-auto">
@@ -82,8 +84,8 @@ export default function About() {
             </section>
 
             {/* Payment Models Section */}
-            <section className="px-6 lg:px-40 py-24 bg-white dark:bg-background-dark">
-                <div className="max-w-[1200px] mx-auto">
+            <section className="py-16 bg-white dark:bg-background-dark">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col gap-16">
                         <div className="max-w-4xl">
                             <h2 className="text-primary dark:text-white text-4xl lg:text-5xl font-black mb-8 leading-tight">
@@ -176,8 +178,8 @@ export default function About() {
             </section>
 
             {/* Benefits Grid */}
-            <section className="px-6 lg:px-40 py-24 bg-white dark:bg-background-dark">
-                <div className="max-w-[1200px] mx-auto">
+            <section className="py-16 bg-white dark:bg-background-dark">
+                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="bg-primary rounded-2xl p-12 lg:p-20 text-white overflow-hidden relative">
                         <div className="relative z-10">
                             <h2 className="text-3xl lg:text-5xl font-black mb-12 text-center">Why Ship Owners Choose CrewDex</h2>
@@ -205,7 +207,7 @@ export default function About() {
             </section>
 
             {/* Digital Inventory Management */}
-            <section className="px-6 lg:px-40 py-24 mb-24">
+            <section className="py-16 mb-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="max-w-[1200px] mx-auto">
                     <div className="bg-primary text-white rounded-2xl p-10 lg:p-16 overflow-hidden relative">
                         <div className="absolute top-0 right-0 w-1/3 h-full bg-white/5 skew-x-[-15deg] translate-x-12"></div>
@@ -250,7 +252,7 @@ export default function About() {
             </section>
 
             {/* Final CTA */}
-            <section className="px-6 lg:px-40 py-20 bg-background-light dark:bg-slate-900/50 text-center">
+            <section className="py-14 bg-background-light dark:bg-slate-900/50 text-center max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="max-w-3xl mx-auto flex flex-col items-center gap-8">
                     <h2 className="text-primary dark:text-white text-4xl font-black leading-tight">
                         Ready to Modernize Your Fleet&apos;s Procurement?
