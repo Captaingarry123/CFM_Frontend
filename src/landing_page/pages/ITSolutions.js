@@ -45,7 +45,7 @@ const ITSolutionsPage = () => {
             <section className="relative min-h-[70vh] flex items-center pt-10 overflow-hidden">
                 <div className="absolute top-1/4 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-3xl -z-10 translate-x-1/3"></div>
                 <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gray-100 dark:bg-gray-800 rounded-full blur-3xl -z-10 -translate-x-1/3"></div>
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center w-full">
+                <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center w-full">
                     <div className="space-y-8 z-10">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">
                             <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
@@ -85,8 +85,8 @@ const ITSolutionsPage = () => {
             </section>
 
             {/* Core Capabilities */}
-            <section className="py-10 bg-white dark:bg-[#111921] relative" id="capabilities">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <section className="py-12 bg-white dark:bg-[#111921] relative" id="capabilities">
+                <div className="max-w-7xl mx-auto px-6">
                     <div className="flex flex-col md:flex-row justify-between items-end mb-16">
                         <div className="max-w-2xl">
                             <h2 className="text-4xl font-bold mb-4 dark:text-white">Core Capabilities</h2>
@@ -117,7 +117,7 @@ const ITSolutionsPage = () => {
 
             {/* Operational Optimization */}
             <section className="py-12 bg-[#f6f7f8] dark:bg-gray-900" id="optimization">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center max-w-3xl mx-auto mb-20">
                         <span className="text-primary font-semibold tracking-wider text-sm uppercase">Diagnostics</span>
                         <h2 className="text-4xl md:text-5xl font-bold mt-3 mb-6 dark:text-white">Is your current tech stack holding you back?</h2>
@@ -147,8 +147,8 @@ const ITSolutionsPage = () => {
             </section>
 
             {/* Latest Work Carousel */}
-            <section className="py-10 bg-white dark:bg-[#111921]" id="work">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <section className="py-12 bg-white dark:bg-[#111921]" id="work">
+                <div className="max-w-7xl mx-auto px-6">
                     <div className="flex justify-between items-end mb-12">
                         <div>
                             <span className="text-primary font-semibold tracking-wider text-sm uppercase">Selected Projects</span>
@@ -193,8 +193,8 @@ const ITSolutionsPage = () => {
 
             {/* Arsenal Showcase */}
             <section className="bg-white dark:bg-[#111921] text-[#0A1F44] dark:text-slate-200">
-                <section className="relative pt-12 pb-8 overflow-hidden" id="arsenal-hero">
-                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+                <section className="relative pt-12 pb-8 px-6 overflow-hidden" id="arsenal-hero">
+                    <div className="max-w-7xl mx-auto text-center relative z-10">
                         <span className="inline-block py-1 px-4 mb-4 text-xs font-semibold tracking-widest text-[#0A1F44] dark:text-primary uppercase border border-[#0A1F44]/20 dark:border-primary/20 rounded-full bg-[#0A1F44]/5 dark:bg-primary/5">The Arsenal</span>
                         <h1 className="text-5xl md:text-7xl font-bold mb-6 text-[#0A1F44] dark:text-white">Our Arsenal</h1>
                         <h2 className="text-xl md:text-2xl font-light text-[#0A1F44]/70 dark:text-slate-400 mb-8">The Stack of the Future, Today.</h2>
@@ -204,8 +204,7 @@ const ITSolutionsPage = () => {
                     </div>
                 </section>
 
-                <section className="py-10" id="feature-highlights">
-                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <section className="py-12 px-6" id="feature-highlights">
                     <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
                         {[
                             { icon: 'bolt', title: 'Edge-First Runtime Environment', desc: 'Global scalability with near-zero latency delivery for mission-critical applications.' },
@@ -222,11 +221,10 @@ const ITSolutionsPage = () => {
                             </div>
                         ))}
                     </div>
-                    </div>
                 </section>
 
-                <section className="py-10 bg-slate-50/50 dark:bg-slate-900/20 overflow-hidden" id="tech-stack">
-                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <section className="py-12 px-6 bg-slate-50/50 dark:bg-slate-900/20 overflow-hidden" id="tech-stack">
+                    <div className="max-w-7xl mx-auto">
                         <div className="text-center mb-16">
                             <h3 className="text-2xl font-bold mb-2 dark:text-white">Our Technology Stack</h3>
                             <div className="h-1 w-20 bg-[#0A1F44] dark:bg-primary mx-auto rounded-full"></div>
@@ -246,8 +244,8 @@ const ITSolutionsPage = () => {
                     </div>
                 </section>
 
-                <section className="py-10 bg-white dark:bg-[#111921]" id="why-choose-us">
-                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <section className="py-12 px-6 bg-white dark:bg-[#111921]" id="why-choose-us">
+                    <div className="max-w-7xl mx-auto">
                         <div className="text-center mb-16">
                             <span className="text-[#0A1F44]/60 dark:text-slate-400 font-semibold tracking-widest text-xs uppercase">Why Choose Us</span>
                             <h2 className="text-4xl font-bold mt-2 text-[#0A1F44] dark:text-white">Engineered for Excellence</h2>
@@ -272,21 +270,19 @@ const ITSolutionsPage = () => {
                     </div>
                 </section>
 
-                <section className="py-8 text-center" id="arsenal-cta">
-                    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <section className="py-10 px-6 text-center" id="arsenal-cta">
                     <div className="max-w-4xl mx-auto border-t border-[#0A1F44]/10 dark:border-white/10 pt-16">
                         <h3 className="text-3xl font-bold mb-6 dark:text-white">Ready to upgrade your infrastructure?</h3>
                         <Link to="/contact" className="inline-block bg-[#0A1F44] dark:bg-primary text-white px-10 py-4 rounded-full font-semibold text-lg hover:bg-[#142E5A] dark:hover:bg-primary/90 transition-all shadow-xl shadow-[#0A1F44]/20 hover:-translate-y-1">
                             Consult Our Architects
                         </Link>
                     </div>
-                    </div>
                 </section>
             </section>
 
             {/* How We Work */}
-            <section className="py-10 bg-[#f6f7f8] dark:bg-gray-900 overflow-hidden" id="process">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-16 lg:gap-24">
+            <section className="py-12 bg-[#f6f7f8] dark:bg-gray-900 overflow-hidden" id="process">
+                <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-16 lg:gap-24">
                     <div>
                         <h2 className="text-4xl font-bold mb-12 dark:text-white">How We Work</h2>
                         <div className="relative pl-6 border-l border-gray-200 dark:border-gray-800 space-y-12">

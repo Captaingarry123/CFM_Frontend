@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import api from "../../utils/api";
 
 const plans = [
 
@@ -60,6 +61,21 @@ const plans = [
   },
 ];
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 const CheckIcon = ({ included }) => (
   <span
     style={{
@@ -82,11 +98,10 @@ const CheckIcon = ({ included }) => (
 );
 
 export default function CrewdexPricing() {
-  const navigate = useNavigate();
   const [annual, setAnnual] = useState(false);
+  const [loadingPlanId, setLoadingPlanId] = useState(null);
   const [error, setError] = useState("");
 
-<<<<<<< Updated upstream
   const handlePayNow = async (plan) => {
     try {
       setError("");
@@ -170,15 +185,7 @@ export default function CrewdexPricing() {
       console.error("Error during payment process:", err);
       setError("Something went wrong while starting payment. Please try again.");
       setLoadingPlanId(null);
-=======
-  const handleGetThisPlan = (plan) => {
-    const amount = annual ? plan.annual : plan.monthly;
-    if (!amount) {
-      setError("Pricing for this plan is not available. Please contact sales.");
-      return;
->>>>>>> Stashed changes
     }
-    navigate("/pricing/checkout", { state: { plan, annual } });
   };
 
   return (
@@ -189,11 +196,10 @@ export default function CrewdexPricing() {
           minHeight: "100vh",
           background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #eef2ff 100%)",
           fontFamily: "'DM Sans', 'Segoe UI', sans-serif",
-          padding: "56px 0 72px",
+          padding: "72px 24px 96px",
           color: "#0f172a",
         }}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Google Font */}
         <style>{`
           @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
@@ -378,23 +384,14 @@ export default function CrewdexPricing() {
 
               {/* CTA */}
               <button
-<<<<<<< Updated upstream
                 onClick={() => handlePayNow(plan)}
                 disabled={loadingPlanId === plan.id}
                 className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${plan.featured
                   ? "pricing-btn-primary text-white bg-[#1a56f5] border-0"
                   : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"
                   } ${loadingPlanId === plan.id ? "opacity-70 cursor-not-allowed" : ""}`}
-=======
-                onClick={() => handleGetThisPlan(plan)}
-                className={`pricing-btn w-full py-3.5 rounded-xl text-sm font-semibold tracking-wide ${
-                  plan.featured
-                    ? "pricing-btn-primary text-white bg-[#1a56f5] border-0"
-                    : "pricing-btn-outline border-2 border-slate-200 text-slate-800 bg-transparent"
-                }`}
->>>>>>> Stashed changes
               >
-                Get This Plan
+                {loadingPlanId === plan.id ? "Processing..." : "Pay Now"}
               </button>
             </div>
           ))}
@@ -506,7 +503,6 @@ export default function CrewdexPricing() {
             </Link>
             {" "}&#8212; we&apos;re happy to find the right plan for your operation.
           </p>
-        </div>
         </div>
       </div>
     </main>

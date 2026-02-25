@@ -1,94 +1,7 @@
-import { useState } from 'react';
-
 export default function Finance() {
-    const [demoAmount, setDemoAmount] = useState('1000');
-    const [demoCurrency, setDemoCurrency] = useState('USD');
-    const [demoStatus, setDemoStatus] = useState(null); // 'processing' | 'success' | null
-
-    const handleDemoPayment = () => {
-        setDemoStatus('processing');
-        setTimeout(() => setDemoStatus('success'), 1500);
-    };
-
-    const resetDemo = () => {
-        setDemoStatus(null);
-        setDemoAmount('1000');
-        setDemoCurrency('USD');
-    };
-
     return (
-        <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 bg-background-light dark:bg-background-dark">
-            {/* Demo Payment Section - Top */}
-            <section className="mb-12 rounded-2xl border-2 border-dashed border-accent-teal/40 bg-accent-teal/5 dark:bg-accent-teal/10 p-6 sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                    <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-accent-teal text-2xl">credit_card</span>
-                        <h2 className="text-xl font-bold font-display text-primary dark:text-white">Demo Payment</h2>
-                        <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold">DEMO</span>
-                    </div>
-                </div>
-                <p className="text-sm text-primary/60 dark:text-white/60 mb-6">Try a simulated payment — no real charges. For testing only.</p>
-                {demoStatus === 'success' ? (
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                        <div className="flex items-center gap-3">
-                            <span className="material-symbols-outlined text-emerald-500 text-3xl">check_circle</span>
-                            <div>
-                                <p className="font-bold text-primary dark:text-white">Payment successful (Demo)</p>
-                                <p className="text-sm text-primary/60 dark:text-white/60">{demoCurrency} {demoAmount} — Simulated transaction completed.</p>
-                            </div>
-                        </div>
-                        <button onClick={resetDemo} className="border border-primary/20 dark:border-white/20 text-primary dark:text-white px-4 py-2 rounded-lg font-medium hover:bg-primary/5 transition-all">
-                            Try again
-                        </button>
-                    </div>
-                ) : (
-                    <div className="flex flex-wrap items-end gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-primary/60 dark:text-white/60 mb-1">Amount</label>
-                            <input
-                                type="text"
-                                value={demoAmount}
-                                onChange={(e) => setDemoAmount(e.target.value)}
-                                className="w-full sm:w-32 px-4 py-3 rounded-lg border border-primary/20 dark:border-white/20 bg-white dark:bg-primary/20 text-primary dark:text-white font-medium focus:ring-2 focus:ring-accent-teal focus:border-accent-teal"
-                                placeholder="1000"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-primary/60 dark:text-white/60 mb-1">Currency</label>
-                            <select
-                                value={demoCurrency}
-                                onChange={(e) => setDemoCurrency(e.target.value)}
-                                className="w-full sm:w-28 px-4 py-3 rounded-lg border border-primary/20 dark:border-white/20 bg-white dark:bg-primary/20 text-primary dark:text-white font-medium focus:ring-2 focus:ring-accent-teal focus:border-accent-teal"
-                            >
-                                <option value="USD">USD</option>
-                                <option value="EUR">EUR</option>
-                                <option value="GBP">GBP</option>
-                                <option value="PHP">PHP</option>
-                                <option value="INR">INR</option>
-                            </select>
-                        </div>
-                        <button
-                            onClick={handleDemoPayment}
-                            disabled={demoStatus === 'processing'}
-                            className="bg-accent-teal text-white px-6 py-3 rounded-lg font-bold hover:bg-accent-teal/90 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            {demoStatus === 'processing' ? (
-                                <>
-                                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                                    Processing…
-                                </>
-                            ) : (
-                                <>
-                                    <span className="material-symbols-outlined">payments</span>
-                                    Try Demo Payment
-                                </>
-                            )}
-                        </button>
-                    </div>
-                )}
-            </section>
-
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
+        <main className="mx-auto max-w-[1440px] px-6 py-8 bg-background-light dark:bg-background-dark">
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-20">
                 <div className="space-y-6">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-white/10 dark:text-white text-xs font-bold uppercase tracking-wider">
                         <span className="material-symbols-outlined text-sm">payments</span>
@@ -141,7 +54,7 @@ export default function Finance() {
                 </div>
             </section>
 
-            <section className="mb-16 pt-2">
+            <section className="mb-24">
                 <div className="text-center mb-12">
                     <h2 className="text-3xl lg:text-4xl font-bold font-display mb-4 text-primary dark:text-white">Financial Management Ecosystem</h2>
                     <p className="text-primary/60 dark:text-white/60 max-w-2xl mx-auto">
@@ -168,7 +81,7 @@ export default function Finance() {
                 </div>
             </section>
 
-            <section className="bg-accent-gold/5 border border-accent-gold/20 p-10 rounded-3xl text-center">
+            <section className="bg-accent-gold/5 border border-accent-gold/20 p-12 rounded-3xl text-center">
                 <h2 className="text-3xl font-bold font-display mb-4 text-primary dark:text-white">Need specialized compliance advice?</h2>
                 <p className="text-primary/70 dark:text-white/70 max-w-xl mx-auto mb-8">
                     Our maritime legal experts are available to review your fleet&apos;s payroll compliance and flag state requirements.
