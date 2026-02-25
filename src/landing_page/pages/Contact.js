@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export default function Contact() {
     return (
         <main className="font-display bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 antialiased">
-            <section className="py-20 bg-white dark:bg-background-dark">
+            <section className="py-14 bg-white dark:bg-background-dark">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
                         <span className="inline-block px-4 py-1.5 mb-4 text-xs font-bold tracking-widest text-primary uppercase bg-primary/10 rounded-full">Support Center</span>
@@ -94,7 +94,7 @@ export default function Contact() {
                     </div>
                 </div>
             </section>
-            <section className="py-24 bg-primary/5 dark:bg-slate-900/30">
+            <section className="py-16 bg-primary/5 dark:bg-slate-900/30">
                 <div className="max-w-5xl mx-auto px-6 text-center">
                     <div className="bg-white dark:bg-background-dark p-12 rounded-2xl shadow-xl shadow-primary/5 border border-primary/10 relative overflow-hidden">
                         <div className="relative z-10">

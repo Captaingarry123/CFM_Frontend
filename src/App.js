@@ -15,10 +15,12 @@ const LandingFinance = lazy(() => import('./landing_page/pages/Finance'));
 const LandingTraining = lazy(() => import('./landing_page/pages/Training'));
 const LandingContact = lazy(() => import('./landing_page/pages/Contact'));
 const LandingScheduleConsultation = lazy(() => import('./landing_page/pages/ScheduleConsultation'));
-const LandingBookConsultation = lazy(() => import('./landing_page/pages/BookConsultation'));
+const LandingCareerConsultationForm = lazy(() => import('./landing_page/pages/CareerConsultationForm'));
 const LandingITSolutions = lazy(() => import('./landing_page/pages/ITSolutions'));
 const LandingCareers = lazy(() => import('./landing_page/pages/Careers'));
 const LandingPricing = lazy(() => import('./landing_page/pages/Pricing'));
+const LandingPricingDetails = lazy(() => import('./landing_page/pages/PricingDetails'));
+const LandingPricingCheckout = lazy(() => import('./landing_page/pages/PricingCheckout'));
 const LandingCrewManagement = lazy(() => import('./landing_page/pages/CrewManagementPage'));
 const LandingLayout = lazy(() => import('./landing_page/components/LandingLayout'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
@@ -229,27 +231,30 @@ function App() {
               </div>
             </div>
           }>
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
-              <Route path="/login" element={<HomePage />} />
-              <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
-              <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
-              <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
-              <Route path="/training" element={<Navigate to="/advisory" replace />} />
-              <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
-              <Route path="/book-consultation" element={<LandingLayout><LandingBookConsultation /></LandingLayout>} />
-              <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
-              <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
-              <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
-              <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
-              <Route path="/home-old" element={<HomePage />} />
-              <Route path="/register" element={<HomePage />} />
-              <Route path="/track-application" element={<TrackApplication />} />
-              <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/client/login" element={<ClientLogin />} />
-              <Route path="/vessel/login" element={<VesselLogin />} />
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
+            <Route path="/login" element={<HomePage />} />
+            <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
+            <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
+            <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
+            <Route path="/training" element={<Navigate to="/advisory" replace />} />
+            <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
+            <Route path="/book-consultation" element={<Navigate to="/schedule-consultation" replace />} />
+            <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
+            <Route path="/career-consultation-form" element={<LandingLayout><LandingCareerConsultationForm /></LandingLayout>} />
+            <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
+            <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
+            <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
+            <Route path="/pricing/checkout" element={<LandingLayout><LandingPricingCheckout /></LandingLayout>} />
+            <Route path="/pricing/details" element={<LandingLayout><LandingPricingDetails /></LandingLayout>} />
+            <Route path="/home-old" element={<HomePage />} />
+            <Route path="/register" element={<HomePage />} />
+            <Route path="/track-application" element={<TrackApplication />} />
+            <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/client/login" element={<ClientLogin />} />
+            <Route path="/vessel/login" element={<VesselLogin />} />
 
               {/* Admin Routes */}
               <Route
