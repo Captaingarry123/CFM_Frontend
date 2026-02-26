@@ -247,122 +247,122 @@ export default function ScheduleConsultation() {
                         {/* Right: Schedule Your Consultation form */}
                         <div id="consultation-form" className="order-2 lg:order-2 flex flex-col">
                             <>
-                                    <div className="mb-8 shrink-0">
-                                        <span className="inline-block px-4 py-2 mb-4 text-[11px] font-semibold tracking-[0.2em] text-slate-500 dark:text-slate-400 uppercase bg-slate-100 dark:bg-slate-800/80 rounded-full border border-slate-200/60 dark:border-slate-700">
-                                            Career Advisory
-                                        </span>
-                                        <h1 className="text-3xl sm:text-4xl md:text-[2.75rem] lg:text-5xl font-bold text-slate-900 dark:text-white leading-[1.15] tracking-tight mb-3">
-                                            <span className="block">Schedule Your</span>
-                                            <span className="block pl-0 sm:pl-1">Consultation</span>
-                                        </h1>
-                                        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 leading-relaxed max-w-md">
-                                            One-on-one career advisory with our maritime experts.
-                                        </p>
-                                    </div>
+                                <div className="mb-8 shrink-0">
+                                    <span className="inline-block px-4 py-2 mb-4 text-[11px] font-semibold tracking-[0.2em] text-slate-500 dark:text-slate-400 uppercase bg-slate-100 dark:bg-slate-800/80 rounded-full border border-slate-200/60 dark:border-slate-700">
+                                        Career Advisory
+                                    </span>
+                                    <h1 className="text-3xl sm:text-4xl md:text-[2.75rem] lg:text-5xl font-bold text-slate-900 dark:text-white leading-[1.15] tracking-tight mb-3">
+                                        <span className="block">Book Your</span>
+                                        <span className="block pl-0 sm:pl-1">Session</span>
+                                    </h1>
+                                    <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 leading-relaxed max-w-md">
+                                        One-on-one career advisory with our maritime experts.
+                                    </p>
+                                </div>
 
-                                    <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/50 p-6 md:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg">
-                                        {submitted ? (
-                                            <div className="py-12 text-center">
-                                                <span className="material-symbols-outlined text-5xl text-green-500 mb-4">check_circle</span>
-                                                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Request Received</h3>
-                                                <p className="text-slate-600 dark:text-slate-400 mb-6">We&apos;ll confirm your consultation slot and payment details shortly.</p>
-                                                <Link to="/contact" className="text-primary font-semibold hover:underline">Back to Contact</Link>
+                                <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/50 p-6 md:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg">
+                                    {submitted ? (
+                                        <div className="py-12 text-center">
+                                            <span className="material-symbols-outlined text-5xl text-green-500 mb-4">check_circle</span>
+                                            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Request Received</h3>
+                                            <p className="text-slate-600 dark:text-slate-400 mb-6">We&apos;ll confirm your consultation slot and payment details shortly.</p>
+                                            <Link to="/contact" className="text-primary font-semibold hover:underline">Back to Contact</Link>
+                                        </div>
+                                    ) : (
+                                        <form onSubmit={handleProceedToPayment} className="space-y-6">
+                                            <div>
+                                                <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Basic Details</h3>
+                                                <div className="space-y-3">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <div className="space-y-1.5">
+                                                            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
+                                                            <input name="fullName" value={form.fullName} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="John Doe" type="text" required />
+                                                        </div>
+                                                        <div className="space-y-1.5">
+                                                            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Work Email</label>
+                                                            <input name="workEmail" value={form.workEmail} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="j.doe@company.com" type="email" required />
+                                                        </div>
+                                                    </div>
+                                                    <div className="space-y-1.5">
+                                                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Phone Number (with country code)</label>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            <select name="phoneCountryCode" value={form.phoneCountryCode} onChange={handleChange} className="w-32 sm:w-36 px-3 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm font-medium">
+                                                                {COUNTRY_CODES.map(({ code, label }) => (
+                                                                    <option key={code || "other"} value={code}>{label}</option>
+                                                                ))}
+                                                            </select>
+                                                            <input name="phoneNumber" value={form.phoneNumber} onChange={handleChange} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.form?.requestSubmit(); }} className="flex-1 min-w-[8rem] px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="412 345 678" type="tel" required />
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        ) : (
-                                            <form onSubmit={handleProceedToPayment} className="space-y-6">
-                                        <div>
-                                            <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Basic Details</h3>
-                                            <div className="space-y-3">
+                                            <div>
+                                                <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Scheduling</h3>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div className="space-y-1.5">
-                                                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
-                                                        <input name="fullName" value={form.fullName} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="John Doe" type="text" required />
+                                                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Date</label>
+                                                        <DatePicker
+                                                            id="preferredDate-picker"
+                                                            selected={form.preferredDate ? (() => { const [y, m, d] = form.preferredDate.split("-").map(Number); return new Date(y, m - 1, d); })() : null}
+                                                            onChange={(date) => {
+                                                                if (!date) { setForm((prev) => ({ ...prev, preferredDate: "" })); return; }
+                                                                const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
+                                                                setForm((prev) => ({ ...prev, preferredDate: `${y}-${m}-${d}` }));
+                                                            }}
+                                                            minDate={minConsultationDate}
+                                                            dateFormat="dd-MM-yyyy"
+                                                            placeholderText="dd-mm-yyyy"
+                                                            className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                                            dayClassName={(date) => isBookedDate(date, minConsultationDate) ? "consultation-day-booked" : ""}
+                                                            showMonthDropdown
+                                                            showYearDropdown
+                                                            dropdownMode="select"
+                                                            isClearable
+                                                        />
+                                                        <input type="hidden" name="preferredDate" value={form.preferredDate} required readOnly aria-hidden="true" tabIndex={-1} />
+                                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Consultations open from 19 days from today.</p>
                                                     </div>
                                                     <div className="space-y-1.5">
-                                                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Work Email</label>
-                                                        <input name="workEmail" value={form.workEmail} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="j.doe@company.com" type="email" required />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Phone Number (with country code)</label>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        <select name="phoneCountryCode" value={form.phoneCountryCode} onChange={handleChange} className="w-32 sm:w-36 px-3 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm font-medium">
-                                                            {COUNTRY_CODES.map(({ code, label }) => (
-                                                                <option key={code || "other"} value={code}>{label}</option>
-                                                            ))}
+                                                        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Time</label>
+                                                        <select name="preferredTime" value={form.preferredTime} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" required>
+                                                            <option value="">Select time (UTC)</option>
+                                                            <option value="05:00">05:00 UTC</option>
+                                                            <option value="07:00">07:00 UTC</option>
+                                                            <option value="09:00">09:00 UTC</option>
+                                                            <option value="11:00">11:00 UTC</option>
+                                                            <option value="13:00">13:00 UTC</option>
+                                                            <option value="17:00">17:00 UTC</option>
                                                         </select>
-                                                        <input name="phoneNumber" value={form.phoneNumber} onChange={handleChange} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.form?.requestSubmit(); }} className="flex-1 min-w-[8rem] px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="412 345 678" type="tel" required />
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Scheduling</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                <div className="space-y-1.5">
-                                                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Date</label>
-                                                    <DatePicker
-                                                        id="preferredDate-picker"
-                                                        selected={form.preferredDate ? (() => { const [y, m, d] = form.preferredDate.split("-").map(Number); return new Date(y, m - 1, d); })() : null}
-                                                        onChange={(date) => {
-                                                        if (!date) { setForm((prev) => ({ ...prev, preferredDate: "" })); return; }
-                                                        const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
-                                                        setForm((prev) => ({ ...prev, preferredDate: `${y}-${m}-${d}` }));
-                                                    }}
-                                                        minDate={minConsultationDate}
-                                                        dateFormat="dd-MM-yyyy"
-                                                        placeholderText="dd-mm-yyyy"
-                                                        className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                                        dayClassName={(date) => isBookedDate(date, minConsultationDate) ? "consultation-day-booked" : ""}
-                                                        showMonthDropdown
-                                                        showYearDropdown
-                                                        dropdownMode="select"
-                                                        isClearable
-                                                    />
-                                                    <input type="hidden" name="preferredDate" value={form.preferredDate} required readOnly aria-hidden="true" tabIndex={-1} />
-                                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Consultations open from 19 days from today.</p>
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Time</label>
-                                                    <select name="preferredTime" value={form.preferredTime} onChange={handleChange} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" required>
-                                                        <option value="">Select time (UTC)</option>
-                                                        <option value="05:00">05:00 UTC</option>
-                                                        <option value="07:00">07:00 UTC</option>
-                                                        <option value="09:00">09:00 UTC</option>
-                                                        <option value="11:00">11:00 UTC</option>
-                                                        <option value="13:00">13:00 UTC</option>
-                                                        <option value="17:00">17:00 UTC</option>
-                                                    </select>
+                                                <div className="space-y-1.5 mt-3">
+                                                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message note</label>
+                                                    <textarea name="messageNote" value={form.messageNote} onChange={handleChange} rows={2} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none" placeholder="Any message or note for us..." />
                                                 </div>
                                             </div>
-                                            <div className="space-y-1.5 mt-3">
-                                                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message note</label>
-                                                <textarea name="messageNote" value={form.messageNote} onChange={handleChange} rows={2} className="w-full px-4 py-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none" placeholder="Any message or note for us..." />
-                                            </div>
-                                        </div>
-                                        <div className="pt-2 space-y-3">
-                                            <button
-                                                type="submit"
-                                                disabled={loading}
-                                                className="w-full py-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 disabled:bg-primary/60 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
-                                            >
-                                                {loading ? "Processing Payment..." : "Pay Now"}
-                                                {!loading && (
-                                                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                            <div className="pt-2 space-y-3">
+                                                <button
+                                                    type="submit"
+                                                    disabled={loading}
+                                                    className="w-full py-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 disabled:bg-primary/60 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                                                >
+                                                    {loading ? "Processing Payment..." : "Pay Now"}
+                                                    {!loading && (
+                                                        <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                                                    )}
+                                                </button>
+                                                {error && (
+                                                    <p className="mt-3 text-sm text-red-600 dark:text-red-400 text-center">
+                                                        {error}
+                                                    </p>
                                                 )}
-                                            </button>
-                                            {error && (
-                                                <p className="mt-3 text-sm text-red-600 dark:text-red-400 text-center">
-                                                    {error}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </form>
-                                        )}
-                                    </div>
-                                    <p className="mt-4">
-                                        <Link to="/contact" className="text-slate-600 dark:text-slate-400 hover:text-primary text-sm font-medium">← Contact Us</Link>
-                                    </p>
+                                            </div>
+                                        </form>
+                                    )}
+                                </div>
+                                <p className="mt-4">
+                                    <Link to="/contact" className="text-slate-600 dark:text-slate-400 hover:text-primary text-sm font-medium">← Contact Us</Link>
+                                </p>
                             </>
                         </div>
                     </div>

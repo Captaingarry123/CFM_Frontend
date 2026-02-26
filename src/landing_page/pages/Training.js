@@ -28,7 +28,7 @@ export default function Advisory() {
                                 onClick={goToBookConsultationPage}
                                 className="px-7 py-3.5 bg-slate-950/90 backdrop-blur-md text-white border border-white/10 rounded-xl font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-900 transition-all shadow-2xl transform hover:-translate-y-1 active:scale-95 flex items-center gap-2.5 group/btn whitespace-nowrap pointer-events-auto"
                             >
-                                Book a Consultation
+                                Book your Session
                                 <span className="material-symbols-outlined text-sm group-hover/btn:translate-x-1 transition-transform">calendar_month</span>
                             </Link>
                         </div>
@@ -278,30 +278,30 @@ export default function Advisory() {
             <section className="py-20 lg:py-24 bg-white">
                 <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="max-w-5xl mx-auto">
-                    <div className="bg-gradient-to-br from-[#0d1d31] to-[#091623] rounded-[4rem] p-12 lg:p-24 relative overflow-hidden text-center border border-white/5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.5)] transform hover:scale-[1.005] transition-all duration-1000">
-                        {/* Dynamic Background Glows */}
-                        <div className="absolute top-0 -right-20 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
-                        <div className="absolute -bottom-20 -left-20 w-[500px] h-[500px] bg-indigo-600/10 blur-[120px] rounded-full pointer-events-none"></div>
+                        <div className="bg-gradient-to-br from-[#0d1d31] to-[#091623] rounded-[4rem] p-12 lg:p-24 relative overflow-hidden text-center border border-white/5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.5)] transform hover:scale-[1.005] transition-all duration-1000">
+                            {/* Dynamic Background Glows */}
+                            <div className="absolute top-0 -right-20 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
+                            <div className="absolute -bottom-20 -left-20 w-[500px] h-[500px] bg-indigo-600/10 blur-[120px] rounded-full pointer-events-none"></div>
 
-                        <div className="absolute top-0 right-0 p-10 opacity-[0.03] pointer-events-none">
-                            <Anchor className="size-96" />
+                            <div className="absolute top-0 right-0 p-10 opacity-[0.03] pointer-events-none">
+                                <Anchor className="size-96" />
+                            </div>
+                            <div className="relative z-10">
+                                <h2 className="text-5xl md:text-7xl font-black text-white mb-8 tracking-tighter leading-[0.9] text-balance">
+                                    Take the Next Step in Your <br />
+                                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-400">
+                                        Maritime Career
+                                    </span>
+                                </h2>
+                                <p className="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-medium">
+                                    Your career progression deserves the right strategy and guidance. Book a consultation today and gain the clarity needed to move forward with confidence.
+                                </p>
+                                <Link to="/schedule-consultation" onClick={goToBookConsultationPage} className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
+                                    Book Your session
+                                    <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                                </Link>
+                            </div>
                         </div>
-                        <div className="relative z-10">
-                            <h2 className="text-5xl md:text-7xl font-black text-white mb-8 tracking-tighter leading-[0.9] text-balance">
-                                Take the Next Step in Your <br />
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-400">
-                                    Maritime Career
-                                </span>
-                            </h2>
-                            <p className="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-medium">
-                                Your career progression deserves the right strategy and guidance. Book a consultation today and gain the clarity needed to move forward with confidence.
-                            </p>
-                            <Link to="/schedule-consultation" onClick={goToBookConsultationPage} className="inline-flex items-center gap-3 px-12 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-500 transition-all shadow-[0_20px_50px_-10px_rgba(37,99,235,0.4)] hover:shadow-[0_25px_60px_-5px_rgba(37,99,235,0.6)] transform hover:-translate-y-1 active:scale-95 group">
-                                Schedule Your Consultation
-                                <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
-                            </Link>
-                        </div>
-                    </div>
                     </div>
                 </div>
             </section>
