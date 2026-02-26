@@ -33,7 +33,6 @@ function onlyNumbersAndPlus(value) {
 }
 
 const initialCareerForm = {
-    consultationType: "90min",
     firstName: "",
     lastName: "",
     nationality: "",
@@ -124,8 +123,8 @@ export default function CareerConsultationForm() {
     const inputClass = "w-full px-4 py-3 rounded-md border border-[#d1d5db] bg-white text-[#2C3E50] placeholder:text-[#9ca3af] focus:ring-2 focus:ring-[#187BCD] focus:border-[#187BCD] transition-colors";
 
     return (
-        <main className="font-display bg-white text-[#2C3E50] antialiased min-h-screen">
-            <section className="pt-6 pb-12 md:pt-8 md:pb-16 lg:pt-8 lg:pb-20 bg-white">
+        <main className="font-display bg-slate-100 text-[#2C3E50] antialiased min-h-screen">
+            <section className="pt-6 pb-12 md:pt-8 md:pb-16 lg:pt-8 lg:pb-20 bg-slate-100">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <Link
                         to="/schedule-consultation"
@@ -137,42 +136,34 @@ export default function CareerConsultationForm() {
                     </Link>
 
                     {submitted ? (
-                        <div className="bg-white p-8 rounded-lg border border-[#e5e7eb] text-center py-12">
+                        <div className="bg-white p-8 rounded-lg border border-[#e5e7eb] shadow-sm text-center py-12">
                             <span className="material-symbols-outlined text-5xl text-green-500 mb-4">check_circle</span>
                             <h3 className="text-xl font-bold text-[#2C3E50] mb-2">Form Submitted</h3>
                             <p className="text-[#6b7280] mb-6">Thank you. We&apos;ll use your details to prepare your consultation session.</p>
                             <Link to="/contact" className="text-[#187BCD] font-semibold hover:underline">Back to Contact</Link>
                         </div>
                     ) : (
-                        <>
-                            <div className="mb-8 shrink-0">
-                                <h1 className="text-3xl sm:text-4xl font-bold text-[#2C3E50] mb-0 leading-tight">CREWDEX</h1>
-                                <h2 className="text-xl sm:text-2xl font-bold text-[#187BCD] mt-1 mb-1">Career Consultation Form</h2>
-                                <p className="text-sm text-[#9ca3af] italic">Please complete all sections before your scheduled session.</p>
+                        <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-6 md:p-8 lg:p-10">
+                            <div className="mb-8 shrink-0 text-center">
+                                <h1 className="text-2xl sm:text-3xl font-black text-[#1e293b] uppercase tracking-tight">CREWDEX</h1>
+                                <h2 className="text-xl sm:text-2xl font-bold text-[#187BCD] mt-1 mb-2">Career Consultation Form</h2>
+                                <p className="text-sm text-slate-500">Please complete all sections before your scheduled session.</p>
+                                {/* Consultation banner — static info (dark left, blue right) */}
+                                <div className="flex flex-wrap justify-center mt-6 rounded overflow-hidden border border-slate-200 shadow-sm max-w-xl mx-auto">
+                                    <div className="flex-1 min-w-[160px] px-5 py-3.5 bg-[#1e293b] text-white font-semibold text-sm text-center">
+                                        1 Hr 30 Min Consultation
+                                    </div>
+                                    <div className="flex-1 min-w-[160px] px-5 py-3.5 bg-[#187BCD] text-white font-semibold text-sm text-center">
+                                        BONUS: 30-Min Follow-Up — On Us
+                                    </div>
+                                </div>
                             </div>
                             <form onSubmit={handleCareerFormSubmit} className="space-y-8">
-                                {/* Consultation type buttons — horizontal bar: navy left, blue right */}
-                                <div className="flex flex-wrap gap-0 rounded-md overflow-hidden shadow-sm border border-[#e5e7eb]">
-                                    <button
-                                        type="button"
-                                        onClick={() => setCareerForm((p) => ({ ...p, consultationType: "90min" }))}
-                                        className={`flex-1 min-w-[140px] px-5 py-4 font-semibold text-white transition-all ${careerForm.consultationType === "90min" ? "bg-[#2C3E50]" : "bg-[#34495e] hover:bg-[#2C3E50]"}`}
-                                    >
-                                        1 Hr 30 Min Consultation
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setCareerForm((p) => ({ ...p, consultationType: "bonus30" }))}
-                                        className={`flex-1 min-w-[140px] px-5 py-4 font-semibold text-white transition-all ${careerForm.consultationType === "bonus30" ? "bg-[#187BCD]" : "bg-[#3498db] hover:bg-[#187BCD]"}`}
-                                    >
-                                        BONUS: 30-Min Follow-Up — On Us
-                                    </button>
-                                </div>
 
                                 {/* SECTION 1 — PERSONAL INFORMATION */}
                                 <div className="bg-white p-6 rounded-lg border border-[#e5e7eb]">
                                     <h2 className={sectionHeadingClass}>SECTION 1 — PERSONAL INFORMATION</h2>
-                                    <p className={sectionDescClass}>Your basic details for our records.</p>
+                                    <p className={sectionDescClass}>Your basic details for our records</p>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
                                             <label className={labelClass}>First Name <span className="text-red-500">*</span></label>
@@ -209,7 +200,7 @@ export default function CareerConsultationForm() {
                                 {/* SECTION 2 — CAREER GOALS */}
                                 <div className="bg-white p-6 rounded-lg border border-[#e5e7eb]">
                                     <h2 className={sectionHeadingClass}>SECTION 2 — CAREER GOALS</h2>
-                                    <p className={sectionDescClass}>Help us understand where you want to go.</p>
+                                    <p className={sectionDescClass}>Help us understand where you want to go</p>
                                     <div className="space-y-1.5">
                                         <label className={labelClass}>Target Rank / Career Path <span className="text-red-500">*</span></label>
                                         <textarea name="targetRankCareerPath" value={careerForm.targetRankCareerPath} onChange={handleCareerFormChange} placeholder="e.g. I want to progress from 2nd Officer to Chief Officer within 2 years..." rows={4} className={`${inputClass} resize-none`} required />
@@ -223,7 +214,7 @@ export default function CareerConsultationForm() {
                                         <textarea name="singleMostImportantGoal" value={careerForm.singleMostImportantGoal} onChange={handleCareerFormChange} placeholder="e.g. I want a clear action plan on exactly which certificates I need and in what order..." rows={3} className={`${inputClass} resize-none`} required />
                                     </div>
                                     <h2 className={sectionHeadingClass}>SECTION 3 — SECTOR & TRANSITION</h2>
-                                    <p className={sectionDescClass}>Tell us about your current sector and any transition plans.</p>
+                                    <p className={sectionDescClass}>Tell us about your current sector and any transition plans</p>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
                                             <label className={labelClass}>Current Sector <span className="text-red-500">*</span></label>
@@ -260,7 +251,7 @@ export default function CareerConsultationForm() {
                                 {/* SECTION 4 — CERTIFICATION DETAILS */}
                                 <div className="bg-white p-6 rounded-lg border border-[#e5e7eb] overflow-x-auto">
                                     <h2 className={sectionHeadingClass}>SECTION 4 — CERTIFICATION DETAILS</h2>
-                                    <p className={sectionDescClass}>List all current certificates including STCW, flag state endorsements, and technical certificates.</p>
+                                    <p className={sectionDescClass}>List all current certificates including STCW, flag state endorsements, and technical certificates</p>
                                     <table className="w-full border-collapse text-sm border border-[#e5e7eb]">
                                         <thead>
                                             <tr className="bg-[#2C4662]">
@@ -272,7 +263,7 @@ export default function CareerConsultationForm() {
                                         </thead>
                                         <tbody>
                                             {careerForm.certificates.map((cert, i) => (
-                                                <tr key={i} className="bg-white border-b border-[#e5e7eb]">
+                                                <tr key={i} className={`border-b border-[#e5e7eb] ${i % 2 === 0 ? "bg-[#e0f2fe]" : "bg-white"}`}>
                                                     <td className="py-2 px-3 text-[#666666] font-medium border-r border-[#e5e7eb] align-top">{String(i + 1).padStart(2, "0")}</td>
                                                     <td className="py-1 px-3 border-r border-[#e5e7eb]">
                                                         <input value={cert.name} onChange={(e) => handleCertificateChange(i, "name", e.target.value)} placeholder="Certificate name" className="w-full min-w-[12rem] px-3 py-2 rounded border border-[#d1d5db] bg-white text-[#2C3E50] placeholder:text-[#9ca3af] focus:ring-2 focus:ring-[#187BCD] text-sm" type="text" />
@@ -298,7 +289,7 @@ export default function CareerConsultationForm() {
                                 {/* SECTION 5 — LAST 5 SEA SERVICE RECORDS */}
                                 <div className="bg-white p-6 rounded-lg border border-[#e5e7eb] overflow-x-auto">
                                     <h2 className={sectionHeadingClass}>SECTION 5 — LAST 5 SEA SERVICE RECORDS</h2>
-                                    <p className={sectionDescClass}>List your most recent vessels first.</p>
+                                    <p className={sectionDescClass}>List your most recent vessels first</p>
                                     <table className="w-full border-collapse text-sm border border-[#e5e7eb]">
                                         <thead>
                                             <tr className="bg-[#1f476c]">
@@ -316,7 +307,7 @@ export default function CareerConsultationForm() {
                                         </thead>
                                         <tbody>
                                             {careerForm.seaServiceRecords.map((record, i) => (
-                                                <tr key={i} className="bg-[#f5f5f5] border-b border-[#e5e7eb]">
+                                                <tr key={i} className="bg-white border-b border-[#e5e7eb]">
                                                     <td className="py-2 px-2 text-[#666666] font-medium border-r border-[#e5e7eb] align-top">{String(i + 1).padStart(2, "0")}</td>
                                                     <td className="py-1 px-2 border-r border-[#e5e7eb]">
                                                         <input value={record.vesselName} onChange={(e) => handleSeaServiceChange(i, "vesselName", e.target.value)} placeholder="Vessel name" className="w-full px-3 py-2 rounded border border-[#d1d5db] bg-white text-[#2C3E50] placeholder:text-[#9ca3af] focus:ring-2 focus:ring-[#187BCD] text-sm" type="text" />
@@ -346,8 +337,8 @@ export default function CareerConsultationForm() {
                                             ))}
                                         </tbody>
                                     </table>
-                                    <p className="text-xs text-[#6b7280] mt-4">Your information is kept strictly confidential and used only to prepare your consultation session.</p>
-                                    <p className="text-xs text-[#6b7280] mt-1">Crewdex provides career advisory services and does not guarantee employment outcomes. | www.crewdex.com.au</p>
+                                    <p className="text-xs text-slate-500 mt-4">Your information is kept strictly confidential and used only to prepare your consultation session.</p>
+                                    <p className="text-xs text-[#187BCD] mt-1">Crewdex provides career advisory services and does not guarantee employment outcomes. | <a href="https://www.crewdex.com.au" target="_blank" rel="noopener noreferrer" className="hover:underline">www.crewdex.com.au</a></p>
                                 </div>
 
                                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -357,7 +348,7 @@ export default function CareerConsultationForm() {
                                     <Link to="/contact" className="text-[#6b7280] hover:text-[#187BCD] text-sm font-medium text-center sm:py-4">Contact Us</Link>
                                 </div>
                             </form>
-                        </>
+                        </div>
                     )}
                 </div>
             </section>

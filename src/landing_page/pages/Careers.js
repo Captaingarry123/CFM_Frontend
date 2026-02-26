@@ -2,6 +2,34 @@ import { useState } from 'react';
 
 const jobCategories = [
     {
+        name: "Deck Department",
+        icon: "directions_boat",
+        description: "Marine crew jobs for people who work on ships and vessels at sea, focusing on navigation and deck operations.",
+        roles: [
+            { title: "Captain / Master", type: "Full-time", location: "At Sea", experience: "10+ Years", responsibilities: ["Overall command of the vessel", "Safe navigation and operation", "Crew management and leadership", "Compliance with international maritime laws", "Port operations and reporting"], skills: ["Master Mariner Certificate", "Leadership", "GMDSS", "ARPA/RADAR", "Vessel Operations"], salary: "Top of Market" },
+            { title: "Chief Officer", type: "Full-time", location: "At Sea", experience: "7–10 Years", responsibilities: ["Cargo planning and operations", "Vessel stability management", "Safety officer duties", "Deck crew supervision", "Watch-standing"], skills: ["Chief Mate License", "Cargo Handling", "Medical Care", "Ship Stability"], salary: "Competitive" },
+            { title: "Able Seaman (AB)", type: "Full-time", location: "At Sea", experience: "2+ Years", responsibilities: ["Helmsman duties", "Deck maintenance and cleaning", "Mooring operations", "Cargo handling support", "Watch-keeping assistance"], skills: ["AB Certificate", "Steering", "Basic Safety Training", "Deck Skills"], salary: "Industry Standard" },
+        ]
+    },
+    {
+        name: "Engine Department",
+        icon: "engineering",
+        description: "Technical and machinery roles responsible for the maintenance and operation of the ship's engine room and mechanical systems.",
+        roles: [
+            { title: "Chief Engineer", type: "Full-time", location: "At Sea", experience: "10+ Years", responsibilities: ["Technical management of the engine room", "Fuel and lubricants management", "Equipment maintenance planning", "Budgeting and parts ordering", "Staff supervision"], skills: ["Class 1 Engineer License", "Mechanical Engineering", "Leadership", "Diagnosis"], salary: "Top of Market" },
+            { title: "Second Engineer", type: "Full-time", location: "At Sea", experience: "7–10 Years", responsibilities: ["Main engine maintenance", "Day-to-day engine room operations", "Safety drills and training", "Spare parts inventory", "Junior staff mentoring"], skills: ["Class 2 Engineer License", "Machinery Maintenance", "Project Management"], salary: "Competitive" },
+        ]
+    },
+    {
+        name: "Catering Department",
+        icon: "restaurant",
+        description: "Food and service roles dedicated to provide high-quality catering and housekeeping services for the crew.",
+        roles: [
+            { title: "Chief Cook", type: "Full-time", location: "At Sea", experience: "5+ Years", responsibilities: ["Meal planning and preparation", "Galley hygiene and safety", "Provisioning and store management", "Budget control", "Kitchen staff management"], skills: ["Culinary Degree", "Food Safety (HACCP)", "Nutrition", "Inventory Control"], salary: "Competitive" },
+            { title: "Steward", type: "Full-time", location: "At Sea", experience: "1+ Years", responsibilities: ["Housekeeping of crew quarters", "Officer mess room service", "Laundry services", "Galley cleaning support", "Provision handling"], skills: ["Hospitality", "Service Orientation", "Basic Safety Training"], salary: "Industry Standard" },
+        ]
+    },
+    {
         name: "Software Development",
         icon: "code",
         roles: [
@@ -25,38 +53,10 @@ const jobCategories = [
             { title: "Data Scientist", type: "Full-time", location: "Remote", experience: "3+ Years", responsibilities: ["Extracting insights from complex datasets to drive business decisions", "Developing predictive models and statistical analyses", "Communicating findings to stakeholders through clear visualizations", "Collaborating with engineering teams to implement data-driven features", "Continuous learning and exploration of new data science techniques"], skills: ["Python/R", "SQL", "Statistics", "Data Visualization", "Storytelling with Data"], salary: "Attractive" },
         ]
     },
-    {
-        name: "Deck Department",
-        icon: "directions_boat",
-        description: "Marine crew jobs for people who work on ships and vessels at sea, focusing on navigation and deck operations.",
-        roles: [
-            { title: "Captain / Master", type: "Full-time", location: "At Sea", experience: "10+ Years", responsibilities: ["Overall command of the vessel", "Safe navigation and operation", "Crew management and leadership", "Compliance with international maritime laws", "Port operations and reporting"], skills: ["Master Mariner Certificate", "Leadership", "GMDSS", "ARPA/RADAR", "Vessel Operations"], salary: "Top of Market" },
-            { title: "Chief Officer", type: "Full-time", location: "At Sea", experience: "7–10 Years", responsibilities: ["Cargo planning and operations", "Vessel stability management", "Safety officer duties", "Deck crew supervision", "Watch-standing"], skills: ["Chief Mate License", "Cargo Handling", "Medical Care", "Ship Stability"], salary: "Competitive" },
-            { title: "Able Seaman (AB)", type: "Full-time", location: "At Sea", experience: "2+ Years", responsibilities: ["Helmsman duties", "Deck maintenance and cleaning", "Mooring operations", "Cargo handling support", "Watch-keeping assistance"], skills: ["AB Certificate", "Steering", "Basic Safety Training", "Deck Skills"], salary: "Industry Standard" },
-        ]
-    },
-    {
-        name: "Engine Department",
-        icon: "engineering",
-        description: "Technical and machinery roles responsible for the maintenance and operation of the ship's engine room and mechanical systems.",
-        roles: [
-            { title: "Chief Engineer", type: "Full-time", location: "At Sea", experience: "10+ Years", responsibilities: ["Technical management of the engine room", "Fuel and lubricants management", "Equipment maintenance planning", "Budgeting and parts ordering", "Staff supervision"], skills: ["Class 1 Engineer License", "Mechanical Engineering", "Leadership", "Diagnosis"], salary: "Top of Market" },
-            { title: "Second Engineer", type: "Full-time", location: "At Sea", experience: "7–10 Years", responsibilities: ["Main engine maintenance", "Day-to-day engine room operations", "Safety drills and training", "Spare parts inventory", "Junior staff mentoring"], skills: ["Class 2 Engineer License", "Machinery Maintenance", "Project Management"], salary: "Competitive" },
-        ]
-    },
-    {
-        name: "Catering Dept.",
-        icon: "restaurant",
-        description: "Food and service roles dedicated to provide high-quality catering and housekeeping services for the crew.",
-        roles: [
-            { title: "Chief Cook", type: "Full-time", location: "At Sea", experience: "5+ Years", responsibilities: ["Meal planning and preparation", "Galley hygiene and safety", "Provisioning and store management", "Budget control", "Kitchen staff management"], skills: ["Culinary Degree", "Food Safety (HACCP)", "Nutrition", "Inventory Control"], salary: "Competitive" },
-            { title: "Steward", type: "Full-time", location: "At Sea", experience: "1+ Years", responsibilities: ["Housekeeping of crew quarters", "Officer mess room service", "Laundry services", "Galley cleaning support", "Provision handling"], skills: ["Hospitality", "Service Orientation", "Basic Safety Training"], salary: "Industry Standard" },
-        ]
-    },
 ];
 
 const CareersPage = () => {
-    const [selectedCategory, setSelectedCategory] = useState(jobCategories[0].name);
+    const [selectedCategory, setSelectedCategory] = useState("Deck Department");
     const [selectedJob, setSelectedJob] = useState(null);
 
     const activeCategory = jobCategories.find(c => c.name === selectedCategory);

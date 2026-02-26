@@ -24,7 +24,7 @@ export default function BookConsultation() {
                                 Consultation Fee
                             </p>
                             <h2 className="text-7xl font-black text-slate-900 mb-4">
-                                $159 <span className="text-xl text-slate-400 font-bold tracking-normal uppercase">USD</span>
+                                ₹1 <span className="text-xl text-slate-400 font-bold tracking-normal uppercase">INR</span>
                             </h2>
                             <p className="text-slate-500 font-medium mb-6">
                                 Comprehensive advisory for ambitious maritime leaders.

@@ -65,7 +65,6 @@ export default function ScheduleConsultation() {
     const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [demoPaymentStatus, setDemoPaymentStatus] = useState(null); // null | 'processing' | 'success'
     const [form, setForm] = useState({
         fullName: "",
         workEmail: "",
@@ -110,11 +109,11 @@ export default function ScheduleConsultation() {
                 return;
             }
 
-            const amountUsd = 159;
+            const amountInr = 1; // 1 rupee (Razorpay uses paise: 1 INR = 100 paise)
 
             const orderResponse = await api.post("/payment/order", {
-                amount: amountUsd,
-                currency: "USD",
+                amount: amountInr,
+                currency: "INR",
                 notes: {
                     fullName: form.fullName,
                     workEmail: form.workEmail,
@@ -155,7 +154,7 @@ export default function ScheduleConsultation() {
                         });
 
                         if (verifyRes.data?.isValid) {
-                            setSubmitted(true);
+                            navigate("/career-consultation-form");
                         } else {
                             setError("Payment could not be verified. Please contact support.");
                         }
@@ -210,8 +209,8 @@ export default function ScheduleConsultation() {
                             <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-8 md:p-10 text-center lg:text-left">
                                 <p className="text-primary font-bold text-sm uppercase tracking-widest mb-3">Consultation Fee</p>
                                 <div className="flex flex-wrap items-baseline justify-center lg:justify-start gap-2 mb-2">
-                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">$159</span>
-                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">USD</span>
+                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">₹1</span>
+                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">INR</span>
                                 </div>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Comprehensive advisory for ambitious maritime leaders.</p>
 
@@ -342,29 +341,6 @@ export default function ScheduleConsultation() {
                                             </div>
                                         </div>
                                         <div className="pt-2 space-y-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setDemoPaymentStatus("processing");
-                                                    setTimeout(() => {
-                                                        setDemoPaymentStatus("success");
-                                                        navigate("/career-consultation-form");
-                                                    }, 1500);
-                                                }}
-                                                disabled={demoPaymentStatus === "processing"}
-                                                className="w-full py-3 border-2 border-primary/30 text-primary dark:text-white font-semibold rounded-lg hover:bg-primary/5 disabled:opacity-70 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
-                                            >
-                                                {demoPaymentStatus === "processing" && (
-                                                    <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
-                                                )}
-                                                {demoPaymentStatus === "success" ? "Demo payment successful" : demoPaymentStatus === "processing" ? "Processing demo..." : "Demo Payment"}
-                                                {demoPaymentStatus === "success" && (
-                                                    <span className="material-symbols-outlined text-lg text-emerald-500">check_circle</span>
-                                                )}
-                                            </button>
-                                            {demoPaymentStatus === "success" && (
-                                                <p className="text-sm text-emerald-600 dark:text-emerald-400 text-center">No real charge. Use &quot;Pay Now&quot; for actual booking.</p>
-                                            )}
                                             <button
                                                 type="submit"
                                                 disabled={loading}

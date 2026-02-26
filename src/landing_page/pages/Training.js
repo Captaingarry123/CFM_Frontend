@@ -221,7 +221,7 @@ export default function Advisory() {
                             <div className="bg-white rounded-[3rem] border border-slate-200 shadow-2xl shadow-slate-200/50 overflow-hidden border-slate-200">
                                 <div className="p-8 lg:p-12 text-center">
                                     <p className="text-blue-600 font-black text-sm uppercase tracking-[0.3em] mb-4">Consultation Fee</p>
-                                    <h3 className="text-5xl lg:text-6xl font-black text-slate-900 mb-3">$159 <span className="text-lg text-slate-400 font-bold uppercase">USD</span></h3>
+                                    <h3 className="text-5xl lg:text-6xl font-black text-slate-900 mb-3">₹1 <span className="text-lg text-slate-400 font-bold uppercase">INR</span></h3>
                                     <p className="text-slate-500 font-medium mb-6 text-sm">Comprehensive advisory for ambitious maritime leaders.</p>
 
                                     <div className="max-w-lg mx-auto text-slate-600 font-medium text-sm mb-6 space-y-2">
