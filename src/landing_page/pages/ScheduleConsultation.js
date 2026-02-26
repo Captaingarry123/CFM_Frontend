@@ -154,6 +154,23 @@ export default function ScheduleConsultation() {
                         });
 
                         if (verifyRes.data?.isValid) {
+                            try {
+                                const consultRes = await api.post("/consultations", {
+                                    fullName: form.fullName,
+                                    workEmail: form.workEmail,
+                                    phone: form.phoneCountryCode ? `+${form.phoneCountryCode} ${form.phoneNumber}` : form.phoneNumber,
+                                    preferredDate: form.preferredDate,
+                                    preferredTime: form.preferredTime,
+                                    timezone: "UTC",
+                                    messageNote: form.messageNote,
+                                    razorpayOrderId: response.razorpay_order_id,
+                                    razorpayPaymentId: response.razorpay_payment_id,
+                                    amount: order.amount / 100
+                                });
+                                sessionStorage.setItem("latestConsultationId", consultRes.data.consultation._id);
+                            } catch (err) {
+                                console.error("Error saving consultation:", err);
+                            }
                             navigate("/career-consultation-form");
                         } else {
                             setError("Payment could not be verified. Please contact support.");

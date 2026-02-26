@@ -70,6 +70,8 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
     { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
+    { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
+
     { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/admin/vessel-locations' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/admin/unlock-requests' },
@@ -94,7 +96,6 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'urgent-crew', label: 'Urgent Crew', icon: AlertTriangle, path: '/admin/dashboard?tab=urgent-crew', badge: urgentCrew.length },
     { id: 'screening', label: 'Screening Analytics', icon: TrendingUp, path: '/admin/dashboard?tab=screening' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
-    { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
@@ -276,8 +277,8 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
                     }
                   }}
                   className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${active
-                      ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
-                      : ''
+                    ? sidebarOpen ? 'border-r-2 border-blue-600' : ''
+                    : ''
                     }`}
                   style={active ? {
                     backgroundColor: sidebarOpen ? '#3b82f6' : '#2563eb',

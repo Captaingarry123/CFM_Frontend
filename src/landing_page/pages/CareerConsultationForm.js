@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../../utils/api";
 
 // ---------- Validation helpers ----------
 const DATE_REGEX = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
@@ -111,10 +112,22 @@ export default function CareerConsultationForm() {
         return Object.keys(err).length === 0;
     };
 
-    const handleCareerFormSubmit = (e) => {
+    const handleCareerFormSubmit = async (e) => {
         e.preventDefault();
         if (!runValidation()) return;
-        setSubmitted(true);
+
+        try {
+            const consultationId = sessionStorage.getItem("latestConsultationId");
+            if (consultationId) {
+                await api.patch(`/consultations/${consultationId}/career-details`, {
+                    careerDetails: careerForm
+                });
+            }
+            setSubmitted(true);
+        } catch (error) {
+            console.error("Error submitting career form:", error);
+            alert("Failed to save form. Please try again.");
+        }
     };
 
     const sectionHeadingClass = "text-base font-bold text-[#2C3E50] mb-1 pb-2 border-b-2 border-[#187BCD]";

@@ -15,6 +15,8 @@ const AdminConsultations = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [selectedConsultation, setSelectedConsultation] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         fetchConsultations();
@@ -209,6 +211,7 @@ const AdminConsultations = () => {
                                         <th className="px-6 py-4">Message Note</th>
                                         <th className="px-6 py-4 w-40">Status</th>
                                         <th className="px-6 py-4 whitespace-nowrap text-right">Date Booked</th>
+                                        <th className="px-6 py-4 whitespace-nowrap text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-200">
@@ -263,6 +266,14 @@ const AdminConsultations = () => {
                                                     {format(new Date(consultation.createdAt), 'HH:mm')}
                                                 </div>
                                             </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <button
+                                                    onClick={() => { setSelectedConsultation(consultation); setIsModalOpen(true); }}
+                                                    className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded text-xs font-medium transition-colors"
+                                                >
+                                                    Details
+                                                </button>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -277,6 +288,76 @@ const AdminConsultations = () => {
                     )}
                 </div>
             </div>
+
+            {/* Modal for Consultation Details */}
+            {isModalOpen && selectedConsultation && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                        <div className="p-6 border-b border-slate-200 flex justify-between items-center sticky top-0 bg-white">
+                            <h2 className="text-xl font-bold">Consultation Details</h2>
+                            <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-slate-800 text-2xl font-bold">
+                                &times;
+                            </button>
+                        </div>
+                        <div className="p-6">
+                            <h3 className="text-lg font-semibold border-b pb-2 mb-4">Initial Booking</h3>
+                            <div className="grid grid-cols-2 gap-4 mb-6">
+                                <div><p className="text-sm text-slate-500">Name</p><p className="font-medium">{selectedConsultation.fullName}</p></div>
+                                <div><p className="text-sm text-slate-500">Email</p><p className="font-medium">{selectedConsultation.workEmail}</p></div>
+                                <div><p className="text-sm text-slate-500">Phone</p><p className="font-medium">{selectedConsultation.phone}</p></div>
+                                <div><p className="text-sm text-slate-500">Preferred Date/Time</p><p className="font-medium">{selectedConsultation.preferredDate} {selectedConsultation.preferredTime} {selectedConsultation.timezone}</p></div>
+                                <div className="col-span-2"><p className="text-sm text-slate-500">Message</p><p className="font-medium">{selectedConsultation.messageNote || 'N/A'}</p></div>
+                            </div>
+
+                            {selectedConsultation.careerDetails ? (
+                                <>
+                                    <h3 className="text-lg font-semibold border-b pb-2 mb-4">Career Form Details</h3>
+                                    <div className="grid grid-cols-2 gap-4 mb-6">
+                                        <div><p className="text-sm text-slate-500">Nationality</p><p className="font-medium">{selectedConsultation.careerDetails.nationality}</p></div>
+                                        <div><p className="text-sm text-slate-500">Current Rank</p><p className="font-medium">{selectedConsultation.careerDetails.currentRank}</p></div>
+                                        <div><p className="text-sm text-slate-500">Current Sector</p><p className="font-medium">{selectedConsultation.careerDetails.currentSector}</p></div>
+                                        <div><p className="text-sm text-slate-500">Target Rank / Path</p><p className="font-medium">{selectedConsultation.careerDetails.targetRankCareerPath}</p></div>
+                                        <div><p className="text-sm text-slate-500">Most Important Goal</p><p className="font-medium">{selectedConsultation.careerDetails.singleMostImportantGoal}</p></div>
+                                        <div><p className="text-sm text-slate-500">Transition Sectors</p><p className="font-medium">{selectedConsultation.careerDetails.transitionSectors}</p></div>
+                                        {selectedConsultation.careerDetails.targetSector && <div><p className="text-sm text-slate-500">Target Sector</p><p className="font-medium">{selectedConsultation.careerDetails.targetSector}</p></div>}
+                                        {selectedConsultation.careerDetails.reasonForTransition && <div><p className="text-sm text-slate-500">Reason for Transition</p><p className="font-medium">{selectedConsultation.careerDetails.reasonForTransition}</p></div>}
+                                    </div>
+
+                                    {selectedConsultation.careerDetails.certificates && selectedConsultation.careerDetails.certificates.filter(c => c.name).length > 0 && (
+                                        <div className="mb-6 overflow-x-auto">
+                                            <h4 className="font-medium text-slate-700 mb-2">Certificates</h4>
+                                            <table className="w-full text-sm border text-left">
+                                                <thead><tr className="bg-slate-50 border-b"><th className="p-2">Name</th><th className="p-2">Issue Date</th><th className="p-2">Expiry Date</th></tr></thead>
+                                                <tbody>
+                                                    {selectedConsultation.careerDetails.certificates.filter(c => c.name).map((cert, i) => (
+                                                        <tr key={i} className="border-b"><td className="p-2">{cert.name}</td><td className="p-2">{cert.issueDate}</td><td className="p-2">{cert.expiryDate}</td></tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+
+                                    {selectedConsultation.careerDetails.seaServiceRecords && selectedConsultation.careerDetails.seaServiceRecords.filter(r => r.vesselName).length > 0 && (
+                                        <div className="mb-6 overflow-x-auto">
+                                            <h4 className="font-medium text-slate-700 mb-2">Sea Service Records</h4>
+                                            <table className="w-full text-sm border text-left">
+                                                <thead><tr className="bg-slate-50 border-b"><th className="p-2">Vessel</th><th className="p-2">Type</th><th className="p-2">Flag</th><th className="p-2">Rank</th><th className="p-2">Sign On</th><th className="p-2">Sign Off</th></tr></thead>
+                                                <tbody>
+                                                    {selectedConsultation.careerDetails.seaServiceRecords.filter(r => r.vesselName).map((r, i) => (
+                                                        <tr key={i} className="border-b"><td className="p-2">{r.vesselName}</td><td className="p-2">{r.vesselType}</td><td className="p-2">{r.flagState}</td><td className="p-2">{r.rankOnboard}</td><td className="p-2">{r.signOn}</td><td className="p-2">{r.signOff}</td></tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <p className="text-slate-500 italic">No career details have been submitted yet.</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </PageLayout>
     );
 };
