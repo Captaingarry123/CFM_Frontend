@@ -1,6 +1,50 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import api from "../../utils/api";
 
 export default function Contact() {
+    const [fullName, setFullName] = useState("");
+    const [companyName, setCompanyName] = useState("");
+    const [email, setEmail] = useState("");
+    const [message, setMessage] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [status, setStatus] = useState(null);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setStatus(null);
+
+        if (!fullName || !email || !message) {
+            setStatus({ type: "error", message: "Please fill in your name, email and message." });
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await api.post("/contact", {
+                fullName,
+                companyName,
+                email,
+                message,
+            });
+
+            if (response.data?.success) {
+                setStatus({ type: "success", message: "Thank you! Your message has been sent." });
+                setFullName("");
+                setCompanyName("");
+                setEmail("");
+                setMessage("");
+            } else {
+                setStatus({ type: "error", message: response.data?.message || "Failed to send message. Please try again." });
+            }
+        } catch (error) {
+            console.error("Contact form submit error:", error);
+            setStatus({ type: "error", message: error.response?.data?.message || "Failed to send message. Please try again." });
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
         <main className="font-display bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 antialiased">
             <section className="py-14 bg-white dark:bg-background-dark">
@@ -12,27 +56,69 @@ export default function Contact() {
                     </div>
                     <div className="grid lg:grid-cols-12 gap-12 items-start">
                         <div className="lg:col-span-7 bg-white dark:bg-slate-900/50 p-8 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                            <form action="#" className="space-y-6">
+                            <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="grid md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
-                                        <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="John Doe" type="text" />
+                                        <input
+                                            className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                            placeholder="John Doe"
+                                            type="text"
+                                            value={fullName}
+                                            onChange={(e) => setFullName(e.target.value)}
+                                            required
+                                        />
                                     </div> 
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Company Name</label>
-                                        <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Maritime Logistics Ltd." type="text" />
+                                        <input
+                                            className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                            placeholder="Maritime Logistics Ltd."
+                                            type="text"
+                                            value={companyName}
+                                            onChange={(e) => setCompanyName(e.target.value)}
+                                        />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Work Email</label>
-                                    <input className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="j.doe@company.com" type="email" />
+                                    <input
+                                        className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                        placeholder="j.doe@company.com"
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        required
+                                    />
                                 </div>
                               
                                 <div className="space-y-2">
                                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Message</label>
-                                    <textarea className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none" placeholder="Tell us more about your fleet requirements..." rows={2}></textarea>
+                                    <textarea
+                                        className="w-full px-4 py-3 rounded border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                                        placeholder="Tell us more about your fleet requirements..."
+                                        rows={2}
+                                        value={message}
+                                        onChange={(e) => setMessage(e.target.value)}
+                                        required
+                                    ></textarea>
                                 </div>
-                                <button className="w-full py-4 bg-primary text-white font-bold rounded hover:bg-primary/90 transition-all shadow-lg shadow-primary/20" type="submit">Send Message</button>
+                                {status && (
+                                    <p
+                                        className={`text-sm ${
+                                            status.type === "success" ? "text-emerald-600" : "text-red-500"
+                                        }`}
+                                    >
+                                        {status.message}
+                                    </p>
+                                )}
+                                <button
+                                    className="w-full py-4 bg-primary text-white font-bold rounded hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 disabled:opacity-70 disabled:cursor-not-allowed"
+                                    type="submit"
+                                    disabled={submitting}
+                                >
+                                    {submitting ? "Sending..." : "Send Message"}
+                                </button>
                             </form>
                         </div>
                         <div className="lg:col-span-5 space-y-8">

@@ -1,11 +1,62 @@
-import React from "react";
+import React, { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Shield, BarChart3, Globe, Users, Zap, Anchor } from 'lucide-react';
+import { Shield, BarChart3, Globe, Users, Zap, Anchor, Search, FileText, ExternalLink } from 'lucide-react';
+import api from "../../utils/api";
 
 export default function Advisory() {
     const navigate = useNavigate();
     const goToBookConsultationPage = () => navigate("/schedule-consultation");
     const goToScheduleConsultation = () => navigate("/schedule-consultation");
+
+    const [consultationIdInput, setConsultationIdInput] = useState("");
+    const [documentsResult, setDocumentsResult] = useState(null);
+    const [documentsError, setDocumentsError] = useState("");
+    const [documentsLoading, setDocumentsLoading] = useState(false);
+    const lastFetchedId = useRef("");
+
+    const fetchDocumentsById = async (id) => {
+        const normalized = id.toUpperCase();
+        if (id.length !== 8 || normalized === lastFetchedId.current) return;
+        lastFetchedId.current = normalized;
+        setDocumentsError("");
+        setDocumentsResult(null);
+        setDocumentsLoading(true);
+        try {
+            const res = await api.get(`/consultations/documents/${encodeURIComponent(id)}`);
+            setDocumentsResult(res.data);
+            setDocumentsError("");
+        } catch (err) {
+            setDocumentsResult(null);
+            setDocumentsError(err.response?.data?.message || "Consultation not found. Please check your ID.");
+        } finally {
+            setDocumentsLoading(false);
+        }
+    };
+
+    const handleTrackDocuments = async (e) => {
+        e?.preventDefault();
+        const id = consultationIdInput.replace(/[^A-Za-z0-9]/g, "").slice(0, 8);
+        setConsultationIdInput(id);
+        if (id.length !== 8) {
+            setDocumentsError("Please enter a valid 8-character Consultation ID (letters and numbers).");
+            setDocumentsResult(null);
+            return;
+        }
+        await fetchDocumentsById(id);
+    };
+
+    const handleIdChange = (value) => {
+        const id = value.replace(/[^A-Za-z0-9]/g, "").slice(0, 8);
+        setConsultationIdInput(id);
+        if (id.length < 8) {
+            lastFetchedId.current = "";
+            setDocumentsResult(null);
+            setDocumentsError("");
+        } else if (id.length === 8) {
+            fetchDocumentsById(id);
+        }
+    };
+
     return (
         <main className="bg-white text-slate-900 overflow-hidden min-h-screen">
             {/* Career Advisory Hero - Cinematic Full-Width Image */}
@@ -46,6 +97,87 @@ export default function Advisory() {
                             Book a Consultation
                             <span className="material-symbols-outlined text-sm">calendar_month</span>
                         </Link>
+                    </div>
+
+                    {/* Track consultation documents by ID */}
+                    <div className="mt-10 mb-6 max-w-2xl mx-auto">
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm">
+                            <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <Search className="h-5 w-5 text-blue-600" />
+                                Track your consultation documents
+                            </h3>
+                            <p className="text-sm text-slate-500 mb-4">
+                                Enter your 8-character Consultation ID (letters and numbers, small or capital) to view documents shared for your session.
+                            </p>
+                            <form onSubmit={handleTrackDocuments} className="flex flex-col sm:flex-row gap-3">
+                                <input
+                                    type="text"
+                                    maxLength={8}
+                                    placeholder="e.g. A1B2C3D4 or a1b2c3d4"
+                                    value={consultationIdInput}
+                                    onChange={(e) => handleIdChange(e.target.value)}
+                                    className="flex-1 px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono text-slate-900 placeholder:text-slate-400"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={documentsLoading}
+                                    className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 disabled:opacity-60 flex items-center justify-center gap-2"
+                                >
+                                    {documentsLoading ? (
+                                        <span className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
+                                    ) : (
+                                        <Search className="h-5 w-5" />
+                                    )}
+                                    Search
+                                </button>
+                            </form>
+                            {documentsLoading && (
+                                <p className="mt-3 text-sm text-slate-600 font-medium flex items-center gap-2">
+                                    <span className="animate-spin rounded-full h-4 w-4 border-2 border-slate-400 border-t-transparent" />
+                                    Fetching...
+                                </p>
+                            )}
+                            {documentsError && !documentsLoading && (
+                                <p className="mt-3 text-sm text-red-600 font-medium">{documentsError}</p>
+                            )}
+                            {documentsResult && !documentsLoading && (
+                                <div className="mt-4 pt-4 border-t border-slate-200">
+                                    <p className="text-sm font-semibold text-slate-700 mb-2">
+                                        Consultation ID: <span className="font-mono text-blue-600">{documentsResult.consultationId}</span>
+                                        {documentsResult.fullName && (
+                                            <span className="text-slate-500 font-normal ml-2">({documentsResult.fullName})</span>
+                                        )}
+                                    </p>
+                                    {documentsResult.attachments && documentsResult.attachments.length > 0 ? (
+                                        <>
+                                            <p className="text-sm font-bold text-green-700 mb-2">
+                                                Documents uploaded ({documentsResult.attachments.length})
+                                            </p>
+                                            <ul className="space-y-2">
+                                                {documentsResult.attachments.map((att, i) => (
+                                                    <li key={i}>
+                                                        <a
+                                                            href={att.fileUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                                                        >
+                                                            <FileText className="h-4 w-4 flex-shrink-0" />
+                                                            {att.fileName}
+                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                        </a>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </>
+                                    ) : (
+                                        <p className="text-sm text-amber-700 font-medium bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                            No documents have been uploaded for this consultation yet. Documents shared by our team will appear here.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </section>

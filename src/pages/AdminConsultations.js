@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
-import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw } from 'lucide-react';
+import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText } from 'lucide-react';
 import api from '../utils/api';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -17,6 +17,10 @@ const AdminConsultations = () => {
     const [statusFilter, setStatusFilter] = useState('All');
     const [selectedConsultation, setSelectedConsultation] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [uploadConsultation, setUploadConsultation] = useState(null);
+    const [uploadFiles, setUploadFiles] = useState([]);
+    const [uploading, setUploading] = useState(false);
+    const MAX_FILES = 5;
 
     useEffect(() => {
         fetchConsultations();
@@ -49,10 +53,11 @@ const AdminConsultations = () => {
     const exportToCsv = () => {
         if (!consultations.length) return;
 
-        const headers = ['Date Booked', 'Name', 'Email', 'Phone', 'Preferred Date', 'Preferred Time', 'Timezone', 'Status', 'Message'];
+        const headers = ['Consultation ID', 'Date Booked', 'Name', 'Email', 'Phone', 'Preferred Date', 'Preferred Time', 'Timezone', 'Status', 'Message'];
         const csvContent = [
             headers.join(','),
             ...consultations.map(c => [
+                `"${c.consultationId || (c._id ? String(c._id).slice(-8) : '')}"`,
                 `"${format(new Date(c.createdAt), 'dd MMM yyyy HH:mm')}"`,
                 `"${c.fullName}"`,
                 `"${c.workEmail}"`,
@@ -78,6 +83,47 @@ const AdminConsultations = () => {
         const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
+
+    const openUploadModal = (consultation) => {
+        setUploadConsultation(consultation);
+        setUploadFiles([]);
+    };
+
+    const onFileSelect = (e) => {
+        const files = e.target.files ? Array.from(e.target.files) : [];
+        const existing = (uploadConsultation?.attachments?.length) || 0;
+        const allowed = Math.min(MAX_FILES - existing, MAX_FILES);
+        const toAdd = files.slice(0, allowed);
+        setUploadFiles(toAdd);
+        e.target.value = '';
+    };
+
+    const removeUploadFile = (index) => {
+        setUploadFiles(prev => prev.filter((_, i) => i !== index));
+    };
+
+    const submitUpload = async () => {
+        if (!uploadConsultation || uploadFiles.length === 0) return;
+        const existing = (uploadConsultation.attachments?.length) || 0;
+        if (existing + uploadFiles.length > MAX_FILES) {
+            toast.error(`Maximum ${MAX_FILES} files allowed. Already ${existing} uploaded.`);
+            return;
+        }
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            uploadFiles.forEach(f => formData.append('files', f));
+            await api.post(`/consultations/${uploadConsultation._id}/upload`, formData);
+            toast.success(`${uploadFiles.length} file(s) uploaded`);
+            setUploadConsultation(null);
+            setUploadFiles([]);
+            fetchConsultations();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Upload failed');
+        } finally {
+            setUploading(false);
+        }
+    };
 
     const getStatusColor = (status) => {
         switch (status) {
@@ -206,6 +252,7 @@ const AdminConsultations = () => {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
+                                        <th className="px-6 py-4 whitespace-nowrap">Consultation ID</th>
                                         <th className="px-6 py-4 whitespace-nowrap">Requested Date/Time (UTC)</th>
                                         <th className="px-6 py-4">Client Details</th>
                                         <th className="px-6 py-4">Message Note</th>
@@ -217,6 +264,11 @@ const AdminConsultations = () => {
                                 <tbody className="divide-y divide-slate-200">
                                     {filteredConsultations.map((consultation) => (
                                         <tr key={consultation._id} className="hover:bg-slate-50/50 transition-colors">
+                                            <td className="px-6 py-4">
+                                                <span className="text-xs font-mono font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded" title={consultation.consultationId || consultation._id}>
+                                                    {consultation.consultationId || (consultation._id ? String(consultation._id).slice(-8) : '—')}
+                                                </span>
+                                            </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2 font-medium text-slate-900">
                                                     <Calendar className="h-4 w-4 text-blue-500" />
@@ -267,12 +319,22 @@ const AdminConsultations = () => {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 text-right">
-                                                <button
-                                                    onClick={() => { setSelectedConsultation(consultation); setIsModalOpen(true); }}
-                                                    className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded text-xs font-medium transition-colors"
-                                                >
-                                                    Details
-                                                </button>
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <button
+                                                        onClick={() => { setSelectedConsultation(consultation); setIsModalOpen(true); }}
+                                                        className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded text-xs font-medium transition-colors"
+                                                    >
+                                                        View Details
+                                                    </button>
+                                                    <button
+                                                        onClick={() => openUploadModal(consultation)}
+                                                        className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded text-xs font-medium transition-colors flex items-center gap-1"
+                                                        title="Upload files (max 5)"
+                                                    >
+                                                        <Upload className="h-3.5 w-3.5" />
+                                                        Upload
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -354,6 +416,78 @@ const AdminConsultations = () => {
                             ) : (
                                 <p className="text-slate-500 italic">No career details have been submitted yet.</p>
                             )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Upload modal - max 5 files */}
+            {uploadConsultation && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
+                        <div className="p-4 border-b border-slate-200 flex justify-between items-center">
+                            <h2 className="text-lg font-bold flex items-center gap-2">
+                                <Upload className="h-5 w-5 text-slate-600" />
+                                Upload Files (max {MAX_FILES})
+                            </h2>
+                            <button onClick={() => { setUploadConsultation(null); setUploadFiles([]); }} className="text-slate-500 hover:text-slate-800 text-2xl font-bold">&times;</button>
+                        </div>
+                        <div className="p-4">
+                            <p className="text-sm text-slate-500 mb-2">
+                                Consultation: <span className="font-medium text-slate-700">{uploadConsultation.fullName}</span>
+                                {uploadConsultation.attachments?.length > 0 && (
+                                    <span className="ml-1">({uploadConsultation.attachments.length} file(s) already uploaded)</span>
+                                )}
+                            </p>
+                            <label className="flex flex-col gap-2">
+                                <span className="text-sm font-medium text-slate-700">Select files</span>
+                                <input
+                                    type="file"
+                                    multiple
+                                    onChange={onFileSelect}
+                                    className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-blue-50 file:text-blue-600 file:font-medium hover:file:bg-blue-100"
+                                />
+                            </label>
+                            {uploadFiles.length > 0 && (
+                                <ul className="mt-3 space-y-2">
+                                    {uploadFiles.map((f, i) => (
+                                        <li key={i} className="flex items-center justify-between text-sm bg-slate-50 px-3 py-2 rounded border border-slate-200">
+                                            <span className="flex items-center gap-2 truncate">
+                                                <FileText className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                                {f.name}
+                                            </span>
+                                            <button type="button" onClick={() => removeUploadFile(i)} className="text-slate-400 hover:text-red-600 p-1">
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <p className="text-xs text-slate-400 mt-2">
+                                You can add up to {MAX_FILES - (uploadConsultation.attachments?.length || 0)} more file(s).
+                            </p>
+                        </div>
+                        <div className="p-4 border-t border-slate-200 flex justify-end gap-2">
+                            <button
+                                onClick={() => { setUploadConsultation(null); setUploadFiles([]); }}
+                                className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={submitUpload}
+                                disabled={uploadFiles.length === 0 || uploading}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                            >
+                                {uploading ? (
+                                    <>
+                                        <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                                        Uploading...
+                                    </>
+                                ) : (
+                                    <>Upload {uploadFiles.length ? `(${uploadFiles.length})` : ''}</>
+                                )}
+                            </button>
                         </div>
                     </div>
                 </div>

@@ -4,9 +4,19 @@ import api from "../../utils/api";
 
 // ---------- Validation helpers ----------
 const DATE_REGEX = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const DATE_REGEX_HYPHEN = /^(\d{1,2})-(\d{1,2})-(\d{4})$/;
 function isValidDateDDMMYYYY(value) {
     if (!value || typeof value !== "string") return false;
     const m = value.trim().match(DATE_REGEX);
+    if (!m) return false;
+    const [, d, mo, y] = m.map(Number);
+    if (mo < 1 || mo > 12) return false;
+    const date = new Date(y, mo - 1, d);
+    return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d;
+}
+function isValidDateDDMMYYYYHyphen(value) {
+    if (!value || typeof value !== "string") return false;
+    const m = value.trim().match(DATE_REGEX_HYPHEN);
     if (!m) return false;
     const [, d, mo, y] = m.map(Number);
     if (mo < 1 || mo > 12) return false;
@@ -18,6 +28,13 @@ function formatDateInput(value) {
     if (digits.length <= 2) return digits;
     if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
     return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4, 8)}`;
+}
+/** Custom Expiry Date: format as dd-mm-yyyy while typing */
+function formatDateInputHyphen(value) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
 }
 
 const NAME_REGEX = /^[a-zA-Z\s\-'.]*$/; // letters, space, hyphen, apostrophe, dot
@@ -67,7 +84,8 @@ export default function CareerConsultationForm() {
 
     const handleCertificateChange = (index, field, value) => {
         let next = value;
-        if (field === "issueDate" || field === "expiryDate") next = formatDateInput(value);
+        if (field === "issueDate") next = formatDateInput(value);
+        if (field === "expiryDate") next = value; // allow alphabets and numbers, no formatting
         setCareerForm((prev) => ({
             ...prev,
             certificates: prev.certificates.map((c, i) => i === index ? { ...c, [field]: next } : c),
@@ -101,7 +119,7 @@ export default function CareerConsultationForm() {
 
         careerForm.certificates.forEach((cert, i) => {
             if (cert.issueDate && !isValidDateDDMMYYYY(cert.issueDate)) err[`cert.${i}.issueDate`] = "Enter valid date (DD/MM/YYYY).";
-            if (cert.expiryDate && !isValidDateDDMMYYYY(cert.expiryDate)) err[`cert.${i}.expiryDate`] = "Enter valid date (DD/MM/YYYY).";
+            // expiryDate: alphabets and numbers allowed, no format validation
         });
         careerForm.seaServiceRecords.forEach((record, i) => {
             if (record.signOn && !isValidDateDDMMYYYY(record.signOn)) err[`sea.${i}.signOn`] = "Enter valid date (DD/MM/YYYY).";
@@ -289,7 +307,7 @@ export default function CareerConsultationForm() {
                                                     </td>
                                                     <td className="py-1 px-3">
                                                         <div>
-                                                            <input value={cert.expiryDate} onChange={(e) => handleCertificateChange(i, "expiryDate", e.target.value)} placeholder="DD/MM/YYYY" className={`w-full min-w-[7rem] px-3 py-2 rounded border bg-white text-[#2C3E50] placeholder:text-[#9ca3af] focus:ring-2 text-sm ${errors[`cert.${i}.expiryDate`] ? "border-red-500 focus:ring-red-500" : "border-[#d1d5db] focus:ring-[#187BCD]"}`} type="text" maxLength={10} />
+                                                            <input value={cert.expiryDate} onChange={(e) => handleCertificateChange(i, "expiryDate", e.target.value)} placeholder="dd-mm-yyyy" className={`w-full min-w-[7rem] px-3 py-2 rounded border bg-white text-[#2C3E50] placeholder:text-[#9ca3af] focus:ring-2 text-sm ${errors[`cert.${i}.expiryDate`] ? "border-red-500 focus:ring-red-500" : "border-[#d1d5db] focus:ring-[#187BCD]"}`} type="text" />
                                                             {errors[`cert.${i}.expiryDate`] && <p className="text-xs text-red-600 mt-0.5">{errors[`cert.${i}.expiryDate`]}</p>}
                                                         </div>
                                                     </td>

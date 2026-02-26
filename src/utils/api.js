@@ -11,7 +11,7 @@ const getBaseUrl = () => {
 
     return process.env.NODE_ENV === 'production'
         ? ''
-        : 'https://crewdex.com.au';
+        : 'http://localhost:5000';
 };
 
 const backendBaseUrl = getBaseUrl();
