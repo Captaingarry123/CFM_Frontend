@@ -155,6 +155,10 @@ export default function ScheduleConsultation() {
 
                         if (verifyRes.data?.isValid) {
                             try {
+                                const countryEntry = COUNTRY_CODES.find((c) => c.code === form.phoneCountryCode);
+                                const countryName = countryEntry
+                                    ? countryEntry.label.replace(/\s*\(\+.*\)\s*$/, "").trim() || "Other"
+                                    : "Other";
                                 const consultRes = await api.post("/consultations", {
                                     fullName: form.fullName,
                                     workEmail: form.workEmail,
@@ -165,7 +169,9 @@ export default function ScheduleConsultation() {
                                     messageNote: form.messageNote,
                                     razorpayOrderId: response.razorpay_order_id,
                                     razorpayPaymentId: response.razorpay_payment_id,
-                                    amount: order.amount / 100
+                                    amount: order.amount / 100,
+                                    countryCode: form.phoneCountryCode || undefined,
+                                    countryName: countryName,
                                 });
                                 sessionStorage.setItem("latestConsultationId", consultRes.data.consultation._id);
                             } catch (err) {

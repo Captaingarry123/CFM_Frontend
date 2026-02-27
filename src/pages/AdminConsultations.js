@@ -3,10 +3,61 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
-import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText } from 'lucide-react';
+import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe } from 'lucide-react';
 import api from '../utils/api';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+
+const COUNTRY_CODE_TO_NAME = {
+    '91': 'India',
+    '61': 'Australia',
+    '1': 'USA/Canada',
+    '44': 'UK',
+    '971': 'UAE',
+    '65': 'Singapore',
+    '60': 'Malaysia',
+    '63': 'Philippines',
+    '62': 'Indonesia',
+    '81': 'Japan',
+    '82': 'South Korea',
+    '86': 'China',
+    '33': 'France',
+    '49': 'Germany',
+    '31': 'Netherlands',
+    '39': 'Italy',
+    '34': 'Spain',
+    '27': 'South Africa',
+    '234': 'Nigeria',
+    '55': 'Brazil',
+    '52': 'Mexico',
+    '353': 'Ireland',
+    '64': 'New Zealand',
+    '48': 'Poland',
+    '7': 'Russia',
+    '90': 'Turkey',
+    '966': 'Saudi Arabia',
+    '20': 'Egypt',
+    '880': 'Bangladesh',
+    '92': 'Pakistan',
+    '94': 'Sri Lanka',
+    '977': 'Nepal',
+    '': 'Other'
+};
+
+const getCountryNameFromConsultation = (consultation) => {
+    if (!consultation) return '';
+    if (consultation.countryName) return consultation.countryName;
+    if (consultation.countryCode && COUNTRY_CODE_TO_NAME[consultation.countryCode]) {
+        return COUNTRY_CODE_TO_NAME[consultation.countryCode];
+    }
+    if (consultation.phone) {
+        const match = String(consultation.phone).match(/\+?(\d+)/);
+        if (match && COUNTRY_CODE_TO_NAME[match[1]]) {
+            return COUNTRY_CODE_TO_NAME[match[1]];
+        }
+    }
+    return '';
+};
 
 const AdminConsultations = () => {
     const { user, logout } = useAuth();
@@ -15,12 +66,24 @@ const AdminConsultations = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [countryFilter, setCountryFilter] = useState('');
     const [selectedConsultation, setSelectedConsultation] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [uploadConsultation, setUploadConsultation] = useState(null);
     const [uploadFiles, setUploadFiles] = useState([]);
     const [uploading, setUploading] = useState(false);
     const MAX_FILES = 5;
+    const selectedCountryName = selectedConsultation ? getCountryNameFromConsultation(selectedConsultation) : '';
+
+    const handleStatusCardClick = (status) => {
+        setStatusFilter(status);
+        setSearchTerm('');
+        setCountryFilter('');
+        const listSection = document.getElementById('consultations-list');
+        if (listSection) {
+            listSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
 
     useEffect(() => {
         fetchConsultations();
@@ -53,7 +116,7 @@ const AdminConsultations = () => {
     const exportToCsv = () => {
         if (!consultations.length) return;
 
-        const headers = ['Consultation ID', 'Date Booked', 'Name', 'Email', 'Phone', 'Preferred Date', 'Preferred Time', 'Timezone', 'Status', 'Message'];
+        const headers = ['Consultation ID', 'Date Booked', 'Name', 'Email', 'Phone', 'Country', 'Preferred Date', 'Preferred Time', 'Timezone', 'Status', 'Message'];
         const csvContent = [
             headers.join(','),
             ...consultations.map(c => [
@@ -62,6 +125,7 @@ const AdminConsultations = () => {
                 `"${c.fullName}"`,
                 `"${c.workEmail}"`,
                 `"${c.phone}"`,
+                `"${getCountryNameFromConsultation(c) || ''}"`,
                 `"${c.preferredDate}"`,
                 `"${c.preferredTime}"`,
                 `"${c.timezone || ''}"`,
@@ -81,7 +145,10 @@ const AdminConsultations = () => {
         const matchesSearch = (c.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             c.workEmail?.toLowerCase().includes(searchTerm.toLowerCase()));
         const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const countryFilterValue = countryFilter.trim().toLowerCase();
+        const countryName = getCountryNameFromConsultation(c).toLowerCase();
+        const matchesCountry = !countryFilterValue || countryName.includes(countryFilterValue);
+        return matchesSearch && matchesStatus && matchesCountry;
     });
 
     const openUploadModal = (consultation) => {
@@ -198,14 +265,24 @@ const AdminConsultations = () => {
                 </div>
 
                 {/* Filters */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-col sm:flex-row gap-4">
-                    <div className="relative flex-1">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-col sm:flex-row gap-4 flex-wrap">
+                    <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                         <input
                             type="text"
                             placeholder="Search by name or email..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        />
+                    </div>
+                    <div className="relative flex-1 min-w-[200px]">
+                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Search by country..."
+                            value={countryFilter}
+                            onChange={(e) => setCountryFilter(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                         />
                     </div>
@@ -227,26 +304,50 @@ const AdminConsultations = () => {
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <button
+                        type="button"
+                        onClick={() => handleStatusCardClick('All')}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
+                            statusFilter === 'All' ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
                         <p className="text-sm font-medium text-slate-500 mb-1">Total Bookings</p>
                         <p className="text-2xl font-bold text-slate-900">{consultations.length}</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleStatusCardClick('Confirmed')}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
+                            statusFilter === 'Confirmed' ? 'border-purple-500 bg-purple-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
                         <p className="text-sm font-medium text-slate-500 mb-1">Confirmed</p>
                         <p className="text-2xl font-bold text-purple-600">{consultations.filter(c => c.status === 'Confirmed').length}</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleStatusCardClick('Completed')}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
+                            statusFilter === 'Completed' ? 'border-green-500 bg-green-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
                         <p className="text-sm font-medium text-slate-500 mb-1">Completed</p>
                         <p className="text-2xl font-bold text-green-600">{consultations.filter(c => c.status === 'Completed').length}</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleStatusCardClick('Pending')}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
+                            statusFilter === 'Pending' ? 'border-amber-500 bg-amber-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
                         <p className="text-sm font-medium text-slate-500 mb-1">Pending/Unpaid</p>
                         <p className="text-2xl font-bold text-amber-600">{consultations.filter(c => c.status === 'Pending').length}</p>
-                    </div>
+                    </button>
                 </div>
 
                 {/* Consultations List */}
-                <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="consultations-list" className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     {filteredConsultations.length > 0 ? (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
@@ -367,6 +468,9 @@ const AdminConsultations = () => {
                                 <div><p className="text-sm text-slate-500">Name</p><p className="font-medium">{selectedConsultation.fullName}</p></div>
                                 <div><p className="text-sm text-slate-500">Email</p><p className="font-medium">{selectedConsultation.workEmail}</p></div>
                                 <div><p className="text-sm text-slate-500">Phone</p><p className="font-medium">{selectedConsultation.phone}</p></div>
+                                {selectedCountryName && (
+                                    <div><p className="text-sm text-slate-500">Country</p><p className="font-medium">{selectedCountryName}</p></div>
+                                )}
                                 <div><p className="text-sm text-slate-500">Preferred Date/Time</p><p className="font-medium">{selectedConsultation.preferredDate} {selectedConsultation.preferredTime} {selectedConsultation.timezone}</p></div>
                                 <div className="col-span-2"><p className="text-sm text-slate-500">Message</p><p className="font-medium">{selectedConsultation.messageNote || 'N/A'}</p></div>
                             </div>
