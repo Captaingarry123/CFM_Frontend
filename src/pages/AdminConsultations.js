@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
-import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe } from 'lucide-react';
+import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe, ExternalLink } from 'lucide-react';
 import api from '../utils/api';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -235,7 +235,7 @@ const AdminConsultations = () => {
                 </div>
             }
         >
-            <div className="p-4 sm:p-8 max-w-7xl mx-auto">
+            <div className="pt-4 sm:pt-8 pb-6 px-0 w-full">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
                     <div>
@@ -352,14 +352,14 @@ const AdminConsultations = () => {
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                                        <th className="px-6 py-4 whitespace-nowrap">Consultation ID</th>
-                                        <th className="px-6 py-4 whitespace-nowrap">Requested Date/Time (UTC)</th>
-                                        <th className="px-6 py-4">Client Details</th>
-                                        <th className="px-6 py-4">Message Note</th>
-                                        <th className="px-6 py-4 w-40">Status</th>
-                                        <th className="px-6 py-4 whitespace-nowrap text-right">Date Booked</th>
-                                        <th className="px-6 py-4 whitespace-nowrap text-right">Actions</th>
+                                    <tr className="bg-[#00AADB] text-white text-xs font-semibold uppercase tracking-wider">
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 whitespace-nowrap text-left">Consultation ID</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 whitespace-nowrap text-left">Requested Date/Time (UTC)</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 text-left">Client Details</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 text-left">Message Note</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 w-40 text-left">Status</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 whitespace-nowrap text-right">Date Booked</th>
+                                        <th className="px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 whitespace-nowrap text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-200">
@@ -473,6 +473,33 @@ const AdminConsultations = () => {
                                 )}
                                 <div><p className="text-sm text-slate-500">Preferred Date/Time</p><p className="font-medium">{selectedConsultation.preferredDate} {selectedConsultation.preferredTime} {selectedConsultation.timezone}</p></div>
                                 <div className="col-span-2"><p className="text-sm text-slate-500">Message</p><p className="font-medium">{selectedConsultation.messageNote || 'N/A'}</p></div>
+                            </div>
+
+                            {/* Uploaded Documents */}
+                            <div className="mb-6">
+                                <h3 className="text-lg font-semibold border-b pb-2 mb-3">Uploaded Documents</h3>
+                                {selectedConsultation.attachments && selectedConsultation.attachments.length > 0 ? (
+                                    <ul className="space-y-2">
+                                        {selectedConsultation.attachments.map((att, index) => (
+                                            <li key={index}>
+                                                <a
+                                                    href={att.fileUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                                                >
+                                                    <FileText className="h-4 w-4 flex-shrink-0" />
+                                                    {att.fileName || `Document ${index + 1}`}
+                                                    <ExternalLink className="h-3.5 w-3.5" />
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="text-sm text-amber-700 font-medium bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                        No documents have been uploaded for this consultation yet.
+                                    </p>
+                                )}
                             </div>
 
                             {selectedConsultation.careerDetails ? (

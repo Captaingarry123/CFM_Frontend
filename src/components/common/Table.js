@@ -177,7 +177,7 @@ const Table = ({
                   key={column.key || index}
                   onClick={() => handleSort(column)}
                   className={`
-                    px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs font-semibold text-white uppercase tracking-wider relative
+                    px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] font-semibold text-white uppercase tracking-wider relative
                     ${getAlignmentClass(align)}
                     ${column.sortable ? 'cursor-pointer transition-colors select-none' : ''}
                     ${isHexColor ? '' : 'border-b border-blue-500'}
@@ -259,7 +259,7 @@ const Table = ({
                     <td
                       key={column.key || colIndex}
                       className={`
-                        px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 border-b border-gray-100
+                        px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-gray-900 border-b border-gray-100
                         ${getAlignmentClass(align)}
                       `}
                       style={{

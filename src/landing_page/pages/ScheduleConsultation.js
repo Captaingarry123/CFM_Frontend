@@ -109,11 +109,11 @@ export default function ScheduleConsultation() {
                 return;
             }
 
-            const amountInr = 1; // 1 rupee (Razorpay uses paise: 1 INR = 100 paise)
+            const amountUsd = 159; // 159 dollars (backend converts to cents/paise)
 
             const orderResponse = await api.post("/payment/order", {
-                amount: amountInr,
-                currency: "INR",
+                amount: amountUsd,
+                currency: "USD",
                 notes: {
                     fullName: form.fullName,
                     workEmail: form.workEmail,
@@ -232,8 +232,8 @@ export default function ScheduleConsultation() {
                             <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-8 md:p-10 text-center lg:text-left">
                                 <p className="text-primary font-bold text-sm uppercase tracking-widest mb-3">Consultation Fee</p>
                                 <div className="flex flex-wrap items-baseline justify-center lg:justify-start gap-2 mb-2">
-                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">₹1</span>
-                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">INR</span>
+                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">$159</span>
+                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">USD</span>
                                 </div>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Comprehensive advisory for ambitious maritime leaders.</p>
 
