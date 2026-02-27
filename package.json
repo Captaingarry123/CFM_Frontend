@@ -8,6 +8,8 @@
     "@testing-library/user-event": "^14.5.1",
     "axios": "^1.6.2",
     "clsx": "^2.0.0",
+    "jspdf": "^4.2.0",
+    "jspdf-autotable": "^5.0.7",
     "lucide-react": "^0.294.0",
     "react": "^18.2.0",
     "react-datepicker": "^4.25.0",

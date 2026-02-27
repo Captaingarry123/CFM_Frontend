@@ -62,7 +62,6 @@ function isBookedDate(date, minDate) {
 export default function ScheduleConsultation() {
     const navigate = useNavigate();
     const minConsultationDate = useMemo(getMinConsultationDate, []);
-    const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [form, setForm] = useState({
@@ -109,11 +108,9 @@ export default function ScheduleConsultation() {
                 return;
             }
 
-            const amountUsd = 159; // 159 dollars (backend converts to cents/paise)
-
             const orderResponse = await api.post("/payment/order", {
-                amount: amountUsd,
-                currency: "USD",
+                amount: 1,
+                currency: "INR",
                 notes: {
                     fullName: form.fullName,
                     workEmail: form.workEmail,
@@ -232,8 +229,8 @@ export default function ScheduleConsultation() {
                             <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-8 md:p-10 text-center lg:text-left">
                                 <p className="text-primary font-bold text-sm uppercase tracking-widest mb-3">Consultation Fee</p>
                                 <div className="flex flex-wrap items-baseline justify-center lg:justify-start gap-2 mb-2">
-                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">$159</span>
-                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">USD</span>
+                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">₹1</span>
+                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">INR</span>
                                 </div>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Comprehensive advisory for ambitious maritime leaders.</p>
 
@@ -284,15 +281,7 @@ export default function ScheduleConsultation() {
                                 </div>
 
                                 <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/50 p-6 md:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg">
-                                    {submitted ? (
-                                        <div className="py-12 text-center">
-                                            <span className="material-symbols-outlined text-5xl text-green-500 mb-4">check_circle</span>
-                                            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Request Received</h3>
-                                            <p className="text-slate-600 dark:text-slate-400 mb-6">We&apos;ll confirm your consultation slot and payment details shortly.</p>
-                                            <Link to="/contact" className="text-primary font-semibold hover:underline">Back to Contact</Link>
-                                        </div>
-                                    ) : (
-                                        <form onSubmit={handleProceedToPayment} className="space-y-6">
+                                    <form onSubmit={handleProceedToPayment} className="space-y-6">
                                             <div>
                                                 <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Basic Details</h3>
                                                 <div className="space-y-3">
@@ -381,7 +370,6 @@ export default function ScheduleConsultation() {
                                                 )}
                                             </div>
                                         </form>
-                                    )}
                                 </div>
                                 <p className="mt-4">
                                     <Link to="/contact" className="text-slate-600 dark:text-slate-400 hover:text-primary text-sm font-medium">← Contact Us</Link>

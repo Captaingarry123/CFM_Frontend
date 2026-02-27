@@ -3,10 +3,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
-import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe, ExternalLink } from 'lucide-react';
+import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe, ExternalLink, Printer } from 'lucide-react';
 import api from '../utils/api';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const COUNTRY_CODE_TO_NAME = {
     '91': 'India',
@@ -74,6 +76,192 @@ const AdminConsultations = () => {
     const [uploading, setUploading] = useState(false);
     const MAX_FILES = 5;
     const selectedCountryName = selectedConsultation ? getCountryNameFromConsultation(selectedConsultation) : '';
+
+    const handlePrintConsultation = () => {
+        if (!selectedConsultation) return;
+        const content = document.getElementById('consultation-print-section');
+        if (!content) return;
+
+        const printWindow = window.open('', '_blank', 'width=900,height=650');
+        if (!printWindow) return;
+
+        printWindow.document.write(`
+            <!doctype html>
+            <html>
+                <head>
+                    <title>Consultation Details</title>
+                    <style>
+                        body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 24px; color: #0f172a; }
+                        h1, h2, h3, h4 { color: #020617; }
+                        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+                        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+                        .label { font-size: 12px; color: #64748b; margin-bottom: 2px; }
+                        .value { font-size: 14px; font-weight: 500; color: #0f172a; }
+                        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+                        th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
+                        th { background-color: #f8fafc; font-weight: 600; }
+                    </style>
+                </head>
+                <body>
+                    ${content.innerHTML}
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+    };
+
+    const handleDownloadConsultation = () => {
+        if (!selectedConsultation) return;
+
+        const id =
+            selectedConsultation.consultationId ||
+            (selectedConsultation._id ? String(selectedConsultation._id).slice(-8) : 'consultation');
+
+        const doc = new jsPDF({
+            orientation: 'p',
+            unit: 'pt',
+            format: 'a4'
+        });
+
+        let cursorY = 40;
+
+        const addSectionTitle = (title) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text(title, 40, cursorY);
+            cursorY += 8;
+            doc.setLineWidth(0.5);
+            doc.line(40, cursorY, 555, cursorY);
+            cursorY += 12;
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+        };
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(15);
+        doc.text(`Consultation Details - ${id}`, 40, cursorY);
+        cursorY += 20;
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+
+        // Initial Booking table
+        addSectionTitle('Initial Booking');
+        const initialRows = [
+            ['Name', selectedConsultation.fullName || ''],
+            ['Email', selectedConsultation.workEmail || ''],
+            ['Phone', selectedConsultation.phone || ''],
+        ];
+        if (selectedCountryName) {
+            initialRows.push(['Country', selectedCountryName]);
+        }
+        initialRows.push([
+            'Preferred Date/Time',
+            `${selectedConsultation.preferredDate || ''} ${selectedConsultation.preferredTime || ''} ${
+                selectedConsultation.timezone || ''
+            }`.trim()
+        ]);
+
+        autoTable(doc, {
+            startY: cursorY,
+            head: [['Field', 'Value']],
+            body: initialRows,
+            theme: 'grid',
+            styles: { fontSize: 9, cellPadding: 4 },
+            headStyles: { fillColor: [0, 170, 219], textColor: 255 },
+            columnStyles: {
+                0: { cellWidth: 140, fontStyle: 'bold' },
+                1: { cellWidth: 380 }
+            }
+        });
+        cursorY = doc.lastAutoTable.finalY + 16;
+
+        // Message section as table
+        if (selectedConsultation.messageNote) {
+            addSectionTitle('Message');
+            autoTable(doc, {
+                startY: cursorY,
+                head: [['Message']],
+                body: [[selectedConsultation.messageNote || 'N/A']],
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 4 },
+                headStyles: { fillColor: [0, 170, 219], textColor: 255 },
+                columnStyles: { 0: { cellWidth: 520 } }
+            });
+            cursorY = doc.lastAutoTable.finalY + 16;
+        }
+
+        // Career details tables
+        if (selectedConsultation.careerDetails) {
+            const cd = selectedConsultation.careerDetails;
+            addSectionTitle('Career Form Details');
+
+            const careerRows = [
+                ['Nationality', cd.nationality || ''],
+                ['Current Rank', cd.currentRank || ''],
+                ['Current Sector', cd.currentSector || ''],
+                ['Target Rank / Path', cd.targetRankCareerPath || ''],
+                ['Most Important Goal', cd.singleMostImportantGoal || ''],
+                ['Transition Sectors', cd.transitionSectors || '']
+            ];
+            if (cd.targetSector) careerRows.push(['Target Sector', cd.targetSector]);
+            if (cd.reasonForTransition) careerRows.push(['Reason for Transition', cd.reasonForTransition]);
+
+            autoTable(doc, {
+                startY: cursorY,
+                head: [['Field', 'Value']],
+                body: careerRows,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 4 },
+                headStyles: { fillColor: [0, 170, 219], textColor: 255 },
+                columnStyles: {
+                    0: { cellWidth: 160, fontStyle: 'bold' },
+                    1: { cellWidth: 360 }
+                }
+            });
+            cursorY = doc.lastAutoTable.finalY + 16;
+
+            if (Array.isArray(cd.certificates) && cd.certificates.filter((c) => c.name).length > 0) {
+                addSectionTitle('Certificates');
+                autoTable(doc, {
+                    startY: cursorY,
+                    head: [['Name', 'Issue Date', 'Expiry Date']],
+                    body: cd.certificates
+                        .filter((c) => c.name)
+                        .map((cert) => [cert.name, cert.issueDate || 'N/A', cert.expiryDate || 'N/A']),
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 3 },
+                    headStyles: { fillColor: [0, 170, 219], textColor: 255 }
+                });
+                cursorY = doc.lastAutoTable.finalY + 16;
+            }
+
+            if (Array.isArray(cd.seaServiceRecords) && cd.seaServiceRecords.filter((r) => r.vesselName).length > 0) {
+                addSectionTitle('Sea Service Records');
+                autoTable(doc, {
+                    startY: cursorY,
+                    head: [['Vessel', 'Type', 'Flag', 'Rank', 'Sign On', 'Sign Off']],
+                    body: cd.seaServiceRecords
+                        .filter((r) => r.vesselName)
+                        .map((r) => [
+                            r.vesselName,
+                            r.vesselType || 'N/A',
+                            r.flagState || 'N/A',
+                            r.rankOnboard || 'N/A',
+                            r.signOn || 'N/A',
+                            r.signOff || 'N/A'
+                        ]),
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 3 },
+                    headStyles: { fillColor: [0, 170, 219], textColor: 255 }
+                });
+                cursorY = doc.lastAutoTable.finalY + 16;
+            }
+        }
+
+        doc.save(`consultation_${id}.pdf`);
+    };
 
     const handleStatusCardClick = (status) => {
         setStatusFilter(status);
@@ -454,15 +642,34 @@ const AdminConsultations = () => {
 
             {/* Modal for Consultation Details */}
             {isModalOpen && selectedConsultation && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto mt-10 sm:mt-16">
                         <div className="p-6 border-b border-slate-200 flex justify-between items-center sticky top-0 bg-white">
                             <h2 className="text-xl font-bold">Consultation Details</h2>
-                            <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-slate-800 text-2xl font-bold">
-                                &times;
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={handlePrintConsultation}
+                                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                                >
+                                    <Printer className="h-4 w-4" />
+                                    <span className="hidden sm:inline">Print</span>
+                                </button>
+                                <button
+                                    onClick={handleDownloadConsultation}
+                                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                                >
+                                    <Download className="h-4 w-4" />
+                                    <span className="hidden sm:inline">Download</span>
+                                </button>
+                                <button
+                                    onClick={() => setIsModalOpen(false)}
+                                    className="ml-2 text-slate-500 hover:text-slate-800 text-2xl font-bold leading-none"
+                                >
+                                    &times;
+                                </button>
+                            </div>
                         </div>
-                        <div className="p-6">
+                        <div id="consultation-print-section" className="p-6">
                             <h3 className="text-lg font-semibold border-b pb-2 mb-4">Initial Booking</h3>
                             <div className="grid grid-cols-2 gap-4 mb-6">
                                 <div><p className="text-sm text-slate-500">Name</p><p className="font-medium">{selectedConsultation.fullName}</p></div>
