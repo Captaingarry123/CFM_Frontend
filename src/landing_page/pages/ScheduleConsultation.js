@@ -109,8 +109,8 @@ export default function ScheduleConsultation() {
             }
 
             const orderResponse = await api.post("/payment/order", {
-                amount: 1,
-                currency: "INR",
+                amount: 159,
+                currency: "USD",
                 notes: {
                     fullName: form.fullName,
                     workEmail: form.workEmail,
@@ -229,8 +229,8 @@ export default function ScheduleConsultation() {
                             <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-8 md:p-10 text-center lg:text-left">
                                 <p className="text-primary font-bold text-sm uppercase tracking-widest mb-3">Consultation Fee</p>
                                 <div className="flex flex-wrap items-baseline justify-center lg:justify-start gap-2 mb-2">
-                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">₹1</span>
-                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">INR</span>
+                                    <span className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">$159</span>
+                                    <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase">USD</span>
                                 </div>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Comprehensive advisory for ambitious maritime leaders.</p>
 
@@ -332,7 +332,7 @@ export default function ScheduleConsultation() {
                                                             isClearable
                                                         />
                                                         <input type="hidden" name="preferredDate" value={form.preferredDate} required readOnly aria-hidden="true" tabIndex={-1} />
-                                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Consultations open from 19 days from today.</p>
+                                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
                                                     </div>
                                                     <div className="space-y-1.5">
                                                         <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Preferred Time</label>
