@@ -44,7 +44,7 @@ const Footer = () => {
                             <div className="flex items-start gap-3">
                                 <span className="material-symbols-outlined text-slate-500 text-sm mt-1">location_on</span>
                                 <p className="text-slate-400 text-sm leading-relaxed">
-                                    12 Maranoa St, Paramatta Park<br />Cairns, Australia
+                                    12 Maranoa St, Paramatta Park<br />Cairns, Australia.
                                 </p>
                             </div>
                             <div>

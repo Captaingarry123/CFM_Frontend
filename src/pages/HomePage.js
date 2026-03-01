@@ -2002,7 +2002,7 @@ const HomePage = () => {
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-slate-500 flex-shrink-0 mt-0.5" />
                   <p className="text-slate-400 text-sm leading-relaxed">
-                    12 Maranoa St, Paramatta Park, Cairns, Australia
+                    12 Maranoa St, Paramatta Park, Cairns, Australia.
                   </p>
                 </div>
                 <div>
