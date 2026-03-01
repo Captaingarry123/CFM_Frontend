@@ -38,4 +38,4 @@ jobs:
             --exclude "dist" \
             --exclude ".env" \
             -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
-            ./build/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/frontend/
+            ./build/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/cfm-group/frontend/
