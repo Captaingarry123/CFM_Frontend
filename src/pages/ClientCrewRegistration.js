@@ -30,119 +30,6 @@ const RANKS = [
   'Deck cadet'
 ];
 
-// Sample form data for each rank – multiple variants per role (3 each) for "Fill sample data" button
-const SAMPLE_VARIANTS = [
-  { fullName: 'Raj Kumar', emailSuffix: '1', phone: '9876543210', countryCode: '+91', nationality: 'India', bloodType: 'O+', religion: 'Hindu', nextOfKin: 'Priya Kumar', nextOfKinRel: 'Spouse', coverall: 'L', shoe: '10', bankName: 'State Bank of India' },
-  { fullName: 'Juan Dela Cruz', emailSuffix: '2', phone: '9123456789', countryCode: '+63', nationality: 'Philippines', bloodType: 'A+', religion: 'Catholic', nextOfKin: 'Maria Dela Cruz', nextOfKinRel: 'Spouse', coverall: 'M', shoe: '9', bankName: 'BPI' },
-  { fullName: 'James Wilson', emailSuffix: '3', phone: '7765432109', countryCode: '+44', nationality: 'United Kingdom', bloodType: 'B+', religion: 'Christian', nextOfKin: 'Sarah Wilson', nextOfKinRel: 'Spouse', coverall: 'XL', shoe: '11', bankName: 'Barclays' }
-];
-
-const getSampleDataForRank = (rank, variantIndex) => {
-  const slug = rank.toLowerCase().replace(/\s+/g, '.');
-  const v = SAMPLE_VARIANTS[variantIndex];
-  return {
-    fullName: v.fullName,
-    email: `sample.${slug}.${v.emailSuffix}@example.com`,
-    phone: v.phone,
-    phoneCountryCode: v.countryCode,
-    rank,
-    nationality: v.nationality,
-    vesselType: 'AHTS',
-    dateOfBirth: '1985-06-15',
-    bloodType: v.bloodType,
-    religion: v.religion,
-    availabilityDate: '2025-04-01',
-    nextOfKinFullName: v.nextOfKin,
-    nextOfKinRelationship: v.nextOfKinRel,
-    nextOfKinPhone: v.phone,
-    nextOfKinPhoneCountryCode: v.countryCode,
-    nextOfKinEmail: `nextofkin.${slug}.${v.emailSuffix}@example.com`,
-    nextOfKinBloodType: v.bloodType,
-    nextOfKinReligion: v.religion,
-    nextOfKinAddress: '123 Sample Street, Dubai, UAE',
-    coverallSize: v.coverall,
-    shoeSize: v.shoe,
-    bankAccountHolderName: v.fullName,
-    bankAccountNumber: '1234567890123456',
-    bankSwiftCode: 'BOMLINBB',
-    bankName: v.bankName,
-    bankAddress: '456 Bank Road, Mumbai, India',
-    seaTimeSummary: `Experienced ${rank} with offshore and vessel experience.`,
-    passportIssueDate: '2020-01-15',
-    passportExpiryDate: '2030-01-15',
-    cdcIssueDate: '2022-03-01',
-    cdcExpiryDate: '2027-03-01',
-    cocIssueDate: '2022-04-01',
-    cocExpiryDate: '2027-04-01',
-    huetIssueDate: '2022-05-01',
-    huetExpiryDate: '2027-05-01',
-    h2sIssueDate: '2022-06-01',
-    h2sExpiryDate: '2027-06-01',
-    stcwIssueDate: '2022-02-01',
-    stcwExpiryDate: '2027-02-01',
-    medicalCertificateIssueDate: '2024-01-01',
-    medicalCertificateExpiryDate: '2025-12-31',
-    gmdssIssueDate: '2022-07-01',
-    gmdssExpiryDate: '2027-07-01',
-    crewType: 'onboard'
-  };
-};
-
-// 3 sample variants per rank (more variety when filling)
-const SAMPLE_BY_RANK = Object.fromEntries(
-  RANKS.map(r => [r, [getSampleDataForRank(r, 0), getSampleDataForRank(r, 1), getSampleDataForRank(r, 2)]])
-);
-
-// One sea service record per rank (for sample fill)
-const getSampleSeaServiceForRank = (rank) => ({
-  imoNumber: '9123456',
-  vesselName: 'MV Sample Vessel',
-  rank,
-  vesselType: 'AHTS',
-  flag: 'Liberia',
-  company: 'Sample Shipping Co',
-  fromDate: '2022-01-01',
-  toDate: '2024-06-30',
-  totalDays: '912',
-  tradingArea: 'Middle East / Asia',
-  reasonSignOff: 'Contract end',
-  grt: '3500',
-  dwt: '5200',
-  engineType: 'Diesel',
-  enginePower: '8000',
-  dpClass: 'DP2',
-  status: 'Completed'
-});
-
-const SAMPLE_SEA_SERVICE_BY_RANK = Object.fromEntries(RANKS.map(r => [r, [getSampleSeaServiceForRank(r)]]));
-
-// Certification field groups (issue + expiry) – used to randomly fill 3 to 5 certs in sample data
-const CERT_GROUPS = [
-  ['passportIssueDate', 'passportExpiryDate'],
-  ['cdcIssueDate', 'cdcExpiryDate'],
-  ['cocIssueDate', 'cocExpiryDate'],
-  ['huetIssueDate', 'huetExpiryDate'],
-  ['h2sIssueDate', 'h2sExpiryDate'],
-  ['stcwIssueDate', 'stcwExpiryDate'],
-  ['medicalCertificateIssueDate', 'medicalCertificateExpiryDate'],
-  ['gmdssIssueDate', 'gmdssExpiryDate']
-];
-
-/** Pick random count between min and max (inclusive), then keep that many cert groups and clear the rest in the sample object */
-const applyRandomCertifications = (sample, minCount = 3, maxCount = 5) => {
-  const copy = { ...sample };
-  const count = minCount + Math.floor(Math.random() * (maxCount - minCount + 1));
-  const shuffled = [...CERT_GROUPS].sort(() => Math.random() - 0.5);
-  const toKeep = new Set(shuffled.slice(0, count).flat());
-  CERT_GROUPS.forEach(([issue, expiry]) => {
-    if (!toKeep.has(issue)) {
-      copy[issue] = '';
-      copy[expiry] = '';
-    }
-  });
-  return copy;
-};
-
 const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']
 
 const TANKERS_ENERGY_VESSELS = ['VLCC', 'ULCC', 'Aframax', 'Suezmax', 'Panamax', 'LR1', 'LR2', 'MR', 'SR', 'LNGC', 'LPGC', 'FSO', 'FPSO', 'FLNG', 'FPU', 'FSRU', 'COT', 'CT', 'OBO'];
@@ -477,7 +364,7 @@ const ClientCrewRegistration = () => {
   const { user, logout, loading: authLoading } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const vesselId = location.state?.vesselId;
-  const { register, handleSubmit, formState: { errors }, watch, reset, trigger, getValues } = useForm({
+  const { register, handleSubmit, formState: { errors }, watch, reset, trigger } = useForm({
     mode: 'onChange', // Validate on change for real-time validation
     reValidateMode: 'onChange' // Re-validate on change
   });
@@ -1290,47 +1177,6 @@ const ClientCrewRegistration = () => {
     setIsExcelModalOpen(false);
   };
 
-  // Fill form with sample data for the selected rank (one of each role). Pass rank when called from Rank onChange for immediate auto-fill.
-  const handleFillSampleData = useCallback(async (rankOverride) => {
-    const currentRank = rankOverride ?? getValues('rank');
-    if (!currentRank) {
-      if (!rankOverride) toast.error('Please select a rank first');
-      return;
-    }
-    const samples = SAMPLE_BY_RANK[currentRank];
-    const sampleSeaService = SAMPLE_SEA_SERVICE_BY_RANK[currentRank];
-    if (!samples || samples.length === 0) {
-      toast.error('No sample data for this rank');
-      return;
-    }
-    // Pick random variant (3 per role)
-    const sample = samples[Math.floor(Math.random() * samples.length)];
-    // Certification Details: randomly keep 3 to 5 cert types, clear the rest
-    const sampleWithRandomCerts = applyRandomCertifications(sample, 3, 5);
-    reset(sampleWithRandomCerts);
-    setSeaServiceRecords(sampleSeaService ? [...sampleSeaService] : []);
-    // Optionally load sample PDFs if available
-    try {
-      const [cvRes, passportRes] = await Promise.all([
-        fetch(`${process.env.PUBLIC_URL || ''}/samples/sample-cv.pdf`),
-        fetch(`${process.env.PUBLIC_URL || ''}/samples/sample-passport.pdf`)
-      ]);
-      if (cvRes.ok && passportRes.ok) {
-        const [cvBlob, passportBlob] = await Promise.all([cvRes.blob(), passportRes.blob()]);
-        setUploadedFiles(prev => ({
-          ...prev,
-          cv: new File([cvBlob], 'sample-cv.pdf', { type: 'application/pdf' }),
-          passport: new File([passportBlob], 'sample-passport.pdf', { type: 'application/pdf' })
-        }));
-        toast.success(`Sample data filled for ${currentRank}. CV and Passport loaded.`);
-      } else {
-        toast.success(`Sample data filled for ${currentRank}. Please upload CV and Passport.`);
-      }
-    } catch {
-      toast.success(`Sample data filled for ${currentRank}. Please upload CV and Passport.`);
-    }
-  }, [getValues, reset]);
-
   const onSubmit = async (data) => {
     try {
       setIsSubmitting(true);
@@ -1849,32 +1695,17 @@ const ClientCrewRegistration = () => {
                       {errors.phoneCountryCode && <p className="text-red-500 text-xs mt-1">{errors.phoneCountryCode.message}</p>}
                       </div>
 
-                      <div className="md:col-span-2">
-                        <div className="flex flex-wrap items-end gap-3">
-                          <div className="flex-1 min-w-[200px]">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
-                            <select
-                              {...register('rank', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              defaultValue=""
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value) handleFillSampleData(value);
-                              }}
-                            >
-                              <option value="" disabled className="text-gray-500">Select rank</option>
-                              {RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
-                            </select>
-                            {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handleFillSampleData}
-                            className="px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1 transition-colors"
-                          >
-                            Fill sample data (1 per role)
-                          </button>
-                        </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
+                        <select
+                          {...register('rank', { required: 'Required' })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                          defaultValue=""
+                        >
+                          <option value="" disabled className="text-gray-500">Select rank</option>
+                          {RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
+                        </select>
+                        {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
                       </div>
 
                       <div>
