@@ -70,7 +70,7 @@ const CareersPage = () => {
             </div>
 
             <main className="w-full py-8 md:py-12 relative z-10">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-10 md:mb-16 flex flex-col items-center">
                         <div className="inline-block px-4 py-1.5 mb-6 rounded-full bg-primary/5 text-primary/70 dark:text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-[0.2em]">
                             Careers at Crewdex

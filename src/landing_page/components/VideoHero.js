@@ -19,7 +19,7 @@ const HeroCarousel = () => {
 
             {/* Content Overlay */}
             <div className="absolute inset-0 flex items-center">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
                     <div className="max-w-2xl transform transition-all duration-1000 translate-x-0 opacity-100">
                         <span className="inline-block px-4 py-1.5 rounded-full bg-primary/20 backdrop-blur-md border border-white/30 text-white text-xs font-bold uppercase tracking-widest mb-6 shadow-lg">
                             Maritime Excellence

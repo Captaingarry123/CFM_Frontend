@@ -1,16 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Shield, BarChart3, Globe, Users, Zap, Anchor } from 'lucide-react';
 
 export default function Advisory() {
     const navigate = useNavigate();
+    const [trackConsultationId, setTrackConsultationId] = useState("");
     const goToBookConsultationPage = () => navigate("/schedule-consultation");
     const goToScheduleConsultation = () => navigate("/schedule-consultation");
+    const handleTrackConsultation = (e) => {
+        e.preventDefault();
+        const id = trackConsultationId.trim();
+        if (!id) return;
+        navigate(`/track-consultation?cid=${encodeURIComponent(id)}`);
+    };
     return (
         <main className="bg-white text-slate-900 overflow-hidden min-h-screen">
             {/* Career Advisory Hero - Cinematic Full-Width Image */}
             <section className="relative w-full overflow-hidden bg-white pt-10 pb-4">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="relative rounded-[3rem] md:rounded-[4rem] overflow-hidden shadow-2xl border border-slate-100 group">
                         <div className="absolute inset-0 bg-blue-600/5 z-10 pointer-events-none"></div>
                         <img
@@ -47,16 +54,48 @@ export default function Advisory() {
                             <span className="material-symbols-outlined text-sm">calendar_month</span>
                         </Link>
                     </div>
+
+                    {/* Track your consultation documents */}
+                    <div className="mt-8 sm:mt-10 pb-6 max-w-2xl mx-auto">
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-8">
+                            <div className="flex items-center gap-3 mb-3">
+                                <span className="material-symbols-outlined text-primary text-2xl">search</span>
+                                <h3 className="text-lg font-bold text-slate-900">Track your consultation documents</h3>
+                            </div>
+                            <p className="text-slate-600 text-sm mb-5">
+                                Enter your 8-digit Consultation ID to view documents shared for your session.
+                            </p>
+                            <form onSubmit={handleTrackConsultation} className="flex flex-col sm:flex-row gap-3">
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    value={trackConsultationId}
+                                    onChange={(e) => setTrackConsultationId(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                                    placeholder="e.g. 12345678"
+                                    className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary focus:border-primary transition-all text-slate-900 placeholder:text-slate-400 placeholder:italic"
+                                    maxLength={8}
+                                />
+                                <button
+                                    type="submit"
+                                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shrink-0"
+                                >
+                                    <span className="material-symbols-outlined text-lg">search</span>
+                                    Search
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </section>
 
             {/* Problem Recognition Section */}
             <section id="problem" className="py-32 bg-slate-50 relative overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
                         <div className="relative">
                             <img
-                                src="/images/skynav.jpg"
+                                src="/images/path.jpeg"
                                 alt="Maritime Professional"
                                 className="rounded-[2.5rem] shadow-2xl transition-all duration-1000"
                             />
@@ -87,7 +126,7 @@ export default function Advisory() {
 
             {/* What You Will Receive - Visual Gallery */}
             <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-3xl mx-auto mb-20">
                         <h2 className="text-4xl md:text-6xl font-black text-slate-900 mb-6 tracking-tight">
                             What Our Career <br />
@@ -162,22 +201,9 @@ export default function Advisory() {
                 </div>
             </section>
 
-            {/* Why Crewdex - Gallery Section */}
-            <section className="py-16 relative overflow-hidden bg-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="relative rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-slate-100 group">
-                        <img
-                            src="/images/WhyMaritime.jpeg"
-                            alt="Why Maritime Professionals Trust Us"
-                            className="w-full h-auto object-contain transform scale-100 hover:scale-105 transition-transform duration-[3000ms]"
-                        />
-                    </div>
-                </div>
-            </section>
-
             {/* Pricing Section */}
             <section className="py-20 bg-white">
-                <div className="max-w-4xl mx-auto px-4">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">
                             Professional Career Consultation
@@ -228,7 +254,7 @@ export default function Advisory() {
 
             {/* Trust & Professional Positioning */}
             <section className="py-32 bg-slate-50 text-center">
-                <div className="max-w-4xl mx-auto px-4">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="text-4xl font-black text-slate-900 mb-8 tracking-tight">Built for Serious Maritime Professionals</h2>
                     <p className="text-xl text-slate-600 font-medium leading-relaxed mb-10 text-balance">
                         Crewdex supports maritime professionals globally by providing structured career support, professional guidance, and access to international opportunities. Our mission is to help crew not only find jobs, but build long-term, successful maritime careers.
@@ -238,8 +264,8 @@ export default function Advisory() {
             </section>
 
             {/* Final CTA */}
-            <section className="py-32 px-4 bg-white">
-                <div className="max-w-5xl mx-auto">
+            <section className="py-32 px-4 sm:px-6 lg:px-8 bg-white">
+                <div className="max-w-[1800px] mx-auto">
                     <div className="bg-gradient-to-br from-[#0d1d31] to-[#091623] rounded-[4rem] p-12 lg:p-24 relative overflow-hidden text-center border border-white/5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.5)] transform hover:scale-[1.005] transition-all duration-1000">
                         {/* Dynamic Background Glows */}
                         <div className="absolute top-0 -right-20 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
@@ -269,7 +295,7 @@ export default function Advisory() {
 
             {/* Disclaimer Footer Note */}
             <section className="py-12 bg-white border-t border-slate-100">
-                <div className="max-w-7xl mx-auto px-4 text-center">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em] leading-relaxed">
                         Consultations are conducted by experienced maritime professionals. <br />
                         Crewdex provides career advisory services and does not guarantee employment outcomes.

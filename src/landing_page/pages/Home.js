@@ -23,7 +23,7 @@ export default function Home() {
 
             {/* About Section */}
             <section className="py-12 lg:py-14">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div className="order-2 lg:order-1 relative flex items-center justify-center">
                             <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl bg-slate-900 group">
@@ -82,7 +82,7 @@ export default function Home() {
 
             {/* Hero Section */}
             <section className="relative overflow-hidden pt-12 pb-16 lg:pt-20 lg:pb-24">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div className="max-w-2xl">
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 text-primary text-xs font-bold uppercase tracking-wider mb-4 dark:bg-white/5 dark:text-white dark:border-white/10">
@@ -136,7 +136,7 @@ export default function Home() {
 
             {/* Compliance Section */}
             <section className="py-16 lg:py-24">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col lg:flex-row gap-16 items-start">
                         <div className="lg:w-1/3 sticky top-32">
                             <h2 className="text-4xl font-bold font-display mb-6 text-primary dark:text-white">
@@ -232,7 +232,7 @@ export default function Home() {
 
             {/* Advanced ATS */}
             <section className="pt-2 pb-12 lg:pt-4 lg:pb-16">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid lg:grid-cols-12 gap-12 items-center">
                         <div className="lg:col-span-5 space-y-6">
                             <h3 className="text-3xl font-display font-medium text-primary dark:text-white">Advanced Applicant Tracking System</h3>
@@ -293,7 +293,7 @@ export default function Home() {
 
             {/* CTA Section */}
             <section className="py-12">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="bg-gradient-to-br from-primary to-primary/90 rounded-3xl p-10 lg:p-16 relative overflow-hidden text-center">
                         <div className="absolute top-0 right-0 p-8 opacity-10">
                             <span className="material-symbols-outlined text-[200px]">hub</span>

@@ -1,6 +1,6 @@
 export default function Finance() {
     return (
-        <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 bg-background-light dark:bg-background-dark">
+        <main className="mx-auto max-w-[1800px] px-4 sm:px-6 lg:px-8 py-8 bg-background-light dark:bg-background-dark">
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
                 <div className="space-y-6">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-white/10 dark:text-white text-xs font-bold uppercase tracking-wider">

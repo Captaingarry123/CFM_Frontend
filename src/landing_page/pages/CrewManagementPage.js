@@ -5,7 +5,7 @@ export default function CrewManagementPage() {
         <div className="bg-background-light dark:bg-background-dark">
             {/* Hero / Header Section for the page */}
             <div className="py-12 lg:py-16 bg-gradient-to-b from-white to-background-light dark:from-background-dark dark:to-background-dark">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col lg:flex-row items-center gap-12">
                     <div className="flex flex-col gap-8 flex-1 text-center lg:text-left">
                         <div className="flex flex-col gap-4">
@@ -46,7 +46,7 @@ export default function CrewManagementPage() {
 
             {/* Additional info section to make it look premium */}
             <section className="py-16 bg-white dark:bg-background-dark border-t border-primary/5">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
                         <div className="relative group overflow-hidden rounded-[2rem] shadow-2xl border border-primary/5 aspect-square lg:aspect-video lg:order-1 order-2">
                             <img

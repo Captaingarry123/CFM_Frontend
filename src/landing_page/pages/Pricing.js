@@ -270,7 +270,7 @@ export default function CrewdexPricing() {
           minHeight: "100vh",
           background: "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #eef2ff 100%)",
           fontFamily: "'DM Sans', 'Segoe UI', sans-serif",
-          padding: "72px 24px 96px",
+          padding: "72px 0 96px",
           color: "#0f172a",
         }}
       >
@@ -289,6 +289,7 @@ export default function CrewdexPricing() {
           .toggle-on::after { transform: translateX(22px); }
         `}</style>
 
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <div
@@ -354,7 +355,7 @@ export default function CrewdexPricing() {
         </div>
 
         {/* Top row: 3 cards (Starter, Basic, Professional) */}
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 md:mb-8 items-stretch">
+        <div className="max-w-[1800px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 md:mb-8 items-stretch">
           {plans.filter((p) => !p.isEnterprise).map((plan) => (
             <div
               key={plan.id}
@@ -483,7 +484,7 @@ export default function CrewdexPricing() {
           const plan = plans.find((p) => p.isEnterprise);
           if (!plan) return null;
           return (
-            <div className="max-w-6xl mx-auto mb-16">
+            <div className="max-w-[1800px] mx-auto mb-16">
               <div
                 className="pricing-card rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col"
                 style={{
@@ -578,6 +579,7 @@ export default function CrewdexPricing() {
             </Link>
             {" "}&#8212; we&apos;re happy to find the right plan for your operation.
           </p>
+        </div>
         </div>
       </div>
     </main>
