@@ -107,7 +107,7 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
     if (formData.fromDate && formData.toDate) {
       const fromDate = new Date(formData.fromDate);
       const toDate = new Date(formData.toDate);
-      
+
       // Check if dates are valid
       if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime())) {
         // Ensure toDate is after fromDate
@@ -117,7 +117,7 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
           // Convert to days (add 1 to include both start and end dates)
           // Example: Jan 1 to Jan 1 = 1 day, Jan 1 to Jan 2 = 2 days
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-          
+
           setFormData(prev => ({ ...prev, totalDays: String(diffDays) }));
         } else {
           // If toDate is before fromDate, clear totalDays
@@ -376,58 +376,73 @@ const ClientCrewRegistration = () => {
   const [currentSection, setCurrentSection] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const formContainerRef = React.useRef(null);
-  
+
   // Sea Service Records State
   const [seaServiceRecords, setSeaServiceRecords] = useState([]);
   const [editingRecordIndex, setEditingRecordIndex] = useState(null);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
-  
+
   // General Crew option state
   const [isGeneralCrew, setIsGeneralCrew] = useState(false);
-  
+
+  // Assign Vessel state
+  const [clientVessels, setClientVessels] = useState([]);
+  const [isAssignVessel, setIsAssignVessel] = useState(false);
+  const [selectedAssignVessel, setSelectedAssignVessel] = useState('');
+
   // Watch form values to update submit button state
   const formValues = watch();
 
   // Open modal on component mount
   useEffect(() => {
     setIsModalOpen(true);
+    fetchClientVessels();
   }, []);
+
+  const fetchClientVessels = async () => {
+    try {
+      const response = await api.get('/client/my-fleet');
+      setClientVessels(response.data?.vessels || []);
+    } catch (error) {
+      console.error('Error fetching vessels for assignment:', error);
+    }
+  };
 
   // Function to check if all required fields are filled
   const areAllRequiredFieldsFilled = () => {
-    
+
     // Check Personal Information (Section 0)
     const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'bloodType', 'religion', 'availabilityDate'];
     const hasAllPersonal = personalFields.every(field => {
       const value = formValues[field];
       return value !== undefined && value !== null && value !== '';
     });
-    
+
     // Check Next of Kin Details (Section 1)
     const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinBloodType', 'nextOfKinReligion', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
     const hasAllNextOfKin = nextOfKinFields.every(field => {
       const value = formValues[field];
       return value !== undefined && value !== null && value !== '';
     });
-    
+
     // Check Bank Account Details (Section 2)
     const bankAccountFields = ['bankAccountHolderName', 'bankAccountNumber', 'bankName', 'bankAddress'];
     const hasAllBankAccount = bankAccountFields.every(field => {
       const value = formValues[field];
       return value !== undefined && value !== null && value !== '';
     });
-    
+
     // Check Required Documents (Section 5)
     const requiredDocs = ['cv', 'passport'];
     const hasAllDocs = requiredDocs.every(doc => uploadedFiles[doc]);
-    
+
     return hasAllPersonal && hasAllNextOfKin && hasAllBankAccount && hasAllDocs;
   };
 
   // Function to validate current section before moving to next
   const validateCurrentSection = async () => {
     const formValues = watch();
-    
+
     switch (currentSection) {
       case 0: // Personal Information
         const personalFields = ['fullName', 'email', 'phone', 'phoneCountryCode', 'rank', 'nationality', 'dateOfBirth', 'bloodType', 'religion', 'availabilityDate'];
@@ -436,13 +451,13 @@ const ClientCrewRegistration = () => {
           const value = formValues[field];
           return value !== undefined && value !== null && value !== '';
         });
-        
+
         if (!hasAllPersonalValues) {
           await trigger(personalFields);
           toast.error('Please fill all required fields in Personal Information');
           return false;
         }
-        
+
         // Validate format if values exist
         const personalValid = await trigger(personalFields);
         if (!personalValid) {
@@ -450,7 +465,7 @@ const ClientCrewRegistration = () => {
           return false;
         }
         return true;
-        
+
       case 1: // Next of Kin Details
         const nextOfKinFields = ['nextOfKinFullName', 'nextOfKinRelationship', 'nextOfKinPhone', 'nextOfKinPhoneCountryCode', 'nextOfKinBloodType', 'nextOfKinReligion', 'nextOfKinAddress', 'coverallSize', 'shoeSize'];
         // Check if all fields have values first
@@ -458,13 +473,13 @@ const ClientCrewRegistration = () => {
           const value = formValues[field];
           return value !== undefined && value !== null && value !== '';
         });
-        
+
         if (!hasAllNextOfKinValues) {
           await trigger(nextOfKinFields);
           toast.error('Please fill all required fields in Next of Kin Details and Uniform Details');
           return false;
         }
-        
+
         // Validate format if values exist
         const nextOfKinValid = await trigger(nextOfKinFields);
         if (!nextOfKinValid) {
@@ -472,7 +487,7 @@ const ClientCrewRegistration = () => {
           return false;
         }
         return true;
-        
+
       case 2: // Bank Account Details
         const bankAccountFields = ['bankAccountHolderName', 'bankAccountNumber', 'bankName', 'bankAddress'];
         // Check if all fields have values first
@@ -480,13 +495,13 @@ const ClientCrewRegistration = () => {
           const value = formValues[field];
           return value !== undefined && value !== null && value !== '';
         });
-        
+
         if (!hasAllBankAccountValues) {
           await trigger(bankAccountFields);
           toast.error('Please fill all required fields in Bank Account Details');
           return false;
         }
-        
+
         // Validate format if values exist
         const bankAccountValid = await trigger(bankAccountFields);
         if (!bankAccountValid) {
@@ -494,15 +509,15 @@ const ClientCrewRegistration = () => {
           return false;
         }
         return true;
-        
+
       case 3: // Professional Information - Part 2
         // Sea Time Summary is now optional, no validation needed
         return true;
-        
+
       case 4: // Certification Details
         // All certification fields are now optional, no validation needed
         return true;
-        
+
       case 5: // Documents - Part 1 (Required Documents)
         const requiredDocs = ['cv', 'passport'];
         const missingDocs = requiredDocs.filter(doc => !uploadedFiles[doc]);
@@ -515,10 +530,10 @@ const ClientCrewRegistration = () => {
           return false;
         }
         return true;
-        
+
       case 6: // Documents - Part 2 (All optional, no validation needed)
         return true;
-        
+
       default:
         return true;
     }
@@ -593,7 +608,7 @@ const ClientCrewRegistration = () => {
 
   const cvDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'cv'),
-    accept: { 
+    accept: {
       'application/msword': ['.doc'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
     },
@@ -697,26 +712,25 @@ const ClientCrewRegistration = () => {
 
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
-    
+
     // Different accepted formats text
     const pdfOnlyFields = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
-    const acceptedFormats = fieldName === 'cv' 
+    const acceptedFormats = fieldName === 'cv'
       ? 'DOC, DOCX'
       : pdfOnlyFields.includes(fieldName)
-      ? 'PDF only'
-      : 'PDF, JPG, PNG';
-    
+        ? 'PDF only'
+        : 'PDF, JPG, PNG';
+
     if (compact) {
       return (
         <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${
-            isDragActive
+          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${isDragActive
               ? 'border-blue-400 bg-blue-50'
               : uploadedFiles[fieldName]
-              ? 'border-green-500 bg-green-50'
-              : 'border-gray-300 hover:border-gray-400'
-          }`}
+                ? 'border-green-500 bg-green-50'
+                : 'border-gray-300 hover:border-gray-400'
+            }`}
         >
           <input {...getInputProps()} />
           <Upload className="mx-auto h-4 w-4 text-gray-400 mb-0.5" />
@@ -738,13 +752,12 @@ const ClientCrewRegistration = () => {
     return (
       <div
         {...getRootProps()}
-        className={`border-2 border-dashed rounded-lg p-3 text-center cursor-pointer transition-colors ${
-          isDragActive
+        className={`border-2 border-dashed rounded-lg p-3 text-center cursor-pointer transition-colors ${isDragActive
             ? 'border-blue-400 bg-blue-50'
             : uploadedFiles[fieldName]
-            ? 'border-green-500 bg-green-50'
-            : 'border-gray-300 hover:border-gray-400'
-        }`}
+              ? 'border-green-500 bg-green-50'
+              : 'border-gray-300 hover:border-gray-400'
+          }`}
       >
         <input {...getInputProps()} />
         <Upload className="mx-auto h-6 w-6 text-gray-400 mb-1" />
@@ -780,44 +793,44 @@ const ClientCrewRegistration = () => {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target.result);
-        
+
         // Security: Use safe read function
         const workbook = safeReadExcel(data.buffer);
-        
+
         // Get first sheet
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
-        
+
         // Security: Use safe conversion function
         const jsonData = safeSheetToJson(worksheet, { header: 1, defval: '' });
-        
+
         console.log('Excel data:', jsonData);
-        
+
         if (jsonData.length < 1) {
           toast.error('Excel file is empty');
           return;
         }
-        
+
         // Find the actual header row (skip title rows)
         // Look for a row that has multiple meaningful column headers
         let headerRowIndex = 0;
         let headers = [];
-        
+
         for (let i = 0; i < Math.min(5, jsonData.length); i++) {
           const potentialHeaders = jsonData[i].map(h => String(h || '').trim());
           // Count how many non-empty headers we have
           const nonEmptyCount = potentialHeaders.filter(h => h.length > 0).length;
-          
+
           // Check if this row looks like headers (has multiple meaningful words)
           const hasHeaderKeywords = potentialHeaders.some(h => {
             const lowerH = h.toLowerCase();
-            return lowerH.includes('vessel') || lowerH.includes('rank') || 
-                   lowerH.includes('company') || lowerH.includes('date') ||
-                   lowerH.includes('from') || lowerH.includes('to') ||
-                   lowerH.includes('engine') || lowerH.includes('dwt') ||
-                   lowerH.includes('type') || lowerH.includes('power');
+            return lowerH.includes('vessel') || lowerH.includes('rank') ||
+              lowerH.includes('company') || lowerH.includes('date') ||
+              lowerH.includes('from') || lowerH.includes('to') ||
+              lowerH.includes('engine') || lowerH.includes('dwt') ||
+              lowerH.includes('type') || lowerH.includes('power');
           });
-          
+
           // If this row has multiple columns and looks like headers, use it
           if (nonEmptyCount >= 3 && hasHeaderKeywords) {
             headerRowIndex = i;
@@ -825,14 +838,14 @@ const ClientCrewRegistration = () => {
             break;
           }
         }
-        
+
         // If we didn't find a good header row, use the first row
         if (headers.length === 0 || headers.every(h => !h)) {
           headers = jsonData[0].map(h => String(h || '').trim());
         }
-        
+
         console.log('Excel headers (row ' + (headerRowIndex + 1) + '):', headers);
-        
+
         // More flexible column detection - check for partial matches
         // Prioritize exact matches, then partial matches
         const findColumnIndex = (patterns) => {
@@ -848,22 +861,22 @@ const ClientCrewRegistration = () => {
               return idx;
             }
           }
-          
+
           // Then try partial match (contains) - but be more specific for date columns
           for (const pattern of patterns) {
             const idx = headers.findIndex(h => {
               const lowerH = String(h).toLowerCase().trim();
               const lowerPattern = pattern.toLowerCase().trim();
-              
+
               // For date columns, require "date" keyword to avoid false matches
               if (pattern.includes('date') || pattern.includes('joined') || pattern.includes('signed')) {
                 if (!lowerH.includes('date')) return false;
                 // Must also contain joined/signed/from/to/start/end
-                return lowerH.includes('joined') || lowerH.includes('signed') || 
-                       lowerH.includes('from') || lowerH.includes('to') ||
-                       lowerH.includes('start') || lowerH.includes('end');
+                return lowerH.includes('joined') || lowerH.includes('signed') ||
+                  lowerH.includes('from') || lowerH.includes('to') ||
+                  lowerH.includes('start') || lowerH.includes('end');
               }
-              
+
               return lowerH.includes(lowerPattern);
             });
             if (idx >= 0) {
@@ -873,7 +886,7 @@ const ClientCrewRegistration = () => {
           }
           return -1;
         };
-        
+
         // Find column indices with multiple pattern options - matching Excel format
         const imoNumberIdx = findColumnIndex(['imo number', 'imo', 'imo no']);
         const vesselNameIdx = findColumnIndex(['vessel name', 'vessel', 'ship name', 'ship', 'vesselname']);
@@ -893,37 +906,37 @@ const ClientCrewRegistration = () => {
         const enginePowerIdx = findColumnIndex(['engine power', 'power', 'kw', 'hp', 'kilowatt', 'horsepower', 'engine kw', 'engine hp']);
         const dpClassIdx = findColumnIndex(['dp class', 'dp', 'dynamic positioning']);
         const statusIdx = findColumnIndex(['status', 'state']);
-        
+
         console.log('Column indices:', {
           imoNumberIdx, vesselNameIdx, rankIdx, vesselTypeIdx, flagIdx,
           companyIdx, fromDateIdx, toDateIdx, totalDaysIdx, tradingAreaIdx,
           reasonSignOffIdx, grtIdx, dwtIdx, engineTypeIdx, enginePowerIdx,
           dpClassIdx, statusIdx
         });
-        
+
         const records = [];
-        
+
         // Process data rows (skip header row and any title rows before it)
         const startRow = headerRowIndex + 1;
-        
+
         console.log(`Processing rows from index ${startRow} to ${jsonData.length - 1}`);
-        
+
         for (let i = startRow; i < jsonData.length; i++) {
           const row = jsonData[i];
           if (!row || row.length === 0) {
             console.log(`Row ${i}: Empty row, skipping`);
             continue;
           }
-          
+
           // Skip if all cells are empty
           const hasData = row.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== '');
           if (!hasData) {
             console.log(`Row ${i}: No data, skipping`);
             continue;
           }
-          
+
           console.log(`Row ${i} data:`, row);
-          
+
           // Helper function to get cell value
           const getCellValue = (idx) => {
             if (idx < 0 || idx >= row.length) return '';
@@ -931,18 +944,18 @@ const ClientCrewRegistration = () => {
             if (value === null || value === undefined) return '';
             return String(value).trim();
           };
-          
+
           // Parse dates with better handling
           const parseDate = (idx) => {
             if (idx < 0 || idx >= row.length || !row[idx]) return '';
-            
+
             const dateValue = row[idx];
-            
+
             // If it's already a Date object
             if (dateValue instanceof Date) {
               return dateValue.toISOString().split('T')[0];
             }
-            
+
             // If it's a number (Excel serial date)
             if (typeof dateValue === 'number') {
               try {
@@ -956,7 +969,7 @@ const ClientCrewRegistration = () => {
                 console.warn('Date parsing error:', e);
               }
             }
-            
+
             // Try to parse as string date
             const dateStr = String(dateValue).trim();
             if (dateStr) {
@@ -967,7 +980,7 @@ const ClientCrewRegistration = () => {
                 /^\d{2}-\d{2}-\d{4}$/, // MM-DD-YYYY
                 /^\d{4}\/\d{2}\/\d{2}$/ // YYYY/MM/DD
               ];
-              
+
               for (const format of dateFormats) {
                 if (format.test(dateStr)) {
                   const parsed = new Date(dateStr);
@@ -976,14 +989,14 @@ const ClientCrewRegistration = () => {
                   }
                 }
               }
-              
+
               // Return as-is if it looks like a date string
               return dateStr;
             }
-            
+
             return '';
           };
-          
+
           const record = {
             imoNumber: getCellValue(imoNumberIdx),
             vesselName: getCellValue(vesselNameIdx),
@@ -1003,30 +1016,30 @@ const ClientCrewRegistration = () => {
             dpClass: getCellValue(dpClassIdx),
             status: getCellValue(statusIdx)
           };
-          
+
           console.log(`Row ${i} parsed record:`, record);
-          
+
           // Check if record has any meaningful data
           // Convert totalDays to string/number check
           const totalDaysValue = record.totalDays;
           const hasTotalDays = totalDaysValue && String(totalDaysValue).trim() !== '' && totalDaysValue !== '0' && totalDaysValue !== 0;
-          
+
           const hasAnyData = (record.imoNumber && record.imoNumber.trim() !== '') ||
-                            (record.vesselName && record.vesselName.trim() !== '') ||
-                            (record.rank && record.rank.trim() !== '') ||
-                            (record.vesselType && record.vesselType.trim() !== '') ||
-                            (record.company && record.company.trim() !== '') ||
-                            (record.fromDate && record.fromDate.trim() !== '') ||
-                            (record.toDate && record.toDate.trim() !== '') ||
-                            hasTotalDays ||
-                            (record.flag && record.flag.trim() !== '') ||
-                            (record.tradingArea && record.tradingArea.trim() !== '') ||
-                            (record.grt && record.grt.trim() !== '') ||
-                            (record.dwt && record.dwt.trim() !== '') ||
-                            (record.engineType && record.engineType.trim() !== '') ||
-                            (record.enginePower && record.enginePower.trim() !== '') ||
-                            (record.status && record.status.trim() !== '');
-          
+            (record.vesselName && record.vesselName.trim() !== '') ||
+            (record.rank && record.rank.trim() !== '') ||
+            (record.vesselType && record.vesselType.trim() !== '') ||
+            (record.company && record.company.trim() !== '') ||
+            (record.fromDate && record.fromDate.trim() !== '') ||
+            (record.toDate && record.toDate.trim() !== '') ||
+            hasTotalDays ||
+            (record.flag && record.flag.trim() !== '') ||
+            (record.tradingArea && record.tradingArea.trim() !== '') ||
+            (record.grt && record.grt.trim() !== '') ||
+            (record.dwt && record.dwt.trim() !== '') ||
+            (record.engineType && record.engineType.trim() !== '') ||
+            (record.enginePower && record.enginePower.trim() !== '') ||
+            (record.status && record.status.trim() !== '');
+
           console.log(`Row ${i} validation check:`, {
             vesselName: record.vesselName,
             rank: record.rank,
@@ -1038,7 +1051,7 @@ const ClientCrewRegistration = () => {
             hasAnyData: hasAnyData,
             willAccept: hasAnyData
           });
-          
+
           // Accept record if it has any meaningful data
           if (hasAnyData) {
             records.push(record);
@@ -1047,14 +1060,14 @@ const ClientCrewRegistration = () => {
             console.log(`Row ${i}: Record rejected - no meaningful data`);
           }
         }
-        
+
         console.log('Parsed records:', records);
-        
+
         if (records.length === 0) {
           toast.error('No valid sea service records found in Excel file. Please ensure your Excel has columns like: Vessel Name, Rank, Company, etc.');
           return;
         }
-        
+
         // Add records to existing records
         setSeaServiceRecords(prev => [...prev, ...records]);
         toast.success(`Successfully imported ${records.length} sea service record(s) from Excel`);
@@ -1184,7 +1197,7 @@ const ClientCrewRegistration = () => {
       console.log('Form data:', data);
       console.log('Uploaded files:', Object.keys(uploadedFiles));
       console.log('Sea service records:', seaServiceRecords);
-      
+
       // Check if auth is still loading
       if (authLoading) {
         console.log('[CREW REGISTRATION] Auth still loading, waiting...');
@@ -1192,7 +1205,7 @@ const ClientCrewRegistration = () => {
         setIsSubmitting(false);
         return;
       }
-      
+
       const missingDocs = REQUIRED_DOCUMENTS.filter(doc => !uploadedFiles[doc]);
       if (missingDocs.length > 0) {
         console.log('Missing required documents:', missingDocs);
@@ -1210,7 +1223,13 @@ const ClientCrewRegistration = () => {
             if (validValues.includes(data[key])) {
               formData.append(key, data[key]);
             }
-            // Skip invalid values silently
+            // Handle 'assign_vessel' and 'general' mapping back to backend requirements
+          } else if (key === 'crewType') {
+            if (data[key] === 'assign_vessel' || data[key] === 'general') {
+              formData.append('crewType', 'onboard');
+            } else {
+              formData.append('crewType', data[key]);
+            }
           } else {
             formData.append(key, data[key]);
           }
@@ -1232,21 +1251,22 @@ const ClientCrewRegistration = () => {
       // Add vesselId and clientId if available (for client-created crew)
       // CRITICAL: Always send clientId when registering from /client/crew/register
       // This ensures crew is marked as clientCreated: true and excluded from "Available Crew" list
-      if (vesselId) {
-        formData.append('vesselId', vesselId);
+      const actualVesselId = isAssignVessel ? selectedAssignVessel : vesselId;
+      if (actualVesselId) {
+        formData.append('vesselId', actualVesselId);
       }
-      
+
       // Always send clientId when registering from client portal (this route requires authentication)
       // This ensures crew is marked as clientCreated: true and only shows in vessel crew list
       // Check both _id and id (MongoDB sometimes returns id as virtual field)
       const clientId = user?._id || user?.id;
-      
+
       if (!clientId) {
         console.error('[CREW REGISTRATION] User not found - cannot register crew without clientId');
         console.error('[CREW REGISTRATION] User object:', user);
         console.error('[CREW REGISTRATION] Auth loading:', authLoading);
         console.error('[CREW REGISTRATION] User type:', typeof user);
-        
+
         // Check if user is actually null/undefined
         if (!user) {
           toast.error('User session expired. Please login again.');
@@ -1256,30 +1276,30 @@ const ClientCrewRegistration = () => {
         setIsSubmitting(false);
         return;
       }
-      
+
       formData.append('clientId', clientId);
-      
+
       // Add isGeneralCrew flag if selected
       if (isGeneralCrew) {
         formData.append('isGeneralCrew', 'true');
         console.log('[CREW REGISTRATION] General Crew option selected - crew will only appear in Total Crew');
       }
-      
+
       console.log('[CREW REGISTRATION] Sending clientId:', clientId, 'vesselId:', vesselId || 'none', 'isGeneralCrew:', isGeneralCrew);
-      console.log('[CREW REGISTRATION] User object:', { 
-        id: clientId, 
+      console.log('[CREW REGISTRATION] User object:', {
+        id: clientId,
         _id: user._id,
         idField: user.id,
-        email: user.email, 
-        name: user.name || user.fullName 
+        email: user.email,
+        name: user.name || user.fullName
       });
 
       console.log('Making API call to /crew/register');
-      const formDataEntries = Array.from(formData.entries()).map(([key, value]) => 
+      const formDataEntries = Array.from(formData.entries()).map(([key, value]) =>
         [key, value instanceof File ? `${value.name} (${value.size} bytes)` : value]
       );
       console.log('FormData entries:', formDataEntries);
-      
+
       // Verify clientId is in FormData
       const hasClientId = formDataEntries.some(([key]) => key === 'clientId');
       if (!hasClientId) {
@@ -1289,13 +1309,13 @@ const ClientCrewRegistration = () => {
         return;
       }
 
-      const response = await api.post('/crew/register', formData, { 
+      const response = await api.post('/crew/register', formData, {
         timeout: 180000
       });
-      
+
       console.log('API call successful:', response.data);
       toast.success('Crew registration successful!');
-      
+
       // Close modal and navigate back
       setIsModalOpen(false);
       // Navigate back to vessel crew list if vesselId exists, otherwise to my-fleet
@@ -1310,10 +1330,10 @@ const ClientCrewRegistration = () => {
       console.error('Error status:', error.response?.status);
       console.error('Error code:', error.code);
       console.error('Error message:', error.message);
-      
+
       // Handle different types of errors
       let errorMessage = 'Registration failed. Please try again.';
-      
+
       if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
         errorMessage = `Cannot connect to server. Please check if the backend server is reachable at ${BACKEND_HOST_URL}`;
       } else if (error.response?.data?.message) {
@@ -1323,7 +1343,7 @@ const ClientCrewRegistration = () => {
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -1355,9 +1375,9 @@ const ClientCrewRegistration = () => {
                 >
                   <ArrowLeft className="h-5 w-5 text-gray-600" />
                 </button>
-                <img 
-                  src="/Crewdex.png?v=1" 
-                  alt="Crewdex Logo" 
+                <img
+                  src="/Crewdex.png?v=1"
+                  alt="Crewdex Logo"
                   className="h-8 w-8 sm:h-10 sm:w-10 bg-white"
                 />
                 <h1 className="text-xl font-bold text-gray-900">Add New Crew</h1>
@@ -1464,1135 +1484,1163 @@ const ClientCrewRegistration = () => {
             <div className="form-card-container" style={{ width: '100%' }}>
               {/* Form Content - Horizontal Scrollable */}
               <div className="overflow-hidden relative bg-gradient-to-br from-gray-50 to-blue-50">
-                <div 
+                <div
                   ref={formContainerRef}
                   className="relative overflow-hidden"
                 >
                   <form onSubmit={handleSubmit(onSubmit)}>
-                    <div 
+                    <div
                       className="flex transition-transform duration-500 ease-in-out"
                       style={{ transform: `translateX(-${currentSection * 100}%)` }}
                     >
                       {/* Section 1: Personal Information */}
                       <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-4">
-                  <Card 
-                    title={
-                      <div className="flex items-center">
-                        <User className="h-5 w-5 mr-2 text-blue-600" />
-                        <span>Personal Information</span>
-                      </div>
-                    } 
-                    className="mb-4"
-                    padding={true}
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
-                        <input
-                          type="text"
-                          {...register('fullName', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          placeholder="Full name"
-                        />
-                        {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
-                        <input
-                          type="email"
-                          {...register('email', { 
-                            required: 'Required', 
-                            pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          placeholder="Email"
-                        />
-                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
-                        <div className="flex gap-2">
-                          <select
-                            {...register('phoneCountryCode', { required: 'Country code is required' })}
-                            className="w-20 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            defaultValue="+1"
+                        <div className="space-y-4">
+                          <Card
+                            title={
+                              <div className="flex items-center">
+                                <User className="h-5 w-5 mr-2 text-blue-600" />
+                                <span>Personal Information</span>
+                              </div>
+                            }
+                            className="mb-4"
+                            padding={true}
                           >
-                          <option value="+1">+1</option>
-                          <option value="+44">+44</option>
-                          <option value="+91">+91</option>
-                          <option value="+86">+86</option>
-                          <option value="+81">+81</option>
-                          <option value="+49">+49</option>
-                          <option value="+33">+33</option>
-                          <option value="+39">+39</option>
-                          <option value="+34">+34</option>
-                          <option value="+7">+7</option>
-                          <option value="+61">+61</option>
-                          <option value="+82">+82</option>
-                          <option value="+971">+971</option>
-                          <option value="+966">+966</option>
-                          <option value="+974">+974</option>
-                          <option value="+965">+965</option>
-                          <option value="+973">+973</option>
-                          <option value="+968">+968</option>
-                          <option value="+961">+961</option>
-                          <option value="+962">+962</option>
-                          <option value="+20">+20</option>
-                          <option value="+27">+27</option>
-                          <option value="+234">+234</option>
-                          <option value="+254">+254</option>
-                          <option value="+92">+92</option>
-                          <option value="+880">+880</option>
-                          <option value="+94">+94</option>
-                          <option value="+95">+95</option>
-                          <option value="+66">+66</option>
-                          <option value="+60">+60</option>
-                          <option value="+65">+65</option>
-                          <option value="+62">+62</option>
-                          <option value="+63">+63</option>
-                          <option value="+84">+84</option>
-                          <option value="+852">+852</option>
-                          <option value="+853">+853</option>
-                          <option value="+886">+886</option>
-                          <option value="+90">+90</option>
-                          <option value="+98">+98</option>
-                          <option value="+964">+964</option>
-                          <option value="+961">+961</option>
-                          <option value="+972">+972</option>
-                          <option value="+212">+212</option>
-                          <option value="+213">+213</option>
-                          <option value="+216">+216</option>
-                          <option value="+218">+218</option>
-                          <option value="+249">+249</option>
-                          <option value="+251">+251</option>
-                          <option value="+254">+254</option>
-                          <option value="+256">+256</option>
-                          <option value="+260">+260</option>
-                          <option value="+263">+263</option>
-                          <option value="+264">+264</option>
-                          <option value="+267">+267</option>
-                          <option value="+268">+268</option>
-                          <option value="+269">+269</option>
-                          <option value="+290">+290</option>
-                          <option value="+291">+291</option>
-                          <option value="+297">+297</option>
-                          <option value="+298">+298</option>
-                          <option value="+299">+299</option>
-                          <option value="+350">+350</option>
-                          <option value="+351">+351</option>
-                          <option value="+352">+352</option>
-                          <option value="+353">+353</option>
-                          <option value="+354">+354</option>
-                          <option value="+355">+355</option>
-                          <option value="+356">+356</option>
-                          <option value="+357">+357</option>
-                          <option value="+358">+358</option>
-                          <option value="+359">+359</option>
-                          <option value="+370">+370</option>
-                          <option value="+371">+371</option>
-                          <option value="+372">+372</option>
-                          <option value="+373">+373</option>
-                          <option value="+374">+374</option>
-                          <option value="+375">+375</option>
-                          <option value="+376">+376</option>
-                          <option value="+377">+377</option>
-                          <option value="+378">+378</option>
-                          <option value="+380">+380</option>
-                          <option value="+381">+381</option>
-                          <option value="+382">+382</option>
-                          <option value="+383">+383</option>
-                          <option value="+385">+385</option>
-                          <option value="+386">+386</option>
-                          <option value="+387">+387</option>
-                          <option value="+389">+389</option>
-                          <option value="+420">+420</option>
-                          <option value="+421">+421</option>
-                          <option value="+423">+423</option>
-                          <option value="+500">+500</option>
-                          <option value="+501">+501</option>
-                          <option value="+502">+502</option>
-                          <option value="+503">+503</option>
-                          <option value="+504">+504</option>
-                          <option value="+505">+505</option>
-                          <option value="+506">+506</option>
-                          <option value="+507">+507</option>
-                          <option value="+508">+508</option>
-                          <option value="+509">+509</option>
-                          <option value="+590">+590</option>
-                          <option value="+591">+591</option>
-                          <option value="+592">+592</option>
-                          <option value="+593">+593</option>
-                          <option value="+594">+594</option>
-                          <option value="+595">+595</option>
-                          <option value="+596">+596</option>
-                          <option value="+597">+597</option>
-                          <option value="+598">+598</option>
-                          <option value="+599">+599</option>
-                          <option value="+670">+670</option>
-                          <option value="+672">+672</option>
-                          <option value="+673">+673</option>
-                          <option value="+674">+674</option>
-                          <option value="+675">+675</option>
-                          <option value="+676">+676</option>
-                          <option value="+677">+677</option>
-                          <option value="+678">+678</option>
-                          <option value="+679">+679</option>
-                          <option value="+680">+680</option>
-                          <option value="+681">+681</option>
-                          <option value="+682">+682</option>
-                          <option value="+683">+683</option>
-                          <option value="+684">+684</option>
-                          <option value="+685">+685</option>
-                          <option value="+686">+686</option>
-                          <option value="+687">+687</option>
-                          <option value="+688">+688</option>
-                          <option value="+689">+689</option>
-                          <option value="+690">+690</option>
-                          <option value="+691">+691</option>
-                          <option value="+692">+692</option>
-                          <option value="+850">+850</option>
-                          <option value="+852">+852</option>
-                          <option value="+853">+853</option>
-                          <option value="+855">+855</option>
-                          <option value="+856">+856</option>
-                          <option value="+880">+880</option>
-                          <option value="+886">+886</option>
-                          <option value="+960">+960</option>
-                          <option value="+961">+961</option>
-                          <option value="+962">+962</option>
-                          <option value="+963">+963</option>
-                          <option value="+964">+964</option>
-                          <option value="+965">+965</option>
-                          <option value="+966">+966</option>
-                          <option value="+967">+967</option>
-                          <option value="+968">+968</option>
-                          <option value="+970">+970</option>
-                          <option value="+971">+971</option>
-                          <option value="+972">+972</option>
-                          <option value="+973">+973</option>
-                          <option value="+974">+974</option>
-                          <option value="+975">+975</option>
-                          <option value="+976">+976</option>
-                          <option value="+977">+977</option>
-                          <option value="+992">+992</option>
-                          <option value="+993">+993</option>
-                          <option value="+994">+994</option>
-                          <option value="+995">+995</option>
-                          <option value="+996">+996</option>
-                          <option value="+998">+998</option>
-                        </select>
-                        <input
-                          type="tel"
-                          {...register('phone', { required: 'Required' })}
-                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          placeholder="Phone number"
-                        />
-                      </div>
-                      {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
-                      {errors.phoneCountryCode && <p className="text-red-500 text-xs mt-1">{errors.phoneCountryCode.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
-                        <select
-                          {...register('rank', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          defaultValue=""
-                        >
-                          <option value="" disabled className="text-gray-500">Select rank</option>
-                          {RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
-                        </select>
-                        {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Nationality *</label>
-                        <select
-                          {...register('nationality', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
-                          defaultValue=""
-                        >
-                          <option value="" disabled className="text-gray-500">Select nationality</option>
-                          {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
-                        </select>
-                        {errors.nationality && <p className="text-red-500 text-xs mt-1">{errors.nationality.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Vessel Type</label>
-                        <input
-                          type="text"
-                          {...register('vesselType')}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          placeholder="Vessel Type (Optional)"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth *</label>
-                        <input
-                          type="date"
-                          {...register('dateOfBirth', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        />
-                        {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Blood Type *</label>
-                        <select
-                          {...register('bloodType', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          defaultValue=""
-                        >
-                          <option value="" disabled>Select Blood Type</option>
-                          <option value="A+">A+</option>
-                          <option value="A-">A-</option>
-                          <option value="B+">B+</option>
-                          <option value="B-">B-</option>
-                          <option value="AB+">AB+</option>
-                          <option value="AB-">AB-</option>
-                          <option value="O+">O+</option>
-                          <option value="O-">O-</option>
-                        </select>
-                        {errors.bloodType && <p className="text-red-500 text-xs mt-1">{errors.bloodType.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Religion *</label>
-                        <input
-                          type="text"
-                          {...register('religion', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                          placeholder="Enter religion"
-                        />
-                        {errors.religion && <p className="text-red-500 text-xs mt-1">{errors.religion.message}</p>}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Joining Date *</label>
-                        <input
-                          type="date"
-                          {...register('availabilityDate', { required: 'Required' })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                        />
-                        {errors.availabilityDate && <p className="text-red-500 text-xs mt-1">{errors.availabilityDate.message}</p>}
-                      </div>
-                    </div>
-                  </Card>
-                      
-                      </div>
-                    </div>
-
-                      {/* Section 2: Next of Kin Details */}
-                      <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-3 flex-1">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <Users className="h-5 w-5 mr-2 text-blue-600" />
-                            Next of Kin Details
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
-                            <input
-                              type="text"
-                              {...register('nextOfKinFullName', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Full name"
-                            />
-                            {errors.nextOfKinFullName && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinFullName.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Relationship to Crew Member *</label>
-                            <input
-                              type="text"
-                              {...register('nextOfKinRelationship', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="e.g., Spouse, Parent, Sibling"
-                            />
-                            {errors.nextOfKinRelationship && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinRelationship.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number *</label>
-                            <div className="flex gap-2">
-                              <select
-                                {...register('nextOfKinPhoneCountryCode', { required: 'Country code is required' })}
-                                className="w-14 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                defaultValue="+1"
-                              >
-                                <option value="+1">+1</option>
-                                <option value="+44">+44</option>
-                                <option value="+91">+91</option>
-                                <option value="+86">+86</option>
-                                <option value="+81">+81</option>
-                                <option value="+49">+49</option>
-                                <option value="+33">+33</option>
-                                <option value="+39">+39</option>
-                                <option value="+34">+34</option>
-                                <option value="+7">+7</option>
-                                <option value="+61">+61</option>
-                                <option value="+82">+82</option>
-                                <option value="+971">+971</option>
-                                <option value="+966">+966</option>
-                                <option value="+974">+974</option>
-                                <option value="+965">+965</option>
-                                <option value="+973">+973</option>
-                                <option value="+968">+968</option>
-                                <option value="+961">+961</option>
-                                <option value="+962">+962</option>
-                                <option value="+20">+20</option>
-                                <option value="+27">+27</option>
-                                <option value="+234">+234</option>
-                                <option value="+254">+254</option>
-                                <option value="+92">+92</option>
-                                <option value="+880">+880</option>
-                                <option value="+94">+94</option>
-                                <option value="+95">+95</option>
-                                <option value="+66">+66</option>
-                                <option value="+60">+60</option>
-                                <option value="+65">+65</option>
-                                <option value="+62">+62</option>
-                                <option value="+63">+63</option>
-                                <option value="+84">+84</option>
-                                <option value="+852">+852</option>
-                                <option value="+853">+853</option>
-                                <option value="+886">+886</option>
-                                <option value="+90">+90</option>
-                                <option value="+98">+98</option>
-                                <option value="+964">+964</option>
-                                <option value="+961">+961</option>
-                                <option value="+972">+972</option>
-                                <option value="+212">+212</option>
-                                <option value="+213">+213</option>
-                                <option value="+216">+216</option>
-                                <option value="+218">+218</option>
-                                <option value="+249">+249</option>
-                                <option value="+251">+251</option>
-                                <option value="+254">+254</option>
-                                <option value="+256">+256</option>
-                                <option value="+260">+260</option>
-                                <option value="+263">+263</option>
-                                <option value="+264">+264</option>
-                                <option value="+267">+267</option>
-                                <option value="+268">+268</option>
-                                <option value="+269">+269</option>
-                                <option value="+290">+290</option>
-                                <option value="+291">+291</option>
-                                <option value="+297">+297</option>
-                                <option value="+298">+298</option>
-                                <option value="+299">+299</option>
-                                <option value="+350">+350</option>
-                                <option value="+351">+351</option>
-                                <option value="+352">+352</option>
-                                <option value="+353">+353</option>
-                                <option value="+354">+354</option>
-                                <option value="+355">+355</option>
-                                <option value="+356">+356</option>
-                                <option value="+357">+357</option>
-                                <option value="+358">+358</option>
-                                <option value="+359">+359</option>
-                                <option value="+370">+370</option>
-                                <option value="+371">+371</option>
-                                <option value="+372">+372</option>
-                                <option value="+373">+373</option>
-                                <option value="+374">+374</option>
-                                <option value="+375">+375</option>
-                                <option value="+376">+376</option>
-                                <option value="+377">+377</option>
-                                <option value="+378">+378</option>
-                                <option value="+380">+380</option>
-                                <option value="+381">+381</option>
-                                <option value="+382">+382</option>
-                                <option value="+383">+383</option>
-                                <option value="+385">+385</option>
-                                <option value="+386">+386</option>
-                                <option value="+387">+387</option>
-                                <option value="+389">+389</option>
-                                <option value="+420">+420</option>
-                                <option value="+421">+421</option>
-                                <option value="+423">+423</option>
-                                <option value="+500">+500</option>
-                                <option value="+501">+501</option>
-                                <option value="+502">+502</option>
-                                <option value="+503">+503</option>
-                                <option value="+504">+504</option>
-                                <option value="+505">+505</option>
-                                <option value="+506">+506</option>
-                                <option value="+507">+507</option>
-                                <option value="+508">+508</option>
-                                <option value="+509">+509</option>
-                                <option value="+590">+590</option>
-                                <option value="+591">+591</option>
-                                <option value="+592">+592</option>
-                                <option value="+593">+593</option>
-                                <option value="+594">+594</option>
-                                <option value="+595">+595</option>
-                                <option value="+596">+596</option>
-                                <option value="+597">+597</option>
-                                <option value="+598">+598</option>
-                                <option value="+599">+599</option>
-                                <option value="+670">+670</option>
-                                <option value="+672">+672</option>
-                                <option value="+673">+673</option>
-                                <option value="+674">+674</option>
-                                <option value="+675">+675</option>
-                                <option value="+676">+676</option>
-                                <option value="+677">+677</option>
-                                <option value="+678">+678</option>
-                                <option value="+679">+679</option>
-                                <option value="+680">+680</option>
-                                <option value="+681">+681</option>
-                                <option value="+682">+682</option>
-                                <option value="+683">+683</option>
-                                <option value="+684">+684</option>
-                                <option value="+685">+685</option>
-                                <option value="+686">+686</option>
-                                <option value="+687">+687</option>
-                                <option value="+688">+688</option>
-                                <option value="+689">+689</option>
-                                <option value="+690">+690</option>
-                                <option value="+691">+691</option>
-                                <option value="+692">+692</option>
-                                <option value="+850">+850</option>
-                                <option value="+852">+852</option>
-                                <option value="+853">+853</option>
-                                <option value="+855">+855</option>
-                                <option value="+856">+856</option>
-                                <option value="+880">+880</option>
-                                <option value="+886">+886</option>
-                                <option value="+960">+960</option>
-                                <option value="+961">+961</option>
-                                <option value="+962">+962</option>
-                                <option value="+963">+963</option>
-                                <option value="+964">+964</option>
-                                <option value="+965">+965</option>
-                                <option value="+966">+966</option>
-                                <option value="+967">+967</option>
-                                <option value="+968">+968</option>
-                                <option value="+970">+970</option>
-                                <option value="+971">+971</option>
-                                <option value="+972">+972</option>
-                                <option value="+973">+973</option>
-                                <option value="+974">+974</option>
-                                <option value="+975">+975</option>
-                                <option value="+976">+976</option>
-                                <option value="+977">+977</option>
-                                <option value="+992">+992</option>
-                                <option value="+993">+993</option>
-                                <option value="+994">+994</option>
-                                <option value="+995">+995</option>
-                                <option value="+996">+996</option>
-                                <option value="+998">+998</option>
-                              </select>
-                              <input
-                                type="tel"
-                                {...register('nextOfKinPhone', { required: 'Required' })}
-                                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                placeholder="Phone number"
-                              />
-                            </div>
-                            {errors.nextOfKinPhone && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinPhone.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Email Address (Optional)</label>
-                            <input
-                              type="email"
-                              {...register('nextOfKinEmail')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Email address"
-                            />
-                            {errors.nextOfKinEmail && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinEmail.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Blood Type</label>
-                            <select
-                              {...register('nextOfKinBloodType')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              defaultValue=""
-                            >
-                              <option value="">Select Blood Type</option>
-                              <option value="A+">A+</option>
-                              <option value="A-">A-</option>
-                              <option value="B+">B+</option>
-                              <option value="B-">B-</option>
-                              <option value="AB+">AB+</option>
-                              <option value="AB-">AB-</option>
-                              <option value="O+">O+</option>
-                              <option value="O-">O-</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Religion</label>
-                            <input
-                              type="text"
-                              {...register('nextOfKinReligion')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Enter religion"
-                            />
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Address *</label>
-                            <input
-                              type="text"
-                              {...register('nextOfKinAddress', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Street address"
-                            />
-                            {errors.nextOfKinAddress && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinAddress.message}</p>}
-                          </div>
-
-                        </div>
-
-                        {/* Uniform Details Section */}
-                        <div className="mt-6 pt-6 border-t-2 border-gray-200">
-                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 mb-4">
-                            <div className="flex items-center">
-                              <Shirt className="h-5 w-5 mr-2 text-blue-600" />
-                              Uniform Details
-                            </div>
-                          </h2>
-                          
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-medium text-gray-700 mb-1">Coverall/Boiler suit - size *</label>
-                              <select
-                                {...register('coverallSize', { required: 'Required' })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
-                                defaultValue=""
-                              >
-                                <option value="" disabled className="text-gray-500">Select size</option>
-                                {COVERALL_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
-                              </select>
-                              {errors.coverallSize && <p className="text-red-500 text-xs mt-1">{errors.coverallSize.message}</p>}
-                            </div>
-
-                            <div>
-                              <label className="block text-xs font-medium text-gray-700 mb-1">Shoe size *</label>
-                              <select
-                                {...register('shoeSize', { required: 'Required' })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
-                                defaultValue=""
-                              >
-                                <option value="" disabled className="text-gray-500">Select size</option>
-                                {SHOE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
-                              </select>
-                              {errors.shoeSize && <p className="text-red-500 text-xs mt-1">{errors.shoeSize.message}</p>}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      
-                    </div>
-
-                      {/* Section 2: Bank Account Details */}
-                      <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-3 flex-1">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <img 
-                              src="/Crewdex.png?v=1" 
-                              alt="CFM Logo" 
-                              className="h-10"
-                            />
-                            Bank Account Details (For International/Local Crew)
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Account Holder Name *</label>
-                            <input
-                              type="text"
-                              {...register('bankAccountHolderName', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Account holder name"
-                            />
-                            {errors.bankAccountHolderName && <p className="text-red-500 text-xs mt-1">{errors.bankAccountHolderName.message}</p>}
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Account Number *</label>
-                            <input
-                              type="text"
-                              {...register('bankAccountNumber', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Bank account number"
-                            />
-                            {errors.bankAccountNumber && <p className="text-red-500 text-xs mt-1">{errors.bankAccountNumber.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Swift Code (Optional)</label>
-                            <input
-                              type="text"
-                              {...register('bankSwiftCode')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="SWIFT/BIC code"
-                            />
-                            {errors.bankSwiftCode && <p className="text-red-500 text-xs mt-1">{errors.bankSwiftCode.message}</p>}
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Name *</label>
-                            <input
-                              type="text"
-                              {...register('bankName', { required: 'Required' })}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Bank name"
-                            />
-                            {errors.bankName && <p className="text-red-500 text-xs mt-1">{errors.bankName.message}</p>}
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Bank Address *</label>
-                            <textarea
-                              {...register('bankAddress', { required: 'Required' })}
-                              rows={3}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                              placeholder="Bank address"
-                            />
-                            {errors.bankAddress && <p className="text-red-500 text-xs mt-1">{errors.bankAddress.message}</p>}
-                          </div>
-                        </div>
-                      </div>
-                      
-                    </div>
-
-                      {/* Section 3: Professional Information - Part 2 (Additional Info) */}
-                      <div className="min-w-full w-full flex-shrink-0 overflow-hidden p-6 flex flex-col">
-                      <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar min-h-0">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <img 
-                              src="/Crewdex.png?v=1" 
-                              alt="CFM Logo" 
-                              className="h-10"
-                            />
-                            Professional Information - Part 2
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Sea Time Summary / Work Experience</label>
-                          <textarea
-                            {...register('seaTimeSummary')}
-                            rows={5}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            placeholder="Describe your sea time experience and work experience"
-                          />
-                        </div>
-
-                        {/* Sea Service Records Section */}
-                        <div className="md:col-span-2">
-                          <div className="flex items-center justify-between mb-2">
-                            <label className="block text-xs font-medium text-gray-700">Sea Service Records</label>
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                onClick={handleAddSeaServiceRecord}
-                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
-                              >
-                                <Plus className="h-3 w-3" />
-                                Add Record
-                              </button>
-                              <label className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 transition-colors cursor-pointer">
-                                <FileSpreadsheet className="h-3 w-3" />
-                                Import Excel
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
                                 <input
-                                  type="file"
-                                  accept=".xlsx,.xls"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      handleExcelUpload(file);
-                                    }
-                                    e.target.value = ''; // Reset input
-                                  }}
+                                  type="text"
+                                  {...register('fullName', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  placeholder="Full name"
                                 />
-                              </label>
-                              <button
-                                type="button"
-                                onClick={handleDownloadExcel}
-                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-purple-600 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-colors"
-                              >
-                                <Download className="h-3 w-3" />
-                                Download Excel
-                              </button>
-                            </div>
-                          </div>
+                                {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName.message}</p>}
+                              </div>
 
-                          {/* Sea Service Records Table - Same as Excel format */}
-                          {seaServiceRecords.length > 0 ? (
-                            <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
-                              <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                                <table className="min-w-full divide-y divide-gray-200">
-                                  <thead className="bg-gray-50 sticky top-0">
-                                    <tr>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company / Operator</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days (Auto)</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
-                                      <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="bg-white divide-y divide-gray-200">
-                                    {seaServiceRecords.map((record, index) => (
-                                      <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.imoNumber || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselName || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.rank || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselType || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.flag || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.company || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.fromDate || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.toDate || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.totalDays || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.tradingArea || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.reasonSignOff || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.grt || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dwt || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.engineType || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.enginePower || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dpClass || '-'}</td>
-                                        <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.status || '-'}</td>
-                                        <td className="px-2 py-2 text-xs whitespace-nowrap">
-                                          <div className="flex gap-1">
-                                            <button
-                                              type="button"
-                                              onClick={() => handleEditSeaServiceRecord(index)}
-                                              className="text-blue-600 hover:text-blue-800"
-                                              title="Edit"
-                                            >
-                                              <Edit className="h-4 w-4" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleDeleteSeaServiceRecord(index)}
-                                              className="text-red-600 hover:text-red-800"
-                                              title="Delete"
-                                            >
-                                              <Trash2 className="h-4 w-4" />
-                                            </button>
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                                <input
+                                  type="email"
+                                  {...register('email', {
+                                    required: 'Required',
+                                    pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: 'Invalid email' }
+                                  })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  placeholder="Email"
+                                />
+                                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
+                                <div className="flex gap-2">
+                                  <select
+                                    {...register('phoneCountryCode', { required: 'Country code is required' })}
+                                    className="w-20 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                    defaultValue="+1"
+                                  >
+                                    <option value="+1">+1</option>
+                                    <option value="+44">+44</option>
+                                    <option value="+91">+91</option>
+                                    <option value="+86">+86</option>
+                                    <option value="+81">+81</option>
+                                    <option value="+49">+49</option>
+                                    <option value="+33">+33</option>
+                                    <option value="+39">+39</option>
+                                    <option value="+34">+34</option>
+                                    <option value="+7">+7</option>
+                                    <option value="+61">+61</option>
+                                    <option value="+82">+82</option>
+                                    <option value="+971">+971</option>
+                                    <option value="+966">+966</option>
+                                    <option value="+974">+974</option>
+                                    <option value="+965">+965</option>
+                                    <option value="+973">+973</option>
+                                    <option value="+968">+968</option>
+                                    <option value="+961">+961</option>
+                                    <option value="+962">+962</option>
+                                    <option value="+20">+20</option>
+                                    <option value="+27">+27</option>
+                                    <option value="+234">+234</option>
+                                    <option value="+254">+254</option>
+                                    <option value="+92">+92</option>
+                                    <option value="+880">+880</option>
+                                    <option value="+94">+94</option>
+                                    <option value="+95">+95</option>
+                                    <option value="+66">+66</option>
+                                    <option value="+60">+60</option>
+                                    <option value="+65">+65</option>
+                                    <option value="+62">+62</option>
+                                    <option value="+63">+63</option>
+                                    <option value="+84">+84</option>
+                                    <option value="+852">+852</option>
+                                    <option value="+853">+853</option>
+                                    <option value="+886">+886</option>
+                                    <option value="+90">+90</option>
+                                    <option value="+98">+98</option>
+                                    <option value="+964">+964</option>
+                                    <option value="+961">+961</option>
+                                    <option value="+972">+972</option>
+                                    <option value="+212">+212</option>
+                                    <option value="+213">+213</option>
+                                    <option value="+216">+216</option>
+                                    <option value="+218">+218</option>
+                                    <option value="+249">+249</option>
+                                    <option value="+251">+251</option>
+                                    <option value="+254">+254</option>
+                                    <option value="+256">+256</option>
+                                    <option value="+260">+260</option>
+                                    <option value="+263">+263</option>
+                                    <option value="+264">+264</option>
+                                    <option value="+267">+267</option>
+                                    <option value="+268">+268</option>
+                                    <option value="+269">+269</option>
+                                    <option value="+290">+290</option>
+                                    <option value="+291">+291</option>
+                                    <option value="+297">+297</option>
+                                    <option value="+298">+298</option>
+                                    <option value="+299">+299</option>
+                                    <option value="+350">+350</option>
+                                    <option value="+351">+351</option>
+                                    <option value="+352">+352</option>
+                                    <option value="+353">+353</option>
+                                    <option value="+354">+354</option>
+                                    <option value="+355">+355</option>
+                                    <option value="+356">+356</option>
+                                    <option value="+357">+357</option>
+                                    <option value="+358">+358</option>
+                                    <option value="+359">+359</option>
+                                    <option value="+370">+370</option>
+                                    <option value="+371">+371</option>
+                                    <option value="+372">+372</option>
+                                    <option value="+373">+373</option>
+                                    <option value="+374">+374</option>
+                                    <option value="+375">+375</option>
+                                    <option value="+376">+376</option>
+                                    <option value="+377">+377</option>
+                                    <option value="+378">+378</option>
+                                    <option value="+380">+380</option>
+                                    <option value="+381">+381</option>
+                                    <option value="+382">+382</option>
+                                    <option value="+383">+383</option>
+                                    <option value="+385">+385</option>
+                                    <option value="+386">+386</option>
+                                    <option value="+387">+387</option>
+                                    <option value="+389">+389</option>
+                                    <option value="+420">+420</option>
+                                    <option value="+421">+421</option>
+                                    <option value="+423">+423</option>
+                                    <option value="+500">+500</option>
+                                    <option value="+501">+501</option>
+                                    <option value="+502">+502</option>
+                                    <option value="+503">+503</option>
+                                    <option value="+504">+504</option>
+                                    <option value="+505">+505</option>
+                                    <option value="+506">+506</option>
+                                    <option value="+507">+507</option>
+                                    <option value="+508">+508</option>
+                                    <option value="+509">+509</option>
+                                    <option value="+590">+590</option>
+                                    <option value="+591">+591</option>
+                                    <option value="+592">+592</option>
+                                    <option value="+593">+593</option>
+                                    <option value="+594">+594</option>
+                                    <option value="+595">+595</option>
+                                    <option value="+596">+596</option>
+                                    <option value="+597">+597</option>
+                                    <option value="+598">+598</option>
+                                    <option value="+599">+599</option>
+                                    <option value="+670">+670</option>
+                                    <option value="+672">+672</option>
+                                    <option value="+673">+673</option>
+                                    <option value="+674">+674</option>
+                                    <option value="+675">+675</option>
+                                    <option value="+676">+676</option>
+                                    <option value="+677">+677</option>
+                                    <option value="+678">+678</option>
+                                    <option value="+679">+679</option>
+                                    <option value="+680">+680</option>
+                                    <option value="+681">+681</option>
+                                    <option value="+682">+682</option>
+                                    <option value="+683">+683</option>
+                                    <option value="+684">+684</option>
+                                    <option value="+685">+685</option>
+                                    <option value="+686">+686</option>
+                                    <option value="+687">+687</option>
+                                    <option value="+688">+688</option>
+                                    <option value="+689">+689</option>
+                                    <option value="+690">+690</option>
+                                    <option value="+691">+691</option>
+                                    <option value="+692">+692</option>
+                                    <option value="+850">+850</option>
+                                    <option value="+852">+852</option>
+                                    <option value="+853">+853</option>
+                                    <option value="+855">+855</option>
+                                    <option value="+856">+856</option>
+                                    <option value="+880">+880</option>
+                                    <option value="+886">+886</option>
+                                    <option value="+960">+960</option>
+                                    <option value="+961">+961</option>
+                                    <option value="+962">+962</option>
+                                    <option value="+963">+963</option>
+                                    <option value="+964">+964</option>
+                                    <option value="+965">+965</option>
+                                    <option value="+966">+966</option>
+                                    <option value="+967">+967</option>
+                                    <option value="+968">+968</option>
+                                    <option value="+970">+970</option>
+                                    <option value="+971">+971</option>
+                                    <option value="+972">+972</option>
+                                    <option value="+973">+973</option>
+                                    <option value="+974">+974</option>
+                                    <option value="+975">+975</option>
+                                    <option value="+976">+976</option>
+                                    <option value="+977">+977</option>
+                                    <option value="+992">+992</option>
+                                    <option value="+993">+993</option>
+                                    <option value="+994">+994</option>
+                                    <option value="+995">+995</option>
+                                    <option value="+996">+996</option>
+                                    <option value="+998">+998</option>
+                                  </select>
+                                  <input
+                                    type="tel"
+                                    {...register('phone', { required: 'Required' })}
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                    placeholder="Phone number"
+                                  />
+                                </div>
+                                {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
+                                {errors.phoneCountryCode && <p className="text-red-500 text-xs mt-1">{errors.phoneCountryCode.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
+                                <select
+                                  {...register('rank', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  defaultValue=""
+                                >
+                                  <option value="" disabled className="text-gray-500">Select rank</option>
+                                  {RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
+                                </select>
+                                {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Nationality *</label>
+                                <select
+                                  {...register('nationality', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                                  defaultValue=""
+                                >
+                                  <option value="" disabled className="text-gray-500">Select nationality</option>
+                                  {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
+                                </select>
+                                {errors.nationality && <p className="text-red-500 text-xs mt-1">{errors.nationality.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Vessel Type</label>
+                                <input
+                                  type="text"
+                                  {...register('vesselType')}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  placeholder="Vessel Type (Optional)"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth *</label>
+                                <input
+                                  type="date"
+                                  {...register('dateOfBirth', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                />
+                                {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Blood Type *</label>
+                                <select
+                                  {...register('bloodType', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  defaultValue=""
+                                >
+                                  <option value="" disabled>Select Blood Type</option>
+                                  <option value="A+">A+</option>
+                                  <option value="A-">A-</option>
+                                  <option value="B+">B+</option>
+                                  <option value="B-">B-</option>
+                                  <option value="AB+">AB+</option>
+                                  <option value="AB-">AB-</option>
+                                  <option value="O+">O+</option>
+                                  <option value="O-">O-</option>
+                                </select>
+                                {errors.bloodType && <p className="text-red-500 text-xs mt-1">{errors.bloodType.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Religion *</label>
+                                <input
+                                  type="text"
+                                  {...register('religion', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  placeholder="Enter religion"
+                                />
+                                {errors.religion && <p className="text-red-500 text-xs mt-1">{errors.religion.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Joining Date *</label>
+                                <input
+                                  type="date"
+                                  {...register('availabilityDate', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                />
+                                {errors.availabilityDate && <p className="text-red-500 text-xs mt-1">{errors.availabilityDate.message}</p>}
                               </div>
                             </div>
-                          ) : (
-                            <div className="mt-2 p-4 text-center text-sm text-gray-500 border border-gray-200 rounded-lg bg-gray-50">
-                              No sea service records added. Click "Add Record" or "Import Excel" to add records.
-                            </div>
-                          )}
+                          </Card>
+
                         </div>
                       </div>
-                      </div>
-                    </div>
 
-                      {/* Section 4: Certification Details */}
-                      <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-3 flex-1">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <Award className="h-5 w-5 mr-2 text-blue-600" />
-                            Certification Details
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {/* Passport - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('passportIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('passportExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          {/* CDC - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">CDC Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('cdcIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">CDC Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('cdcExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* COC - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">COC Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('cocIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">COC Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('cocExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* HUET - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">HUET Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('huetIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">HUET Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('huetExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* H2S - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">H2S Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('h2sIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">H2S Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('h2sExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* STCW - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('stcwIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('stcwExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* Medical Certificate - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('medicalCertificateIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('medicalCertificateExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          {/* GMDSS - Optional */}
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Issue Date</label>
-                            <input
-                              type="date"
-                              {...register('gmdssIssueDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Expiry Date</label>
-                            <input
-                              type="date"
-                              {...register('gmdssExpiryDate')}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                            />
-                          </div>
-
-                          
-                        </div>
-                      </div>
-                      
-                    </div>
-
-                      {/* Section 5: Documents - Part 1 (Required Documents) */}
-                      <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-3 flex-1">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <FileText className="h-5 w-5 mr-2 text-blue-600" />
-                            Documents - Part 1 (Required)
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">CV *</label>
-                            {renderDropzone(cvDropzone, 'cv', true)}
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Passport *</label>
-                            {renderDropzone(passportDropzone, 'passport', true)}
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">STCW</label>
-                            {renderDropzone(stcwDropzone, 'stcw', false)}
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Seaman Book</label>
-                            {renderDropzone(seamanBookDropzone, 'seamanBook', false)}
-                          </div>
-                        </div>
-                      </div>
-                      
-                    </div>
-
-                      {/* Section 6: Documents - Part 2 (All Optional Documents - Compact) */}
-                      <div className="min-w-full w-full flex-shrink-0 p-6">
-                      <div className="space-y-3 flex-1">
-                        <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
-                          <div className="flex items-center">
-                            <FileText className="h-5 w-5 mr-2 text-blue-600" />
-                            Additional Documents (Optional)
-                          </div>
-                        </h2>
-                        
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                          <div>
-                            {renderDropzone(visaDropzone, 'visa', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(additionalVisasDropzone, 'additionalVisas', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(neboshDropzone, 'nebosh', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(poshSafetyDropzone, 'poshSafety', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(cocDropzone, 'coc', false, true)}
-                          </div>
-                          <div>
-                            {renderDropzone(photoDropzone, 'photo', false, true)}
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* Crew Type Selection */}
+                      {/* Section 2: Next of Kin Details */}
                       <div className="min-w-full w-full flex-shrink-0 p-6">
                         <div className="space-y-3 flex-1">
                           <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                             <div className="flex items-center">
                               <Users className="h-5 w-5 mr-2 text-blue-600" />
-                              Crew Type
+                              Next of Kin Details
                             </div>
                           </h2>
-                          
-                          <div className="mt-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                              Select Crew Type <span className="text-red-500">*</span>
-                            </label>
-                            <select
-                              {...register('crewType', { required: 'Crew type is required' })}
-                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                              defaultValue="onboard"
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === 'general') {
-                                  setIsGeneralCrew(true);
-                                } else {
-                                  setIsGeneralCrew(false);
-                                }
-                              }}
-                            >
-                              <option value="onboard">Onboard Crew</option>
-                              <option value="reliever">Reliever Crew</option>
-                              <option value="general">General Crew</option>
-                            </select>
-                            {errors.crewType && (
-                              <p className="mt-1 text-xs text-red-600">{errors.crewType.message}</p>
-                            )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
+                              <input
+                                type="text"
+                                {...register('nextOfKinFullName', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Full name"
+                              />
+                              {errors.nextOfKinFullName && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinFullName.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Relationship to Crew Member *</label>
+                              <input
+                                type="text"
+                                {...register('nextOfKinRelationship', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="e.g., Spouse, Parent, Sibling"
+                              />
+                              {errors.nextOfKinRelationship && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinRelationship.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number *</label>
+                              <div className="flex gap-2">
+                                <select
+                                  {...register('nextOfKinPhoneCountryCode', { required: 'Country code is required' })}
+                                  className="w-14 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  defaultValue="+1"
+                                >
+                                  <option value="+1">+1</option>
+                                  <option value="+44">+44</option>
+                                  <option value="+91">+91</option>
+                                  <option value="+86">+86</option>
+                                  <option value="+81">+81</option>
+                                  <option value="+49">+49</option>
+                                  <option value="+33">+33</option>
+                                  <option value="+39">+39</option>
+                                  <option value="+34">+34</option>
+                                  <option value="+7">+7</option>
+                                  <option value="+61">+61</option>
+                                  <option value="+82">+82</option>
+                                  <option value="+971">+971</option>
+                                  <option value="+966">+966</option>
+                                  <option value="+974">+974</option>
+                                  <option value="+965">+965</option>
+                                  <option value="+973">+973</option>
+                                  <option value="+968">+968</option>
+                                  <option value="+961">+961</option>
+                                  <option value="+962">+962</option>
+                                  <option value="+20">+20</option>
+                                  <option value="+27">+27</option>
+                                  <option value="+234">+234</option>
+                                  <option value="+254">+254</option>
+                                  <option value="+92">+92</option>
+                                  <option value="+880">+880</option>
+                                  <option value="+94">+94</option>
+                                  <option value="+95">+95</option>
+                                  <option value="+66">+66</option>
+                                  <option value="+60">+60</option>
+                                  <option value="+65">+65</option>
+                                  <option value="+62">+62</option>
+                                  <option value="+63">+63</option>
+                                  <option value="+84">+84</option>
+                                  <option value="+852">+852</option>
+                                  <option value="+853">+853</option>
+                                  <option value="+886">+886</option>
+                                  <option value="+90">+90</option>
+                                  <option value="+98">+98</option>
+                                  <option value="+964">+964</option>
+                                  <option value="+961">+961</option>
+                                  <option value="+972">+972</option>
+                                  <option value="+212">+212</option>
+                                  <option value="+213">+213</option>
+                                  <option value="+216">+216</option>
+                                  <option value="+218">+218</option>
+                                  <option value="+249">+249</option>
+                                  <option value="+251">+251</option>
+                                  <option value="+254">+254</option>
+                                  <option value="+256">+256</option>
+                                  <option value="+260">+260</option>
+                                  <option value="+263">+263</option>
+                                  <option value="+264">+264</option>
+                                  <option value="+267">+267</option>
+                                  <option value="+268">+268</option>
+                                  <option value="+269">+269</option>
+                                  <option value="+290">+290</option>
+                                  <option value="+291">+291</option>
+                                  <option value="+297">+297</option>
+                                  <option value="+298">+298</option>
+                                  <option value="+299">+299</option>
+                                  <option value="+350">+350</option>
+                                  <option value="+351">+351</option>
+                                  <option value="+352">+352</option>
+                                  <option value="+353">+353</option>
+                                  <option value="+354">+354</option>
+                                  <option value="+355">+355</option>
+                                  <option value="+356">+356</option>
+                                  <option value="+357">+357</option>
+                                  <option value="+358">+358</option>
+                                  <option value="+359">+359</option>
+                                  <option value="+370">+370</option>
+                                  <option value="+371">+371</option>
+                                  <option value="+372">+372</option>
+                                  <option value="+373">+373</option>
+                                  <option value="+374">+374</option>
+                                  <option value="+375">+375</option>
+                                  <option value="+376">+376</option>
+                                  <option value="+377">+377</option>
+                                  <option value="+378">+378</option>
+                                  <option value="+380">+380</option>
+                                  <option value="+381">+381</option>
+                                  <option value="+382">+382</option>
+                                  <option value="+383">+383</option>
+                                  <option value="+385">+385</option>
+                                  <option value="+386">+386</option>
+                                  <option value="+387">+387</option>
+                                  <option value="+389">+389</option>
+                                  <option value="+420">+420</option>
+                                  <option value="+421">+421</option>
+                                  <option value="+423">+423</option>
+                                  <option value="+500">+500</option>
+                                  <option value="+501">+501</option>
+                                  <option value="+502">+502</option>
+                                  <option value="+503">+503</option>
+                                  <option value="+504">+504</option>
+                                  <option value="+505">+505</option>
+                                  <option value="+506">+506</option>
+                                  <option value="+507">+507</option>
+                                  <option value="+508">+508</option>
+                                  <option value="+509">+509</option>
+                                  <option value="+590">+590</option>
+                                  <option value="+591">+591</option>
+                                  <option value="+592">+592</option>
+                                  <option value="+593">+593</option>
+                                  <option value="+594">+594</option>
+                                  <option value="+595">+595</option>
+                                  <option value="+596">+596</option>
+                                  <option value="+597">+597</option>
+                                  <option value="+598">+598</option>
+                                  <option value="+599">+599</option>
+                                  <option value="+670">+670</option>
+                                  <option value="+672">+672</option>
+                                  <option value="+673">+673</option>
+                                  <option value="+674">+674</option>
+                                  <option value="+675">+675</option>
+                                  <option value="+676">+676</option>
+                                  <option value="+677">+677</option>
+                                  <option value="+678">+678</option>
+                                  <option value="+679">+679</option>
+                                  <option value="+680">+680</option>
+                                  <option value="+681">+681</option>
+                                  <option value="+682">+682</option>
+                                  <option value="+683">+683</option>
+                                  <option value="+684">+684</option>
+                                  <option value="+685">+685</option>
+                                  <option value="+686">+686</option>
+                                  <option value="+687">+687</option>
+                                  <option value="+688">+688</option>
+                                  <option value="+689">+689</option>
+                                  <option value="+690">+690</option>
+                                  <option value="+691">+691</option>
+                                  <option value="+692">+692</option>
+                                  <option value="+850">+850</option>
+                                  <option value="+852">+852</option>
+                                  <option value="+853">+853</option>
+                                  <option value="+855">+855</option>
+                                  <option value="+856">+856</option>
+                                  <option value="+880">+880</option>
+                                  <option value="+886">+886</option>
+                                  <option value="+960">+960</option>
+                                  <option value="+961">+961</option>
+                                  <option value="+962">+962</option>
+                                  <option value="+963">+963</option>
+                                  <option value="+964">+964</option>
+                                  <option value="+965">+965</option>
+                                  <option value="+966">+966</option>
+                                  <option value="+967">+967</option>
+                                  <option value="+968">+968</option>
+                                  <option value="+970">+970</option>
+                                  <option value="+971">+971</option>
+                                  <option value="+972">+972</option>
+                                  <option value="+973">+973</option>
+                                  <option value="+974">+974</option>
+                                  <option value="+975">+975</option>
+                                  <option value="+976">+976</option>
+                                  <option value="+977">+977</option>
+                                  <option value="+992">+992</option>
+                                  <option value="+993">+993</option>
+                                  <option value="+994">+994</option>
+                                  <option value="+995">+995</option>
+                                  <option value="+996">+996</option>
+                                  <option value="+998">+998</option>
+                                </select>
+                                <input
+                                  type="tel"
+                                  {...register('nextOfKinPhone', { required: 'Required' })}
+                                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                  placeholder="Phone number"
+                                />
+                              </div>
+                              {errors.nextOfKinPhone && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinPhone.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Email Address (Optional)</label>
+                              <input
+                                type="email"
+                                {...register('nextOfKinEmail')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Email address"
+                              />
+                              {errors.nextOfKinEmail && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinEmail.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Blood Type</label>
+                              <select
+                                {...register('nextOfKinBloodType')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                defaultValue=""
+                              >
+                                <option value="">Select Blood Type</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Religion</label>
+                              <input
+                                type="text"
+                                {...register('nextOfKinReligion')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Enter religion"
+                              />
+                            </div>
+
+                            <div className="md:col-span-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Address *</label>
+                              <input
+                                type="text"
+                                {...register('nextOfKinAddress', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Street address"
+                              />
+                              {errors.nextOfKinAddress && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinAddress.message}</p>}
+                            </div>
+
+                          </div>
+
+                          {/* Uniform Details Section */}
+                          <div className="mt-6 pt-6 border-t-2 border-gray-200">
+                            <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4 mb-4">
+                              <div className="flex items-center">
+                                <Shirt className="h-5 w-5 mr-2 text-blue-600" />
+                                Uniform Details
+                              </div>
+                            </h2>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs font-medium text-gray-700 mb-1">Coverall/Boiler suit - size *</label>
+                                <select
+                                  {...register('coverallSize', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                                  defaultValue=""
+                                >
+                                  <option value="" disabled className="text-gray-500">Select size</option>
+                                  {COVERALL_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+                                </select>
+                                {errors.coverallSize && <p className="text-red-500 text-xs mt-1">{errors.coverallSize.message}</p>}
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-medium text-gray-700 mb-1">Shoe size *</label>
+                                <select
+                                  {...register('shoeSize', { required: 'Required' })}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
+                                  defaultValue=""
+                                >
+                                  <option value="" disabled className="text-gray-500">Select size</option>
+                                  {SHOE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+                                </select>
+                                {errors.shoeSize && <p className="text-red-500 text-xs mt-1">{errors.shoeSize.message}</p>}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Section 2: Bank Account Details */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                        <div className="space-y-3 flex-1">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <img
+                                src="/Crewdex.png?v=1"
+                                alt="CFM Logo"
+                                className="h-10"
+                              />
+                              Bank Account Details (For International/Local Crew)
+                            </div>
+                          </h2>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="md:col-span-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Bank Account Holder Name *</label>
+                              <input
+                                type="text"
+                                {...register('bankAccountHolderName', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Account holder name"
+                              />
+                              {errors.bankAccountHolderName && <p className="text-red-500 text-xs mt-1">{errors.bankAccountHolderName.message}</p>}
+                            </div>
+
+                            <div className="md:col-span-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Account Number *</label>
+                              <input
+                                type="text"
+                                {...register('bankAccountNumber', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Bank account number"
+                              />
+                              {errors.bankAccountNumber && <p className="text-red-500 text-xs mt-1">{errors.bankAccountNumber.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Swift Code (Optional)</label>
+                              <input
+                                type="text"
+                                {...register('bankSwiftCode')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="SWIFT/BIC code"
+                              />
+                              {errors.bankSwiftCode && <p className="text-red-500 text-xs mt-1">{errors.bankSwiftCode.message}</p>}
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Bank Name *</label>
+                              <input
+                                type="text"
+                                {...register('bankName', { required: 'Required' })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Bank name"
+                              />
+                              {errors.bankName && <p className="text-red-500 text-xs mt-1">{errors.bankName.message}</p>}
+                            </div>
+
+                            <div className="md:col-span-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Bank Address *</label>
+                              <textarea
+                                {...register('bankAddress', { required: 'Required' })}
+                                rows={3}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Bank address"
+                              />
+                              {errors.bankAddress && <p className="text-red-500 text-xs mt-1">{errors.bankAddress.message}</p>}
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Section 3: Professional Information - Part 2 (Additional Info) */}
+                      <div className="min-w-full w-full flex-shrink-0 overflow-hidden p-6 flex flex-col">
+                        <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar min-h-0">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <img
+                                src="/Crewdex.png?v=1"
+                                alt="CFM Logo"
+                                className="h-10"
+                              />
+                              Professional Information - Part 2
+                            </div>
+                          </h2>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="md:col-span-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Sea Time Summary / Work Experience</label>
+                              <textarea
+                                {...register('seaTimeSummary')}
+                                rows={5}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                                placeholder="Describe your sea time experience and work experience"
+                              />
+                            </div>
+
+                            {/* Sea Service Records Section */}
+                            <div className="md:col-span-2">
+                              <div className="flex items-center justify-between mb-2">
+                                <label className="block text-xs font-medium text-gray-700">Sea Service Records</label>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={handleAddSeaServiceRecord}
+                                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                    Add Record
+                                  </button>
+                                  <label className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 transition-colors cursor-pointer">
+                                    <FileSpreadsheet className="h-3 w-3" />
+                                    Import Excel
+                                    <input
+                                      type="file"
+                                      accept=".xlsx,.xls"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          handleExcelUpload(file);
+                                        }
+                                        e.target.value = ''; // Reset input
+                                      }}
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={handleDownloadExcel}
+                                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-purple-600 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-colors"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    Download Excel
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Sea Service Records Table - Same as Excel format */}
+                              {seaServiceRecords.length > 0 ? (
+                                <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
+                                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                    <table className="min-w-full divide-y divide-gray-200">
+                                      <thead className="bg-gray-50 sticky top-0">
+                                        <tr>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company / Operator</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days (Auto)</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
+                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="bg-white divide-y divide-gray-200">
+                                        {seaServiceRecords.map((record, index) => (
+                                          <tr key={index} className="hover:bg-gray-50">
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.imoNumber || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselName || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.rank || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselType || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.flag || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.company || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.fromDate || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.toDate || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.totalDays || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.tradingArea || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.reasonSignOff || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.grt || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dwt || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.engineType || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.enginePower || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dpClass || '-'}</td>
+                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.status || '-'}</td>
+                                            <td className="px-2 py-2 text-xs whitespace-nowrap">
+                                              <div className="flex gap-1">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleEditSeaServiceRecord(index)}
+                                                  className="text-blue-600 hover:text-blue-800"
+                                                  title="Edit"
+                                                >
+                                                  <Edit className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteSeaServiceRecord(index)}
+                                                  className="text-red-600 hover:text-red-800"
+                                                  title="Delete"
+                                                >
+                                                  <Trash2 className="h-4 w-4" />
+                                                </button>
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="mt-2 p-4 text-center text-sm text-gray-500 border border-gray-200 rounded-lg bg-gray-50">
+                                  No sea service records added. Click "Add Record" or "Import Excel" to add records.
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
-                      
-                    </div>
+
+                      {/* Section 4: Certification Details */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                        <div className="space-y-3 flex-1">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <Award className="h-5 w-5 mr-2 text-blue-600" />
+                              Certification Details
+                            </div>
+                          </h2>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {/* Passport - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Passport Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('passportIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Passport Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('passportExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            {/* CDC - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">CDC Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('cdcIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">CDC Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('cdcExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* COC - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">COC Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('cocIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">COC Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('cocExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* HUET - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">HUET Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('huetIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">HUET Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('huetExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* H2S - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">H2S Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('h2sIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">H2S Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('h2sExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* STCW - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">STCW Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('stcwIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">STCW Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('stcwExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* Medical Certificate - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('medicalCertificateIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Medical Certificate Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('medicalCertificateExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+                            {/* GMDSS - Optional */}
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Issue Date</label>
+                              <input
+                                type="date"
+                                {...register('gmdssIssueDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">GMDSS Expiry Date</label>
+                              <input
+                                type="date"
+                                {...register('gmdssExpiryDate')}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                              />
+                            </div>
+
+
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Section 5: Documents - Part 1 (Required Documents) */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                        <div className="space-y-3 flex-1">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                              Documents - Part 1 (Required)
+                            </div>
+                          </h2>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">CV *</label>
+                              {renderDropzone(cvDropzone, 'cv', true)}
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Passport *</label>
+                              {renderDropzone(passportDropzone, 'passport', true)}
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">STCW</label>
+                              {renderDropzone(stcwDropzone, 'stcw', false)}
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Seaman Book</label>
+                              {renderDropzone(seamanBookDropzone, 'seamanBook', false)}
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Section 6: Documents - Part 2 (All Optional Documents - Compact) */}
+                      <div className="min-w-full w-full flex-shrink-0 p-6">
+                        <div className="space-y-3 flex-1">
+                          <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                            <div className="flex items-center">
+                              <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                              Additional Documents (Optional)
+                            </div>
+                          </h2>
+
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                            <div>
+                              {renderDropzone(visaDropzone, 'visa', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(aramcoApproveLetterDropzone, 'aramcoApproveLetter', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(lastAppraisalsDropzone, 'lastAppraisals', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(additionalVisasDropzone, 'additionalVisas', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(adnocApproveLetterDropzone, 'adnocApproveLetter', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(marlinsScoreCardDropzone, 'marlinsScoreCard', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(neboshDropzone, 'nebosh', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(poshSafetyDropzone, 'poshSafety', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(cocDropzone, 'coc', false, true)}
+                            </div>
+                            <div>
+                              {renderDropzone(photoDropzone, 'photo', false, true)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Crew Type Selection */}
+                        <div className="min-w-full w-full flex-shrink-0 p-6">
+                          <div className="space-y-3 flex-1">
+                            <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
+                              <div className="flex items-center">
+                                <Users className="h-5 w-5 mr-2 text-blue-600" />
+                                Crew Type
+                              </div>
+                            </h2>
+
+                            <div className="mt-4">
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Select Crew Type <span className="text-red-500">*</span>
+                              </label>
+                              <select
+                                {...register('crewType', { required: 'Crew type is required' })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                defaultValue="onboard"
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  if (value === 'general') {
+                                    setIsGeneralCrew(true);
+                                    setIsAssignVessel(false);
+                                  } else if (value === 'assign_vessel') {
+                                    setIsGeneralCrew(false);
+                                    setIsAssignVessel(true);
+                                  } else {
+                                    setIsGeneralCrew(false);
+                                    setIsAssignVessel(false);
+                                  }
+                                }}
+                              >
+                                <option value="onboard">Onboard Crew</option>
+                                <option value="reliever">Reliever Crew</option>
+                                <option value="general">General Crew</option>
+                                <option value="assign_vessel">Assign Vessel</option>
+                              </select>
+                              {errors.crewType && (
+                                <p className="mt-1 text-xs text-red-600">{errors.crewType.message}</p>
+                              )}
+
+                              {isAssignVessel && (
+                                <div className="mt-4">
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Select Vessel <span className="text-red-500">*</span>
+                                  </label>
+                                  <select
+                                    value={selectedAssignVessel}
+                                    onChange={(e) => setSelectedAssignVessel(e.target.value)}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                    required={isAssignVessel}
+                                  >
+                                    <option value="" disabled>Select a Vessel</option>
+                                    {clientVessels.map(v => (
+                                      <option key={v._id} value={v._id}>{v.name}</option>
+                                    ))}
+                                  </select>
+                                  {!selectedAssignVessel && (
+                                    <p className="mt-1 text-xs text-red-600">Please select a vessel to assign this crew</p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
                     </div>
                   </form>
                 </div>

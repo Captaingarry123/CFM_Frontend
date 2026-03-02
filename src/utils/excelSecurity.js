@@ -29,9 +29,9 @@ export function validateExcelFile(file) {
   }
 
   if (file.size > MAX_EXCEL_FILE_SIZE) {
-    return { 
-      valid: false, 
-      error: `File size exceeds maximum allowed size of ${MAX_EXCEL_FILE_SIZE / 1024 / 1024}MB` 
+    return {
+      valid: false,
+      error: `File size exceeds maximum allowed size of ${MAX_EXCEL_FILE_SIZE / 1024 / 1024}MB`
     };
   }
 
@@ -47,9 +47,9 @@ export function validateExcelFile(file) {
   const hasValidExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
 
   if (!hasValidExtension && file.type && !allowedTypes.includes(file.type)) {
-    return { 
-      valid: false, 
-      error: 'Invalid file type. Only Excel files (.xlsx, .xls) are allowed' 
+    return {
+      valid: false,
+      error: 'Invalid file type. Only Excel files (.xlsx, .xls) are allowed'
     };
   }
 
@@ -155,6 +155,21 @@ export function safeSheetToJson(worksheet, options = {}) {
 
     // Sanitize data
     return jsonData.map((row, index) => {
+      if (Array.isArray(row)) {
+        // Handle array rows (when header: 1 is used)
+        return row.slice(0, MAX_COLS).map(value => {
+          let sanitizedValue = value;
+          if (value !== null && value !== undefined) {
+            if (typeof value === 'string') {
+              sanitizedValue = value.substring(0, MAX_CELL_LENGTH);
+            } else if (typeof value === 'object') {
+              sanitizedValue = JSON.stringify(value).substring(0, MAX_CELL_LENGTH);
+            }
+          }
+          return sanitizedValue;
+        });
+      }
+
       const sanitizedRow = {};
       let colCount = 0;
 
