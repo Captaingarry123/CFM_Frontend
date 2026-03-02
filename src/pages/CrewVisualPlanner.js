@@ -74,7 +74,16 @@ const CrewVisualPlanner = () => {
       setVessels(response.data.vessels || []);
       setRanks(response.data.ranks || []);
       const fetchedRotations = response.data.rotations || [];
-      console.log(`Fetched ${fetchedRotations.length} rotations from API`);
+      const virtualRotations = fetchedRotations.filter(r => r.isVirtual);
+      console.log(`[Planner Data] Fetched ${fetchedRotations.length} total rotations. (${virtualRotations.length} onboard crew rotations)`);
+      if (virtualRotations.length > 0) {
+        console.log('[Planner Data] Onboard Crew (Virtual Rotations):', virtualRotations.map(r => ({
+          crew: r.crew?.fullName,
+          vessel: r.vessel?.name,
+          rank: r.rank,
+          status: r.status
+        })));
+      }
       setRotations(fetchedRotations);
       const complianceData = response.data.compliance || [];
       setCompliance(complianceData);
@@ -235,14 +244,19 @@ const CrewVisualPlanner = () => {
   // Handle rotation save
   const handleRotationSave = async (rotationData) => {
     try {
-      if (rotationData._id) {
+      const isVirtual = rotationData._id && rotationData._id.toString().startsWith('onboard-');
+
+      if (rotationData._id && !isVirtual) {
         // Update existing rotation
         await api.put(`/client/planner/rotation/${rotationData._id}`, rotationData);
         toast.success('Rotation updated successfully');
       } else {
-        // Create new rotation
-        await api.post('/client/planner/rotation', rotationData);
-        toast.success('Rotation created successfully');
+        // Create new rotation (from scratch or from virtual)
+        const dataToSave = { ...rotationData };
+        if (isVirtual) delete dataToSave._id; // Remove virtual ID so backend creates a new real one
+
+        await api.post('/client/planner/rotation', dataToSave);
+        toast.success(isVirtual ? 'Rotation confirmed and saved successfully' : 'Rotation created successfully');
       }
       setIsModalOpen(false);
       setSelectedRotation(null);

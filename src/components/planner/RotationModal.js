@@ -135,7 +135,7 @@ const RotationModal = ({
       <div className="p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-gray-900">
-            {rotation ? 'Edit Rotation' : 'Create Rotation'}
+            {rotation && !rotation.isVirtual ? 'Edit Rotation' : 'Create Rotation'}
           </h2>
           <button
             onClick={onClose}
@@ -319,10 +319,9 @@ const RotationModal = ({
           {compliance && (
             <div className="p-3 bg-gray-50 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle className={`h-4 w-4 ${
-                  compliance.status === 'error' ? 'text-red-600' :
-                  compliance.status === 'warning' ? 'text-yellow-600' : 'text-green-600'
-                }`} />
+                <AlertTriangle className={`h-4 w-4 ${compliance.status === 'error' ? 'text-red-600' :
+                    compliance.status === 'warning' ? 'text-yellow-600' : 'text-green-600'
+                  }`} />
                 <span className="font-medium text-sm">Compliance Status: {compliance.status}</span>
               </div>
               {compliance.alerts && compliance.alerts.length > 0 && (
@@ -352,8 +351,8 @@ const RotationModal = ({
 
           {/* Action Buttons */}
           <div className="space-y-3 pt-4 border-t">
-            {/* Additional Actions */}
-            {rotation && rotation._id && (
+            {/* Additional Actions - Only for real rotations */}
+            {rotation && rotation._id && !rotation.isVirtual && (
               <div className="flex gap-2">
                 {canEdit && (
                   <>
@@ -424,10 +423,10 @@ const RotationModal = ({
                 )}
               </div>
             )}
-            
+
             {/* Main Action Buttons */}
             <div className="flex items-center justify-end gap-2">
-              {rotation && rotation._id && canEdit && (
+              {rotation && rotation._id && !rotation.isVirtual && canEdit && (
                 <Button
                   variant="danger"
                   onClick={handleDelete}
@@ -450,14 +449,14 @@ const RotationModal = ({
                   className="flex items-center gap-2"
                 >
                   <Save className="h-4 w-4" />
-                  {rotation?._id ? 'Update' : 'Create'}
+                  {rotation?._id && !rotation.isVirtual ? 'Update' : 'Create'}
                 </Button>
               )}
             </div>
           </div>
         </div>
       </div>
-      
+
       {/* Audit Trail Modal */}
       {rotation && rotation._id && (
         <AuditTrailModal
