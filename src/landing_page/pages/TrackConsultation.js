@@ -4,7 +4,7 @@ import api from "../../utils/api";
 
 export default function TrackConsultation() {
     const [searchParams] = useSearchParams();
-    const cid = searchParams.get("cid") || "";
+    const cid = (searchParams.get("cid") || "").trim().toUpperCase();
     const [consultation, setConsultation] = useState(null);
     const [loading, setLoading] = useState(!!cid);
     const [error, setError] = useState("");
@@ -97,7 +97,7 @@ export default function TrackConsultation() {
 
                     {!cid && !loading && (
                         <p className="text-slate-500 dark:text-slate-400 text-sm">
-                            Enter your 8-digit Consultation ID on the <Link to="/advisory" className="text-primary font-medium hover:underline">Advisory page</Link> to view your documents.
+                            Enter your 8-character Consultation ID on the <Link to="/advisory" className="text-primary font-medium hover:underline">Advisory page</Link> to view your documents.
                         </p>
                     )}
                 </div>

@@ -24,23 +24,24 @@ const VesselCrewList = () => {
   const [relieverCrew, setRelieverCrew] = useState([]);
   const [returneesCrew, setReturneesCrew] = useState([]);
   const [promotionCrew, setPromotionCrew] = useState([]);
-  
+
   // Initialize filter states from URL parameter
   const filterParam = searchParams.get('filter');
   const [showSignOffList, setShowSignOffList] = useState(filterParam === 'signedoff');
   const [showRelieverList, setShowRelieverList] = useState(filterParam === 'reliever');
   const [showReturneesList, setShowReturneesList] = useState(filterParam === 'returnees');
   const [showPromotionList, setShowPromotionList] = useState(filterParam === 'promotion');
-  const [showAllCrewList, setShowAllCrewList] = useState(filterParam === 'all');
+  const [showOnboardList, setShowOnboardList] = useState(filterParam === 'onboard');
+  const [showAllCrewList, setShowAllCrewList] = useState(filterParam === 'all' || vesselId === 'all');
   const [loading, setLoading] = useState(true);
-  
+
   // Check payroll permissions
   // Default to true if undefined (backward compatibility), but respect explicit false
-  const hasPayrollView = user?.permissions?.payrollView !== undefined 
-    ? user.permissions.payrollView 
+  const hasPayrollView = user?.permissions?.payrollView !== undefined
+    ? user.permissions.payrollView
     : true;
-  const hasPayrollManage = user?.permissions?.payrollManage !== undefined 
-    ? user.permissions.payrollManage 
+  const hasPayrollManage = user?.permissions?.payrollManage !== undefined
+    ? user.permissions.payrollManage
     : true; // Default to true so all clients can create payroll
   const [showRelieverModal, setShowRelieverModal] = useState(false);
   const [showWorkExtendedModal, setShowWorkExtendedModal] = useState(false);
@@ -115,45 +116,59 @@ const VesselCrewList = () => {
   useEffect(() => {
     const filterParam = searchParams.get('filter');
     console.log('[FILTER SYNC] Filter param from URL:', filterParam);
-    if (filterParam === 'all') {
+    if (filterParam === 'all' || vesselId === 'all' && filterParam === 'all') {
       console.log('[FILTER SYNC] Setting all crew filter active');
       setShowAllCrewList(true);
+      setShowOnboardList(false);
       setShowReturneesList(false);
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowPromotionList(false);
-    } else if (filterParam === 'returnees') {
+    } else if (filterParam === 'onboard' || vesselId === 'all' && filterParam === 'onboard') {
+      console.log('[FILTER SYNC] Setting onboard crew filter active (all vessels)');
+      setShowAllCrewList(true);
+      setShowOnboardList(true);
+      setShowReturneesList(false);
+      setShowRelieverList(false);
+      setShowSignOffList(false);
+      setShowPromotionList(false);
+    } else if (filterParam === 'returnees' || vesselId === 'all' && filterParam === 'returnees') {
       console.log('[FILTER SYNC] Setting returnees filter active');
-      setShowAllCrewList(false);
+      setShowAllCrewList(vesselId === 'all');
+      setShowOnboardList(false);
       setShowReturneesList(true);
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowPromotionList(false);
-    } else if (filterParam === 'reliever') {
+    } else if (filterParam === 'reliever' || vesselId === 'all' && filterParam === 'reliever') {
       console.log('[FILTER SYNC] Setting reliever filter active');
-      setShowAllCrewList(false);
+      setShowAllCrewList(vesselId === 'all');
+      setShowOnboardList(false);
       setShowRelieverList(true);
       setShowSignOffList(false);
       setShowReturneesList(false);
       setShowPromotionList(false);
-    } else if (filterParam === 'signedoff') {
+    } else if (filterParam === 'signedoff' || vesselId === 'all' && filterParam === 'signedoff') {
       console.log('[FILTER SYNC] Setting signedoff filter active');
-      setShowAllCrewList(false);
+      setShowAllCrewList(vesselId === 'all');
+      setShowOnboardList(false);
       setShowSignOffList(true);
       setShowRelieverList(false);
       setShowReturneesList(false);
       setShowPromotionList(false);
-    } else if (filterParam === 'promotion') {
+    } else if (filterParam === 'promotion' || vesselId === 'all' && filterParam === 'promotion') {
       console.log('[FILTER SYNC] Setting promotion filter active');
-      setShowAllCrewList(false);
+      setShowAllCrewList(vesselId === 'all');
+      setShowOnboardList(false);
       setShowPromotionList(true);
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowReturneesList(false);
     } else {
-      // No filter or invalid filter - show onboard crew
+      // No filter or invalid filter - show onboard crew for specific vessel
       console.log('[FILTER SYNC] No filter param, showing onboard crew');
-      setShowAllCrewList(false);
+      setShowAllCrewList(vesselId === 'all');
+      setShowOnboardList(vesselId === 'all');
       setShowRelieverList(false);
       setShowSignOffList(false);
       setShowReturneesList(false);
@@ -212,37 +227,53 @@ const VesselCrewList = () => {
   const fetchCrewList = async () => {
     try {
       setLoading(true);
-      
+
       // If showing all crew, fetch from all-crew endpoint
       if (showAllCrewList) {
         console.log('Fetching all crew across all vessels');
         const response = await api.get('/client/my-fleet/all-crew');
         console.log('All crew response:', response.data);
-        
-        const allCrewList = response.data?.crew || [];
-        
-        // Set all crew as the main list
+
+        let allCrewList = response.data?.crew || [];
+
+        // Filter based on active filter if showAllCrewList is true because vesselId is 'all'
+        const filterParam = searchParams.get('filter');
+        console.log('[FETCH ALL] Filtering combined list by:', filterParam);
+
+        if (filterParam === 'onboard') {
+          allCrewList = allCrewList.filter(member => member.crewStatus === 'Active' && !member.signOffDate);
+        } else if (filterParam === 'reliever') {
+          allCrewList = allCrewList.filter(member => member.isReliever);
+        } else if (filterParam === 'returnees') {
+          allCrewList = allCrewList.filter(member => member.crewStatus === 'Returnee');
+        } else if (filterParam === 'signedoff') {
+          allCrewList = allCrewList.filter(member => member.signOffDate || member.crewStatus === 'Signed Off');
+        } else if (filterParam === 'promotion') {
+          allCrewList = allCrewList.filter(member => member.promotionDate && member.promotionExtraSalary > 0);
+        }
+
+        // Set filtered crew as the main list
         setCrew(allCrewList);
         setSignedOffCrew([]);
         setRelieverCrew([]);
         setReturneesCrew([]);
         setPromotionCrew([]);
-        
+
         setLoading(false);
         return;
       }
-      
+
       console.log('Fetching crew list for vessel:', vesselId);
       const response = await api.get(`/client/vessels/${vesselId}/crew`);
       console.log('Crew list response:', response.data);
       setVessel(response.data?.vessel);
-      
+
       // Handle both old and new response formats
       const crewList = response.data?.crew || [];
       const signedOffList = response.data?.signedOffCrew || [];
       const relieverList = response.data?.relieverCrew || [];
       const returneesList = response.data?.returneesCrew || [];
-      
+
       // Debug: Log relieverName and signOffDate for each crew member
       console.log('[FETCH CREW] Checking relieverName and signOffDate in crew list:');
       crewList.forEach((member, index) => {
@@ -259,7 +290,7 @@ const VesselCrewList = () => {
           fullMemberData: member
         });
       });
-      
+
       // Also check signedOffList for sign-off dates
       console.log('[FETCH CREW] Checking signOffDate in signedOffCrew list:');
       signedOffList.forEach((member, index) => {
@@ -272,10 +303,10 @@ const VesselCrewList = () => {
           status: member.status
         });
       });
-      
+
       // Filter promotion crew from ALL lists (has promotionDate and promotionExtraSalary > 0)
       const allCrewMembers = [...crewList, ...signedOffList, ...relieverList, ...returneesList];
-      
+
       console.log(`[VESSEL CREW] Total crew members to check:`, allCrewMembers.length);
       console.log(`[VESSEL CREW] Sample member data:`, allCrewMembers[0] ? {
         name: allCrewMembers[0].crewName || allCrewMembers[0].crew?.fullName,
@@ -284,15 +315,15 @@ const VesselCrewList = () => {
         hasPromotionDate: !!allCrewMembers[0].promotionDate,
         hasPromotionSalary: !!allCrewMembers[0].promotionExtraSalary
       } : 'No members');
-      
+
       const promotionList = allCrewMembers.filter(member => {
         const hasPromotionDate = member.promotionDate !== null && member.promotionDate !== undefined;
-        const hasPromotionSalary = member.promotionExtraSalary !== null && 
-                                   member.promotionExtraSalary !== undefined && 
-                                   parseFloat(member.promotionExtraSalary) > 0;
+        const hasPromotionSalary = member.promotionExtraSalary !== null &&
+          member.promotionExtraSalary !== undefined &&
+          parseFloat(member.promotionExtraSalary) > 0;
         return hasPromotionDate && hasPromotionSalary;
       });
-      
+
       // Remove duplicates based on crew ID
       const uniquePromotionCrew = promotionList.filter((member, index, self) =>
         index === self.findIndex(m => {
@@ -301,7 +332,7 @@ const VesselCrewList = () => {
           return mId && memberId && mId.toString() === memberId.toString();
         })
       );
-      
+
       console.log(`[VESSEL CREW] Promotion crew filtered:`, uniquePromotionCrew.length, 'out of', allCrewMembers.length);
       console.log(`[VESSEL CREW] Promotion crew details:`, uniquePromotionCrew.map(m => ({
         name: m.crewName || m.crew?.fullName,
@@ -309,7 +340,7 @@ const VesselCrewList = () => {
         promotionExtraSalary: m.promotionExtraSalary,
         crewId: m.crewId || m.crew?._id
       })));
-      
+
       // MERGE FIX: Merge sign-off dates and reliever names from signedOffCrew into active crew members
       // Create a map of signed-off crew members by assignment ID and crew ID
       const signedOffMap = new Map();
@@ -318,7 +349,7 @@ const VesselCrewList = () => {
         const assignmentId = member._id || member.assignmentId;
         const crewId = member.crewId || member.crew?._id || member.crew;
         const crewName = member.crewName || member.crew?.fullName;
-        
+
         console.log(`[MERGE] Signed-off member ${index + 1}:`, {
           crewName,
           assignmentId: assignmentId?.toString(),
@@ -326,7 +357,7 @@ const VesselCrewList = () => {
           relieverName: member.relieverName,
           signOffDate: member.signOffDate
         });
-        
+
         if (assignmentId) {
           signedOffMap.set(assignmentId.toString(), member);
           console.log(`[MERGE] Added to map by assignmentId: ${assignmentId.toString()}`);
@@ -337,13 +368,13 @@ const VesselCrewList = () => {
         }
       });
       console.log('[MERGE] signedOffMap size:', signedOffMap.size);
-      
+
       // Merge sign-off dates and reliever names into active crew list
       const mergedCrewList = crewList.map((member) => {
         const assignmentId = member._id || member.assignmentId;
         const crewId = member.crewId || member.crew?._id || member.crew;
         const crewName = member.crewName || member.crew?.fullName;
-        
+
         // Try to find matching signed-off entry by assignment ID first, then crew ID
         let signedOffEntry = null;
         if (assignmentId) {
@@ -358,17 +389,17 @@ const VesselCrewList = () => {
             console.log(`[MERGE MATCH] Found match by crewId for ${crewName}:`, crewId.toString());
           }
         }
-        
+
         if (signedOffEntry) {
           // Merge sign-off date, joining date, and reliever name from signed-off entry
           const mergedMember = { ...member };
-          
+
           // Merge sign-off date if not already present or if it's null/undefined
           if ((!mergedMember.signOffDate || mergedMember.signOffDate === null) && signedOffEntry.signOffDate) {
             mergedMember.signOffDate = signedOffEntry.signOffDate;
             console.log(`[MERGE SIGN-OFF] Merged sign-off date for ${member.crewName || member.crew?.fullName}:`, signedOffEntry.signOffDate);
           }
-          
+
           // IMPORTANT: Merge joining date from signed-off entry to preserve it
           // This ensures joining date is never lost when crew is signed off
           if (signedOffEntry.joiningDate) {
@@ -386,7 +417,7 @@ const VesselCrewList = () => {
               currentJoiningDate: mergedMember.joiningDate
             });
           }
-          
+
           // Merge reliever name - ALWAYS use signed-off entry's reliever name if it exists
           // This ensures reliever name is preserved even after sign-off
           if (signedOffEntry.relieverName && signedOffEntry.relieverName.trim() !== '') {
@@ -404,7 +435,7 @@ const VesselCrewList = () => {
               currentRelieverName: mergedMember.relieverName
             });
           }
-          
+
           // Also merge sign-off reason and note if available
           if ((!mergedMember.signOffReason || mergedMember.signOffReason === null) && signedOffEntry.signOffReason) {
             mergedMember.signOffReason = signedOffEntry.signOffReason;
@@ -412,13 +443,13 @@ const VesselCrewList = () => {
           if ((!mergedMember.signOffNote || mergedMember.signOffNote === null) && signedOffEntry.signOffNote) {
             mergedMember.signOffNote = signedOffEntry.signOffNote;
           }
-          
+
           return mergedMember;
         }
-        
+
         return member;
       });
-      
+
       console.log('[MERGE] Merged crew list with sign-off dates, joining dates, and reliever names');
       mergedCrewList.forEach((member) => {
         if (member.signOffDate || member.relieverName || member.joiningDate) {
@@ -432,10 +463,10 @@ const VesselCrewList = () => {
           });
         }
       });
-      
+
       setCrew(mergedCrewList);
       setSignedOffCrew(signedOffList);
-      
+
       // Debug: Verify signedOffCrew state after update
       console.log('[FETCH CREW] Signed-off crew state after update:', signedOffList.map(m => ({
         crewName: m.crewName,
@@ -445,11 +476,11 @@ const VesselCrewList = () => {
         allKeys: Object.keys(m),
         fullObject: m // Include full object for inspection
       })));
-      
+
       setRelieverCrew(relieverList);
       setReturneesCrew(returneesList);
       setPromotionCrew(uniquePromotionCrew);
-      
+
       // IMPORTANT FIX: If URL doesn't have filter parameter but user is viewing signed-off crew list,
       // preserve the view by updating URL parameter. This handles cases where navigation loses the filter.
       const currentFilter = searchParams.get('filter');
@@ -458,12 +489,12 @@ const VesselCrewList = () => {
         console.log('[FETCH CREW] Preserving signed-off list view - updating URL parameter');
         setSearchParams({ filter: 'signedoff' }, { replace: true });
       }
-      
+
       // Don't reset filter states here - let URL parameter control it
       // Filter states are managed by useEffect that watches searchParams
-      
+
       console.log(`[VESSEL CREW] Active crew: ${mergedCrewList.length}, Signed-off crew: ${signedOffList.length}, Reliever crew: ${relieverList.length}, Promotion crew: ${promotionList.length}`);
-      
+
       // Debug: Verify relieverName is in state after setting
       console.log('[FETCH CREW] State updated. Checking crew with relieverName:');
       mergedCrewList.forEach((member) => {
@@ -475,14 +506,14 @@ const VesselCrewList = () => {
           });
         }
       });
-      
+
       // Check payroll profiles after fetching crew list
       // Pass the mergedCrewList directly to avoid state timing issues
       // This ensures payroll options are updated immediately without needing a refresh
       if (mergedCrewList.length > 0 && payrollCountries.length > 0) {
         await checkPayrollProfiles(mergedCrewList);
       }
-      
+
       // Debug: Log clientCreated status for each crew member
       console.log('[VESSEL CREW] Crew members with clientCreated status:');
       mergedCrewList.forEach((member, index) => {
@@ -494,7 +525,7 @@ const VesselCrewList = () => {
           hasClientCreated: member.crew?.clientCreated === true
         });
       });
-      
+
       if (!mergedCrewList || mergedCrewList.length === 0) {
         console.log('No crew found for this vessel');
       }
@@ -519,32 +550,32 @@ const VesselCrewList = () => {
         responseType: 'blob',
         timeout: 30000 // 30 seconds timeout
       });
-      
+
       console.log('CSV response received:', {
         status: response.status,
         headers: response.headers,
         dataType: typeof response.data,
         dataSize: response.data?.size
       });
-      
+
       // Check if response is actually an error (JSON error in blob)
       if (response.data.type === 'application/json') {
         const text = await response.data.text();
         const errorData = JSON.parse(text);
         throw new Error(errorData.message || 'Export failed');
       }
-      
+
       // Create blob URL and trigger download
       const blob = new Blob([response.data], { type: 'text/csv' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      
+
       // Get filename from Content-Disposition header or use default
       // Try both lowercase and original case (headers can be case-sensitive)
-      const contentDisposition = response.headers['content-disposition'] || 
-                                  response.headers['Content-Disposition'] ||
-                                  response.headers.get?.('content-disposition');
+      const contentDisposition = response.headers['content-disposition'] ||
+        response.headers['Content-Disposition'] ||
+        response.headers.get?.('content-disposition');
       let filename = `${vessel?.name || 'vessel'}_crew_list.csv`;
       if (contentDisposition) {
         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
@@ -553,13 +584,13 @@ const VesselCrewList = () => {
           filename = filenameMatch[1].replace(/^["']|["']$/g, '');
         }
       }
-      
+
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success('CSV downloaded successfully');
     } catch (error) {
       console.error('Error exporting CSV:', error);
@@ -569,7 +600,7 @@ const VesselCrewList = () => {
         response: error.response,
         status: error.response?.status
       });
-      
+
       // Try to parse error message from blob if it's a JSON error
       if (error.response?.data && error.response.data instanceof Blob) {
         try {
@@ -592,34 +623,34 @@ const VesselCrewList = () => {
         responseType: 'blob',
         timeout: 30000 // 30 seconds timeout
       });
-      
+
       console.log('Excel response received:', {
         status: response.status,
         headers: response.headers,
         dataType: typeof response.data,
         dataSize: response.data?.size
       });
-      
+
       // Check if response is actually an error (JSON error in blob)
       if (response.data.type === 'application/json') {
         const text = await response.data.text();
         const errorData = JSON.parse(text);
         throw new Error(errorData.message || 'Export failed');
       }
-      
+
       // Create blob URL and trigger download
-      const blob = new Blob([response.data], { 
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+      const blob = new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      
+
       // Get filename from Content-Disposition header or use default
       // Try both lowercase and original case (headers can be case-sensitive)
-      const contentDisposition = response.headers['content-disposition'] || 
-                                  response.headers['Content-Disposition'] ||
-                                  response.headers.get?.('content-disposition');
+      const contentDisposition = response.headers['content-disposition'] ||
+        response.headers['Content-Disposition'] ||
+        response.headers.get?.('content-disposition');
       let filename = `${vessel?.name || 'vessel'}_crew_list.xlsx`;
       if (contentDisposition) {
         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
@@ -628,13 +659,13 @@ const VesselCrewList = () => {
           filename = filenameMatch[1].replace(/^["']|["']$/g, '');
         }
       }
-      
+
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success('Excel downloaded successfully');
     } catch (error) {
       console.error('Error exporting Excel:', error);
@@ -644,7 +675,7 @@ const VesselCrewList = () => {
         response: error.response,
         status: error.response?.status
       });
-      
+
       // Try to parse error message from blob if it's a JSON error
       if (error.response?.data && error.response.data instanceof Blob) {
         try {
@@ -662,7 +693,7 @@ const VesselCrewList = () => {
 
   const handleActionClick = async (crewMember, action) => {
     setSelectedCrew(crewMember);
-    
+
     if (action === 'viewCrew') {
       handleViewCrew(crewMember);
     } else if (action === 'relieverName') {
@@ -694,17 +725,17 @@ const VesselCrewList = () => {
         toast.error('You do not have permission to create payroll profiles');
         return;
       }
-      
+
       // Removed clientCreated check - all clients can create payroll for any crew
       console.log('Create Payroll Profile clicked for crew:', crewMember);
       const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
       console.log('Crew ID:', crewId, 'Payroll Countries:', payrollCountries);
-      
+
       if (!crewId) {
         toast.error('Crew ID not found');
         return;
       }
-      
+
       // If payroll countries not loaded yet, fetch them first
       if (payrollCountries.length === 0) {
         const loadingToast = toast.loading('Loading payroll countries...');
@@ -713,7 +744,7 @@ const VesselCrewList = () => {
           const countries = response.data || [];
           setPayrollCountries(countries);
           const saudiCountry = countries.find(c => c.code === 'SA');
-          
+
           setPayrollFormData({
             crew: crewId,
             payrollCountry: saudiCountry?._id || '',
@@ -772,7 +803,7 @@ const VesselCrewList = () => {
       toast.error('Please select joining date');
       return;
     }
-    
+
     try {
       console.log('[RELIEVER SAVE] Starting reliever save:', {
         assignmentId: selectedCrew._id,
@@ -780,21 +811,21 @@ const VesselCrewList = () => {
         joiningDate: relieverJoiningDate,
         crewName: selectedCrew.crewName
       });
-      
+
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'relieverName',
         relieverName: relieverName.trim(),
         joiningDate: relieverJoiningDate
       });
-      
+
       console.log('[RELIEVER SAVE] Backend response:', response.data);
-      
+
       toast.success(`Reliever name "${relieverName}" saved for ${selectedCrew.crewName}`);
       setShowRelieverModal(false);
       setRelieverName('');
       setRelieverJoiningDate('');
       setSelectedCrew(null);
-      
+
       console.log('[RELIEVER SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
       console.log('[RELIEVER SAVE] Crew list refreshed');
@@ -810,13 +841,13 @@ const VesselCrewList = () => {
       toast.error('Please select work extended date');
       return;
     }
-    
+
     try {
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'workExtended',
         workExtendedDate: workExtendedDate
       });
-      
+
       toast.success(`Work extended date saved for ${selectedCrew.crewName}`);
       setShowWorkExtendedModal(false);
       setWorkExtendedDate('');
@@ -838,7 +869,7 @@ const VesselCrewList = () => {
       toast.error('Please select reason of sign off');
       return;
     }
-    
+
     try {
       console.log('[SIGN OFF SAVE] Sending sign-off request:', {
         assignmentId: selectedCrew._id,
@@ -847,16 +878,16 @@ const VesselCrewList = () => {
         signOffNote: signOffNote || '',
         crewName: selectedCrew.crewName
       });
-      
+
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
         action: 'signOff',
         signOffDate: signOffDate,
         signOffReason: signOffReason,
         signOffNote: signOffNote || ''
       });
-      
+
       console.log('[SIGN OFF SAVE] Backend response:', response.data);
-      
+
       toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
       setShowSignOffModal(false);
       setSignOffDate('');
@@ -864,12 +895,12 @@ const VesselCrewList = () => {
       setSignOffNote('');
       const savedCrew = selectedCrew;
       setSelectedCrew(null);
-      
+
       console.log('[SIGN OFF SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
       console.log('[SIGN OFF SAVE] Crew list refreshed');
       // Payroll profiles will be checked automatically in fetchCrewList
-      
+
       // Show option to create flight request
       if (window.confirm('Would you like to create a flight request for this crew member?')) {
         handleCreateFlightRequest(savedCrew);
@@ -893,7 +924,7 @@ const VesselCrewList = () => {
       toast.error('Please enter valid extra salary amount');
       return;
     }
-    
+
     try {
       const assignmentId = selectedCrew._id || selectedCrew.assignmentId;
       console.log('[PROMOTION] Saving promotion:', {
@@ -903,16 +934,16 @@ const VesselCrewList = () => {
         promotedRank,
         promotionExtraSalary: parseFloat(promotionExtraSalary)
       });
-      
+
       const response = await api.patch(`/client/vessels/${vesselId}/crew/${assignmentId}`, {
         action: 'promotion',
         promotionDate: promotionDate,
         promotedRank: promotedRank,
         promotionExtraSalary: parseFloat(promotionExtraSalary)
       });
-      
+
       console.log('[PROMOTION] Promotion saved successfully:', response.data);
-      
+
       toast.success(`Promotion saved for ${selectedCrew.crewName} to ${promotedRank}`);
       setShowPromotionModal(false);
       setPromotionDate('');
@@ -936,7 +967,7 @@ const VesselCrewList = () => {
       crewId: crewMember.crew?._id || crewMember.crewId || '',
       crewAssignment: crewMember._id || ''
     };
-    
+
     // Store crew data in sessionStorage to pre-fill form
     sessionStorage.setItem('flightRequestCrewData', JSON.stringify(crewData));
     navigate('/client/flight-requests?action=create');
@@ -947,7 +978,7 @@ const VesselCrewList = () => {
       setCrewDetailLoading(true);
       setViewedCrewDetails(null);
       setShowCrewDetailModal(true);
-      
+
       // Get crew ID from member
       const crewId = crewMember.crew?._id || crewMember.crewId || crewMember.crew;
       if (!crewId) {
@@ -974,20 +1005,20 @@ const VesselCrewList = () => {
       toast.error('Please select a vessel');
       return;
     }
-    
+
     const crewId = selectedCrew?.crewId || selectedCrew?.crew?._id || selectedCrew?.crew;
     if (!crewId) {
       toast.error('Crew information is missing');
       return;
     }
-    
+
     try {
       const response = await api.post(`/client/crew/${crewId}/swap-vessel`, {
         newVesselId: swapForm.newVesselId,
         swapReason: swapForm.swapReason || undefined,
         effectiveDate: swapForm.effectiveDate || undefined
       });
-      
+
       toast.success(`Crew swapped successfully`);
       setShowSwapModal(false);
       setSwapForm({
@@ -996,7 +1027,7 @@ const VesselCrewList = () => {
         effectiveDate: new Date().toISOString().split('T')[0]
       });
       setSelectedCrew(null);
-      
+
       if (response.data.assignment?.vessel?._id && response.data.assignment.vessel._id !== vesselId) {
         navigate(`/client/my-fleet/vessel/${response.data.assignment.vessel._id}`);
       } else {
@@ -1031,14 +1062,14 @@ const VesselCrewList = () => {
   // Calculate expiry status with color coding
   const getExpiryStatus = (expiryDate, isPassport = false) => {
     if (!expiryDate) return { status: 'unknown', color: 'gray', days: null };
-    
+
     const expiry = new Date(expiryDate);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     expiry.setHours(0, 0, 0, 0);
     const diffTime = expiry - today;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (isPassport) {
       // Passport: Red if < 6 months (180 days) - all cases before 6 months should be red
       const sixMonthsInDays = 180;
@@ -1067,7 +1098,7 @@ const VesselCrewList = () => {
   // Get certification details with expiry status
   const getCertificationDetails = (member) => {
     if (!member || !member.certifications) return [];
-    
+
     const certs = [];
     const certTypes = [
       { key: 'cdc', label: 'CDC', isPassport: false },
@@ -1093,16 +1124,15 @@ const VesselCrewList = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex page-layout-stable">
-      <ClientSidebar 
-        sidebarOpen={sidebarOpen} 
+      <ClientSidebar
+        sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
         user={user}
         logout={logout}
       />
-      
-      <div className={`flex-1 flex flex-col ${
-        sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
-      } transition-all duration-300 overflow-x-hidden`}>
+
+      <div className={`flex-1 flex flex-col ${sidebarOpen ? 'lg:ml-64 ml-0' : 'lg:ml-16 ml-0'
+        } transition-all duration-300 overflow-x-hidden`}>
         {/* Header */}
         <header className="bg-white shadow">
           <div className="px-2 sm:px-3 md:px-4">
@@ -1115,19 +1145,20 @@ const VesselCrewList = () => {
                 >
                   <ArrowLeft className="h-5 w-5 text-gray-600" />
                 </button>
-                <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
-                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-              />
+                <img
+                  src="/Crewdex.png?v=1"
+                  alt="Crewdex Logo"
+                  className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+                />
                 <div>
                   <h1 className="text-lg sm:text-xl font-bold text-gray-900">
-                    {showAllCrewList ? 'All Crew' :
-                     showRelieverList ? 'Reliever List' : 
-                     showReturneesList ? 'Returnees List' : 
-                     showSignOffList ? 'Sign Off List' :
-                     showPromotionList ? 'Promotion List' :
-                     'Onboard Crew List'}
+                    {showOnboardList ? 'Onboard Crew List (All Vessels)' :
+                      showAllCrewList ? 'All Crew (All Vessels)' :
+                        showRelieverList ? (vesselId === 'all' ? 'Reliever List (All Vessels)' : 'Reliever List') :
+                          showReturneesList ? (vesselId === 'all' ? 'Returnees List (All Vessels)' : 'Returnees List') :
+                            showSignOffList ? (vesselId === 'all' ? 'Sign Off List (All Vessels)' : 'Sign Off List') :
+                              showPromotionList ? (vesselId === 'all' ? 'Promotion List (All Vessels)' : 'Promotion List') :
+                                'Onboard Crew List'}
                   </h1>
                   {vessel && !showRelieverList && !showReturneesList && !showSignOffList && !showAllCrewList && !showPromotionList && (
                     <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
@@ -1171,7 +1202,7 @@ const VesselCrewList = () => {
                 </button>
               </div>
             </div>
-            
+
             {/* Crew Table */}
             {loading ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
@@ -1180,11 +1211,11 @@ const VesselCrewList = () => {
               </div>
             ) : (showRelieverList ? relieverCrew.length === 0 : showSignOffList ? signedOffCrew.length === 0 : crew.length === 0) ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
-               <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
-                className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
-              />
+                <img
+                  src="/Crewdex.png?v=1"
+                  alt="Crewdex Logo"
+                  className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
+                />
                 <p className="text-gray-600">
                   {showSignOffList ? 'No signed-off crew' : 'No crew assigned'}
                 </p>
@@ -1194,9 +1225,9 @@ const VesselCrewList = () => {
               // IMPORTANT FIX: If signedOffCrew has data but URL doesn't have filter=signedoff,
               // automatically use signed-off columns. This handles cases where user navigates
               // to signed-off crew list but URL parameter is missing.
-              const shouldUseSignedOffColumns = !showRelieverList && !showReturneesList && !showPromotionList && 
+              const shouldUseSignedOffColumns = !showRelieverList && !showReturneesList && !showPromotionList &&
                 (showSignOffList || (signedOffCrew.length > 0 && !currentFilter && crew.length === 0));
-              
+
               console.log('[TABLE COLUMNS DEBUG] State values:', {
                 showRelieverList,
                 showSignOffList,
@@ -1209,134 +1240,390 @@ const VesselCrewList = () => {
                 crewCount: crew.length,
                 autoDetectedSignedOff: signedOffCrew.length > 0 && !currentFilter && crew.length === 0
               });
-              
+
               return (
                 <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
                   <div className="overflow-x-auto px-2 py-2">
-                  <Table
-                    columns={showAllCrewList ? [
-                    // All Crew List Columns (across all vessels)
-                    {
-                      key: 'crewId',
-                      label: 'Crew ID',
-                      sortable: true,
-                      render: (value, row) => {
-                        const crewId = row.crew?._id || row.crewId || row.crew;
-                        return (
-                          <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
-                            {crewId ? crewId.toString().slice(-8) : 'N/A'}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'vesselName',
-                      label: 'Vessel Name',
-                      sortable: true,
-                      render: (value, row) => (
-                        <div className="text-xs sm:text-sm font-medium text-gray-900">
-                          {row.vesselName || 'N/A'}
-                        </div>
-                      )
-                    },
-                    {
-                      key: 'crewName',
-                      label: 'Crew Name',
-                      sortable: true,
-                      render: (value, row) => {
-                        const hasReliever = row.relieverName && row.relieverName.trim() !== '';
-                        return (
-                          <div>
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                            {hasReliever && (
-                              <div className="text-xs text-gray-600 mt-1">
-                                Reliever: {row.relieverName}
+                    <Table
+                      columns={showAllCrewList ? [
+                        // All Crew List Columns (across all vessels)
+                        {
+                          key: 'crewId',
+                          label: 'Crew ID',
+                          sortable: true,
+                          render: (value, row) => {
+                            const crewId = row.crew?._id || row.crewId || row.crew;
+                            return (
+                              <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
+                                {crewId ? crewId.toString().slice(-8) : 'N/A'}
                               </div>
-                            )}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'rank',
-                      label: 'Rank',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'nationality',
-                      label: 'Nationality',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'joiningDate',
-                      label: 'Joining Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        const joiningDate = value || row?.joiningDate;
-                        if (!joiningDate) {
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            );
+                          }
+                        },
+                        {
+                          key: 'vesselName',
+                          label: 'Vessel Name',
+                          sortable: true,
+                          render: (value, row) => (
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">
+                              {row.vesselName || 'N/A'}
+                            </div>
+                          )
+                        },
+                        {
+                          key: 'crewName',
+                          label: 'Crew Name',
+                          sortable: true,
+                          render: (value, row) => {
+                            const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                            return (
+                              <div>
+                                <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                                {hasReliever && (
+                                  <div className="text-xs text-gray-600 mt-1">
+                                    Reliever: {row.relieverName}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                        },
+                        {
+                          key: 'rank',
+                          label: 'Rank',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'nationality',
+                          label: 'Nationality',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'joiningDate',
+                          label: 'Joining Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            const joiningDate = value || row?.joiningDate;
+                            if (!joiningDate) {
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
+                            try {
+                              return (
+                                <div className="text-xs sm:text-sm text-gray-900">{formatDate(joiningDate)}</div>
+                              );
+                            } catch (error) {
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
+                          }
+                        },
+                        {
+                          key: 'signOffDate',
+                          label: 'Sign-Off Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            const signOffDate = value || row?.signOffDate;
+                            if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
+                              return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            }
+                            try {
+                              return (
+                                <div className="text-xs sm:text-sm text-gray-900">{formatDate(signOffDate)}</div>
+                              );
+                            } catch (error) {
+                              return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            }
+                          }
+                        },
+                        {
+                          key: 'status',
+                          label: 'Status',
+                          sortable: true,
+                          render: (value, row) => {
+                            const statusLabel = row.statusLabel || row.crewStatus || value || 'N/A';
+                            const statusValue = row.crewStatus || value || 'Active';
+                            return (
+                              <span className={`px-2 py-1 rounded text-xs ${statusValue === 'Active' ? 'bg-green-100 text-green-800' :
+                                statusValue === 'Pending Joining' || statusLabel === 'Waiting to Onboard' ? 'bg-yellow-100 text-yellow-800' :
+                                  statusValue === 'Completed' || statusValue === 'Signed Off' ? 'bg-gray-100 text-gray-800' :
+                                    statusValue === 'Returnee' ? 'bg-orange-100 text-orange-800' :
+                                      'bg-blue-100 text-blue-800'
+                                }`}>
+                                {statusLabel === 'Waiting to Onboard' ? 'Waiting to Onboard' : statusLabel}
+                              </span>
+                            );
+                          }
+                        },
+                        {
+                          key: 'actions',
+                          label: 'Action',
+                          sortable: false,
+                          align: 'right',
+                          render: (value, row) => {
+                            if (row.signOffDate) {
+                              return (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCreateFlightRequest(row);
+                                  }}
+                                  className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
+                                  title="Create Flight Request"
+                                >
+                                  <Plane className="h-3 w-3" />
+                                  <span>Flight Request</span>
+                                </button>
+                              );
+                            } else {
+                              return (
+                                <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
+                                  <select
+                                    value=""
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      if (val) {
+                                        handleActionClick(row, val);
+                                        e.target.value = '';
+                                      }
+                                    }}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
+                                    style={{ minHeight: '44px', fontSize: '16px' }}
+                                  >
+                                    <option value="">Select Action</option>
+                                    <option value="viewCrew">View Crew</option>
+                                  </select>
+                                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                                  </div>
+                                </div>
+                              );
+                            }
+                          }
                         }
-                        try {
-                          return (
-                            <div className="text-xs sm:text-sm text-gray-900">{formatDate(joiningDate)}</div>
-                          );
-                        } catch (error) {
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                      ] : showRelieverList ? [
+                        // Reliever Crew List Columns (same as active crew)
+                        {
+                          key: 'crewId',
+                          label: 'ID',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm font-mono text-gray-600">
+                              {value ? value.toString().slice(-6) : 'N/A'}
+                            </div>
+                          )
+                        },
+                        {
+                          key: 'crewName',
+                          label: 'Crew Name',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">
+                              {value || 'N/A'}
+                            </div>
+                          )
+                        },
+                        {
+                          key: 'rank',
+                          label: 'Rank',
+                          sortable: true
+                        },
+                        {
+                          key: 'nationality',
+                          label: 'Nationality',
+                          sortable: true
+                        },
+                        {
+                          key: 'joiningDate',
+                          label: 'Joining Date',
+                          sortable: true,
+                          render: (value) => value ? new Date(value).toLocaleDateString() : 'N/A'
+                        },
+                        {
+                          key: 'status',
+                          label: 'Status',
+                          sortable: true,
+                          render: (value) => (
+                            <span className="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-800">
+                              Waiting to Onboard
+                            </span>
+                          )
                         }
-                      }
-                    },
-                    {
-                      key: 'signOffDate',
-                      label: 'Sign-Off Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        const signOffDate = value || row?.signOffDate;
-                        if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
-                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
-                        }
-                        try {
-                          return (
-                            <div className="text-xs sm:text-sm text-gray-900">{formatDate(signOffDate)}</div>
-                          );
-                        } catch (error) {
-                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
-                        }
-                      }
-                    },
-                    {
-                      key: 'status',
-                      label: 'Status',
-                      sortable: true,
-                      render: (value, row) => {
-                        const statusLabel = row.statusLabel || row.crewStatus || value || 'N/A';
-                        const statusValue = row.crewStatus || value || 'Active';
-                        return (
-                          <span className={`px-2 py-1 rounded text-xs ${
-                            statusValue === 'Active' ? 'bg-green-100 text-green-800' :
-                            statusValue === 'Pending Joining' || statusLabel === 'Waiting to Onboard' ? 'bg-yellow-100 text-yellow-800' :
-                            statusValue === 'Completed' || statusValue === 'Signed Off' ? 'bg-gray-100 text-gray-800' :
-                            statusValue === 'Returnee' ? 'bg-orange-100 text-orange-800' :
-                            'bg-blue-100 text-blue-800'
-                          }`}>
-                            {statusLabel === 'Waiting to Onboard' ? 'Waiting to Onboard' : statusLabel}
-                          </span>
-                        );
-                      }
-                    },
-                    {
-                      key: 'actions',
-                      label: 'Action',
-                      sortable: false,
-                      align: 'right',
-                      render: (value, row) => {
-                        if (row.signOffDate) {
-                          return (
+                      ] : shouldUseSignedOffColumns ? [
+                        // Sign Off List Columns
+                        {
+                          key: 'crewId',
+                          label: 'Crew ID',
+                          sortable: true,
+                          render: (value, row) => {
+                            const crewId = row.crew?._id || row.crewId || row.crew;
+                            return (
+                              <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
+                                {crewId ? crewId.toString().slice(-8) : 'N/A'}
+                              </div>
+                            );
+                          }
+                        },
+                        {
+                          key: 'crewName',
+                          label: 'Crew Name',
+                          sortable: true,
+                          render: (value, row) => {
+                            // Show reliever name if it exists, regardless of sign-off status
+                            // Both sign-off date and reliever name should display together
+                            const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                            const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+
+                            // Debug logging for reliever display in signed-off list
+                            if (hasReliever || hasSignOffDate) {
+                              console.log('[RENDER CREW NAME - SIGNED OFF LIST] Debug for crew:', {
+                                crewName: row.crewName,
+                                relieverName: row.relieverName,
+                                hasReliever,
+                                signOffDate: row.signOffDate,
+                                hasSignOffDate,
+                                willShowReliever: hasReliever,
+                                assignmentId: row._id || row.assignmentId,
+                                rowData: row
+                              });
+                            }
+
+                            return (
+                              <div>
+                                <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                                {hasReliever && (
+                                  <div className="text-xs text-gray-600 mt-1">
+                                    Reliever: {row.relieverName}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                        },
+                        {
+                          key: 'rank',
+                          label: 'Rank',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'nationality',
+                          label: 'Nationality',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'joiningDate',
+                          label: 'Joining Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            // Debug: Log joining date for signed-off crew list
+                            console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Debug:', {
+                              crewName: row?.crewName,
+                              value: value,
+                              rowJoiningDate: row?.joiningDate,
+                              memberJoiningDate: row?.member?.joiningDate,
+                              finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
+                              rowData: row
+                            });
+
+                            // Check multiple possible locations for joiningDate (similar to signOffDate)
+                            const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
+
+                            if (!joiningDate) {
+                              console.warn('[JOINING DATE RENDER - SIGNED OFF LIST] No joining date found for:', row?.crewName);
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
+
+                            try {
+                              const formattedDate = formatDate(joiningDate);
+                              console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
+                              return (
+                                <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                              );
+                            } catch (error) {
+                              console.error('[JOINING DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, joiningDate);
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
+                          }
+                        },
+                        {
+                          key: 'signOffDate',
+                          label: 'Sign-Off Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            // ALWAYS log for signed-off crew list to debug the issue
+                            console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Row data:', {
+                              crewName: row?.crewName,
+                              value: value,
+                              rowSignOffDate: row?.signOffDate,
+                              rowDataKeys: Object.keys(row || {}),
+                              rowDataValues: Object.values(row || {}).slice(0, 10), // First 10 values to see structure
+                              fullRowData: row // Use row directly, JSON.stringify might fail on circular refs
+                            });
+
+                            // Check multiple possible locations for signOffDate
+                            // Try value first (from Table component: row[column.key])
+                            // Then check row.signOffDate directly
+                            // Then check nested paths
+                            const signOffDate = value || row?.signOffDate || row?.member?.signOffDate || row?.assignment?.signOffDate;
+
+                            console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Final signOffDate:', {
+                              crewName: row?.crewName,
+                              value: value,
+                              rowSignOffDate: row?.signOffDate,
+                              memberSignOffDate: row?.member?.signOffDate,
+                              assignmentSignOffDate: row?.assignment?.signOffDate,
+                              finalSignOffDate: signOffDate,
+                              signOffDateType: typeof signOffDate
+                            });
+
+                            if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
+                              console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] No signOffDate found, returning "-"');
+                              return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            }
+
+                            // Handle both Date objects and ISO strings
+                            try {
+                              const dateToFormat = signOffDate instanceof Date ? signOffDate : new Date(signOffDate);
+                              // Check if date is valid
+                              if (isNaN(dateToFormat.getTime())) {
+                                console.warn('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Invalid date:', signOffDate);
+                                return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                              }
+                              const formattedDate = formatDate(dateToFormat);
+                              console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
+                              return (
+                                <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                              );
+                            } catch (error) {
+                              console.error('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, signOffDate);
+                              return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            }
+                          }
+                        },
+                        {
+                          key: 'relieverName',
+                          label: 'Reliever',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'actions',
+                          label: 'Action',
+                          sortable: false,
+                          align: 'right',
+                          render: (value, row) => (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1348,640 +1635,382 @@ const VesselCrewList = () => {
                               <Plane className="h-3 w-3" />
                               <span>Flight Request</span>
                             </button>
-                          );
-                        } else {
-                          return (
-                            <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
-                              <select
-                                value=""
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  if (val) {
-                                    handleActionClick(row, val);
-                                    e.target.value = '';
-                                  }
-                                }}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
-                                style={{ minHeight: '44px', fontSize: '16px' }}
-                              >
-                                <option value="">Select Action</option>
-                                <option value="viewCrew">View Crew</option>
-                              </select>
-                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                <ChevronDown className="h-4 w-4 text-gray-400" />
+                          )
+                        }
+                      ] : [
+                        {
+                          key: 'crewId',
+                          label: 'Crew ID',
+                          sortable: true,
+                          render: (value, row) => {
+                            const crewId = row.crew?._id || row.crewId || row.crew;
+                            return (
+                              <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
+                                {crewId ? crewId.toString().slice(-8) : 'N/A'}
                               </div>
-                            </div>
-                          );
-                        }
-                      }
-                    }
-                  ] : showRelieverList ? [
-                    // Reliever Crew List Columns (same as active crew)
-                    {
-                      key: 'crewId',
-                      label: 'ID',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm font-mono text-gray-600">
-                          {value ? value.toString().slice(-6) : 'N/A'}
-                        </div>
-                      )
-                    },
-                    {
-                      key: 'crewName',
-                      label: 'Crew Name',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm font-medium text-gray-900">
-                          {value || 'N/A'}
-                        </div>
-                      )
-                    },
-                    {
-                      key: 'rank',
-                      label: 'Rank',
-                      sortable: true
-                    },
-                    {
-                      key: 'nationality',
-                      label: 'Nationality',
-                      sortable: true
-                    },
-                    {
-                      key: 'joiningDate',
-                      label: 'Joining Date',
-                      sortable: true,
-                      render: (value) => value ? new Date(value).toLocaleDateString() : 'N/A'
-                    },
-                    {
-                      key: 'status',
-                      label: 'Status',
-                      sortable: true,
-                      render: (value) => (
-                        <span className="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-800">
-                          Waiting to Onboard
-                        </span>
-                      )
-                    }
-                  ] : shouldUseSignedOffColumns ? [
-                    // Sign Off List Columns
-                    {
-                      key: 'crewId',
-                      label: 'Crew ID',
-                      sortable: true,
-                      render: (value, row) => {
-                        const crewId = row.crew?._id || row.crewId || row.crew;
-                        return (
-                          <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
-                            {crewId ? crewId.toString().slice(-8) : 'N/A'}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'crewName',
-                      label: 'Crew Name',
-                      sortable: true,
-                      render: (value, row) => {
-                        // Show reliever name if it exists, regardless of sign-off status
-                        // Both sign-off date and reliever name should display together
-                        const hasReliever = row.relieverName && row.relieverName.trim() !== '';
-                        const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
-                        
-                        // Debug logging for reliever display in signed-off list
-                        if (hasReliever || hasSignOffDate) {
-                          console.log('[RENDER CREW NAME - SIGNED OFF LIST] Debug for crew:', {
-                            crewName: row.crewName,
-                            relieverName: row.relieverName,
-                            hasReliever,
-                            signOffDate: row.signOffDate,
-                            hasSignOffDate,
-                            willShowReliever: hasReliever,
-                            assignmentId: row._id || row.assignmentId,
-                            rowData: row
-                          });
-                        }
-                        
-                        return (
-                          <div>
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                            {hasReliever && (
-                              <div className="text-xs text-gray-600 mt-1">
-                                Reliever: {row.relieverName}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'rank',
-                      label: 'Rank',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'nationality',
-                      label: 'Nationality',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'joiningDate',
-                      label: 'Joining Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        // Debug: Log joining date for signed-off crew list
-                        console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Debug:', {
-                          crewName: row?.crewName,
-                          value: value,
-                          rowJoiningDate: row?.joiningDate,
-                          memberJoiningDate: row?.member?.joiningDate,
-                          finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
-                          rowData: row
-                        });
-                        
-                        // Check multiple possible locations for joiningDate (similar to signOffDate)
-                        const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
-                        
-                        if (!joiningDate) {
-                          console.warn('[JOINING DATE RENDER - SIGNED OFF LIST] No joining date found for:', row?.crewName);
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
-                        }
-                        
-                        try {
-                          const formattedDate = formatDate(joiningDate);
-                          console.log('[JOINING DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
-                          return (
-                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
-                          );
-                        } catch (error) {
-                          console.error('[JOINING DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, joiningDate);
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
-                        }
-                      }
-                    },
-                    {
-                      key: 'signOffDate',
-                      label: 'Sign-Off Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        // ALWAYS log for signed-off crew list to debug the issue
-                        console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Row data:', {
-                          crewName: row?.crewName,
-                          value: value,
-                          rowSignOffDate: row?.signOffDate,
-                          rowDataKeys: Object.keys(row || {}),
-                          rowDataValues: Object.values(row || {}).slice(0, 10), // First 10 values to see structure
-                          fullRowData: row // Use row directly, JSON.stringify might fail on circular refs
-                        });
-                        
-                        // Check multiple possible locations for signOffDate
-                        // Try value first (from Table component: row[column.key])
-                        // Then check row.signOffDate directly
-                        // Then check nested paths
-                        const signOffDate = value || row?.signOffDate || row?.member?.signOffDate || row?.assignment?.signOffDate;
-                        
-                        console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Final signOffDate:', {
-                          crewName: row?.crewName,
-                          value: value,
-                          rowSignOffDate: row?.signOffDate,
-                          memberSignOffDate: row?.member?.signOffDate,
-                          assignmentSignOffDate: row?.assignment?.signOffDate,
-                          finalSignOffDate: signOffDate,
-                          signOffDateType: typeof signOffDate
-                        });
-                        
-                        if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
-                          console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] No signOffDate found, returning "-"');
-                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
-                        }
-                        
-                        // Handle both Date objects and ISO strings
-                        try {
-                          const dateToFormat = signOffDate instanceof Date ? signOffDate : new Date(signOffDate);
-                          // Check if date is valid
-                          if (isNaN(dateToFormat.getTime())) {
-                            console.warn('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Invalid date:', signOffDate);
-                            return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            );
                           }
-                          const formattedDate = formatDate(dateToFormat);
-                          console.log('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Successfully formatted date:', formattedDate);
-                          return (
-                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
-                          );
-                        } catch (error) {
-                          console.error('[SIGN OFF DATE RENDER - SIGNED OFF LIST] Error formatting date:', error, signOffDate);
-                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
-                        }
-                      }
-                    },
-                    {
-                      key: 'relieverName',
-                      label: 'Reliever',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'actions',
-                      label: 'Action',
-                      sortable: false,
-                      align: 'right',
-                      render: (value, row) => (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCreateFlightRequest(row);
-                          }}
-                          className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                          title="Create Flight Request"
-                        >
-                          <Plane className="h-3 w-3" />
-                          <span>Flight Request</span>
-                        </button>
-                      )
-                    }
-                  ] : [
-                    {
-                      key: 'crewId',
-                      label: 'Crew ID',
-                      sortable: true,
-                      render: (value, row) => {
-                        const crewId = row.crew?._id || row.crewId || row.crew;
-                        return (
-                          <div className="text-xs sm:text-sm font-medium text-gray-900 font-mono">
-                            {crewId ? crewId.toString().slice(-8) : 'N/A'}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'crewName',
-                      label: 'Crew Name',
-                      sortable: true,
-                      render: (value, row) => {
-                        // If this is a reliever entry (isRelieverEntry flag)
-                        if (row.isRelieverEntry) {
-                          // Check if this reliever entry itself has a relieverName
-                          const hasReliever = row.relieverName && row.relieverName.trim() !== '';
-                          const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
-                          
-                          // Debug logging for reliever entry
-                          if (hasReliever || hasSignOffDate) {
-                            console.log('[RENDER CREW NAME - RELIEVER ENTRY] Debug:', {
-                              crewName: row.crewName,
-                              relieverName: row.relieverName,
-                              hasReliever,
-                              signOffDate: row.signOffDate,
-                              hasSignOffDate,
-                              willShowReliever: hasReliever,
-                              assignmentId: row._id || row.assignmentId
+                        },
+                        {
+                          key: 'crewName',
+                          label: 'Crew Name',
+                          sortable: true,
+                          render: (value, row) => {
+                            // If this is a reliever entry (isRelieverEntry flag)
+                            if (row.isRelieverEntry) {
+                              // Check if this reliever entry itself has a relieverName
+                              const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                              const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+
+                              // Debug logging for reliever entry
+                              if (hasReliever || hasSignOffDate) {
+                                console.log('[RENDER CREW NAME - RELIEVER ENTRY] Debug:', {
+                                  crewName: row.crewName,
+                                  relieverName: row.relieverName,
+                                  hasReliever,
+                                  signOffDate: row.signOffDate,
+                                  hasSignOffDate,
+                                  willShowReliever: hasReliever,
+                                  assignmentId: row._id || row.assignmentId
+                                });
+                              }
+
+                              // Show reliever name if it exists, regardless of sign-off status
+                              // Both sign-off date and reliever name should display together
+                              return (
+                                <div>
+                                  <div className="text-xs sm:text-sm font-medium text-gray-900">{value || row.relieverName || 'N/A'}</div>
+                                  {hasReliever && (
+                                    <div className="text-xs text-gray-600 mt-1">
+                                      Reliever: {row.relieverName}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            // Regular crew member (not a reliever entry)
+                            // Show reliever name if it exists, regardless of sign-off status
+                            // Both sign-off date and reliever name should display together
+                            const hasReliever = row.relieverName && row.relieverName.trim() !== '';
+                            const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
+
+                            // Debug logging for reliever display - log for all crew with reliever or sign-off
+                            if (hasReliever || hasSignOffDate) {
+                              console.log('[RENDER CREW NAME] Debug for crew:', {
+                                crewName: row.crewName,
+                                relieverName: row.relieverName,
+                                hasReliever,
+                                signOffDate: row.signOffDate,
+                                hasSignOffDate,
+                                willShowReliever: hasReliever,
+                                assignmentId: row._id || row.assignmentId,
+                                rowData: row
+                              });
+                            }
+
+                            return (
+                              <div>
+                                <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+                                {hasReliever && (
+                                  <div className="text-xs text-gray-600 mt-1">
+                                    Reliever: {row.relieverName}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                        },
+                        {
+                          key: 'rank',
+                          label: 'Rank',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'nationality',
+                          label: 'Nationality',
+                          sortable: true,
+                          render: (value) => (
+                            <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
+                          )
+                        },
+                        {
+                          key: 'joiningDate',
+                          label: 'Joining Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            // Debug: Log joining date for active crew list (including signed-off crew shown in active list)
+                            console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Debug:', {
+                              crewName: row?.crewName,
+                              value: value,
+                              rowJoiningDate: row?.joiningDate,
+                              memberJoiningDate: row?.member?.joiningDate,
+                              finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
+                              hasSignOffDate: !!row?.signOffDate,
+                              signOffDate: row?.signOffDate,
+                              rowData: row
                             });
+
+                            // Check multiple possible locations for joiningDate (similar to signOffDate)
+                            const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
+
+                            if (!joiningDate) {
+                              console.warn('[JOINING DATE RENDER - ACTIVE CREW LIST] No joining date found for:', row?.crewName);
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
+
+                            try {
+                              const formattedDate = formatDate(joiningDate);
+                              console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Successfully formatted date:', formattedDate);
+                              return (
+                                <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
+                              );
+                            } catch (error) {
+                              console.error('[JOINING DATE RENDER - ACTIVE CREW LIST] Error formatting date:', error, joiningDate);
+                              return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
+                            }
                           }
-                          
-                          // Show reliever name if it exists, regardless of sign-off status
-                          // Both sign-off date and reliever name should display together
-                          return (
-                            <div>
-                              <div className="text-xs sm:text-sm font-medium text-gray-900">{value || row.relieverName || 'N/A'}</div>
-                              {hasReliever && (
-                                <div className="text-xs text-gray-600 mt-1">
-                                  Reliever: {row.relieverName}
+                        },
+                        {
+                          key: 'signOffDate',
+                          label: 'Sign-Off Date',
+                          sortable: true,
+                          render: (value, row) => {
+                            // Check multiple possible locations for signOffDate
+                            const signOffDate = value || row?.signOffDate || row?.member?.signOffDate;
+
+                            // Debug logging for sign-off date display
+                            if (row?.crewName === 'Daniel Müller' || row?.crewName === selectedCrew?.crewName || row?.signOffDate) {
+                              console.log('[SIGN OFF DATE RENDER] Debug:', {
+                                crewName: row?.crewName,
+                                value: value,
+                                rowSignOffDate: row?.signOffDate,
+                                memberSignOffDate: row?.member?.signOffDate,
+                                finalSignOffDate: signOffDate,
+                                signOffDateType: typeof signOffDate,
+                                rowData: row
+                              });
+                            }
+
+                            if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
+                              return <div className="text-xs sm:text-sm text-gray-900">-</div>;
+                            }
+                            return (
+                              <div className="text-xs sm:text-sm text-gray-900">{formatDate(signOffDate)}</div>
+                            );
+                          }
+                        },
+                        {
+                          key: 'status',
+                          label: 'Status',
+                          sortable: true,
+                          render: (value, row) => (
+                            <div className="flex flex-col gap-1">
+                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${value === 'Active'
+                                ? 'bg-green-100 text-green-800'
+                                : value === 'Pending Joining'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : value === 'Completed'
+                                    ? 'bg-gray-100 text-gray-800'
+                                    : 'bg-blue-100 text-blue-800'
+                                }`}>
+                                {value === 'Pending Joining' ? 'Waiting to Onboard' : (value || 'N/A')}
+                              </span>
+                              {row.workExtended && row.workExtendedDate && (
+                                <div className="text-xs text-gray-600">
+                                  Work Extended: {calculateWorkExtendedDays(row.workExtendedDate)} days
                                 </div>
                               )}
                             </div>
-                          );
-                        }
-                        
-                        // Regular crew member (not a reliever entry)
-                        // Show reliever name if it exists, regardless of sign-off status
-                        // Both sign-off date and reliever name should display together
-                        const hasReliever = row.relieverName && row.relieverName.trim() !== '';
-                        const hasSignOffDate = row.signOffDate && row.signOffDate !== null && row.signOffDate !== 'N/A';
-                        
-                        // Debug logging for reliever display - log for all crew with reliever or sign-off
-                        if (hasReliever || hasSignOffDate) {
-                          console.log('[RENDER CREW NAME] Debug for crew:', {
-                            crewName: row.crewName,
-                            relieverName: row.relieverName,
-                            hasReliever,
-                            signOffDate: row.signOffDate,
-                            hasSignOffDate,
-                            willShowReliever: hasReliever,
-                            assignmentId: row._id || row.assignmentId,
-                            rowData: row
-                          });
-                        }
-                        
-                        return (
-                          <div>
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">{value || 'N/A'}</div>
-                            {hasReliever && (
-                              <div className="text-xs text-gray-600 mt-1">
-                                Reliever: {row.relieverName}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'rank',
-                      label: 'Rank',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'nationality',
-                      label: 'Nationality',
-                      sortable: true,
-                      render: (value) => (
-                        <div className="text-xs sm:text-sm text-gray-900">{value || 'N/A'}</div>
-                      )
-                    },
-                    {
-                      key: 'joiningDate',
-                      label: 'Joining Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        // Debug: Log joining date for active crew list (including signed-off crew shown in active list)
-                        console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Debug:', {
-                          crewName: row?.crewName,
-                          value: value,
-                          rowJoiningDate: row?.joiningDate,
-                          memberJoiningDate: row?.member?.joiningDate,
-                          finalJoiningDate: value || row?.joiningDate || row?.member?.joiningDate,
-                          hasSignOffDate: !!row?.signOffDate,
-                          signOffDate: row?.signOffDate,
-                          rowData: row
-                        });
-                        
-                        // Check multiple possible locations for joiningDate (similar to signOffDate)
-                        const joiningDate = value || row?.joiningDate || row?.member?.joiningDate;
-                        
-                        if (!joiningDate) {
-                          console.warn('[JOINING DATE RENDER - ACTIVE CREW LIST] No joining date found for:', row?.crewName);
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
-                        }
-                        
-                        try {
-                          const formattedDate = formatDate(joiningDate);
-                          console.log('[JOINING DATE RENDER - ACTIVE CREW LIST] Successfully formatted date:', formattedDate);
-                          return (
-                            <div className="text-xs sm:text-sm text-gray-900">{formattedDate}</div>
-                          );
-                        } catch (error) {
-                          console.error('[JOINING DATE RENDER - ACTIVE CREW LIST] Error formatting date:', error, joiningDate);
-                          return <div className="text-xs sm:text-sm text-gray-900">N/A</div>;
-                        }
-                      }
-                    },
-                    {
-                      key: 'signOffDate',
-                      label: 'Sign-Off Date',
-                      sortable: true,
-                      render: (value, row) => {
-                        // Check multiple possible locations for signOffDate
-                        const signOffDate = value || row?.signOffDate || row?.member?.signOffDate;
-                        
-                        // Debug logging for sign-off date display
-                        if (row?.crewName === 'Daniel Müller' || row?.crewName === selectedCrew?.crewName || row?.signOffDate) {
-                          console.log('[SIGN OFF DATE RENDER] Debug:', {
-                            crewName: row?.crewName,
-                            value: value,
-                            rowSignOffDate: row?.signOffDate,
-                            memberSignOffDate: row?.member?.signOffDate,
-                            finalSignOffDate: signOffDate,
-                            signOffDateType: typeof signOffDate,
-                            rowData: row
-                          });
-                        }
-                        
-                        if (!signOffDate || signOffDate === 'N/A' || signOffDate === null || signOffDate === '') {
-                          return <div className="text-xs sm:text-sm text-gray-900">-</div>;
-                        }
-                        return (
-                          <div className="text-xs sm:text-sm text-gray-900">{formatDate(signOffDate)}</div>
-                        );
-                      }
-                    },
-                    {
-                      key: 'status',
-                      label: 'Status',
-                      sortable: true,
-                      render: (value, row) => (
-                        <div className="flex flex-col gap-1">
-                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${
-                            value === 'Active' 
-                              ? 'bg-green-100 text-green-800'
-                              : value === 'Pending Joining'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : value === 'Completed'
-                              ? 'bg-gray-100 text-gray-800'
-                              : 'bg-blue-100 text-blue-800'
-                          }`}>
-                            {value === 'Pending Joining' ? 'Waiting to Onboard' : (value || 'N/A')}
-                          </span>
-                          {row.workExtended && row.workExtendedDate && (
-                            <div className="text-xs text-gray-600">
-                              Work Extended: {calculateWorkExtendedDays(row.workExtendedDate)} days
-                            </div>
-                          )}
-                        </div>
-                      )
-                    },
-                    ...(hasPayrollView ? [{
-                      key: 'payrollStatus',
-                      label: 'Payroll',
-                      sortable: false,
-                      render: (value, row) => {
-                        // Don't show payroll for reliever entries (unless they're active and have crew data)
-                        if (row.isRelieverEntry && row.status !== 'Active') {
-                          return <span className="text-xs text-gray-400">-</span>;
-                        }
-                        // For active reliever entries, check if they have crew data
-                        if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
-                          return <span className="text-xs text-gray-400">-</span>;
-                        }
-                        // Removed clientCreated check - show payroll status for all crew
-                        
-                        const crewId = row.crew?._id || row.crewId || row.crew;
-                        const hasProfile = crewPayrollProfiles[crewId];
-                        return (
-                          <div className="flex items-center gap-2">
-                            {hasProfile ? (
-                              <Badge variant="success" className="text-xs">
-                                <DollarSign className="h-3 w-3 mr-1 inline" />
-                                Profile
-                              </Badge>
-                            ) : (
-                              <Badge variant="default" className="text-xs">
-                                No Profile
-                              </Badge>
-                            )}
-                          </div>
-                        );
-                      }
-                    }] : []),
-                    ...(crew.some(m => !m.signOffDate && !m.isRelieverEntry) ? [{
-                      key: 'certifications',
-                      label: 'Certification Details',
-                      sortable: false,
-                      render: (value, row) => {
-                        // Don't show certifications for signed-off crew or pending reliever entries
-                        if (row.signOffDate || (row.isRelieverEntry && row.status !== 'Active')) {
-                          return <span className="text-xs text-gray-400">-</span>;
-                        }
-                        // For active reliever entries, show certifications if crew data exists
-                        if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
-                          return <span className="text-xs text-gray-400">-</span>;
-                        }
-                        const certs = getCertificationDetails(row);
-                        return (
-                          <div className="flex flex-wrap gap-1 max-w-xs">
-                            {certs.length > 0 ? (
-                              certs.map((cert, idx) => {
-                                const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
-                                                cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
-                                                'bg-green-400 text-green-800 border-green-200';
-                                return (
-                                  <span
-                                    key={idx}
-                                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
-                                    title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
-                                  >
-                                    {cert.label}
-                                  </span>
-                                );
-                              })
-                            ) : (
-                              <span className="text-xs text-gray-400">No certifications</span>
-                            )}
-                          </div>
-                        );
-                      }
-                    }] : []),
-                    {
-                      key: 'actions',
-                      label: 'Action',
-                      sortable: false,
-                      align: 'right',
-                      render: (value, row) => {
-                        const member = row;
-                        // For "Pending Joining" (Waiting to Onboard) status, always show action dropdown with all options
-                        // This ensures crew members waiting to onboard can access all actions
-                        if (member.status === 'Pending Joining') {
-                          // Continue to show actions dropdown - don't return early
-                        } else if (member.isRelieverEntry) {
-                          // If this is a reliever entry, only show actions if status is Active
-                          if (member.status === 'Active') {
-                            // Continue to show actions dropdown
-                          } else {
-                            // Don't show actions for pending reliever entries (unless they're "Pending Joining")
+                          )
+                        },
+                        ...(hasPayrollView ? [{
+                          key: 'payrollStatus',
+                          label: 'Payroll',
+                          sortable: false,
+                          render: (value, row) => {
+                            // Don't show payroll for reliever entries (unless they're active and have crew data)
+                            if (row.isRelieverEntry && row.status !== 'Active') {
+                              return <span className="text-xs text-gray-400">-</span>;
+                            }
+                            // For active reliever entries, check if they have crew data
+                            if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
+                              return <span className="text-xs text-gray-400">-</span>;
+                            }
+                            // Removed clientCreated check - show payroll status for all crew
+
+                            const crewId = row.crew?._id || row.crewId || row.crew;
+                            const hasProfile = crewPayrollProfiles[crewId];
                             return (
-                              <span className="text-xs text-gray-400">-</span>
+                              <div className="flex items-center gap-2">
+                                {hasProfile ? (
+                                  <Badge variant="success" className="text-xs">
+                                    <DollarSign className="h-3 w-3 mr-1 inline" />
+                                    Profile
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="default" className="text-xs">
+                                    No Profile
+                                  </Badge>
+                                )}
+                              </div>
                             );
                           }
-                        }
-                        // Show action dropdown for all crew members except signed-off crew (unless they're reliever entries)
-                        // For "Pending Joining" (Waiting to Onboard) status, show all action options
-                        if (member.signOffDate && !member.isRelieverEntry) {
-                          // Signed-off crew: Show flight request button
-                          return (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleCreateFlightRequest(member);
-                              }}
-                              className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                              title="Create Flight Request"
-                            >
-                              <Plane className="h-3 w-3" />
-                              <span>Flight Request</span>
-                            </button>
-                          );
-                        } else {
-                          // Action dropdown for active crew members and "Pending Joining" status
-                          // This includes crew with status "Pending Joining" (Waiting to Onboard)
-                          return (
-                            <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
-                              <select
-                                value=""
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  if (value) {
-                                    handleActionClick(member, value);
-                                    e.target.value = ''; // Reset after selection
-                                  }
-                                }}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
-                                style={{ minHeight: '44px', fontSize: '16px' }}
-                              >
-                                <option value="">Select Action</option>
-                                <option value="viewCrew">View Crew</option>
-                                {!showReturneesList && (
-                                  <>
-                                    {(() => {
-                                      // Show payroll options if:
-                                      // 1. User has payrollView permission
-                                      // 2. User has payrollManage permission (for creating)
-                                      // Note: Removed clientCreated check - all clients can create payroll for any crew
-                                      
-                                      if (!hasPayrollView) {
-                                        console.log('Payroll option hidden: No payrollView permission');
-                                        return null;
-                                      }
-                                      
-                                      const crewId = member.crew?._id || member.crewId || member.crew;
-                                      const hasPayrollProfile = crewPayrollProfiles[crewId];
-                                      
-                                      if (hasPayrollProfile) {
-                                        return <option value="viewPayroll">View Payroll Profile</option>;
-                                      } else if (hasPayrollManage) {
-                                        return <option value="createPayroll">Create Payroll Profile</option>;
-                                      } else {
-                                        console.log('Payroll option hidden: No payrollManage permission');
-                                        return null;
-                                      }
-                                    })()}
-                                    <option value="relieverName">Reliever Name</option>
-                                    <option value="workExtended">Work Extended</option>
-                                    <option value="promotion">Promotion</option>
-                                    <option value="swap">Swap</option>
-                                    <option value="signOff">Sign Off</option>
-                                  </>
+                        }] : []),
+                        ...(crew.some(m => !m.signOffDate && !m.isRelieverEntry) ? [{
+                          key: 'certifications',
+                          label: 'Certification Details',
+                          sortable: false,
+                          render: (value, row) => {
+                            // Don't show certifications for signed-off crew or pending reliever entries
+                            if (row.signOffDate || (row.isRelieverEntry && row.status !== 'Active')) {
+                              return <span className="text-xs text-gray-400">-</span>;
+                            }
+                            // For active reliever entries, show certifications if crew data exists
+                            if (row.isRelieverEntry && row.status === 'Active' && !row.crew) {
+                              return <span className="text-xs text-gray-400">-</span>;
+                            }
+                            const certs = getCertificationDetails(row);
+                            return (
+                              <div className="flex flex-wrap gap-1 max-w-xs">
+                                {certs.length > 0 ? (
+                                  certs.map((cert, idx) => {
+                                    const bgColor = cert.status.color === 'red' ? 'bg-red-400 text-red-800 border-red-200' :
+                                      cert.status.color === 'yellow' ? 'bg-yellow-400 text-yellow-800 border-yellow-200' :
+                                        'bg-green-400 text-green-800 border-green-200';
+                                    return (
+                                      <span
+                                        key={idx}
+                                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${bgColor}`}
+                                        title={`${cert.label}: ${formatDate(cert.expiryDate)} (${cert.status.days} days)`}
+                                      >
+                                        {cert.label}
+                                      </span>
+                                    );
+                                  })
+                                ) : (
+                                  <span className="text-xs text-gray-400">No certifications</span>
                                 )}
-                              </select>
-                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                <ChevronDown className="h-4 w-4 text-gray-400" />
                               </div>
-                            </div>
-                          );
+                            );
+                          }
+                        }] : []),
+                        {
+                          key: 'actions',
+                          label: 'Action',
+                          sortable: false,
+                          align: 'right',
+                          render: (value, row) => {
+                            const member = row;
+                            // For "Pending Joining" (Waiting to Onboard) status, always show action dropdown with all options
+                            // This ensures crew members waiting to onboard can access all actions
+                            if (member.status === 'Pending Joining') {
+                              // Continue to show actions dropdown - don't return early
+                            } else if (member.isRelieverEntry) {
+                              // If this is a reliever entry, only show actions if status is Active
+                              if (member.status === 'Active') {
+                                // Continue to show actions dropdown
+                              } else {
+                                // Don't show actions for pending reliever entries (unless they're "Pending Joining")
+                                return (
+                                  <span className="text-xs text-gray-400">-</span>
+                                );
+                              }
+                            }
+                            // Show action dropdown for all crew members except signed-off crew (unless they're reliever entries)
+                            // For "Pending Joining" (Waiting to Onboard) status, show all action options
+                            if (member.signOffDate && !member.isRelieverEntry) {
+                              // Signed-off crew: Show flight request button
+                              return (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCreateFlightRequest(member);
+                                  }}
+                                  className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
+                                  title="Create Flight Request"
+                                >
+                                  <Plane className="h-3 w-3" />
+                                  <span>Flight Request</span>
+                                </button>
+                              );
+                            } else {
+                              // Action dropdown for active crew members and "Pending Joining" status
+                              // This includes crew with status "Pending Joining" (Waiting to Onboard)
+                              return (
+                                <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
+                                  <select
+                                    value=""
+                                    onChange={(e) => {
+                                      const value = e.target.value;
+                                      if (value) {
+                                        handleActionClick(member, value);
+                                        e.target.value = ''; // Reset after selection
+                                      }
+                                    }}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
+                                    style={{ minHeight: '44px', fontSize: '16px' }}
+                                  >
+                                    <option value="">Select Action</option>
+                                    <option value="viewCrew">View Crew</option>
+                                    {!showReturneesList && (
+                                      <>
+                                        {(() => {
+                                          // Show payroll options if:
+                                          // 1. User has payrollView permission
+                                          // 2. User has payrollManage permission (for creating)
+                                          // Note: Removed clientCreated check - all clients can create payroll for any crew
+
+                                          if (!hasPayrollView) {
+                                            console.log('Payroll option hidden: No payrollView permission');
+                                            return null;
+                                          }
+
+                                          const crewId = member.crew?._id || member.crewId || member.crew;
+                                          const hasPayrollProfile = crewPayrollProfiles[crewId];
+
+                                          if (hasPayrollProfile) {
+                                            return <option value="viewPayroll">View Payroll Profile</option>;
+                                          } else if (hasPayrollManage) {
+                                            return <option value="createPayroll">Create Payroll Profile</option>;
+                                          } else {
+                                            console.log('Payroll option hidden: No payrollManage permission');
+                                            return null;
+                                          }
+                                        })()}
+                                        <option value="relieverName">Reliever Name</option>
+                                        <option value="workExtended">Work Extended</option>
+                                        <option value="promotion">Promotion</option>
+                                        <option value="swap">Swap</option>
+                                        <option value="signOff">Sign Off</option>
+                                      </>
+                                    )}
+                                  </select>
+                                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                                  </div>
+                                </div>
+                              );
+                            }
+                          }
                         }
+                      ]}
+                      data={showAllCrewList ? crew : showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : shouldUseSignedOffColumns ? signedOffCrew : showPromotionList ? promotionCrew : crew}
+                      emptyMessage={
+                        <div className="flex flex-col items-center py-8">
+                          <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
+                          <p className="text-sm text-gray-500">
+                            {showAllCrewList ? 'No crew found' : showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : shouldUseSignedOffColumns ? 'No signed-off crew' : showPromotionList ? 'No promoted crew' : 'No crew assigned'}
+                          </p>
+                        </div>
                       }
-                    }
-                  ]}
-                  data={showAllCrewList ? crew : showReturneesList ? returneesCrew : showRelieverList ? relieverCrew : shouldUseSignedOffColumns ? signedOffCrew : showPromotionList ? promotionCrew : crew}
-                  emptyMessage={
-                    <div className="flex flex-col items-center py-8">
-                      <UserPlus className="h-8 w-8 text-gray-400 mb-2" />
-                      <p className="text-sm text-gray-500">
-                        {showAllCrewList ? 'No crew found' : showReturneesList ? 'No returnees' : showRelieverList ? 'No reliever crew' : shouldUseSignedOffColumns ? 'No signed-off crew' : showPromotionList ? 'No promoted crew' : 'No crew assigned'}
-                      </p>
-                    </div>
-                  }
-                  loading={loading}
-                />
-                </div>
-              </Card>
+                      loading={loading}
+                    />
+                  </div>
+                </Card>
               );
             })()}
           </div>
@@ -1994,7 +2023,7 @@ const VesselCrewList = () => {
           <div className="bg-white rounded-lg p-4 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">Add Reliever Name</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowRelieverModal(false);
                   setRelieverName('');
@@ -2028,11 +2057,11 @@ const VesselCrewList = () => {
                   {relieverCrew.length > 0 && (
                     <optgroup label="Reliever Crew">
                       {relieverCrew.map((reliever) => (
-                        <option 
-                          key={`reliever-${reliever.crewId || reliever._id}`} 
+                        <option
+                          key={`reliever-${reliever.crewId || reliever._id}`}
                           value={reliever.crewName || reliever.crew?.fullName || 'N/A'}
                         >
-                          {reliever.crewName || reliever.crew?.fullName || 'N/A'} 
+                          {reliever.crewName || reliever.crew?.fullName || 'N/A'}
                           {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
                           {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
                         </option>
@@ -2042,23 +2071,23 @@ const VesselCrewList = () => {
                   {/* Returnees Crew Options */}
                   {returneesCrew.length > 0 && (
                     <optgroup label="Returnees Crew">
-                          {returneesCrew.map((returnee) => (
-                            <option 
-                              key={`returnee-${returnee.crewId || returnee._id}`} 
-                              value={returnee.crewName || returnee.crew?.fullName || 'N/A'}
-                            >
-                              {returnee.crewName || returnee.crew?.fullName || 'N/A'} 
-                              {returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}
-                              {returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}
-                            </option>
-                          ))}
-                        </optgroup>
+                      {returneesCrew.map((returnee) => (
+                        <option
+                          key={`returnee-${returnee.crewId || returnee._id}`}
+                          value={returnee.crewName || returnee.crew?.fullName || 'N/A'}
+                        >
+                          {returnee.crewName || returnee.crew?.fullName || 'N/A'}
+                          {returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}
+                          {returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}
+                        </option>
+                      ))}
+                    </optgroup>
                   )}
                   {relieverCrew.length === 0 && returneesCrew.length === 0 && (
                     <option value="" disabled>No reliever or returnee crew available</option>
                   )}
                 </select>
-                  {relieverCrew.length === 0 && returneesCrew.length === 0 && (
+                {relieverCrew.length === 0 && returneesCrew.length === 0 && (
                   <p className="mt-1 text-xs text-red-500">
                     No reliever crew members or returnees found. Please add reliever crew members or returnees first.
                   </p>
@@ -2104,7 +2133,7 @@ const VesselCrewList = () => {
           <div className="bg-white rounded-lg p-4 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">Work Extended</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowWorkExtendedModal(false);
                   setWorkExtendedDate('');
@@ -2163,7 +2192,7 @@ const VesselCrewList = () => {
           <div className="bg-white rounded-lg p-4 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">Sign Off</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowSignOffModal(false);
                   setSignOffDate('');
@@ -2252,7 +2281,7 @@ const VesselCrewList = () => {
           <div className="bg-white rounded-lg p-4 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">Swap Crew</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowSwapModal(false);
                   setSwapForm({
@@ -2355,7 +2384,7 @@ const VesselCrewList = () => {
           <div className="bg-white rounded-lg p-4 w-full max-w-md">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold">Promotion</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowPromotionModal(false);
                   setPromotionDate('');
@@ -2464,566 +2493,565 @@ const VesselCrewList = () => {
         size="xl"
       >
         <div className="px-4">
-            {crewDetailLoading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
-                <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
-                <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
-              </div>
-            ) : viewedCrewDetails ? (
-              <div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Personal Information */}
-                  <div>
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
-                    <div className="space-y-2">
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Name:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.fullName}</span>
-                      </div>
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Rank:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.rank}</span>
-                      </div>
-                      {viewedCrewDetails.employeePosition && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Employee Position:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.employeePosition}</span>
-                        </div>
-                      )}
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Nationality:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.nationality}</span>
-                      </div>
-                      {viewedCrewDetails.dateOfBirth && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Date of Birth:</span>
-                          <span className="text-gray-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.bloodType && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Blood Type:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bloodType}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.religion && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Religion:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.religion}</span>
-                        </div>
-                      )}
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Joining Date:</span>
-                        <span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span>
-                      </div>
-                      {viewedCrewDetails.email && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Email:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.email}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.phone && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Phone:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}</span>
-                        </div>
-                      )}
+          {crewDetailLoading ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
+              <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
+            </div>
+          ) : viewedCrewDetails ? (
+            <div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Personal Information */}
+                <div>
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
+                  <div className="space-y-2">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Name:</span>
+                      <span className="text-gray-900">{viewedCrewDetails.fullName}</span>
                     </div>
-                  </div>
-
-                  {/* Professional Information */}
-                  <div>
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
-                    <div className="space-y-2">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Rank:</span>
+                      <span className="text-gray-900">{viewedCrewDetails.rank}</span>
+                    </div>
+                    {viewedCrewDetails.employeePosition && (
                       <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.preferredVesselType || viewedCrewDetails.vesselType || 'Not specified'}</span>
+                        <span className="font-medium text-gray-700 w-32">Employee Position:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.employeePosition}</span>
                       </div>
+                    )}
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Nationality:</span>
+                      <span className="text-gray-900">{viewedCrewDetails.nationality}</span>
+                    </div>
+                    {viewedCrewDetails.dateOfBirth && (
                       <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Status:</span>
-                        <span className={`px-2 py-1 text-xs rounded-full ${
-                          viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'bg-green-100 text-green-800' :
-                          viewedCrewDetails.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        <span className="font-medium text-gray-700 w-32">Date of Birth:</span>
+                        <span className="text-gray-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span>
+                      </div>
+                    )}
+                    {viewedCrewDetails.bloodType && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-32">Blood Type:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.bloodType}</span>
+                      </div>
+                    )}
+                    {viewedCrewDetails.religion && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-32">Religion:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.religion}</span>
+                      </div>
+                    )}
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Joining Date:</span>
+                      <span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span>
+                    </div>
+                    {viewedCrewDetails.email && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-32">Email:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.email}</span>
+                      </div>
+                    )}
+                    {viewedCrewDetails.phone && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-32">Phone:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Professional Information */}
+                <div>
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
+                  <div className="space-y-2">
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
+                      <span className="text-gray-900">{viewedCrewDetails.preferredVesselType || viewedCrewDetails.vesselType || 'Not specified'}</span>
+                    </div>
+                    <div className="flex">
+                      <span className="font-medium text-gray-700 w-32">Status:</span>
+                      <span className={`px-2 py-1 text-xs rounded-full ${viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'bg-green-100 text-green-800' :
+                        viewedCrewDetails.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                           'bg-gray-100 text-gray-800'
                         }`}>
-                          {viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'Onboard' : 
-                           viewedCrewDetails.status || 'Pending'}
-                        </span>
-                      </div>
-                      {viewedCrewDetails.clientCreated && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-32">Source:</span>
-                          <span className="text-gray-900">Client Created</span>
-                        </div>
-                      )}
+                        {viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'Onboard' :
+                          viewedCrewDetails.status || 'Pending'}
+                      </span>
                     </div>
-
-                    {viewedCrewDetails.seaTimeSummary && (
-                      <div className="mt-4">
-                        <h5 className="font-medium text-gray-700 mb-2">Experience:</h5>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.seaTimeSummary}</p>
-                      </div>
-                    )}
-
-                    {viewedCrewDetails.additionalNotes && (
-                      <div className="mt-4">
-                        <h5 className="font-medium text-gray-700 mb-2">Additional Notes:</h5>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.additionalNotes}</p>
+                    {viewedCrewDetails.clientCreated && (
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-32">Source:</span>
+                        <span className="text-gray-900">Client Created</span>
                       </div>
                     )}
                   </div>
-                </div>
 
-                {/* Next of Kin Details */}
-                {viewedCrewDetails.nextOfKin && (
-                  <div className="mt-6 px-5">
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Next of Kin Details</h4>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Full Name:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.fullName || 'N/A'}</span>
-                        </div>
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Relationship:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.relationship || 'N/A'}</span>
-                        </div>
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Phone:</span>
-                          <span className="text-gray-900">
-                            {viewedCrewDetails.nextOfKin.phoneCountryCode || ''} {viewedCrewDetails.nextOfKin.phone || 'N/A'}
-                          </span>
-                        </div>
-                        {viewedCrewDetails.nextOfKin.email && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Email:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.nextOfKin.email}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.nextOfKin.bloodType && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Blood Type:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.nextOfKin.bloodType}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.nextOfKin.religion && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Religion:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.nextOfKin.religion}</span>
-                          </div>
-                        )}
-                        <div className="flex md:col-span-2">
-                          <span className="font-medium text-gray-700 w-40">Address:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.address || 'N/A'}</span>
-                        </div>
-                      </div>
+                  {viewedCrewDetails.seaTimeSummary && (
+                    <div className="mt-4">
+                      <h5 className="font-medium text-gray-700 mb-2">Experience:</h5>
+                      <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.seaTimeSummary}</p>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Uniform Details */}
-                {viewedCrewDetails.uniformDetails && (
-                  <div className="mt-6 px-5">
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Uniform Details</h4>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Coverall/Boiler suit - size:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.uniformDetails.coverallSize || 'N/A'}</span>
-                        </div>
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Shoe size:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.uniformDetails.shoeSize || 'N/A'}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Certifications */}
-                {viewedCrewDetails.certifications && (
-                  <div className="mt-6 px-5">
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Certifications</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {Object.entries(viewedCrewDetails.certifications).map(([certType, cert]) => {
-                        if (!cert || (!cert.issueDate && !cert.expiryDate)) return null;
-                        
-                        const certLabels = {
-                          cdc: 'CDC',
-                          coc: 'COC',
-                          huet: 'HUET',
-                          h2s: 'H2S',
-                          stcw: 'STCW',
-                          medicalCertificate: 'Medical Certificate',
-                          gmdss: 'GMDSS',
-                          passport: 'Passport'
-                        };
-
-                        return (
-                          <div key={certType} className="border border-gray-200 rounded-lg p-3 bg-white">
-                            <div className="font-medium text-gray-900 mb-2">{certLabels[certType] || certType}</div>
-                            {cert.issueDate && (
-                              <div className="text-sm text-gray-600">
-                                <span className="font-medium">Issue:</span> {formatDate(cert.issueDate)}
-                              </div>
-                            )}
-                            {cert.expiryDate && (
-                              <div className="text-sm text-gray-600">
-                                <span className="font-medium">Expiry:</span> {formatDate(cert.expiryDate)}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Bank Account Details */}
-                {viewedCrewDetails.bankAccount && (
-                  <div className="mt-6 px-5">
-                    <h4 className="text-md font-semibold text-gray-900 mb-3">Bank Account Details</h4>
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {viewedCrewDetails.bankAccount.holderName && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Account Holder Name:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.bankAccount.accountNumber && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Account Number:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.bankAccount.swiftCode && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Swift Code:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.bankAccount.bankName && (
-                          <div className="flex">
-                            <span className="font-medium text-gray-700 w-40">Bank Name:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span>
-                          </div>
-                        )}
-                        {viewedCrewDetails.bankAccount.bankAddress && (
-                          <div className="flex md:col-span-2">
-                            <span className="font-medium text-gray-700 w-40">Bank Address:</span>
-                            <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Documents Section - Always show */}
-                <div className="mt-6 px-5">
-                  <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {viewedCrewDetails.documents && Object.keys(viewedCrewDetails.documents).length > 0 ? (
-                      Object.entries(viewedCrewDetails.documents)
-                        .filter(([docType, doc]) => {
-                          // Show documents that exist and have data/url/fileName/name
-                          // Support both old format (data, name) and new format (url, fileName)
-                          return doc && (
-                            doc.data || 
-                            doc.url || 
-                            doc.name || 
-                            doc.fileName ||
-                            (doc.fileType && doc.fileSize)
-                          );
-                        })
-                        .map(([docType, doc]) => {
-                          // Document type labels
-                          const docLabels = {
-                            cv: 'CV',
-                            passport: 'Passport',
-                            stcw: 'STCW',
-                            coc: 'COC',
-                            seamanBook: 'Seaman Book',
-                            visa: 'Visa',
-                            photo: 'Photo',
-                            cdc: 'CDC',
-                            aramcoApproveLetter: 'Aramco Approve Letter',
-                            lastAppraisals: 'Last Appraisals',
-                            additionalVisas: 'Additional Visas',
-                            adnocApproveLetter: 'ADNOC Approve Letter',
-                            marlinsScoreCard: 'Marlins Score Card',
-                            nebosh: 'NEBOSH',
-                            poshSafety: 'POSH Safety'
-                          };
-
-                          const label = docLabels[docType] || docType.replace(/([A-Z])/g, ' $1').trim();
-                          const requiredDocs = ['cv', 'passport'];
-                          const isRequired = requiredDocs.includes(docType);
-                          
-                          // Get document name (support both old and new format)
-                          const docName = doc.fileName || doc.name || 'Document';
-                          
-                          // Check if document has URL (S3) or can be viewed via API
-                          const hasUrl = !!doc.url;
-                          const canView = !!(doc.data || doc.url || doc.fileName || doc.name);
-
-                          const handleViewDocument = async () => {
-                            if (!canView) {
-                              toast.error('Document not available for viewing');
-                              return;
-                            }
-
-                            try {
-                              // If document has direct URL (S3), open it directly
-                              if (hasUrl) {
-                                window.open(doc.url, '_blank', 'noopener,noreferrer');
-                                return;
-                              }
-
-                              // Otherwise, fetch via API endpoint
-                              const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
-                              const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
-
-                              if (!allowedDocs.includes(docType) && !additionalAllowedDocs.includes(docType)) {
-                                toast.error('This document type is not available for viewing');
-                                return;
-                              }
-
-                              toast.loading('Loading document...', { id: 'view-document' });
-
-                              const endpoint = docType === 'cv'
-                                ? `/client/crew/${viewedCrewDetails._id}/cv`
-                                : `/client/crew/${viewedCrewDetails._id}/certificate/${docType}`;
-
-                              const response = await api.get(endpoint, {
-                                responseType: 'blob',
-                                timeout: 60000
-                              });
-
-                              const contentType = response.headers['content-type'] || 'application/pdf';
-                              
-                              // Quick validation - check if it's JSON error
-                              if (contentType.includes('application/json')) {
-                                const text = await response.data.text();
-                                const errorData = JSON.parse(text);
-                                toast.error(errorData.message || 'Failed to load document', { id: 'view-document' });
-                                return;
-                              }
-
-                              // Create blob URL and open in new tab
-                              const blob = new Blob([response.data], { type: contentType });
-                              const url = window.URL.createObjectURL(blob);
-                              window.open(url, '_blank', 'noopener,noreferrer');
-                              
-                              // Clean up blob URL after a delay
-                              setTimeout(() => window.URL.revokeObjectURL(url), 100);
-                              
-                              toast.success('Document opened', { id: 'view-document' });
-                            } catch (error) {
-                              console.error('Error viewing document:', error);
-                              toast.error(error.response?.data?.message || 'Failed to load document', { id: 'view-document' });
-                            }
-                          };
-
-                          return (
-                            <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center space-x-3 mb-2">
-                                    <div className="p-2 rounded-lg bg-green-200 flex-shrink-0">
-                                      <CheckCircle className="h-5 w-5 text-green-700" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-semibold text-gray-900">{label}</p>
-                                      <p className="text-xs text-gray-600">
-                                        {isRequired ? 'Required Document' : 'Optional Document'}
-                                      </p>
-                                      {docName && docName !== 'Document' && (
-                                        <p className="text-xs text-gray-500 mt-1 truncate">{docName}</p>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-                                {canView && (
-                                  <div className="flex-shrink-0 self-start">
-                                    <button
-                                      onClick={handleViewDocument}
-                                      className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors flex items-center justify-center"
-                                      title="View Document"
-                                      data-doc-type={docType}
-                                      style={{ minWidth: '40px', minHeight: '40px' }}
-                                    >
-                                      <Eye className="h-5 w-5" />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })
-                    ) : (
-                      <div className="col-span-2 text-center py-4">
-                        <p className="text-sm text-gray-500">No documents available</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Sea Service Records Section */}
-                <div className="mt-6 px-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-md font-semibold text-gray-900">Sea Service Records</h4>
-                    <button
-                      onClick={() => {
-                        setEditingSeaServiceIndex(null);
-                        setShowSeaServiceModal(true);
-                      }}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
-                    >
-                      <Plus className="h-3 w-3" />
-                      Add Record
-                    </button>
-                  </div>
-                  {seaServiceRecords && seaServiceRecords.length > 0 ? (
-                    <div className="border border-gray-200 rounded-lg overflow-hidden">
-                      <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50 sticky top-0">
-                            <tr>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
-                              <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {seaServiceRecords.map((record, index) => (
-                              <tr key={index} className="hover:bg-gray-50">
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.imoNumber || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.vesselName || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.rank || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.vesselType || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.flag || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.company || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">
-                                  {record.fromDate ? formatDate(record.fromDate) : '-'}
-                                </td>
-                                <td className="px-2 py-2 text-xs text-gray-900">
-                                  {record.toDate ? formatDate(record.toDate) : '-'}
-                                </td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.totalDays || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.tradingArea || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.reasonSignOff || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.grt || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.dwt || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.engineType || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.enginePower || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.dpClass || '-'}</td>
-                                <td className="px-2 py-2 text-xs text-gray-900">{record.status || '-'}</td>
-                                <td className="px-2 py-2 text-xs">
-                                  <div className="flex gap-1">
-                                    <button
-                                      onClick={() => {
-                                        setEditingSeaServiceIndex(index);
-                                        setShowSeaServiceModal(true);
-                                      }}
-                                      className="text-blue-600 hover:text-blue-800"
-                                      title="Edit"
-                                    >
-                                      <Edit className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                      onClick={async () => {
-                                        if (window.confirm('Are you sure you want to delete this record?')) {
-                                          const updatedRecords = seaServiceRecords.filter((_, i) => i !== index);
-                                          setSeaServiceRecords(updatedRecords);
-                                          // Update in database
-                                          try {
-                                            await api.put(`/crew/${viewedCrewDetails._id}`, {
-                                              seaServiceRecords: updatedRecords
-                                            });
-                                            toast.success('Sea Service Record deleted successfully');
-                                            // Refresh crew details
-                                            const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
-                                            setViewedCrewDetails(response.data);
-                                          } catch (error) {
-                                            console.error('Error deleting sea service record:', error);
-                                            toast.error('Failed to delete sea service record');
-                                            // Revert state
-                                            setSeaServiceRecords(seaServiceRecords);
-                                          }
-                                        }
-                                      }}
-                                      className="text-red-600 hover:text-red-800"
-                                      title="Delete"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500 border border-gray-200 rounded-lg">
-                      <p className="text-sm">No sea service records added yet.</p>
-                      <p className="text-xs mt-1">Click "Add Record" to add a new record.</p>
+                  {viewedCrewDetails.additionalNotes && (
+                    <div className="mt-4">
+                      <h5 className="font-medium text-gray-700 mb-2">Additional Notes:</h5>
+                      <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.additionalNotes}</p>
                     </div>
                   )}
                 </div>
+              </div>
 
-                {/* Update Button */}
-                <div className="mt-6 px-5 pb-4 border-t pt-4">
-                  <button
-                    onClick={async () => {
-                      try {
-                        // Fetch full crew data (with email and phone) for update form
-                        if (viewedCrewDetails?._id) {
-                          const response = await api.get(`/crew/${viewedCrewDetails._id}`);
-                          setViewedCrewDetails(response.data);
-                        }
-                        setShowCrewDetailModal(false);
-                        setShowUpdateCrewModal(true);
-                      } catch (error) {
-                        console.error('Error fetching full crew data:', error);
-                        toast.error('Failed to load crew data for update');
-                      }
-                    }}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    Update Crew Details
-                  </button>
+              {/* Next of Kin Details */}
+              {viewedCrewDetails.nextOfKin && (
+                <div className="mt-6 px-5">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Next of Kin Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Full Name:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.fullName || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Relationship:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.relationship || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Phone:</span>
+                        <span className="text-gray-900">
+                          {viewedCrewDetails.nextOfKin.phoneCountryCode || ''} {viewedCrewDetails.nextOfKin.phone || 'N/A'}
+                        </span>
+                      </div>
+                      {viewedCrewDetails.nextOfKin.email && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Email:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.email}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.nextOfKin.bloodType && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Blood Type:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.bloodType}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.nextOfKin.religion && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Religion:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.religion}</span>
+                        </div>
+                      )}
+                      <div className="flex md:col-span-2">
+                        <span className="font-medium text-gray-700 w-40">Address:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.address || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Uniform Details */}
+              {viewedCrewDetails.uniformDetails && (
+                <div className="mt-6 px-5">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Uniform Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Coverall/Boiler suit - size:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.uniformDetails.coverallSize || 'N/A'}</span>
+                      </div>
+                      <div className="flex">
+                        <span className="font-medium text-gray-700 w-40">Shoe size:</span>
+                        <span className="text-gray-900">{viewedCrewDetails.uniformDetails.shoeSize || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Certifications */}
+              {viewedCrewDetails.certifications && (
+                <div className="mt-6 px-5">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Certifications</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {Object.entries(viewedCrewDetails.certifications).map(([certType, cert]) => {
+                      if (!cert || (!cert.issueDate && !cert.expiryDate)) return null;
+
+                      const certLabels = {
+                        cdc: 'CDC',
+                        coc: 'COC',
+                        huet: 'HUET',
+                        h2s: 'H2S',
+                        stcw: 'STCW',
+                        medicalCertificate: 'Medical Certificate',
+                        gmdss: 'GMDSS',
+                        passport: 'Passport'
+                      };
+
+                      return (
+                        <div key={certType} className="border border-gray-200 rounded-lg p-3 bg-white">
+                          <div className="font-medium text-gray-900 mb-2">{certLabels[certType] || certType}</div>
+                          {cert.issueDate && (
+                            <div className="text-sm text-gray-600">
+                              <span className="font-medium">Issue:</span> {formatDate(cert.issueDate)}
+                            </div>
+                          )}
+                          {cert.expiryDate && (
+                            <div className="text-sm text-gray-600">
+                              <span className="font-medium">Expiry:</span> {formatDate(cert.expiryDate)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Bank Account Details */}
+              {viewedCrewDetails.bankAccount && (
+                <div className="mt-6 px-5">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Bank Account Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {viewedCrewDetails.bankAccount.holderName && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Account Holder Name:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.bankAccount.accountNumber && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Account Number:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.bankAccount.swiftCode && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Swift Code:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.bankAccount.bankName && (
+                        <div className="flex">
+                          <span className="font-medium text-gray-700 w-40">Bank Name:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span>
+                        </div>
+                      )}
+                      {viewedCrewDetails.bankAccount.bankAddress && (
+                        <div className="flex md:col-span-2">
+                          <span className="font-medium text-gray-700 w-40">Bank Address:</span>
+                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Documents Section - Always show */}
+              <div className="mt-6 px-5">
+                <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {viewedCrewDetails.documents && Object.keys(viewedCrewDetails.documents).length > 0 ? (
+                    Object.entries(viewedCrewDetails.documents)
+                      .filter(([docType, doc]) => {
+                        // Show documents that exist and have data/url/fileName/name
+                        // Support both old format (data, name) and new format (url, fileName)
+                        return doc && (
+                          doc.data ||
+                          doc.url ||
+                          doc.name ||
+                          doc.fileName ||
+                          (doc.fileType && doc.fileSize)
+                        );
+                      })
+                      .map(([docType, doc]) => {
+                        // Document type labels
+                        const docLabels = {
+                          cv: 'CV',
+                          passport: 'Passport',
+                          stcw: 'STCW',
+                          coc: 'COC',
+                          seamanBook: 'Seaman Book',
+                          visa: 'Visa',
+                          photo: 'Photo',
+                          cdc: 'CDC',
+                          aramcoApproveLetter: 'Aramco Approve Letter',
+                          lastAppraisals: 'Last Appraisals',
+                          additionalVisas: 'Additional Visas',
+                          adnocApproveLetter: 'ADNOC Approve Letter',
+                          marlinsScoreCard: 'Marlins Score Card',
+                          nebosh: 'NEBOSH',
+                          poshSafety: 'POSH Safety'
+                        };
+
+                        const label = docLabels[docType] || docType.replace(/([A-Z])/g, ' $1').trim();
+                        const requiredDocs = ['cv', 'passport'];
+                        const isRequired = requiredDocs.includes(docType);
+
+                        // Get document name (support both old and new format)
+                        const docName = doc.fileName || doc.name || 'Document';
+
+                        // Check if document has URL (S3) or can be viewed via API
+                        const hasUrl = !!doc.url;
+                        const canView = !!(doc.data || doc.url || doc.fileName || doc.name);
+
+                        const handleViewDocument = async () => {
+                          if (!canView) {
+                            toast.error('Document not available for viewing');
+                            return;
+                          }
+
+                          try {
+                            // If document has direct URL (S3), open it directly
+                            if (hasUrl) {
+                              window.open(doc.url, '_blank', 'noopener,noreferrer');
+                              return;
+                            }
+
+                            // Otherwise, fetch via API endpoint
+                            const allowedDocs = ['cv', 'passport', 'cdc', 'stcw', 'coc', 'seamanBook', 'visa', 'photo'];
+                            const additionalAllowedDocs = ['aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
+
+                            if (!allowedDocs.includes(docType) && !additionalAllowedDocs.includes(docType)) {
+                              toast.error('This document type is not available for viewing');
+                              return;
+                            }
+
+                            toast.loading('Loading document...', { id: 'view-document' });
+
+                            const endpoint = docType === 'cv'
+                              ? `/client/crew/${viewedCrewDetails._id}/cv`
+                              : `/client/crew/${viewedCrewDetails._id}/certificate/${docType}`;
+
+                            const response = await api.get(endpoint, {
+                              responseType: 'blob',
+                              timeout: 60000
+                            });
+
+                            const contentType = response.headers['content-type'] || 'application/pdf';
+
+                            // Quick validation - check if it's JSON error
+                            if (contentType.includes('application/json')) {
+                              const text = await response.data.text();
+                              const errorData = JSON.parse(text);
+                              toast.error(errorData.message || 'Failed to load document', { id: 'view-document' });
+                              return;
+                            }
+
+                            // Create blob URL and open in new tab
+                            const blob = new Blob([response.data], { type: contentType });
+                            const url = window.URL.createObjectURL(blob);
+                            window.open(url, '_blank', 'noopener,noreferrer');
+
+                            // Clean up blob URL after a delay
+                            setTimeout(() => window.URL.revokeObjectURL(url), 100);
+
+                            toast.success('Document opened', { id: 'view-document' });
+                          } catch (error) {
+                            console.error('Error viewing document:', error);
+                            toast.error(error.response?.data?.message || 'Failed to load document', { id: 'view-document' });
+                          }
+                        };
+
+                        return (
+                          <div key={docType} className="border-2 rounded-xl p-4 border-green-200 bg-gradient-to-br from-green-50 to-green-100 transition-all duration-200 hover:shadow-md">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center space-x-3 mb-2">
+                                  <div className="p-2 rounded-lg bg-green-200 flex-shrink-0">
+                                    <CheckCircle className="h-5 w-5 text-green-700" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900">{label}</p>
+                                    <p className="text-xs text-gray-600">
+                                      {isRequired ? 'Required Document' : 'Optional Document'}
+                                    </p>
+                                    {docName && docName !== 'Document' && (
+                                      <p className="text-xs text-gray-500 mt-1 truncate">{docName}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              {canView && (
+                                <div className="flex-shrink-0 self-start">
+                                  <button
+                                    onClick={handleViewDocument}
+                                    className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors flex items-center justify-center"
+                                    title="View Document"
+                                    data-doc-type={docType}
+                                    style={{ minWidth: '40px', minHeight: '40px' }}
+                                  >
+                                    <Eye className="h-5 w-5" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })
+                  ) : (
+                    <div className="col-span-2 text-center py-4">
+                      <p className="text-sm text-gray-500">No documents available</p>
+                    </div>
+                  )}
                 </div>
               </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-gray-600">No crew details available</p>
+
+              {/* Sea Service Records Section */}
+              <div className="mt-6 px-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="text-md font-semibold text-gray-900">Sea Service Records</h4>
+                  <button
+                    onClick={() => {
+                      setEditingSeaServiceIndex(null);
+                      setShowSeaServiceModal(true);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add Record
+                  </button>
+                </div>
+                {seaServiceRecords && seaServiceRecords.length > 0 ? (
+                  <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50 sticky top-0">
+                          <tr>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
+                            <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {seaServiceRecords.map((record, index) => (
+                            <tr key={index} className="hover:bg-gray-50">
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.imoNumber || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.vesselName || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.rank || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.vesselType || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.flag || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.company || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">
+                                {record.fromDate ? formatDate(record.fromDate) : '-'}
+                              </td>
+                              <td className="px-2 py-2 text-xs text-gray-900">
+                                {record.toDate ? formatDate(record.toDate) : '-'}
+                              </td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.totalDays || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.tradingArea || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.reasonSignOff || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.grt || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.dwt || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.engineType || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.enginePower || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.dpClass || '-'}</td>
+                              <td className="px-2 py-2 text-xs text-gray-900">{record.status || '-'}</td>
+                              <td className="px-2 py-2 text-xs">
+                                <div className="flex gap-1">
+                                  <button
+                                    onClick={() => {
+                                      setEditingSeaServiceIndex(index);
+                                      setShowSeaServiceModal(true);
+                                    }}
+                                    className="text-blue-600 hover:text-blue-800"
+                                    title="Edit"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    onClick={async () => {
+                                      if (window.confirm('Are you sure you want to delete this record?')) {
+                                        const updatedRecords = seaServiceRecords.filter((_, i) => i !== index);
+                                        setSeaServiceRecords(updatedRecords);
+                                        // Update in database
+                                        try {
+                                          await api.put(`/crew/${viewedCrewDetails._id}`, {
+                                            seaServiceRecords: updatedRecords
+                                          });
+                                          toast.success('Sea Service Record deleted successfully');
+                                          // Refresh crew details
+                                          const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
+                                          setViewedCrewDetails(response.data);
+                                        } catch (error) {
+                                          console.error('Error deleting sea service record:', error);
+                                          toast.error('Failed to delete sea service record');
+                                          // Revert state
+                                          setSeaServiceRecords(seaServiceRecords);
+                                        }
+                                      }
+                                    }}
+                                    className="text-red-600 hover:text-red-800"
+                                    title="Delete"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500 border border-gray-200 rounded-lg">
+                    <p className="text-sm">No sea service records added yet.</p>
+                    <p className="text-xs mt-1">Click "Add Record" to add a new record.</p>
+                  </div>
+                )}
               </div>
-            )}
+
+              {/* Update Button */}
+              <div className="mt-6 px-5 pb-4 border-t pt-4">
+                <button
+                  onClick={async () => {
+                    try {
+                      // Fetch full crew data (with email and phone) for update form
+                      if (viewedCrewDetails?._id) {
+                        const response = await api.get(`/crew/${viewedCrewDetails._id}`);
+                        setViewedCrewDetails(response.data);
+                      }
+                      setShowCrewDetailModal(false);
+                      setShowUpdateCrewModal(true);
+                    } catch (error) {
+                      console.error('Error fetching full crew data:', error);
+                      toast.error('Failed to load crew data for update');
+                    }
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Update Crew Details
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-gray-600">No crew details available</p>
+            </div>
+          )}
         </div>
       </ViewModal>
       <style>{`
@@ -3113,54 +3141,54 @@ const VesselCrewList = () => {
         title="Create Payroll Profile"
         size="xl"
         onClose={() => {
-            setShowPayrollModal(false);
-            setSelectedCrew(null);
-            setPayrollFormData({
-              crew: '',
-              payrollCountry: '',
-              nationality: 'Saudi',
-              iqamaNumber: '',
-              passportNumber: '',
-              iban: '',
-              basicSalary: '',
-              joinDate: '',
-              terminationDate: '',
-              eosEligible: true,
-              allowances: [],
-              deductions: []
-            });
-          }}
-        >
-          <EmployeeProfileForm
-            profile={payrollFormData}
-            onSubmit={async (data) => {
-              try {
-                if (userType === 'client') {
-                  await createClientPayrollProfile(data);
-                } else {
-                  await createPayrollProfile(data);
-                }
-                toast.success('Payroll profile created successfully');
-                setShowPayrollModal(false);
-                setSelectedCrew(null);
-                // Refresh crew list to update payroll status
-                await fetchCrewList();
-                // Payroll profiles are already checked in fetchCrewList
-              } catch (error) {
-                console.error('Error creating payroll profile:', error);
-                const errorMessage = error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to create payroll profile';
-                const errorDetails = error.response?.data?.errors || error.response?.data?.details;
-                if (errorDetails) {
-                  console.error('Validation errors:', errorDetails);
-                }
-                toast.error(errorMessage);
+          setShowPayrollModal(false);
+          setSelectedCrew(null);
+          setPayrollFormData({
+            crew: '',
+            payrollCountry: '',
+            nationality: 'Saudi',
+            iqamaNumber: '',
+            passportNumber: '',
+            iban: '',
+            basicSalary: '',
+            joinDate: '',
+            terminationDate: '',
+            eosEligible: true,
+            allowances: [],
+            deductions: []
+          });
+        }}
+      >
+        <EmployeeProfileForm
+          profile={payrollFormData}
+          onSubmit={async (data) => {
+            try {
+              if (userType === 'client') {
+                await createClientPayrollProfile(data);
+              } else {
+                await createPayrollProfile(data);
               }
-            }}
-            onCancel={() => {
+              toast.success('Payroll profile created successfully');
               setShowPayrollModal(false);
               setSelectedCrew(null);
-            }}
-          />
+              // Refresh crew list to update payroll status
+              await fetchCrewList();
+              // Payroll profiles are already checked in fetchCrewList
+            } catch (error) {
+              console.error('Error creating payroll profile:', error);
+              const errorMessage = error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to create payroll profile';
+              const errorDetails = error.response?.data?.errors || error.response?.data?.details;
+              if (errorDetails) {
+                console.error('Validation errors:', errorDetails);
+              }
+              toast.error(errorMessage);
+            }
+          }}
+          onCancel={() => {
+            setShowPayrollModal(false);
+            setSelectedCrew(null);
+          }}
+        />
       </Modal>
 
       {/* Update Crew Modal */}
@@ -3179,7 +3207,7 @@ const VesselCrewList = () => {
               try {
                 setUpdatingCrew(true);
                 // Check if updatedData is FormData (has files) or regular object
-                const config = updatedData instanceof FormData 
+                const config = updatedData instanceof FormData
                   ? { headers: { 'Content-Type': 'multipart/form-data' } }
                   : {};
                 await api.put(`/crew/${viewedCrewDetails._id}`, updatedData, config);
@@ -3229,20 +3257,20 @@ const VesselCrewList = () => {
                 // Add new record
                 updatedRecords = [...seaServiceRecords, recordData];
               }
-              
+
               setSeaServiceRecords(updatedRecords);
-              
+
               // Update in database
               await api.put(`/crew/${viewedCrewDetails._id}`, {
                 seaServiceRecords: updatedRecords
               });
-              
+
               toast.success(editingSeaServiceIndex !== null ? 'Sea Service Record updated successfully' : 'Sea Service Record added successfully');
-              
+
               // Refresh crew details
               const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
               setViewedCrewDetails(response.data);
-              
+
               setShowSeaServiceModal(false);
               setEditingSeaServiceIndex(null);
             } catch (error) {
@@ -3448,7 +3476,7 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
   // Helper function to initialize form data from crew object
   const initializeFormData = (crewData) => {
     if (!crewData) return {};
-    
+
     return {
       fullName: crewData.fullName || '',
       email: crewData.email || '',
@@ -3537,7 +3565,7 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
   // Create dropzones for each document type
   const cvDropzone = useDropzone({
     onDrop: (acceptedFiles, fileRejections) => onDrop(acceptedFiles, fileRejections, 'cv'),
-    accept: { 
+    accept: {
       'application/msword': ['.doc'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
     },
@@ -3638,25 +3666,24 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
 
   const renderDropzone = (dropzone, fieldName, required = false, compact = false) => {
     const { getRootProps, getInputProps, isDragActive } = dropzone;
-    
+
     const pdfOnlyFields = ['passport', 'stcw', 'seamanBook', 'visa', 'photo', 'coc', 'aramcoApproveLetter', 'lastAppraisals', 'additionalVisas', 'adnocApproveLetter', 'marlinsScoreCard', 'nebosh', 'poshSafety'];
-    const acceptedFormats = fieldName === 'cv' 
+    const acceptedFormats = fieldName === 'cv'
       ? 'DOC, DOCX'
       : pdfOnlyFields.includes(fieldName)
-      ? 'PDF only'
-      : 'PDF, JPG, PNG';
-    
+        ? 'PDF only'
+        : 'PDF, JPG, PNG';
+
     if (compact) {
       return (
         <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${
-            isDragActive
-              ? 'border-blue-400 bg-blue-50'
-              : uploadedFiles[fieldName]
+          className={`border-2 border-dashed rounded-lg p-2 text-center cursor-pointer transition-colors ${isDragActive
+            ? 'border-blue-400 bg-blue-50'
+            : uploadedFiles[fieldName]
               ? 'border-green-500 bg-green-50'
               : 'border-gray-300 hover:border-gray-400'
-          }`}
+            }`}
         >
           <input {...getInputProps()} />
           <Upload className="mx-auto h-4 w-4 text-gray-400 mb-0.5" />
@@ -3678,13 +3705,12 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
     return (
       <div
         {...getRootProps()}
-        className={`border-2 border-dashed rounded-lg p-3 text-center cursor-pointer transition-colors ${
-          isDragActive
-            ? 'border-blue-400 bg-blue-50'
-            : uploadedFiles[fieldName]
+        className={`border-2 border-dashed rounded-lg p-3 text-center cursor-pointer transition-colors ${isDragActive
+          ? 'border-blue-400 bg-blue-50'
+          : uploadedFiles[fieldName]
             ? 'border-green-500 bg-green-50'
             : 'border-gray-300 hover:border-gray-400'
-        }`}
+          }`}
       >
         <input {...getInputProps()} />
         <Upload className="mx-auto h-6 w-6 text-gray-400 mb-1" />
@@ -3709,24 +3735,24 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     // Create FormData for file upload
     const formDataToSend = new FormData();
-    
+
     // Add form fields
     Object.keys(formData).forEach(key => {
       if (formData[key] !== undefined && formData[key] !== '') {
         formDataToSend.append(key, formData[key]);
       }
     });
-    
+
     // Add uploaded files
     Object.keys(uploadedFiles).forEach(fieldName => {
       if (uploadedFiles[fieldName]) {
         formDataToSend.append(fieldName, uploadedFiles[fieldName]);
       }
     });
-    
+
     onUpdate(formDataToSend);
   };
 
@@ -4063,7 +4089,7 @@ const UpdateCrewForm = ({ crew, onUpdate, onCancel, updating }) => {
           <FileText className="h-5 w-5 mr-2 text-blue-600" />
           Upload Documents
         </h3>
-        
+
         {/* Required Documents */}
         <div className="mb-6">
           <h4 className="text-sm font-medium text-gray-700 mb-3">Required Documents</h4>

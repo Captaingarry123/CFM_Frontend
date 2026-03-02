@@ -158,9 +158,8 @@ const AdminConsultations = () => {
         }
         initialRows.push([
             'Preferred Date/Time',
-            `${selectedConsultation.preferredDate || ''} ${selectedConsultation.preferredTime || ''} ${
-                selectedConsultation.timezone || ''
-            }`.trim()
+            `${selectedConsultation.preferredDate || ''} ${selectedConsultation.preferredTime || ''} ${selectedConsultation.timezone || ''
+                }`.trim()
         ]);
 
         autoTable(doc, {
@@ -330,8 +329,11 @@ const AdminConsultations = () => {
     };
 
     const filteredConsultations = consultations.filter(c => {
-        const matchesSearch = (c.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            c.workEmail?.toLowerCase().includes(searchTerm.toLowerCase()));
+        const matchesSearch = (
+            c.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            c.workEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (c.consultationId || '').toLowerCase().includes(searchTerm.toLowerCase())
+        );
         const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
         const countryFilterValue = countryFilter.trim().toLowerCase();
         const countryName = getCountryNameFromConsultation(c).toLowerCase();
@@ -495,9 +497,8 @@ const AdminConsultations = () => {
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('All')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
-                            statusFilter === 'All' ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:bg-slate-50'
-                        }`}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'All' ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:bg-slate-50'
+                            }`}
                     >
                         <p className="text-sm font-medium text-slate-500 mb-1">Total Bookings</p>
                         <p className="text-2xl font-bold text-slate-900">{consultations.length}</p>
@@ -505,9 +506,8 @@ const AdminConsultations = () => {
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Confirmed')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
-                            statusFilter === 'Confirmed' ? 'border-purple-500 bg-purple-50/60' : 'border-slate-200 hover:bg-slate-50'
-                        }`}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Confirmed' ? 'border-purple-500 bg-purple-50/60' : 'border-slate-200 hover:bg-slate-50'
+                            }`}
                     >
                         <p className="text-sm font-medium text-slate-500 mb-1">Confirmed</p>
                         <p className="text-2xl font-bold text-purple-600">{consultations.filter(c => c.status === 'Confirmed').length}</p>
@@ -515,9 +515,8 @@ const AdminConsultations = () => {
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Completed')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
-                            statusFilter === 'Completed' ? 'border-green-500 bg-green-50/60' : 'border-slate-200 hover:bg-slate-50'
-                        }`}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Completed' ? 'border-green-500 bg-green-50/60' : 'border-slate-200 hover:bg-slate-50'
+                            }`}
                     >
                         <p className="text-sm font-medium text-slate-500 mb-1">Completed</p>
                         <p className="text-2xl font-bold text-green-600">{consultations.filter(c => c.status === 'Completed').length}</p>
@@ -525,9 +524,8 @@ const AdminConsultations = () => {
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Pending')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${
-                            statusFilter === 'Pending' ? 'border-amber-500 bg-amber-50/60' : 'border-slate-200 hover:bg-slate-50'
-                        }`}
+                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Pending' ? 'border-amber-500 bg-amber-50/60' : 'border-slate-200 hover:bg-slate-50'
+                            }`}
                     >
                         <p className="text-sm font-medium text-slate-500 mb-1">Pending/Unpaid</p>
                         <p className="text-2xl font-bold text-amber-600">{consultations.filter(c => c.status === 'Pending').length}</p>

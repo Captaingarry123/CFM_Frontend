@@ -16,6 +16,7 @@ const MyFleet = () => {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [vessels, setVessels] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [crewCounts, setCrewCounts] = useState({});
   const [crewStats, setCrewStats] = useState({
     totalCrew: 0,
     onboardCrew: 0,
@@ -32,6 +33,40 @@ const MyFleet = () => {
     fetchVessels();
     fetchCrewStats();
   }, []);
+
+  // After vessels load, fetch exact onboard crew count per vessel
+  useEffect(() => {
+    if (!vessels || vessels.length === 0) return;
+
+    const fetchCrewCounts = async () => {
+      try {
+        const counts = {};
+
+        await Promise.all(
+          vessels.map(async (vessel) => {
+            if (!vessel?._id) return;
+            try {
+              const res = await api.get(`/client/vessels/${vessel._id}/crew`);
+              const crewList = res.data?.crew || [];
+              counts[vessel._id] = crewList.length;
+            } catch (error) {
+              console.error('Error fetching crew count for vessel', vessel._id, error);
+              // Fallback to backend-provided count if available
+              if (typeof vessel.crewCount === 'number') {
+                counts[vessel._id] = vessel.crewCount;
+              }
+            }
+          })
+        );
+
+        setCrewCounts((prev) => ({ ...prev, ...counts }));
+      } catch (error) {
+        console.error('Error fetching crew counts for vessels:', error);
+      }
+    };
+
+    fetchCrewCounts();
+  }, [vessels]);
 
   const fetchVessels = async () => {
     try {
@@ -75,7 +110,7 @@ const MyFleet = () => {
       toast.error('Vessel ID is missing');
       return;
     }
-    const url = filter 
+    const url = filter
       ? `/client/my-fleet/vessel/${vesselId}?filter=${filter}`
       : `/client/my-fleet/vessel/${vesselId}`;
     navigate(url);
@@ -91,6 +126,17 @@ const MyFleet = () => {
     handleViewCrew(firstVesselId, filter);
   };
 
+  // Total onboard crew = sum of onboard crew of all vessels (matches table/view crew list)
+  const totalOnboardFromTable = vessels.reduce((sum, vessel) => {
+    const perVesselCount =
+      typeof crewCounts[vessel._id] === 'number'
+        ? crewCounts[vessel._id]
+        : typeof vessel.crewCount === 'number'
+          ? vessel.crewCount
+          : 0;
+    return sum + perVesselCount;
+  }, 0);
+
   return (
     <PageLayout
       sidebarComponent={ClientSidebar}
@@ -104,9 +150,9 @@ const MyFleet = () => {
       header={
         <div className="flex items-center justify-between py-3">
           <div className="flex items-center">
-            <img 
-              src="/Crewdex.png?v=1" 
-              alt="Crewdex Logo" 
+            <img
+              src="/Crewdex.png?v=1"
+              alt="Crewdex Logo"
               className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
             />
             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">My Fleet</h1>
@@ -182,7 +228,9 @@ const MyFleet = () => {
                   <div className="ml-3">
                     <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
                     <p className="text-xl font-semibold text-gray-900">
-                      {statsLoading ? '...' : crewStats.onboardCrew}
+                      {vessels.length === 0
+                        ? (statsLoading ? '...' : crewStats.onboardCrew)
+                        : totalOnboardFromTable}
                     </p>
                   </div>
                 </div>
@@ -303,7 +351,7 @@ const MyFleet = () => {
                     <Badge
                       variant={
                         value === 'Active' ? 'success' :
-                        value === 'In Maintenance' ? 'warning' : 'default'
+                          value === 'In Maintenance' ? 'warning' : 'default'
                       }
                       size="sm"
                     >
@@ -311,7 +359,15 @@ const MyFleet = () => {
                     </Badge>
                   )
                 },
-                { key: 'crewCount', label: 'Crew Onboard', sortable: true },
+                {
+                  key: 'crewCount',
+                  label: 'Crew Onboard',
+                  sortable: true,
+                  render: (value, row) => {
+                    const exactCount = crewCounts[row._id];
+                    return typeof exactCount === 'number' ? exactCount : value ?? 0;
+                  }
+                },
                 {
                   key: 'actions',
                   label: 'Actions',

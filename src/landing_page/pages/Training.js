@@ -63,16 +63,14 @@ export default function Advisory() {
                                 <h3 className="text-lg font-bold text-slate-900">Track your consultation documents</h3>
                             </div>
                             <p className="text-slate-600 text-sm mb-5">
-                                Enter your 8-digit Consultation ID to view documents shared for your session.
+                                Enter your 8-character Consultation ID to view documents shared for your session.
                             </p>
                             <form onSubmit={handleTrackConsultation} className="flex flex-col sm:flex-row gap-3">
                                 <input
                                     type="text"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
                                     value={trackConsultationId}
-                                    onChange={(e) => setTrackConsultationId(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                                    placeholder="e.g. 12345678"
+                                    onChange={(e) => setTrackConsultationId(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase())}
+                                    placeholder="e.g. PSZTNF1W"
                                     className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary focus:border-primary transition-all text-slate-900 placeholder:text-slate-400 placeholder:italic"
                                     maxLength={8}
                                 />
