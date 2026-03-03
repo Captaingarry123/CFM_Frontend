@@ -1,16 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Shield, BarChart3, Globe, Users, Zap, Anchor } from 'lucide-react';
 
 export default function Advisory() {
     const navigate = useNavigate();
+    const [trackConsultationId, setTrackConsultationId] = useState("");
     const goToBookConsultationPage = () => navigate("/schedule-consultation");
     const goToScheduleConsultation = () => navigate("/schedule-consultation");
+    const handleTrackConsultation = (e) => {
+        e.preventDefault();
+        const id = trackConsultationId.trim();
+        if (!id) return;
+        navigate(`/track-consultation?cid=${encodeURIComponent(id)}`);
+    };
     return (
         <main className="bg-white text-slate-900 overflow-hidden min-h-screen">
             {/* Career Advisory Hero - Cinematic Full-Width Image */}
             <section className="relative w-full overflow-hidden bg-white pt-10 pb-4">
-                <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="relative rounded-[3rem] md:rounded-[4rem] overflow-hidden shadow-2xl border border-slate-100 group">
                         <div className="absolute inset-0 bg-blue-600/5 z-10 pointer-events-none"></div>
                         <img
@@ -82,11 +89,11 @@ export default function Advisory() {
 
             {/* Problem Recognition Section */}
             <section id="problem" className="py-32 bg-slate-50 relative overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-16 items-center">
                         <div className="relative">
                             <img
-                                src="/images/skynav.jpg"
+                                src="/images/path.jpeg"
                                 alt="Maritime Professional"
                                 className="rounded-[2.5rem] shadow-2xl transition-all duration-1000"
                             />
@@ -117,7 +124,7 @@ export default function Advisory() {
 
             {/* What You Will Receive - Visual Gallery */}
             <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-3xl mx-auto mb-20">
                         <h2 className="text-4xl md:text-6xl font-black text-slate-900 mb-6 tracking-tight">
                             What Our Career <br />
@@ -192,22 +199,9 @@ export default function Advisory() {
                 </div>
             </section>
 
-            {/* Why Crewdex - Gallery Section */}
-            <section className="py-16 relative overflow-hidden bg-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="relative rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-slate-100 group">
-                        <img
-                            src="/images/WhyMaritime.jpeg"
-                            alt="Why Maritime Professionals Trust Us"
-                            className="w-full h-auto object-contain transform scale-100 hover:scale-105 transition-transform duration-[3000ms]"
-                        />
-                    </div>
-                </div>
-            </section>
-
             {/* Pricing Section */}
             <section className="py-20 bg-white">
-                <div className="max-w-4xl mx-auto px-4">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">
                             Professional Career Consultation
@@ -258,7 +252,7 @@ export default function Advisory() {
 
             {/* Trust & Professional Positioning */}
             <section className="py-32 bg-slate-50 text-center">
-                <div className="max-w-4xl mx-auto px-4">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="text-4xl font-black text-slate-900 mb-8 tracking-tight">Built for Serious Maritime Professionals</h2>
                     <p className="text-xl text-slate-600 font-medium leading-relaxed mb-10 text-balance">
                         Crewdex supports maritime professionals globally by providing structured career support, professional guidance, and access to international opportunities. Our mission is to help crew not only find jobs, but build long-term, successful maritime careers.
@@ -268,8 +262,8 @@ export default function Advisory() {
             </section>
 
             {/* Final CTA */}
-            <section className="py-32 px-4 bg-white">
-                <div className="max-w-5xl mx-auto">
+            <section className="py-32 px-4 sm:px-6 lg:px-8 bg-white">
+                <div className="max-w-[1800px] mx-auto">
                     <div className="bg-gradient-to-br from-[#0d1d31] to-[#091623] rounded-[4rem] p-12 lg:p-24 relative overflow-hidden text-center border border-white/5 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.5)] transform hover:scale-[1.005] transition-all duration-1000">
                         {/* Dynamic Background Glows */}
                         <div className="absolute top-0 -right-20 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
@@ -299,7 +293,7 @@ export default function Advisory() {
 
             {/* Disclaimer Footer Note */}
             <section className="py-12 bg-white border-t border-slate-100">
-                <div className="max-w-7xl mx-auto px-4 text-center">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em] leading-relaxed">
                         Consultations are conducted by experienced maritime professionals. <br />
                         Crewdex provides career advisory services and does not guarantee employment outcomes.
