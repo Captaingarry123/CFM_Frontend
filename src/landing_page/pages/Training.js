@@ -47,7 +47,6 @@ export default function Advisory() {
                             <span className="material-symbols-outlined text-sm">calendar_month</span>
                         </Link>
                     </div>
-<<<<<<< Updated upstream
 
                     {/* Track your consultation documents */}
                     <div className="mt-8 sm:mt-10 pb-6 max-w-2xl mx-auto">
@@ -78,8 +77,6 @@ export default function Advisory() {
                             </form>
                         </div>
                     </div>
-=======
->>>>>>> Stashed changes
                 </div>
             </section>
 

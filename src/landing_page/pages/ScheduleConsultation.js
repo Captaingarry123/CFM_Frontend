@@ -123,7 +123,6 @@ export default function ScheduleConsultation() {
                         });
 
                         if (verifyRes.data?.isValid) {
-<<<<<<< Updated upstream
                             const notes = order.notes || {};
                             const createRes = await api.post("/consultations", {
                                 fullName: notes.fullName || form.fullName,
@@ -145,8 +144,6 @@ export default function ScheduleConsultation() {
                                 navigate("/career-consultation-form");
                                 return;
                             }
-=======
->>>>>>> Stashed changes
                             setSubmitted(true);
                         } else {
                             setError("Payment could not be verified. Please contact support.");
@@ -178,7 +175,6 @@ export default function ScheduleConsultation() {
 
     return (
         <main className="font-display bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 antialiased min-h-screen">
-<<<<<<< Updated upstream
             <section className="py-12 md:py-16 lg:py-20 bg-white dark:bg-background-dark">
                 <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
                     <div className="grid lg:grid-cols-5 gap-8 lg:gap-12 items-start">
@@ -333,14 +329,6 @@ export default function ScheduleConsultation() {
                                 <Link to="/contact" className="text-slate-600 dark:text-slate-400 hover:text-primary text-sm font-medium">← Contact Us</Link>
                             </p>
                         </div>
-=======
-            <section className="py-16 md:py-24 bg-white dark:bg-background-dark">
-                <div className="max-w-2xl mx-auto px-6">
-                    <div className="text-center mb-12">
-                        <span className="inline-block px-4 py-1.5 mb-4 text-xs font-bold tracking-widest text-primary uppercase bg-primary/10 rounded-full">Career Advisory</span>
-                        <h1 className="text-4xl md:text-5xl font-bold mb-4 text-slate-900 dark:text-white">Schedule Your Consultation</h1>
-                        <p className="text-lg text-slate-600 dark:text-slate-400">One-on-one career advisory with our maritime experts.</p>
->>>>>>> Stashed changes
                     </div>
 
                     <div className="bg-white dark:bg-slate-900/50 p-8 md:p-10 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg">
