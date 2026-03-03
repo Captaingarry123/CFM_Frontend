@@ -62,6 +62,20 @@ export default function TrackConsultation() {
 
                     {consultation && !loading && (
                         <div className="space-y-6">
+                            {/* Fixed Crewdex invoice (fetched from API) */}
+                            {consultation.invoice && (
+                                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4">
+                                    <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-200 mb-3 flex items-center gap-2">
+                                        <span className="material-symbols-outlined text-lg">receipt_long</span>
+                                        Invoice
+                                    </h2>
+                                    <div className="grid grid-cols-2 gap-2 text-sm">
+                                        <div><span className="text-slate-500 dark:text-slate-400">Invoice No</span><p className="font-mono font-semibold text-slate-900 dark:text-white">{consultation.invoice.invoiceNumber}</p></div>
+                                        <div><span className="text-slate-500 dark:text-slate-400">Amount</span><p className="font-semibold text-slate-900 dark:text-white">${consultation.invoice.amountUsd} {consultation.invoice.currency}</p></div>
+                                    </div>
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-3">This fixed Crewdex invoice was sent to your registered email. Check your inbox (and spam) for the invoice from Crewdex.</p>
+                                </div>
+                            )}
                             <div className="grid grid-cols-2 gap-3 text-sm">
                                 <div><span className="text-slate-500 dark:text-slate-400">Name</span><p className="font-medium text-slate-900 dark:text-white">{consultation.fullName}</p></div>
                                 <div><span className="text-slate-500 dark:text-slate-400">Status</span><p className="font-medium text-slate-900 dark:text-white">{consultation.status || "—"}</p></div>

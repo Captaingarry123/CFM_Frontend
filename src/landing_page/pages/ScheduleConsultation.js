@@ -108,8 +108,8 @@ export default function ScheduleConsultation() {
             }
 
             // Razorpay India accounts only support INR.
-            // Set to ₹500 for now — increase once Razorpay account limits are raised.
-            const amountInr = 500;
+            // Set to ₹1 for testing — increase for production.
+            const amountInr = 1;
 
             const orderResponse = await api.post("/payment/order", {
                 amount: amountInr,
@@ -167,11 +167,12 @@ export default function ScheduleConsultation() {
                                 messageNote: notes.messageNote || form.messageNote,
                                 razorpayOrderId: response.razorpay_order_id,
                                 razorpayPaymentId: response.razorpay_payment_id,
-                                amount: order.amount ? Math.round(Number(order.amount) / 100) : 500,
+                                amount: order.amount ? Math.round(Number(order.amount) / 100) : 1,
                             });
                             const consultation = createRes.data?.consultation;
                             if (consultation?._id) {
                                 sessionStorage.setItem("latestConsultationId", consultation._id);
+                                if (consultation.consultationId) sessionStorage.setItem("latestConsultationInvoiceId", consultation.consultationId);
                                 navigate("/career-consultation-form");
                                 return;
                             }
@@ -222,7 +223,7 @@ export default function ScheduleConsultation() {
                             </div>
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 p-6 shadow-sm">
                                 <p className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">Consultation Fee</p>
-                                <p className="text-3xl font-bold text-slate-900 dark:text-white">$159 <span className="text-base font-semibold text-slate-500 dark:text-slate-400 uppercase">USD</span></p>
+                                <p className="text-3xl font-bold text-slate-900 dark:text-white">₹1 <span className="text-base font-semibold text-slate-500 dark:text-slate-400 uppercase">rupees</span></p>
                                 <p className="text-slate-600 dark:text-slate-400 text-sm mt-2">Comprehensive advisory for ambitious maritime leaders.</p>
                             </div>
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 p-6 shadow-sm">

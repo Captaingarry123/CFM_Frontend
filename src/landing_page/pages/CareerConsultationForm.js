@@ -175,6 +175,20 @@ export default function CareerConsultationForm() {
                         </div>
                     ) : (
                         <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-6 md:p-8 lg:p-10">
+                            {/* Fixed invoice sent — show when user just paid (consultationId from sessionStorage) */}
+                            {typeof window !== 'undefined' && sessionStorage.getItem('latestConsultationInvoiceId') && (
+                                <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center gap-3">
+                                    <span className="material-symbols-outlined text-emerald-600 text-2xl">receipt_long</span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-emerald-900">Invoice sent to your email</p>
+                                        <p className="text-xs text-emerald-800 mt-0.5">
+                                            Invoice No: <span className="font-mono font-semibold">{sessionStorage.getItem('latestConsultationInvoiceId')}</span>
+                                            {' · '}Amount: <span className="font-semibold">$159.00 USD</span>. Check your inbox (and spam) for the Crewdex invoice.
+                                        </p>
+                                    </div>
+                                    <Link to={`/track-consultation?cid=${encodeURIComponent(sessionStorage.getItem('latestConsultationInvoiceId') || '')}`} className="text-xs font-medium text-[#187BCD] hover:underline whitespace-nowrap">Track consultation →</Link>
+                                </div>
+                            )}
                             <div className="mb-8 shrink-0 text-center">
                                 <h1 className="text-2xl sm:text-3xl font-black text-[#1e293b] uppercase tracking-tight">CREWDEX</h1>
                                 <h2 className="text-xl sm:text-2xl font-bold text-[#187BCD] mt-1 mb-2">Career Consultation Form</h2>
