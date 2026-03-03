@@ -117,13 +117,7 @@ const MyFleet = () => {
   };
 
   const handleStatCardClick = (filter) => {
-    // Navigate to first vessel's crew list with filter
-    if (vessels.length === 0) {
-      toast.error('No vessels available');
-      return;
-    }
-    const firstVesselId = vessels[0]._id;
-    handleViewCrew(firstVesselId, filter);
+    navigate(`/client/my-fleet/vessel/all?filter=${filter}`);
   };
 
   // Total onboard crew = sum of onboard crew of all vessels (matches table/view crew list)
@@ -159,12 +153,7 @@ const MyFleet = () => {
           </div>
           <button
             onClick={() => {
-              // Pass first vessel's ID if available, otherwise navigate without vesselId
-              if (vessels.length > 0) {
-                navigate('/client/crew/register', { state: { vesselId: vessels[0]._id } });
-              } else {
-                navigate('/client/crew/register');
-              }
+              navigate('/client/crew/register');
             }}
             className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
           >
@@ -181,12 +170,7 @@ const MyFleet = () => {
           {/* Total Crew Card */}
           <button
             onClick={() => {
-              if (vessels.length === 0) {
-                toast.error('No vessels available');
-                return;
-              }
-              const firstVesselId = vessels[0]._id;
-              navigate(`/client/my-fleet/vessel/${firstVesselId}?filter=all`);
+              navigate(`/client/my-fleet/vessel/all?filter=all`);
             }}
             className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-lg"
           >
@@ -210,12 +194,7 @@ const MyFleet = () => {
           {/* Onboard Crew Card */}
           <button
             onClick={() => {
-              if (vessels.length === 0) {
-                toast.error('No vessels available');
-                return;
-              }
-              const firstVesselId = vessels[0]._id;
-              navigate(`/client/my-fleet/vessel/${firstVesselId}`);
+              navigate(`/client/my-fleet/vessel/all?filter=onboard`);
             }}
             className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-lg"
           >

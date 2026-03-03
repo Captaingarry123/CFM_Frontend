@@ -25,6 +25,7 @@ const VesselCrewList = () => {
   const [returneesCrew, setReturneesCrew] = useState([]);
   const [promotionCrew, setPromotionCrew] = useState([]);
 
+
   // Initialize filter states from URL parameter
   const filterParam = searchParams.get('filter');
   const [showSignOffList, setShowSignOffList] = useState(filterParam === 'signedoff');
@@ -174,7 +175,7 @@ const VesselCrewList = () => {
       setShowReturneesList(false);
       setShowPromotionList(false);
     }
-  }, [searchParams]);
+  }, [searchParams, vesselId]);
 
   const fetchPayrollCountries = async () => {
     try {
@@ -1160,7 +1161,11 @@ const VesselCrewList = () => {
                               showPromotionList ? (vesselId === 'all' ? 'Promotion List (All Vessels)' : 'Promotion List') :
                                 'Onboard Crew List'}
                   </h1>
-                  {vessel && !showRelieverList && !showReturneesList && !showSignOffList && !showAllCrewList && !showPromotionList && (
+                  {vesselId === 'all' ? (
+                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                      Results from all vessels in your fleet
+                    </p>
+                  ) : vessel && !showRelieverList && !showReturneesList && !showSignOffList && !showAllCrewList && !showPromotionList && (
                     <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                       {vessel.vesselType} {vessel.vesselId && `• ID: ${vessel.vesselId}`}
                     </p>
