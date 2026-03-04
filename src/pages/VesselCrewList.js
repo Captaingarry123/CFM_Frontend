@@ -1153,12 +1153,12 @@ const VesselCrewList = () => {
                 />
                 <div>
                   <h1 className="text-lg sm:text-xl font-bold text-gray-900">
-                    {showOnboardList ? 'Onboard Crew List (All Vessels)' :
-                      showAllCrewList ? 'All Crew (All Vessels)' :
-                        showRelieverList ? (vesselId === 'all' ? 'Reliever List (All Vessels)' : 'Reliever List') :
-                          showReturneesList ? (vesselId === 'all' ? 'Returnees List (All Vessels)' : 'Returnees List') :
-                            showSignOffList ? (vesselId === 'all' ? 'Sign Off List (All Vessels)' : 'Sign Off List') :
-                              showPromotionList ? (vesselId === 'all' ? 'Promotion List (All Vessels)' : 'Promotion List') :
+                    {showSignOffList ? (vesselId === 'all' ? 'Sign Off List (All Vessels)' : 'Sign Off List') :
+                      showRelieverList ? (vesselId === 'all' ? 'Reliever List (All Vessels)' : 'Reliever List') :
+                        showReturneesList ? (vesselId === 'all' ? 'Returnees List (All Vessels)' : 'Returnees List') :
+                          showPromotionList ? (vesselId === 'all' ? 'Promotion List (All Vessels)' : 'Promotion List') :
+                            showOnboardList ? 'Onboard Crew List (All Vessels)' :
+                              showAllCrewList ? 'All Crew (All Vessels)' :
                                 'Onboard Crew List'}
                   </h1>
                   {vesselId === 'all' ? (
@@ -1214,7 +1214,7 @@ const VesselCrewList = () => {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
                 <p className="mt-4 text-gray-600">Loading crew list...</p>
               </div>
-            ) : (showRelieverList ? relieverCrew.length === 0 : showSignOffList ? signedOffCrew.length === 0 : crew.length === 0) ? (
+            ) : (showRelieverList ? relieverCrew.length === 0 : (showSignOffList && !showAllCrewList) ? signedOffCrew.length === 0 : crew.length === 0) ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                 <img
                   src="/Crewdex.png?v=1"
