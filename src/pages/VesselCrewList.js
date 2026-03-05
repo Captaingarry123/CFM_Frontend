@@ -12,6 +12,42 @@ import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button 
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
 import EmployeeProfileForm from '../modules/payroll/components/EmployeeProfileForm';
 
+const normalizeSignOffText = (value) =>
+  String(value || '').trim().toLowerCase().replace(/[_-]/g, ' ');
+
+const isSignedOffMember = (member = {}) => {
+  const status = normalizeSignOffText(member.crewStatus || member.status || member.assignmentStatus);
+  const reason = normalizeSignOffText(member.signOffReason || member.offSignReason || member.reason);
+  const hasSignOffDate = Boolean(member.signOffDate || member.offSignDate || member.signedOffDate);
+
+  if (hasSignOffDate) return true;
+
+  const signOffStatusKeywords = [
+    'signed off',
+    'sign off',
+    'off sign',
+    'contract complete',
+    'contract completed',
+    'terminated',
+    'termination',
+    'leave'
+  ];
+
+  const signOffReasonKeywords = [
+    'contract complete',
+    'contract completed',
+    'terminated',
+    'termination',
+    'leave',
+    'other'
+  ];
+
+  return (
+    signOffStatusKeywords.some((keyword) => status.includes(keyword)) ||
+    signOffReasonKeywords.some((keyword) => reason.includes(keyword))
+  );
+};
+
 const VesselCrewList = () => {
   const { user, logout, userType } = useAuth();
   const navigate = useNavigate();
@@ -242,13 +278,24 @@ const VesselCrewList = () => {
         console.log('[FETCH ALL] Filtering combined list by:', filterParam);
 
         if (filterParam === 'onboard') {
-          allCrewList = allCrewList.filter(member => member.crewStatus === 'Active' && !member.signOffDate);
+          // Match backend onboard card logic:
+          // include Active/Pending Joining/Completed and exclude relievers.
+          allCrewList = allCrewList.filter((member) => {
+            const assignmentStatus = String(member.status || '').trim();
+            const isReliever = Boolean(member.isReliever) || String(member.crew?.crewType || '').trim() === 'reliever';
+            const isGeneralCrew = Boolean(member.isGeneralCrew) || String(member.crewStatus || '').trim() === 'General Crew';
+
+            if (isReliever || isGeneralCrew) return false;
+
+            return ['Active', 'Pending Joining', 'Completed'].includes(assignmentStatus);
+          });
         } else if (filterParam === 'reliever') {
           allCrewList = allCrewList.filter(member => member.isReliever);
         } else if (filterParam === 'returnees') {
           allCrewList = allCrewList.filter(member => member.crewStatus === 'Returnee');
         } else if (filterParam === 'signedoff') {
-          allCrewList = allCrewList.filter(member => member.signOffDate || member.crewStatus === 'Signed Off');
+          // Accept multiple backend status/reason variants for signed-off crew.
+          allCrewList = allCrewList.filter((member) => isSignedOffMember(member));
         } else if (filterParam === 'promotion') {
           allCrewList = allCrewList.filter(member => member.promotionDate && member.promotionExtraSalary > 0);
         }
@@ -1214,7 +1261,13 @@ const VesselCrewList = () => {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
                 <p className="mt-4 text-gray-600">Loading crew list...</p>
               </div>
-            ) : (showRelieverList ? relieverCrew.length === 0 : showSignOffList ? signedOffCrew.length === 0 : crew.length === 0) ? (
+            ) : (
+              showRelieverList
+                ? (showAllCrewList ? crew.length === 0 : relieverCrew.length === 0)
+                : showSignOffList
+                  ? (showAllCrewList ? crew.length === 0 : signedOffCrew.length === 0)
+                  : crew.length === 0
+            ) ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                 <img
                   src="/Crewdex.png?v=1"
