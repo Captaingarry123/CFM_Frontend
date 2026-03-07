@@ -34,19 +34,19 @@ const COUNTRIES = [
 ];
 
 const RANKS = [
-  'Master',
-  'Chief officer',
-  'Chief engineer',
-  'Second engineer',
-  'Second officer',
-  'Third engineer',
-  'Third officer',
-  'Welder',
-  'Fitter',
-  'Oiler',
+  'Master (Captain)',
+  'Chief Engineer',
+  'Chief Officer',
+  'Second Engineer',
+  'Second Officer',
+  'Third Engineer',
+  'Third Officer',
   'Bosun',
-  'Ab',
-  'Deck cadet'
+  'AB (Able Seaman)',
+  'Oiler',
+  'Fitter',
+  'Welder',
+  'Deck Cadet'
 ];
 
 const COVERALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];

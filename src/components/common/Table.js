@@ -115,7 +115,7 @@ const Table = ({
       const aDate = new Date(aValue);
       const bDate = new Date(bValue);
       if (!isNaN(aDate.getTime()) && !isNaN(bDate.getTime())) {
-        return sortConfig.direction === 'asc' 
+        return sortConfig.direction === 'asc'
           ? aDate.getTime() - bDate.getTime()
           : bDate.getTime() - aDate.getTime();
       }
@@ -170,7 +170,7 @@ const Table = ({
             {columns.map((column, index) => {
               const isSorted = sortConfig.key === column.key;
               const align = column.align || 'left';
-              
+
               const columnWidth = columnWidths[column.key] || column.width || 'auto';
               return (
                 <th
@@ -209,18 +209,16 @@ const Table = ({
                     {column.sortable && (
                       <div className="flex flex-col items-center justify-center ml-1">
                         <ArrowUp
-                          className={`h-3 w-3 transition-opacity ${
-                            isSorted && sortConfig.direction === 'asc'
+                          className={`h-3 w-3 transition-opacity ${isSorted && sortConfig.direction === 'asc'
                               ? 'opacity-100 text-white'
                               : 'opacity-40 text-white'
-                          }`}
+                            }`}
                         />
                         <ArrowDown
-                          className={`h-3 w-3 -mt-1 transition-opacity ${
-                            isSorted && sortConfig.direction === 'desc'
+                          className={`h-3 w-3 -mt-1 transition-opacity ${isSorted && sortConfig.direction === 'desc'
                               ? 'opacity-100 text-white'
                               : 'opacity-40 text-white'
-                          }`}
+                            }`}
                         />
                       </div>
                     )}
