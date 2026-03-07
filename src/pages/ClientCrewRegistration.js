@@ -15,19 +15,19 @@ import Modal from '../components/common/Modal';
 import '../components/PageLayout.css';
 
 const RANKS = [
-  'Master',
-  'Chief officer',
-  'Chief engineer',
-  'Second engineer',
-  'Second officer',
-  'Third engineer',
-  'Third officer',
-  'Welder',
-  'Fitter',
-  'Oiler',
+  'Master (Captain)',
+  'Chief Engineer',
+  'Chief Officer',
+  'Second Engineer',
+  'Second Officer',
+  'Third Engineer',
+  'Third Officer',
   'Bosun',
-  'Ab',
-  'Deck cadet'
+  'AB (Able Seaman)',
+  'Oiler',
+  'Fitter',
+  'Welder',
+  'Deck Cadet'
 ];
 
 const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']

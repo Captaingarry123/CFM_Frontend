@@ -127,8 +127,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     }
     // For my-fleet, check if current path matches exactly or is a sub-path
     if (path === '/client/my-fleet') {
-      return location.pathname === '/client/my-fleet' || 
-             location.pathname === '/client/my-fleet/planner' ||
+      return location.pathname === '/client/my-fleet' ||
+             location.pathname.startsWith('/client/my-fleet/') ||
              location.pathname === '/client/crew/schedule';
     }
     return location.pathname === path;

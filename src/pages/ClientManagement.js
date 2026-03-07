@@ -77,9 +77,9 @@ const ClientManagementContent = () => {
   });
   const [clientAssignmentPermissions, setClientAssignmentPermissions] = useState({
     assignmentView: true,
-    assignmentCreate: false,
-    assignmentEdit: false,
-    assignmentExport: false
+    assignmentCreate: true,
+    assignmentEdit: true,
+    assignmentExport: true
   });
   
   // Pagination
@@ -410,9 +410,9 @@ const ClientManagementContent = () => {
         });
         setClientAssignmentPermissions({
           assignmentView: client.permissions.assignmentView !== undefined ? client.permissions.assignmentView : true,
-          assignmentCreate: client.permissions.assignmentCreate !== undefined ? client.permissions.assignmentCreate : false,
-          assignmentEdit: client.permissions.assignmentEdit !== undefined ? client.permissions.assignmentEdit : false,
-          assignmentExport: client.permissions.assignmentExport !== undefined ? client.permissions.assignmentExport : false
+          assignmentCreate: client.permissions.assignmentCreate !== undefined ? client.permissions.assignmentCreate : true,
+          assignmentEdit: client.permissions.assignmentEdit !== undefined ? client.permissions.assignmentEdit : true,
+          assignmentExport: client.permissions.assignmentExport !== undefined ? client.permissions.assignmentExport : true
         });
       } else {
         // Default values if permissions don't exist
@@ -424,9 +424,9 @@ const ClientManagementContent = () => {
         });
         setClientAssignmentPermissions({
           assignmentView: true,
-          assignmentCreate: false,
-          assignmentEdit: false,
-          assignmentExport: false
+          assignmentCreate: true,
+          assignmentEdit: true,
+          assignmentExport: true
         });
       }
       
@@ -901,9 +901,9 @@ const ClientManagementContent = () => {
       vesselView: existingPerms.vesselView !== undefined ? existingPerms.vesselView : true,
       vesselManage: existingPerms.vesselManage !== undefined ? existingPerms.vesselManage : false,
       assignmentView: existingPerms.assignmentView !== undefined ? existingPerms.assignmentView : true,
-      assignmentCreate: existingPerms.assignmentCreate !== undefined ? existingPerms.assignmentCreate : false,
-      assignmentEdit: existingPerms.assignmentEdit !== undefined ? existingPerms.assignmentEdit : false,
-      assignmentExport: existingPerms.assignmentExport !== undefined ? existingPerms.assignmentExport : false,
+      assignmentCreate: existingPerms.assignmentCreate !== undefined ? existingPerms.assignmentCreate : true,
+      assignmentEdit: existingPerms.assignmentEdit !== undefined ? existingPerms.assignmentEdit : true,
+      assignmentExport: existingPerms.assignmentExport !== undefined ? existingPerms.assignmentExport : true,
       requestView: existingPerms.requestView !== undefined ? existingPerms.requestView : true,
       requestCreate: existingPerms.requestCreate !== undefined ? existingPerms.requestCreate : true,
       flightRequestView: existingPerms.flightRequestView !== undefined ? existingPerms.flightRequestView : true,
