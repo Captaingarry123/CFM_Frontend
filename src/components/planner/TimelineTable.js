@@ -354,7 +354,7 @@ const TimelineTable = ({
     }
   };
 
-  // Calculate minimum width for the timeline based on the active period view
+  // Calculate minimum width for timeline based on number of months
   const calculateTimelineMinWidth = () => {
     if (periodFilter === 'daily') {
       // For daily view, each day needs approximately 35-40px width

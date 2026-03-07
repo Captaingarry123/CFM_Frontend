@@ -5,30 +5,23 @@ import { Users, Search } from 'lucide-react';
 const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = true }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const getCrewId = (crewMember) => crewMember._id || crewMember.id;
-  const getCrewRank = (crewMember) => crewMember.rank || crewMember.rankOrRating || '';
-
   const filteredCrew = crew.filter(c => {
-    if (selectedRank && getCrewRank(c) !== selectedRank) return false;
+    if (selectedRank && c.rank !== selectedRank) return false;
     if (searchTerm && !c.fullName.toLowerCase().includes(searchTerm.toLowerCase())) return false;
     return true;
   });
 
   const handleDragStart = (e, crewMember) => {
     // Always allow drag - permission check will happen on drop
-    const crewId = getCrewId(crewMember);
-    const crewRank = getCrewRank(crewMember);
+    const crewId = crewMember._id || crewMember.id;
     if (!crewId) {
       e.preventDefault();
       return;
     }
     
     // Set drag data
-    e.dataTransfer.clearData();
-    e.dataTransfer.setData('plannerDragType', 'crew');
     e.dataTransfer.setData('crewId', crewId.toString());
-    e.dataTransfer.setData('rank', crewRank);
-    e.dataTransfer.setData('text/plain', crewId.toString());
+    e.dataTransfer.setData('rank', crewMember.rank || '');
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.dropEffect = 'move';
     
@@ -93,8 +86,8 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
             </div>
           ) : (
             filteredCrew.map(crewMember => {
-              const crewId = getCrewId(crewMember);
-              const isDraggable = Boolean(crewId);
+              const crewId = crewMember._id || crewMember.id;
+              const isDraggable = canEdit !== false;
               
               return (
               <div
@@ -104,7 +97,7 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                 onDragEnd={handleDragEnd}
                 onMouseDown={(e) => {
                   // Visual feedback on mouse down
-                  if (isDraggable) {
+                  if (canEdit) {
                     e.currentTarget.style.transform = 'scale(0.98)';
                   }
                 }}
@@ -117,7 +110,7 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                   e.currentTarget.style.transform = 'scale(1)';
                 }}
                 className={`p-2 border-2 border-gray-200 rounded-lg transition-all select-none flex-shrink-0 ${
-                  isDraggable
+                  canEdit 
                     ? 'hover:bg-blue-50 hover:border-blue-400 cursor-grab active:cursor-grabbing active:opacity-50 hover:shadow-md hover:scale-105' 
                     : 'cursor-grab hover:bg-gray-50 hover:border-gray-300'
                 }`}
@@ -130,14 +123,14 @@ const CrewPool = ({ crew, ranks, selectedRank, onRankFilterChange, canEdit = tru
                   minWidth: '140px',
                   maxWidth: '180px'
                 }}
-                title={isDraggable ? 'Click and drag to timeline to assign' : 'Crew member cannot be dragged'}
+                title={canEdit ? 'Click and drag to timeline to assign' : 'Drag to timeline (permission will be checked on drop)'}
               >
                 <div className="font-medium text-xs text-gray-900 truncate">{crewMember.fullName || 'Unknown'}</div>
-                <div className="text-xs text-gray-600">{getCrewRank(crewMember) || 'No rank'}</div>
+                <div className="text-xs text-gray-600">{crewMember.rank || 'No rank'}</div>
                 {crewMember.nationality && (
                   <div className="text-xs text-gray-500">{crewMember.nationality}</div>
                 )}
-                {isDraggable && (
+                {canEdit && (
                   <div className="text-xs text-blue-600 mt-1">👆 Drag</div>
                 )}
               </div>

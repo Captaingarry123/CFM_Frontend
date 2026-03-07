@@ -6,88 +6,6 @@ import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, 
 import { Card } from '../components/common';
 import ViewModal from '../components/common/ViewModal';
 
-const CLIENT_VESSEL_RANK_ORDER = [
-  'Master (Captain)',
-  'Chief Engineer',
-  'Chief Officer',
-  'Second Engineer',
-  'Second Officer',
-  'Third Engineer',
-  'Third Officer',
-  'Bosun',
-  'AB (Able Seaman)',
-  'Oiler',
-  'Fitter',
-  'Welder',
-  'Deck Cadet'
-];
-
-const CLIENT_VESSEL_RANK_INDEX = new Map(
-  CLIENT_VESSEL_RANK_ORDER.map((rank, index) => [rank, index])
-);
-
-const RANK_LABEL_ALIASES = {
-  'master': 'Master (Captain)',
-  'captain': 'Master (Captain)',
-  'master (captain)': 'Master (Captain)',
-  'chief engineer': 'Chief Engineer',
-  'chief officer': 'Chief Officer',
-  'chief mate': 'Chief Officer',
-  'second engineer': 'Second Engineer',
-  '2nd engineer': 'Second Engineer',
-  'second officer': 'Second Officer',
-  '2nd officer': 'Second Officer',
-  'second mate': 'Second Officer',
-  'third engineer': 'Third Engineer',
-  '3rd engineer': 'Third Engineer',
-  'third officer': 'Third Officer',
-  '3rd officer': 'Third Officer',
-  'third mate': 'Third Officer',
-  'bosun': 'Bosun',
-  'ab': 'AB (Able Seaman)',
-  'able seaman': 'AB (Able Seaman)',
-  'ab (able seaman)': 'AB (Able Seaman)',
-  'oiler': 'Oiler',
-  'fitter': 'Fitter',
-  'welder': 'Welder',
-  'deck cadet': 'Deck Cadet'
-};
-
-const normalizeRank = (value) => String(value || '').trim().toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ');
-
-const getCrewRankLabel = (crew = {}) => {
-  const rawRank = String(crew.rankOrRating || crew.rank || '').trim();
-
-  if (!rawRank) {
-    return 'N/A';
-  }
-
-  return RANK_LABEL_ALIASES[normalizeRank(rawRank)] || rawRank;
-};
-
-const getCrewDisplayName = (crew = {}) =>
-  `${crew.givenNames || ''} ${crew.familyName || ''}`.trim();
-
-const sortCrewByRankOrder = (crewList = []) => [...crewList].sort((firstCrew, secondCrew) => {
-  const firstRank = getCrewRankLabel(firstCrew);
-  const secondRank = getCrewRankLabel(secondCrew);
-  const firstRankIndex = CLIENT_VESSEL_RANK_INDEX.get(firstRank) ?? Number.MAX_SAFE_INTEGER;
-  const secondRankIndex = CLIENT_VESSEL_RANK_INDEX.get(secondRank) ?? Number.MAX_SAFE_INTEGER;
-
-  if (firstRankIndex !== secondRankIndex) {
-    return firstRankIndex - secondRankIndex;
-  }
-
-  if (firstRankIndex === Number.MAX_SAFE_INTEGER && secondRankIndex === Number.MAX_SAFE_INTEGER) {
-    const rankCompare = firstRank.localeCompare(secondRank);
-    if (rankCompare !== 0) {
-      return rankCompare;
-    }
-  }
-
-  return getCrewDisplayName(firstCrew).localeCompare(getCrewDisplayName(secondCrew));
-});
-
 const ClientVesselOutboundData = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -156,14 +74,7 @@ const ClientVesselOutboundData = () => {
   };
 
   const handleView = (item, type) => {
-    if (type === 'daily-crew-list') {
-      setSelectedItem({
-        ...item,
-        crewList: sortCrewByRankOrder(item.crewList || [])
-      });
-    } else {
-      setSelectedItem(item);
-    }
+    setSelectedItem(item);
     setViewType(type);
     setViewModalOpen(true);
   };
@@ -717,7 +628,7 @@ const ClientVesselOutboundData = () => {
                           <td className="px-3 py-2 text-sm text-center border-r border-gray-300">{crew.sequenceNumber || idx + 1}</td>
                           <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.familyName || 'N/A'}</td>
                           <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.givenNames || 'N/A'}</td>
-                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{getCrewRankLabel(crew)}</td>
+                          <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.rankOrRating || 'N/A'}</td>
                           <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.nationality || 'N/A'}</td>
                           <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.dateOfBirth ? formatDate(crew.dateOfBirth) : 'N/A'}</td>
                           <td className="px-3 py-2 text-sm border-r border-gray-300 whitespace-nowrap">{crew.placeOfBirth || 'N/A'}</td>
