@@ -89,97 +89,97 @@ const AdminComplianceCenter = lazy(() => import('./pages/maintenance/AdminCompli
 const AdminRoutes = () => {
   return (
     <Routes>
-      <Route path="/dashboard" element={<AdminDashboard />} />
-      <Route path="/crew" element={<CrewManagement />} />
-      <Route path="/clients" element={<ClientManagement />} />
-      <Route path="/vessel-locations" element={<VesselLocations />} />
-      <Route path="/fleet-vessel" element={<FleetVesselManagement />} />
-      <Route path="/assignments" element={<AdminAssignments />} />
-      <Route path="/requests" element={<AdminRequests />} />
-      <Route path="/unlock-requests" element={<AdminUnlockRequests />} />
-      <Route path="/flight-requests" element={<FlightRequestsList />} />
-      <Route path="/flight-request" element={<CrewFlightRequest />} />
-      <Route path="/consultations" element={<AdminConsultations />} />
-      <Route path="/notifications" element={<AdminNotifications />} />
-      <Route path="/reminders" element={<RemindersManagement />} />
-      <Route path="/reports" element={<Reports />} />
-      <Route path="/admin-management" element={<AdminManagement />} />
-      <Route path="/settings" element={<Settings />} />
+      <Route path="dashboard" element={<AdminDashboard />} />
+      <Route path="crew" element={<CrewManagement />} />
+      <Route path="clients" element={<ClientManagement />} />
+      <Route path="vessel-locations" element={<VesselLocations />} />
+      <Route path="fleet-vessel" element={<FleetVesselManagement />} />
+      <Route path="assignments" element={<AdminAssignments />} />
+      <Route path="requests" element={<AdminRequests />} />
+      <Route path="unlock-requests" element={<AdminUnlockRequests />} />
+      <Route path="flight-requests" element={<FlightRequestsList />} />
+      <Route path="flight-request" element={<CrewFlightRequest />} />
+      <Route path="consultations" element={<AdminConsultations />} />
+      <Route path="notifications" element={<AdminNotifications />} />
+      <Route path="reminders" element={<RemindersManagement />} />
+      <Route path="reports" element={<Reports />} />
+      <Route path="admin-management" element={<AdminManagement />} />
+      <Route path="settings" element={<Settings />} />
       {/* Maintenance Routes */}
-      <Route path="/maintenance" element={<AdminMaintenanceOverview />} />
-      <Route path="/compliance" element={<AdminComplianceCenter />} />
+      <Route path="maintenance" element={<AdminMaintenanceOverview />} />
+      <Route path="compliance" element={<AdminComplianceCenter />} />
       {/* MOMS detail routes for admin */}
-      <Route path="/moms/work-orders" element={<WorkOrders />} />
-      <Route path="/moms/engine-logs" element={<EngineLogs />} />
-      <Route path="/moms/incident-reports" element={<IncidentReports />} />
+      <Route path="moms/work-orders" element={<WorkOrders />} />
+      <Route path="moms/engine-logs" element={<EngineLogs />} />
+      <Route path="moms/incident-reports" element={<IncidentReports />} />
       {/* PMS detail routes for admin */}
-      <Route path="/pms/equipment-tree" element={<EquipmentTree />} />
-      <Route path="/pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
-      <Route path="/pms/spare-parts" element={<SpareParts />} />
-      <Route path="/pms/compliance-tracker" element={<ComplianceTracker />} />
+      <Route path="pms/equipment-tree" element={<EquipmentTree />} />
+      <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
+      <Route path="pms/spare-parts" element={<SpareParts />} />
+      <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
       {/* Payroll Routes */}
-      <Route path="/payroll" element={<PayrollDashboard />} />
-      <Route path="/payroll/dashboard" element={<PayrollDashboard />} />
-      <Route path="/payroll/profiles" element={<EmployeePayrollProfiles />} />
-      <Route path="/payroll/runs" element={<PayrollRuns />} />
-      <Route path="/payroll/runs/:id" element={<PayrollRunDetail />} />
-      <Route path="/payroll/payslips" element={<Payslips />} />
-      <Route path="/payroll/reports" element={<PayrollReports />} />
-      <Route path="/payroll/countries" element={<PayrollCountryManagement />} />
-      <Route path="/payroll/salary-structures" element={<SalaryStructures />} />
-      <Route path="/payroll/analysis" element={<PayrollAdvancedAnalysis />} />
-      <Route path="/payroll/employee" element={<EmployeeSelfService />} />
+      <Route path="payroll" element={<PayrollDashboard />} />
+      <Route path="payroll/dashboard" element={<PayrollDashboard />} />
+      <Route path="payroll/profiles" element={<EmployeePayrollProfiles />} />
+      <Route path="payroll/runs" element={<PayrollRuns />} />
+      <Route path="payroll/runs/:id" element={<PayrollRunDetail />} />
+      <Route path="payroll/payslips" element={<Payslips />} />
+      <Route path="payroll/reports" element={<PayrollReports />} />
+      <Route path="payroll/countries" element={<PayrollCountryManagement />} />
+      <Route path="payroll/salary-structures" element={<SalaryStructures />} />
+      <Route path="payroll/analysis" element={<PayrollAdvancedAnalysis />} />
+      <Route path="payroll/employee" element={<EmployeeSelfService />} />
       <Route path="*" element={<Navigate to="/admin/dashboard" />} />
     </Routes>
   );
 };
 
-// Client Routes Component — paths must include /client so they match location.pathname when under path="/client/*"
+// Client Routes Component for the /client/* route segment
 const ClientRoutes = () => {
   return (
     <Routes>
-      <Route path="/client/portal" element={<ClientPortal />} />
-      <Route path="/client/dashboard" element={<ClientDashboard />} />
-      <Route path="/client/staff-monitor" element={<StaffMonitor />} />
-      <Route path="/client/vessel-outbound-data" element={<StaffVesselOutboundData />} />
-      <Route path="/client/vessel-locations" element={<VesselLocations />} />
-      <Route path="/client/my-fleet" element={<MyFleet />} />
-      <Route path="/client/my-fleet/planner" element={<CrewVisualPlanner />} />
-      <Route path="/client/my-fleet/notifications" element={<ClientNotifications />} />
-      <Route path="/client/my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
-      <Route path="/client/crew/schedule" element={<CrewSchedule />} />
-      <Route path="/client/crew/register" element={<ClientCrewRegistration />} />
-      <Route path="/client/requests" element={<ClientRequests />} />
-      <Route path="/client/unlock-requests" element={<ClientUnlockRequests />} />
-      <Route path="/client/flight-requests" element={<FlightRequestsList />} />
-      <Route path="/client/flight-request" element={<CrewFlightRequest />} />
-      <Route path="/client/notifications" element={<ClientNotifications />} />
-      <Route path="/client/maintenance" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+      <Route path="portal" element={<ClientPortal />} />
+      <Route path="dashboard" element={<ClientDashboard />} />
+      <Route path="staff-monitor" element={<StaffMonitor />} />
+      <Route path="vessel-outbound-data" element={<StaffVesselOutboundData />} />
+      <Route path="vessel-locations" element={<VesselLocations />} />
+      <Route path="my-fleet" element={<MyFleet />} />
+      <Route path="my-fleet/planner" element={<CrewVisualPlanner />} />
+      <Route path="my-fleet/notifications" element={<ClientNotifications />} />
+      <Route path="my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
+      <Route path="crew/schedule" element={<CrewSchedule />} />
+      <Route path="crew/register" element={<ClientCrewRegistration />} />
+      <Route path="requests" element={<ClientRequests />} />
+      <Route path="unlock-requests" element={<ClientUnlockRequests />} />
+      <Route path="flight-requests" element={<FlightRequestsList />} />
+      <Route path="flight-request" element={<CrewFlightRequest />} />
+      <Route path="notifications" element={<ClientNotifications />} />
+      <Route path="maintenance" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
       {/* Client Payroll Routes */}
-      <Route path="/client/payroll" element={<PayrollDashboard />} />
-      <Route path="/client/payroll/dashboard" element={<PayrollDashboard />} />
-      <Route path="/client/payroll/profiles" element={<EmployeePayrollProfiles />} />
-      <Route path="/client/payroll/runs" element={<PayrollRuns />} />
-      <Route path="/client/payroll/runs/:id" element={<PayrollRunDetail />} />
-      <Route path="/client/payroll/payslips" element={<Payslips />} />
-      <Route path="/client/payroll/reports" element={<PayrollReports />} />
-      <Route path="/client/payroll/settings" element={<PayrollSettings />} />
-      <Route path="/client/payroll/salary-structures" element={<SalaryStructures />} />
-      <Route path="/client/payroll/employee" element={<EmployeeSelfService />} />
+      <Route path="payroll" element={<PayrollDashboard />} />
+      <Route path="payroll/dashboard" element={<PayrollDashboard />} />
+      <Route path="payroll/profiles" element={<EmployeePayrollProfiles />} />
+      <Route path="payroll/runs" element={<PayrollRuns />} />
+      <Route path="payroll/runs/:id" element={<PayrollRunDetail />} />
+      <Route path="payroll/payslips" element={<Payslips />} />
+      <Route path="payroll/reports" element={<PayrollReports />} />
+      <Route path="payroll/settings" element={<PayrollSettings />} />
+      <Route path="payroll/salary-structures" element={<SalaryStructures />} />
+      <Route path="payroll/employee" element={<EmployeeSelfService />} />
       {/* Maintenance Routes - guarded by Maintenance (MOMS & PMS) permissions */}
-      <Route path="/client/maintenance/dashboard" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/work-orders" element={<ClientMaintenanceGuard><WorkOrders /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/engine-logs" element={<ClientMaintenanceGuard><EngineLogs /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/incidents" element={<ClientMaintenanceGuard><IncidentReports /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/equipment" element={<ClientMaintenanceGuard><EquipmentTree /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/scheduler" element={<ClientMaintenanceGuard><MaintenanceScheduler /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/inventory" element={<ClientMaintenanceGuard><SpareParts /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/compliance" element={<ClientMaintenanceGuard><ComplianceTracker /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/compliance-detail" element={<ClientMaintenanceGuard><ComplianceScoreDetail /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
-      <Route path="/client/maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
-      <Route path="/client/*" element={<Navigate to="/client/portal" replace />} />
+      <Route path="maintenance/dashboard" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/work-orders" element={<ClientMaintenanceGuard><WorkOrders /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/engine-logs" element={<ClientMaintenanceGuard><EngineLogs /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/incidents" element={<ClientMaintenanceGuard><IncidentReports /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/equipment" element={<ClientMaintenanceGuard><EquipmentTree /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/scheduler" element={<ClientMaintenanceGuard><MaintenanceScheduler /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/inventory" element={<ClientMaintenanceGuard><SpareParts /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/compliance" element={<ClientMaintenanceGuard><ComplianceTracker /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/compliance-detail" element={<ClientMaintenanceGuard><ComplianceScoreDetail /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
+      <Route path="*" element={<Navigate to="/client/portal" replace />} />
     </Routes>
   );
 };
