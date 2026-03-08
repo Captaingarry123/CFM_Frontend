@@ -110,11 +110,18 @@
   background: transparent;
 }
 
-/* Force stable active state for vessel sidebar */
+/* Force stable active state for vessel sidebar - blue (Outbound, Inbound, PMS) */
 .vessel-sidebar-stable button.bg-blue-600 {
   background-color: #2563eb !important;
   color: #ffffff !important;
   border-right: 2px solid #1d4ed8 !important;
+}
+
+/* Force stable active state for vessel sidebar - MOMS section (e.g. Work Orders) */
+.vessel-sidebar-stable button.bg-red-600 {
+  background-color:  #2563eb !important;
+  color: #ffffff !important;
+  border-right: 2px solid  #2563eb !important;
 }
 
 .vessel-sidebar-stable button.text-gray-600 {
@@ -123,6 +130,6 @@
   border-right: none !important;
 }
 
-.vessel-sidebar-stable button:hover:not(.bg-blue-600) {
+.vessel-sidebar-stable button:hover:not(.bg-blue-600):not(.bg-red-600) {
   background-color: #f3f4f6 !important;
 }

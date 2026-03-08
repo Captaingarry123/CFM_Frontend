@@ -81,6 +81,10 @@ const ClientManagementContent = () => {
     assignmentEdit: true,
     assignmentExport: true
   });
+  const [clientMaintenancePermissions, setClientMaintenancePermissions] = useState({
+    maintenanceDashboardView: true,
+    downloadReports: true
+  });
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -414,6 +418,10 @@ const ClientManagementContent = () => {
           assignmentEdit: client.permissions.assignmentEdit !== undefined ? client.permissions.assignmentEdit : true,
           assignmentExport: client.permissions.assignmentExport !== undefined ? client.permissions.assignmentExport : true
         });
+        setClientMaintenancePermissions({
+          maintenanceDashboardView: client.permissions.maintenanceDashboardView !== undefined ? client.permissions.maintenanceDashboardView : true,
+          downloadReports: client.permissions.downloadReports !== undefined ? client.permissions.downloadReports : true
+        });
       } else {
         // Default values if permissions don't exist
         setClientPayrollPermissions({
@@ -427,6 +435,10 @@ const ClientManagementContent = () => {
           assignmentCreate: true,
           assignmentEdit: true,
           assignmentExport: true
+        });
+        setClientMaintenancePermissions({
+          maintenanceDashboardView: true,
+          downloadReports: true
         });
       }
       
@@ -508,6 +520,13 @@ const ClientManagementContent = () => {
         console.error('Error updating assignment permissions:', permError);
         toast.error('Client updated but failed to update assignment permissions');
       }
+      try {
+        await api.put(`/admin/clients/${editingClient._id}/maintenance-permissions`, clientMaintenancePermissions);
+        console.log('Maintenance permissions updated successfully');
+      } catch (permError) {
+        console.error('Error updating maintenance permissions:', permError);
+        toast.error('Client updated but failed to update maintenance permissions');
+      }
       
       toast.success('Client updated successfully!');
       setShowEditModal(false);
@@ -527,6 +546,16 @@ const ClientManagementContent = () => {
         payrollManage: false,
         payrollExport: false,
         payslipView: true
+      });
+      setClientAssignmentPermissions({
+        assignmentView: true,
+        assignmentCreate: true,
+        assignmentEdit: true,
+        assignmentExport: true
+      });
+      setClientMaintenancePermissions({
+        maintenanceDashboardView: true,
+        downloadReports: true
       });
       
       // Force refresh immediately using current state values
@@ -2259,6 +2288,10 @@ const ClientManagementContent = () => {
             payrollExport: false,
             payslipView: true
           });
+          setClientMaintenancePermissions({
+            maintenanceDashboardView: true,
+            downloadReports: true
+          });
         }}
         title="Edit Client"
         size="lg"
@@ -2533,6 +2566,43 @@ const ClientManagementContent = () => {
                       type="checkbox"
                       checked={clientAssignmentPermissions.assignmentExport}
                       onChange={(e) => setClientAssignmentPermissions(prev => ({ ...prev, assignmentExport: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Maintenance (MOMS & PMS) Permissions Section */}
+              <div className="mt-8 pt-6 border-t border-gray-200">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Shield className="h-4 w-4" />
+                  Maintenance (MOMS & PMS) Permissions
+                </h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  Control access to the Client Portal Maintenance Dashboard and report downloads. Clients get read-only summary and reports.
+                </p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Maintenance Dashboard</label>
+                      <p className="text-xs text-gray-500">View fleet compliance, safety score, incidents, surveys, uptime</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientMaintenancePermissions.maintenanceDashboardView}
+                      onChange={(e) => setClientMaintenancePermissions(prev => ({ ...prev, maintenanceDashboardView: e.target.checked }))}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <label className="text-sm font-medium text-gray-900">Download Reports</label>
+                      <p className="text-xs text-gray-500">Download PDF/Excel maintenance and compliance reports</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={clientMaintenancePermissions.downloadReports}
+                      onChange={(e) => setClientMaintenancePermissions(prev => ({ ...prev, downloadReports: e.target.checked }))}
                       className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                     />
                   </div>

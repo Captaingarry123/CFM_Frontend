@@ -14,7 +14,14 @@ import {
   Menu,
   Plane,
   DollarSign,
-  Calendar
+  Calendar,
+  ShieldCheck,
+  FileCheck,
+  Activity,
+  AlertTriangle,
+  ClipboardList,
+  Package,
+  Ship
 } from 'lucide-react';
 /////////////////
 
@@ -67,8 +74,19 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
-    { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
-    { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
+    { id: 'compliance', label: 'Compliance Center', icon: FileCheck, path: '/admin/compliance' },
+
+    // MOMS Section
+    // { id: 'work-orders', label: 'Work Orders', icon: ClipboardList, path: '/admin/moms/work-orders' },
+    // { id: 'engine-logs', label: 'Engine & Deck Logs', icon: Activity, path: '/admin/moms/engine-logs' },
+    // { id: 'incident-reports', label: 'Incident Reports', icon: AlertTriangle, path: '/admin/moms/incident-reports' },
+
+    // // PMS Section
+    // { id: 'equipment-tree', label: 'Equipment Tree', icon: Ship, path: '/admin/pms/equipment-tree' }, // Reusing Ship icon or similar
+    // { id: 'maintenance-scheduler', label: 'Maintenance Scheduler', icon: Calendar, path: '/admin/pms/maintenance-scheduler' },
+    // { id: 'spare-parts', label: 'Spare Parts', icon: Package, path: '/admin/pms/spare-parts' },
+    // { id: 'compliance-tracker', label: 'Compliance Tracker', icon: ShieldCheck, path: '/admin/pms/compliance-tracker' },
+
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
 

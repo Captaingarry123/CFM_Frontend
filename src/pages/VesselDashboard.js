@@ -3,6 +3,7 @@ import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import VesselSidebar from '../components/VesselSidebar';
+import { useSidebar } from '../contexts/SidebarContext';
 
 // Import all vessel pages
 import DailyCrewList from './vessel/DailyCrewList';
@@ -15,11 +16,21 @@ import RelieverCrewProfile from './vessel/RelieverCrewProfile';
 import OnboardCrewProfile from './vessel/OnboardCrewProfile';
 import VesselPayslips from './vessel/VesselPayslips';
 
+// Maintenance Placeholders
+// MOMS & PMS Components
+import WorkOrders from './maintenance/WorkOrders';
+import EngineLogs from './maintenance/EngineLogs';
+import IncidentReports from './maintenance/IncidentReports';
+import EquipmentTree from './maintenance/EquipmentTree';
+import MaintenanceScheduler from './maintenance/MaintenanceScheduler';
+import SpareParts from './maintenance/SpareParts';
+import ComplianceTracker from './maintenance/ComplianceTracker';
+
 const VesselDashboard = () => {
   const { user, logout } = useAuth();
+  const { sidebarOpen, setSidebarOpen } = useSidebar();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // Debug: Log user on mount
   useEffect(() => {
@@ -27,7 +38,7 @@ const VesselDashboard = () => {
     console.log('[VESSEL DASHBOARD] User:', user);
     console.log('[VESSEL DASHBOARD] User vessel:', user?.vessel);
     console.log('[VESSEL DASHBOARD] Current location:', location.pathname);
-    
+
     // Test API call
     const testApi = async () => {
       try {
@@ -53,11 +64,11 @@ const VesselDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
-      <VesselSidebar 
-        sidebarOpen={sidebarOpen} 
-        setSidebarOpen={setSidebarOpen} 
-        user={user} 
-        logout={handleLogout} 
+      <VesselSidebar
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+        user={user}
+        logout={handleLogout}
       />
 
       {/* Main Content */}
@@ -74,6 +85,17 @@ const VesselDashboard = () => {
           <Route path="dashboard/onboard-profile" element={<OnboardCrewProfile />} />
           <Route path="dashboard/onboard-profile/:crewId" element={<OnboardCrewProfile />} />
           <Route path="dashboard/payslips" element={<VesselPayslips />} />
+
+          {/* MOMS Routes */}
+          <Route path="moms/work-orders" element={<WorkOrders />} />
+          <Route path="moms/engine-logs" element={<EngineLogs />} />
+          <Route path="moms/incident-reports" element={<IncidentReports />} />
+
+          {/* PMS Routes */}
+          <Route path="pms/equipment-tree" element={<EquipmentTree />} />
+          <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
+          <Route path="pms/spare-parts" element={<SpareParts />} />
+          <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
           <Route path="dashboard" element={
             <div className="p-8">
               <h1 className="text-2xl font-bold text-gray-900 mb-4">Welcome to Vessel Portal</h1>
