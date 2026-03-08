@@ -46,6 +46,48 @@ const REQUEST_TYPES = [
     'More Information'
 ];
 
+const normalizeCrewStatusText = (value) =>
+    String(value || '').trim().toLowerCase().replace(/[_-]/g, ' ');
+
+const SIGNED_OFF_STATUS_KEYWORDS = [
+    'signed off',
+    'sign off',
+    'off sign',
+    'contract complete',
+    'contract completed',
+    'terminated',
+    'termination'
+];
+
+const hasSignedOffKeyword = (text) =>
+    SIGNED_OFF_STATUS_KEYWORDS.some((keyword) => normalizeCrewStatusText(text).includes(keyword));
+
+const isCrewSignedOffForClientPanel = (crew = {}) => {
+    const statusCandidates = [
+        crew.status,
+        crew.statusLabel,
+        crew.crewStatus,
+        crew.assignmentStatus,
+        crew.currentStatus
+    ];
+
+    if (statusCandidates.some((statusValue) => hasSignedOffKeyword(statusValue))) {
+        return true;
+    }
+
+    if (crew.signOffDate || crew.offSignDate || crew.signedOffDate) {
+        return true;
+    }
+
+    const assignments = Array.isArray(crew.vesselAssignments) ? crew.vesselAssignments : [];
+    return assignments.some((assignment) =>
+        hasSignedOffKeyword(assignment?.status) ||
+        assignment?.signOffDate ||
+        assignment?.offSignDate ||
+        assignment?.signedOffDate
+    );
+};
+
 const ClientPortal = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -102,6 +144,9 @@ const ClientPortal = () => {
         } else {
             result = crews; // 'all' tab or default
         }
+
+        // Signed-off crew must be hidden across client panel lists.
+        result = result.filter((crew) => !isCrewSignedOffForClientPanel(crew));
 
         // Filter out crews with active requests from "All Crew" tab
         // They should only appear in "My Requests" tab
@@ -418,6 +463,7 @@ const ClientPortal = () => {
 
             // Merge contract documents into new data (defensive: ensure array)
             const incomingCrews = Array.isArray(response.data?.crews) ? response.data.crews : [];
+            const visibleIncomingCrews = incomingCrews.filter((crew) => !isCrewSignedOffForClientPanel(crew));
 
             // Use functional update to access current crews state for contract preservation
             setCrews(prevCrews => {
@@ -429,7 +475,7 @@ const ClientPortal = () => {
                     }
                 });
 
-                const updatedCrews = incomingCrews.map(crew => {
+                const updatedCrews = visibleIncomingCrews.map(crew => {
                     const existingContract = contractMap.get(String(crew._id));
                     if (existingContract && (!crew.documents || !crew.documents.contract)) {
                         return {
@@ -445,6 +491,7 @@ const ClientPortal = () => {
 
                 console.log('[FETCH APPROVED CREW] Setting crews state:', {
                     incomingCount: incomingCrews.length,
+                    visibleIncomingCount: visibleIncomingCrews.length,
                     updatedCount: updatedCrews.length,
                     preservedContracts: contractMap.size,
                     prevCrewsCount: prevCrews.length
@@ -486,7 +533,9 @@ const ClientPortal = () => {
                 });
 
                 // Merge contract documents into new data
-                const updatedCrews = (response.data || []).map(crew => {
+                const updatedCrews = (response.data || [])
+                    .filter((crew) => !isCrewSignedOffForClientPanel(crew))
+                    .map(crew => {
                     const existingContract = contractMap.get(String(crew._id));
                     if (existingContract) {
                         return {
@@ -498,7 +547,7 @@ const ClientPortal = () => {
                         };
                     }
                     return crew;
-                });
+                    });
 
                 console.log('FetchShortlistedCrew: Preserved contracts for', contractMap.size, 'crews');
                 return updatedCrews;

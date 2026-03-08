@@ -24,8 +24,43 @@ const STRICT_SIGN_OFF_REASONS = new Set([
   'terminated from work'
 ]);
 
+const SIGNED_OFF_STATUS_KEYWORDS = [
+  'signed off',
+  'sign off',
+  'off sign',
+  'contract complete',
+  'contract completed',
+  'terminated',
+  'termination'
+];
+
+const ONBOARD_STATUS_KEYWORDS = [
+  'active',
+  'pending joining',
+  'waiting to onboard',
+  'waiting to on board',
+  'onboard',
+  'on board',
+  'completed'
+];
+
 const getMemberKey = (member = {}) =>
   String(member._id || member.assignmentId || member.crewId || member.crew?._id || member.crew || '');
+
+const getMemberCrewKey = (member = {}) =>
+  String(
+    member.crewId ||
+    member.crew?._id ||
+    (typeof member.crew === 'string' ? member.crew : '') ||
+    member.originalCrewId ||
+    member.member?.crewId ||
+    member.member?.crew?._id ||
+    member.assignment?.crewId ||
+    member.assignment?.crew?._id ||
+    member._id ||
+    member.assignmentId ||
+    ''
+  );
 
 const dedupeMembers = (crewList = []) =>
   crewList.filter((member, index, self) => {
@@ -44,21 +79,42 @@ const isReturneeMember = (member = {}) => {
   const status = normalizeFleetText(
     member.crewStatus || member.status || member.assignmentStatus || member.statusLabel
   );
+  const hasSignedOffStatus = SIGNED_OFF_STATUS_KEYWORDS.some((keyword) => status.includes(keyword));
   const reason = getNormalizedSignOffReason(member);
+  const hasSignOffDate = Boolean(member.signOffDate || member.offSignDate || member.signedOffDate);
+
+  // Explicit signed-off status must always stay in signed-off bucket.
+  if (hasSignedOffStatus) {
+    return false;
+  }
+
+  // Returnee must be a signed-off record; reason alone is not enough.
+  if (!hasSignOffDate) {
+    return status === 'returnee';
+  }
 
   return status === 'returnee' || RETURNEE_SIGN_OFF_REASONS.has(reason);
 };
 
 const isSignedOffMember = (member = {}) => {
-  const status = normalizeFleetText(member.crewStatus || member.status || member.assignmentStatus);
+  const status = normalizeFleetText(
+    member.crewStatus || member.status || member.assignmentStatus || member.statusLabel
+  );
   const reason = getNormalizedSignOffReason(member);
   const hasSignOffDate = Boolean(member.signOffDate || member.offSignDate || member.signedOffDate);
+  const signOffStatusMatch = SIGNED_OFF_STATUS_KEYWORDS.some((keyword) => status.includes(keyword));
+  const signOffReasonMatch = ['contract complete', 'contract completed', 'terminated', 'termination', 'other']
+    .some((keyword) => reason.includes(keyword));
+
+  if (signOffStatusMatch) {
+    return true;
+  }
 
   if (RETURNEE_SIGN_OFF_REASONS.has(reason)) {
     return false;
   }
 
-  if (STRICT_SIGN_OFF_REASONS.has(reason)) {
+  if (hasSignOffDate && STRICT_SIGN_OFF_REASONS.has(reason)) {
     return true;
   }
 
@@ -66,15 +122,45 @@ const isSignedOffMember = (member = {}) => {
     return true;
   }
 
-  return ['signed off', 'sign off', 'off sign', 'contract complete', 'contract completed', 'terminated', 'termination', 'leave']
-    .some((keyword) => status.includes(keyword) || reason.includes(keyword));
+  // Without sign-off date, only explicit signed-off status should classify as signed-off.
+  return signOffStatusMatch || (signOffReasonMatch && hasSignOffDate);
+};
+
+const isRelieverText = (value) => {
+  const normalizedValue = normalizeFleetText(value);
+  return normalizedValue.includes('reliever') || normalizedValue.includes('reliver');
 };
 
 const isRelieverMember = (member = {}) =>
-  Boolean(member.isReliever) || normalizeFleetText(member.crew?.crewType) === 'reliever';
+  Boolean(member.isReliever) ||
+  isRelieverText(member.crew?.crewType) ||
+  isRelieverText(member.crewStatus) ||
+  isRelieverText(member.status) ||
+  isRelieverText(member.assignmentStatus) ||
+  isRelieverText(member.statusLabel);
 
 const isGeneralCrewMember = (member = {}) =>
   Boolean(member.isGeneralCrew) || normalizeFleetText(member.crewStatus) === 'general crew';
+
+const isOnboardStatusMember = (member = {}) => {
+  const status = normalizeFleetText(
+    member.status || member.assignmentStatus || member.crewStatus || member.statusLabel
+  );
+
+  return ONBOARD_STATUS_KEYWORDS.some((keyword) => status.includes(keyword));
+};
+
+const isActiveInVesselMember = (member = {}) => {
+  const hasVesselAssignment = Boolean(member.vesselId || member.vessel?._id);
+  const hasAnySignOffDate = Boolean(member.signOffDate || member.offSignDate || member.signedOffDate);
+
+  if (!hasVesselAssignment) return false;
+  if (isReturneeMember(member) || isSignedOffMember(member)) return false;
+  if (isOnboardStatusMember(member)) return true;
+
+  // Fallback for legacy/inconsistent status values.
+  return !hasAnySignOffDate;
+};
 
 const MyFleet = () => {
   const { user, logout } = useAuth();
@@ -83,6 +169,7 @@ const MyFleet = () => {
   const [vessels, setVessels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [crewCounts, setCrewCounts] = useState({});
+  const [crewCountsLoading, setCrewCountsLoading] = useState(true);
   const [crewStats, setCrewStats] = useState({
     totalCrew: 0,
     onboardCrew: 0,
@@ -102,10 +189,14 @@ const MyFleet = () => {
 
   // After vessels load, fetch exact onboard crew count per vessel
   useEffect(() => {
-    if (!vessels || vessels.length === 0) return;
+    if (!vessels || vessels.length === 0) {
+      setCrewCountsLoading(false);
+      return;
+    }
 
     const fetchCrewCounts = async () => {
       try {
+        setCrewCountsLoading(true);
         const counts = {};
 
         await Promise.all(
@@ -113,8 +204,11 @@ const MyFleet = () => {
             if (!vessel?._id) return;
             try {
               const res = await api.get(`/client/vessels/${vessel._id}/crew`);
-              const crewList = res.data?.crew || [];
-              counts[vessel._id] = crewList.length;
+              const crewList = dedupeMembers(res.data?.crew || []);
+              const visibleOnboardCrew = crewList.filter((member) => isActiveInVesselMember(member));
+              // Keep vessel onboard count exactly aligned with rows visible
+              // inside vessel crew list endpoint.
+              counts[vessel._id] = visibleOnboardCrew.length;
             } catch (error) {
               console.error('Error fetching crew count for vessel', vessel._id, error);
               // Fallback to backend-provided count if available
@@ -126,8 +220,21 @@ const MyFleet = () => {
         );
 
         setCrewCounts((prev) => ({ ...prev, ...counts }));
+
+        // Keep onboard dashboard card aligned with "Crew Onboard" column
+        // by summing onboard crew across all vessels.
+        const totalOnboardFromVessels = Object.values(counts).reduce(
+          (sum, value) => sum + (Number.isFinite(value) ? value : 0),
+          0
+        );
+        setCrewStats((prev) => ({
+          ...prev,
+          onboardCrew: totalOnboardFromVessels
+        }));
       } catch (error) {
         console.error('Error fetching crew counts for vessels:', error);
+      } finally {
+        setCrewCountsLoading(false);
       }
     };
 
@@ -153,33 +260,64 @@ const MyFleet = () => {
       setStatsLoading(true);
       const response = await api.get('/client/my-fleet/all-crew');
       const allCrew = dedupeMembers(response.data?.crew || []);
+      const onboardCrewIds = new Set(
+        allCrew
+          .filter((member) => isActiveInVesselMember(member))
+          .map((member) => getMemberCrewKey(member))
+          .filter(Boolean)
+      );
 
-      const returneesCrew = allCrew.filter((member) => isReturneeMember(member));
-      const signedOffCrew = allCrew.filter((member) => isSignedOffMember(member));
-      const relieverCrew = allCrew.filter((member) => isRelieverMember(member));
+      const signedOffCrew = allCrew.filter(
+        (member) => isSignedOffMember(member) && !onboardCrewIds.has(getMemberCrewKey(member))
+      );
+      const signedOffCrewIds = new Set(
+        signedOffCrew
+          .map((member) => getMemberCrewKey(member))
+          .filter(Boolean)
+      );
+      const returneesCrew = allCrew.filter(
+        (member) =>
+          isReturneeMember(member) &&
+          !isSignedOffMember(member) &&
+          !signedOffCrewIds.has(getMemberCrewKey(member)) &&
+          !onboardCrewIds.has(getMemberCrewKey(member))
+      );
+      // Reliever card should only show currently available reliever crew.
+      // Once reliever is signed off/marked returnee, it must move to the respective card.
+      const relieverCrew = allCrew.filter(
+        (member) =>
+          isRelieverMember(member) &&
+          !isReturneeMember(member) &&
+          !isSignedOffMember(member)
+      );
       const onboardCrew = allCrew.filter((member) => {
-        const assignmentStatus = String(member.status || '').trim();
-
         if (isRelieverMember(member) || isGeneralCrewMember(member) || isReturneeMember(member) || isSignedOffMember(member)) {
           return false;
         }
-
-        return ['Active', 'Pending Joining', 'Completed'].includes(assignmentStatus);
+        return isActiveInVesselMember(member);
       });
       const promotionCrew = allCrew.filter((member) =>
-        member.promotionDate && parseFloat(member.promotionExtraSalary || 0) > 0
+        !isSignedOffMember(member) &&
+        member.promotionDate &&
+        parseFloat(member.promotionExtraSalary || 0) > 0
       );
+      const uniqueCrewCount = new Set(
+        allCrew
+          .map((member) => getMemberCrewKey(member))
+          .filter(Boolean)
+      ).size;
 
-      setCrewStats({
-        totalCrew: allCrew.length,
-        onboardCrew: onboardCrew.length,
+      setCrewStats((prev) => ({
+        totalCrew: uniqueCrewCount,
+        // Keep onboard count sourced from per-vessel exact fetch to avoid blink/mismatch.
+        onboardCrew: prev.onboardCrew,
         activeCrew: allCrew.filter((member) => String(member.status || '').trim() === 'Active').length,
         pendingJoining: allCrew.filter((member) => String(member.status || '').trim() === 'Pending Joining').length,
         relieverCrew: relieverCrew.length,
         returneesCrew: returneesCrew.length,
         signedOffCrew: signedOffCrew.length,
         promotionCrew: promotionCrew.length
-      });
+      }));
     } catch (error) {
       console.error('Error fetching crew stats:', error);
       // Don't show error toast for stats, just use defaults
@@ -282,7 +420,7 @@ const MyFleet = () => {
                   <div className="ml-3">
                     <p className="text-xs font-medium text-gray-600">Onboard Crew</p>
                     <p className="text-xl font-semibold text-gray-900">
-                      {statsLoading ? '...' : crewStats.onboardCrew}
+                      {statsLoading || crewCountsLoading ? '...' : crewStats.onboardCrew}
                     </p>
                   </div>
                 </div>
@@ -416,6 +554,9 @@ const MyFleet = () => {
                   label: 'Crew Onboard',
                   sortable: true,
                   render: (value, row) => {
+                    if (crewCountsLoading) {
+                      return '...';
+                    }
                     const exactCount = crewCounts[row._id];
                     return typeof exactCount === 'number' ? exactCount : value ?? 0;
                   }
