@@ -68,7 +68,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
-    { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
+    { id: 'crew', label: 'Browse Crew', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'consultations', label: 'Consultations', icon: Calendar, path: '/admin/consultations' },
 

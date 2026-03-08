@@ -68,7 +68,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
-    { id: 'crew', label: 'Crew Management', icon: Users, path: '/admin/crew' },
+    { id: 'crew', label: 'Browse Crew', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
