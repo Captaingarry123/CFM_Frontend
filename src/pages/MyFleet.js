@@ -62,6 +62,9 @@ const getMemberCrewKey = (member = {}) =>
     ''
   );
 
+const getOnboardIdentityKey = (member = {}) =>
+  String(getMemberCrewKey(member) || getMemberKey(member) || '').trim();
+
 const dedupeMembers = (crewList = []) =>
   crewList.filter((member, index, self) => {
     const memberKey = getMemberKey(member);
@@ -197,36 +200,60 @@ const MyFleet = () => {
     const fetchCrewCounts = async () => {
       try {
         setCrewCountsLoading(true);
+        setCrewCounts({});
+
         const counts = {};
+        const onboardCrewIdsAcrossVessels = new Set();
 
         await Promise.all(
           vessels.map(async (vessel) => {
             if (!vessel?._id) return;
             try {
               const res = await api.get(`/client/vessels/${vessel._id}/crew`);
-              const crewList = dedupeMembers(res.data?.crew || []);
-              const visibleOnboardCrew = crewList.filter((member) => isActiveInVesselMember(member));
+              const activeCrewRows = res.data?.crew || [];
+              const signedOffCrewRows = res.data?.signedOffCrew || [];
+              const relieverCrewRows = res.data?.relieverCrew || [];
+              const returneesCrewRows = res.data?.returneesCrew || [];
+              const allCrewRows = dedupeMembers([
+                ...activeCrewRows,
+                ...signedOffCrewRows,
+                ...relieverCrewRows,
+                ...returneesCrewRows
+              ]);
+              const returneeCrewIds = new Set(
+                allCrewRows
+                  .filter((member) => isReturneeMember(member))
+                  .map((member) => getOnboardIdentityKey(member))
+                  .filter(Boolean)
+              );
+              const visibleOnboardCrew = dedupeMembers(activeCrewRows).filter((member) =>
+                isActiveInVesselMember(member) &&
+                !returneeCrewIds.has(getOnboardIdentityKey(member))
+              );
+              const uniqueOnboardCrewIdsForVessel = new Set(
+                visibleOnboardCrew
+                  .map((member) => getOnboardIdentityKey(member))
+                  .filter(Boolean)
+              );
+
+              uniqueOnboardCrewIdsForVessel.forEach((crewId) => onboardCrewIdsAcrossVessels.add(crewId));
               // Keep vessel onboard count exactly aligned with rows visible
               // inside vessel crew list endpoint.
-              counts[vessel._id] = visibleOnboardCrew.length;
+              counts[vessel._id] = uniqueOnboardCrewIdsForVessel.size;
             } catch (error) {
               console.error('Error fetching crew count for vessel', vessel._id, error);
-              // Fallback to backend-provided count if available
-              if (typeof vessel.crewCount === 'number') {
-                counts[vessel._id] = vessel.crewCount;
-              }
+              // Do not fall back to backend summary count because it can include
+              // rows hidden in vessel view (e.g., returnees), causing mismatch.
+              counts[vessel._id] = 0;
             }
           })
         );
 
-        setCrewCounts((prev) => ({ ...prev, ...counts }));
+        setCrewCounts(counts);
 
         // Keep onboard dashboard card aligned with "Crew Onboard" column
-        // by summing onboard crew across all vessels.
-        const totalOnboardFromVessels = Object.values(counts).reduce(
-          (sum, value) => sum + (Number.isFinite(value) ? value : 0),
-          0
-        );
+        // by counting unique crew identities across all vessels.
+        const totalOnboardFromVessels = onboardCrewIdsAcrossVessels.size;
         setCrewStats((prev) => ({
           ...prev,
           onboardCrew: totalOnboardFromVessels
@@ -290,6 +317,11 @@ const MyFleet = () => {
           !isReturneeMember(member) &&
           !isSignedOffMember(member)
       );
+      const uniqueRelieverCrewCount = new Set(
+        relieverCrew
+          .map((member) => getOnboardIdentityKey(member))
+          .filter(Boolean)
+      ).size;
       const onboardCrew = allCrew.filter((member) => {
         if (isRelieverMember(member) || isGeneralCrewMember(member) || isReturneeMember(member) || isSignedOffMember(member)) {
           return false;
@@ -313,7 +345,7 @@ const MyFleet = () => {
         onboardCrew: prev.onboardCrew,
         activeCrew: allCrew.filter((member) => String(member.status || '').trim() === 'Active').length,
         pendingJoining: allCrew.filter((member) => String(member.status || '').trim() === 'Pending Joining').length,
-        relieverCrew: relieverCrew.length,
+        relieverCrew: uniqueRelieverCrewCount,
         returneesCrew: returneesCrew.length,
         signedOffCrew: signedOffCrew.length,
         promotionCrew: promotionCrew.length
@@ -558,7 +590,10 @@ const MyFleet = () => {
                       return '...';
                     }
                     const exactCount = crewCounts[row._id];
-                    return typeof exactCount === 'number' ? exactCount : value ?? 0;
+                    if (typeof exactCount === 'number') {
+                      return exactCount;
+                    }
+                    return 0;
                   }
                 },
                 {

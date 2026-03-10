@@ -757,8 +757,10 @@ const VesselCrewList = () => {
           );
 
           const onboardFromVessels = sortFleetCrewByRankOrder(
-            dedupeFleetMembers(vesselOnboardRows.flat()).filter(
-              (member) => !isReturneeMember(member) && !isStrictSignedOffMember(member)
+            dedupeByCrewIdKeepBest(
+              dedupeFleetMembers(vesselOnboardRows.flat()).filter(
+                (member) => !isReturneeMember(member) && !isStrictSignedOffMember(member)
+              )
             )
           );
 
@@ -845,6 +847,7 @@ const VesselCrewList = () => {
             // if assignment exists and no sign-off date, treat as onboard.
             return hasVesselAssignment && !hasAnySignOffDate;
           });
+          allCrewList = dedupeByCrewIdKeepBest(allCrewList);
         } else if (filterParam === 'all') {
           // In "All" view, include every crew row with live status labels.
           allCrewList = dedupeByCrewIdPreferSignedOff(dedupeFleetMembers(response.data?.crew || []));
@@ -1075,6 +1078,11 @@ const VesselCrewList = () => {
       });
 
       const classifiedReturnees = dedupeFleetMembers(allCrewMembers.filter((member) => isReturneeMember(member)));
+      const classifiedReturneeCrewIdentityIds = new Set(
+        classifiedReturnees
+          .map((member) => String(getFleetCrewId(member) || '').trim())
+          .filter(Boolean)
+      );
       const classifiedSignedOff = dedupeFleetMembers(allCrewMembers.filter((member) => isStrictSignedOffMember(member)));
       const classifiedSignedOffCrewIdentityIds = new Set(
         classifiedSignedOff
@@ -1082,10 +1090,20 @@ const VesselCrewList = () => {
           .filter(Boolean)
       );
       const classifiedActiveCrew = mergedCrewList.filter(
-        (member) => !isReturneeMember(member) && !isStrictSignedOffMember(member)
+        (member) => {
+          const crewIdentity = String(getFleetCrewId(member) || '').trim();
+          return !isReturneeMember(member) &&
+            !isStrictSignedOffMember(member) &&
+            !classifiedReturneeCrewIdentityIds.has(crewIdentity);
+        }
       );
       const classifiedRelieverEntries = relieverList.filter(
-        (member) => !isReturneeMember(member) && !isStrictSignedOffMember(member)
+        (member) => {
+          const crewIdentity = String(getFleetCrewId(member) || '').trim();
+          return !isReturneeMember(member) &&
+            !isStrictSignedOffMember(member) &&
+            !classifiedReturneeCrewIdentityIds.has(crewIdentity);
+        }
       );
       const visibleCrewRows = dedupeByCrewIdKeepBest(dedupeFleetMembers(classifiedActiveCrew));
       const activeCrewIdentityIds = new Set(
@@ -1490,16 +1508,23 @@ const VesselCrewList = () => {
       return;
     }
 
+    const targetVesselId = selectedCrew?.vesselId || vesselId;
+    if (!targetVesselId || targetVesselId === 'all' || targetVesselId === 'N/A') {
+      toast.error('Unable to determine vessel for this crew row');
+      return;
+    }
+
     try {
       console.log('[RELIEVER SAVE] Starting reliever save:', {
         assignmentId: selectedCrew._id,
+        vesselId: targetVesselId,
         relieverName: parsedRelieverName,
         relieverCrewId: parsedRelieverCrewId || null,
         joiningDate: relieverJoiningDate,
         crewName: selectedCrew.crewName
       });
 
-      const response = await api.patch(`/client/vessels/${vesselId}/crew/${selectedCrew._id}`, {
+      const response = await api.patch(`/client/vessels/${targetVesselId}/crew/${selectedCrew._id}`, {
         action: 'relieverName',
         relieverName: parsedRelieverName,
         relieverCrewId: parsedRelieverCrewId || undefined,
@@ -1513,6 +1538,20 @@ const VesselCrewList = () => {
       setRelieverName('');
       setRelieverJoiningDate('');
       setSelectedCrew(null);
+
+      // Apply immediate UI update so reliever appears on first save.
+      setCrew((prev) => prev.map((member) => {
+        if (String(member?._id || '') !== String(selectedCrew?._id || '')) {
+          return member;
+        }
+
+        return {
+          ...member,
+          relieverName: response.data?.assignment?.relieverName || parsedRelieverName,
+          relieverCrewId: parsedRelieverCrewId || member.relieverCrewId || null,
+          joiningDate: relieverJoiningDate || member.joiningDate
+        };
+      }));
 
       console.log('[RELIEVER SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
