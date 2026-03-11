@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 // Helper to check if mobile (using standard mobile breakpoint)
 const isMobileView = () => {
@@ -40,25 +40,25 @@ const Dropdown = ({
   const dropdownRef = useRef(null);
   const dropdownMenuRef = useRef(null);
   const justOpenedRef = useRef(false);
-
+  
   // Check mobile on mount and resize
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(isMobileView());
     };
-
+    
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   // Calculate dropdown position to prevent overflow
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (isOpen && dropdownRef.current && dropdownMenuRef.current) {
       // Force a reflow to get accurate measurements
       dropdownMenuRef.current.style.visibility = 'hidden';
       dropdownMenuRef.current.style.display = 'block';
-
+      
       const rect = dropdownRef.current.getBoundingClientRect();
       const menuRect = dropdownMenuRef.current.getBoundingClientRect();
       const menuHeight = menuRect.height || 200;
@@ -66,7 +66,7 @@ const Dropdown = ({
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
       const viewportWidth = window.innerWidth;
-
+      
       // Check if dropdown is inside a table
       let isInTable = false;
       let parent = dropdownRef.current.parentElement;
@@ -77,43 +77,44 @@ const Dropdown = ({
         }
         parent = parent.parentElement;
       }
-
+      
       // Determine if dropdown should open above or below
+      // For table dropdowns, always open downward
       let shouldOpenAbove = false;
-      {
+      if (!isInTable) {
         // Check if there's enough space below (with some padding)
         const enoughSpaceBelow = spaceBelow >= menuHeight + 8;
         const enoughSpaceAbove = spaceAbove >= menuHeight + 8;
-
+        
         // If not enough space below but enough above, position above
         // Also check if space above is significantly more than space below
-        shouldOpenAbove = (!enoughSpaceBelow && enoughSpaceAbove) ||
-          (spaceAbove > spaceBelow && spaceBelow < menuHeight);
+        shouldOpenAbove = (!enoughSpaceBelow && enoughSpaceAbove) || 
+                                (spaceAbove > spaceBelow && spaceBelow < menuHeight);
       }
-
+      
       if (shouldOpenAbove) {
         setDropdownPosition('top');
       } else {
         setDropdownPosition('bottom');
       }
-
+      
       // Calculate horizontal position to prevent overflow
       let leftPos = 0;
       let useFixed = false;
       let topPos = 0;
-
+      
       // Check if dropdown would overflow viewport
       const wouldOverflowRight = rect.right + menuWidth > viewportWidth - 8;
       const wouldOverflowLeft = rect.left < 8;
       const enoughSpaceBelow = spaceBelow >= menuHeight + 8;
       const enoughSpaceAbove = spaceAbove >= menuHeight + 8;
       const wouldOverflowBottom = !enoughSpaceBelow && enoughSpaceAbove;
-
+      
       // For table dropdowns, always use fixed positioning to render outside table
       // On mobile or when overflow would occur, use fixed positioning
       const modalCheck = dropdownRef.current.closest('[role="dialog"], .modal, .modal-overlay, .modal-container');
       setIsInModal(!!modalCheck);
-
+      
       // For modals, use absolute positioning relative to the dropdown container
       // This ensures proper alignment and prevents the dropdown from appearing on the right side
       if (modalCheck && !isInTable) {
@@ -128,31 +129,47 @@ const Dropdown = ({
         });
       } else if (isInTable || isMobile || wouldOverflowRight || wouldOverflowLeft || wouldOverflowBottom || shouldOpenAbove) {
         useFixed = true;
-
+        
         // Calculate left position - always align to left edge of button by default
         // Only adjust if it would overflow viewport
         leftPos = rect.left;
-
+        
         // Adjust if dropdown would overflow right edge
         if (leftPos + menuWidth > viewportWidth - 8) {
           leftPos = Math.max(8, viewportWidth - menuWidth - 8);
         }
-
+        
         // Adjust if dropdown would overflow left edge
         if (leftPos < 8) {
           leftPos = 8;
         }
-
+        
         // Calculate top position
-        if (shouldOpenAbove) {
-          topPos = Math.max(8, rect.top - menuHeight + 40);
-        } else {
-          topPos = rect.top;
+        // For table dropdowns, always open downward
+        if (isInTable) {
+          // Always open below the button for table dropdowns
+          topPos = rect.bottom + 4;
+          // Ensure it doesn't go below viewport
           if (topPos + menuHeight > window.innerHeight - 8) {
             topPos = Math.max(8, window.innerHeight - menuHeight - 8);
           }
+        } else if (shouldOpenAbove) {
+          // Open above the button
+          topPos = Math.max(8, rect.top - menuHeight - 4);
+          // If even above doesn't fit, position it at the top of viewport
+          if (topPos < 8) {
+            topPos = 8;
+          }
+        } else {
+          // Open below the button
+          topPos = Math.min(rect.bottom + 4, window.innerHeight - menuHeight - 8);
+          // If doesn't fit below, try above
+          if (topPos < 8 || (topPos + menuHeight > window.innerHeight - 8 && enoughSpaceAbove)) {
+            topPos = Math.max(8, rect.top - menuHeight - 4);
+          }
+          if (topPos < 8) topPos = 8;
         }
-
+        
         setMenuStyle({
           width: `${menuWidth}px`,
           position: 'fixed',
@@ -161,20 +178,21 @@ const Dropdown = ({
           maxWidth: `calc(100vw - 16px)`
         });
       } else {
-        // Desktop absolute positioning
+        // Desktop: use absolute positioning relative to parent
+        // The className will handle top/bottom positioning based on dropdownPosition
         setMenuStyle({
           width: '100%',
           position: 'absolute',
           left: '0',
-          top: shouldOpenAbove ? 'auto' : '0',
-          bottom: shouldOpenAbove ? '0' : 'auto',
           right: 'auto'
         });
       }
-
+      
+      // Make visible again
       dropdownMenuRef.current.style.visibility = 'visible';
       dropdownMenuRef.current.style.display = '';
     } else {
+      // Reset style when closed
       setMenuStyle({});
       setIsInModal(false);
     }
@@ -189,14 +207,14 @@ const Dropdown = ({
       if (justOpenedRef.current) {
         return;
       }
-
+      
       // Check if click/touch is outside the dropdown
       // Make sure both the dropdown container and menu are checked
       const isInsideDropdown = dropdownRef.current && (
         dropdownRef.current.contains(event.target) ||
         dropdownMenuRef.current?.contains(event.target)
       );
-
+      
       if (!isInsideDropdown) {
         setIsOpen(false);
       }
@@ -206,14 +224,6 @@ const Dropdown = ({
       if (event.key === 'Escape' && isOpen) {
         setIsOpen(false);
       }
-    };
-
-    const handleScroll = (event) => {
-      // Don't close if scrolling inside the dropdown itself
-      if (dropdownMenuRef.current && dropdownMenuRef.current.contains(event.target)) {
-        return;
-      }
-      setIsOpen(false);
     };
 
     // For mobile, wait much longer before attaching listeners to prevent immediate close
@@ -237,11 +247,8 @@ const Dropdown = ({
         document.addEventListener('touchend', handleClickOutside, { passive: true, capture: true });
       }
       document.addEventListener('keydown', handleEscape);
-
-      // Close on any scroll event in the document (using capture to catch all scrollable containers)
-      window.addEventListener('scroll', handleScroll, true);
     }, delay);
-
+    
     return () => {
       clearTimeout(timeoutId);
       document.removeEventListener('mousedown', handleClickOutside, true);
@@ -252,7 +259,6 @@ const Dropdown = ({
         document.removeEventListener('touchend', handleClickOutside, true);
       }
       document.removeEventListener('keydown', handleEscape);
-      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [isOpen, isMobile]);
 
@@ -278,7 +284,7 @@ const Dropdown = ({
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       )}
-
+      
       <button
         type="button"
         onClick={(e) => {
@@ -333,34 +339,34 @@ const Dropdown = ({
         }}
         disabled={disabled}
         className={`
-          w-full text-left bg-white border rounded-lg
-          focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-          disabled:bg-gray-50 disabled:cursor-not-allowed
-          flex items-center justify-between gap-2
-          appearance-none cursor-pointer
-          transition-all duration-200
-          ${error ? 'border-red-400 bg-red-50' : isOpen ? 'border-blue-500 shadow-sm' : 'border-gray-200 hover:border-gray-400 hover:shadow-sm'}
+          w-full text-left bg-white border border-gray-300 rounded-lg
+          focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
+          disabled:bg-gray-100 disabled:cursor-not-allowed
+          flex items-center justify-between
+          appearance-none cursor-pointer hover:border-gray-400
+          transition-colors duration-200 text-sm
+          ${error ? 'border-red-500' : 'border-gray-300'}
           ${disabled ? 'text-gray-400' : 'text-gray-700'}
-          ${isMobile ? 'px-4 py-3 text-base min-h-[48px]' : 'px-3 py-2 min-h-[36px]'}
+          ${isMobile ? 'px-4 py-3 text-base min-h-[44px]' : 'px-3 py-2'}
         `}
-        style={{
-          fontSize: isMobile ? '16px' : '13px',
-          fontWeight: 500,
+        style={{ 
+          minHeight: isMobile ? '44px' : '44px', 
+          fontSize: isMobile ? '16px' : '16px' 
         }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={label || placeholder}
       >
-        <span className={`truncate ${selectedOption ? 'text-gray-800' : 'text-gray-400'}`} style={{ fontSize: 'inherit', fontWeight: selectedOption ? 500 : 400 }}>
+        <span className={`truncate ${selectedOption ? 'text-gray-700' : 'text-gray-500'}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown
-          className={`flex-shrink-0 transition-transform duration-200 ${isOpen ? 'transform rotate-180 text-blue-500' : 'text-gray-400'} ${isMobile ? 'h-5 w-5' : 'h-3.5 w-3.5'}`}
+        <ChevronDown 
+          className={`flex-shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'transform rotate-180' : ''} ${isMobile ? 'h-5 w-5 ml-2' : 'h-4 w-4 ml-2'}`}
         />
       </button>
 
       {isOpen && !disabled && (
-        <div
+        <div 
           ref={dropdownMenuRef}
           onClick={(e) => {
             // Stop propagation to prevent closing when clicking inside dropdown
@@ -381,28 +387,29 @@ const Dropdown = ({
           }}
           onMouseLeave={() => setHoveredIndex(null)}
           className={`
-            z-[9999] bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden
-            ${menuStyle.position === 'fixed' ? '' : (dropdownPosition === 'top' ? 'bottom-full' : 'top-full')}
+            z-[9999] bg-white border border-gray-300 rounded-lg shadow-2xl
+            ${menuStyle.position === 'fixed' ? '' : (dropdownPosition === 'top' ? 'bottom-full mb-1' : 'top-full mt-1')}
+            [&::-webkit-scrollbar]:hidden
           `}
           style={{
             ...menuStyle,
-            zIndex: isInModal ? 10001 : 9999,
-            maxHeight: isMobile ? '50vh' : '280px',
+            zIndex: isInModal ? 10001 : 9999, // Higher z-index for modals
+            maxHeight: isMobile ? '50vh' : '300px',
             overflowY: 'auto',
             overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch',
             width: menuStyle.width || '100%',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
+            scrollbarWidth: 'none', // Firefox
+            msOverflowStyle: 'none', // IE and Edge
           }}
           role="listbox"
         >
           {options.length === 0 ? (
-            <div className={`text-gray-400 text-center italic ${isMobile ? 'px-4 py-4 text-sm' : 'px-3 py-3 text-xs'}`}>
+            <div className={`text-gray-500 text-center ${isMobile ? 'px-4 py-3 text-sm' : 'px-3 py-2 text-sm'}`}>
               No options available
             </div>
           ) : (
-            <div className="flex flex-col py-1">
+            <div className="flex flex-col">
               {options.map((option, index) => (
                 <button
                   key={index}
@@ -411,51 +418,57 @@ const Dropdown = ({
                     e.stopPropagation();
                     e.preventDefault();
                     if (!isMobile) {
+                      // On desktop, use click
                       handleSelect(option, e);
                     }
                   }}
-                  onMouseDown={(e) => { e.stopPropagation(); }}
-                  onTouchStart={(e) => {
+                  onMouseDown={(e) => {
+                    // Stop propagation to prevent dropdown from closing
                     e.stopPropagation();
-                    if (isMobile) { setHoveredIndex(index); }
+                  }}
+                  onTouchStart={(e) => {
+                    // Stop propagation to prevent dropdown from closing
+                    e.stopPropagation();
+                    // Better touch handling on mobile - use state instead of direct style
+                    if (isMobile) {
+                      setHoveredIndex(index);
+                    }
                   }}
                   onTouchEnd={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
                     if (isMobile) {
+                      // Handle selection on touch end for mobile
                       handleSelect(option, e);
-                      setTimeout(() => { setHoveredIndex(null); }, 150);
+                      // Reset hover state after a short delay
+                      setTimeout(() => {
+                        setHoveredIndex(null);
+                      }, 150);
                     }
                   }}
-                  onMouseEnter={() => { if (!isMobile) setHoveredIndex(index); }}
-                  onMouseLeave={() => { if (!isMobile) setHoveredIndex(null); }}
+                  onMouseEnter={() => {
+                    if (!isMobile) {
+                      setHoveredIndex(index);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (!isMobile) {
+                      setHoveredIndex(null);
+                    }
+                  }}
                   className={`
-                    w-full text-left flex items-center justify-between gap-2
-                    transition-all duration-150 focus:outline-none
-                    ${value === option.value
-                      ? 'bg-blue-50 text-blue-700'
-                      : hoveredIndex === index
-                        ? 'bg-gray-50'
-                        : 'bg-white'
-                    }
-                    ${isMobile ? 'min-h-[48px] px-4 py-3 text-base' : 'min-h-[36px] px-3 py-2 text-sm'}
+                    w-full text-left transition-colors duration-150 block
+                    hover:bg-gray-100 active:bg-gray-200 focus:bg-gray-100 focus:outline-none
+                    ${value === option.value ? 'bg-gray-200 text-black font-medium' : 'text-gray-900'}
+                    ${hoveredIndex === index ? 'bg-gray-100' : ''}
+                    ${isMobile ? 'min-h-[44px] px-4 py-3 text-base' : 'min-h-[40px] px-3 py-2.5 text-sm'}
+                    border-b border-gray-100 last:border-b-0
                   `}
-                  style={{
-                    display: 'flex',
-                    width: '100%',
-                    fontWeight: value === option.value ? 600 : 400,
-                    borderBottom: index < options.length - 1 ? '1px solid #f3f4f6' : 'none',
-                  }}
+                  style={{ display: 'block', width: '100%' }}
                   role="option"
                   aria-selected={value === option.value}
                 >
-                  <span className={`block truncate ${option.className || (value === option.value ? 'text-blue-700' : 'text-gray-700')}`}
-                    style={{ fontSize: 'inherit', fontWeight: 'inherit' }}>
-                    {option.label}
-                  </span>
-                  {value === option.value && (
-                    <Check className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
-                  )}
+                  <span className="block truncate">{option.label}</span>
                 </button>
               ))}
             </div>
