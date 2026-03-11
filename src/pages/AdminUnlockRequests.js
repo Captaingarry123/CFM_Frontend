@@ -6,6 +6,7 @@ import { api } from '../utils/api';
 import toast from 'react-hot-toast';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
+import Dropdown from '../components/common/Dropdown';
 import '../components/PageLayout.css';
 import {
   Unlock,
@@ -184,20 +185,23 @@ const AdminUnlockRequests = () => {
           </div>
           <div className="flex items-center space-x-2">
             <Filter className="h-5 w-5 text-gray-500" />
-            <select
+            <Dropdown
               value={filters.status}
-              onChange={(e) => {
-                setFilters({ ...filters, status: e.target.value });
+              onChange={(value) => {
+                setFilters({ ...filters, status: value });
                 setCurrentPage(1);
               }}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-            >
-              <option value="">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="ClientApproved">Client Approved (Waiting)</option>
-              <option value="AdminApproved">Admin Approved</option>
-              <option value="Rejected">Rejected</option>
-            </select>
+              placeholder="All Status"
+              forceBelow={true}
+              options={[
+                { label: 'All Status', value: '' },
+                { label: 'Pending', value: 'Pending' },
+                { label: 'Client Approved (Waiting)', value: 'ClientApproved' },
+                { label: 'Admin Approved', value: 'AdminApproved' },
+                { label: 'Rejected', value: 'Rejected' }
+              ]}
+              className="min-w-[200px]"
+            />
           </div>
         </div>
       </div>

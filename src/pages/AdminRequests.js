@@ -14,6 +14,7 @@ import {
     Edit,
     Eye,
     FileText,
+    Filter,
     MessageSquare,
     Plane,
     RefreshCw,
@@ -1405,61 +1406,80 @@ const AdminRequests = () => {
                         {/* Bar to Respond Section - REMOVED - All buttons now in Actions column */}
 
                         {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-blue-100 rounded-lg">
-                                        <MessageSquare className="h-3 w-3 text-blue-600" />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
+                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-blue-200/40 blur-2xl" />
+                                <div className="relative flex h-full items-center justify-between">
+                                    <div className="flex items-center">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
+                                            <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
+                                        </div>
+                                        <div className="ml-2">
+                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Requests</p>
+                                            <p className="text-lg font-bold leading-tight text-slate-900">{total}</p>
+                                        </div>
                                     </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Total Requests</p>
-                                        <p className="text-lg font-semibold text-gray-900">{total}</p>
-                                    </div>
+                                    <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-1.5 py-1 text-[10px] font-semibold text-blue-700">All</span>
                                 </div>
                             </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-yellow-100 rounded-lg">
-                                        <Clock className="h-3 w-3 text-yellow-600" />
+
+                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-yellow-200/40 blur-2xl" />
+                                <div className="relative flex h-full items-center justify-between">
+                                    <div className="flex items-center">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
+                                            <Clock className="h-3.5 w-3.5 text-yellow-600" />
+                                        </div>
+                                        <div className="ml-2">
+                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending</p>
+                                            <p className="text-lg font-bold leading-tight text-slate-900">
+                                                {requests.filter(r => r.status === 'pending').length}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Pending</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests.filter(r => r.status === 'pending').length}
-                                        </p>
-                                    </div>
+                                    <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
                                 </div>
                             </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-green-100 rounded-lg">
-                                        <Check className="h-3 w-3 text-green-600" />
+
+                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-green-200/40 blur-2xl" />
+                                <div className="relative flex h-full items-center justify-between">
+                                    <div className="flex items-center">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
+                                            <Check className="h-3.5 w-3.5 text-green-600" />
+                                        </div>
+                                        <div className="ml-2">
+                                            <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved to View</p>
+                                            <p className="text-lg font-bold leading-tight text-slate-900">
+                                                {requests.filter(r => r.status === 'approved_to_view').length}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Approved to View</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests.filter(r => r.status === 'approved_to_view').length}
-                                        </p>
-                                    </div>
+                                    <span className="whitespace-nowrap rounded-full bg-green-600/10 px-1.5 py-1 text-[10px] font-semibold text-green-700">Visible</span>
                                 </div>
                             </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-red-100 rounded-lg">
-                                        <X className="h-3 w-3 text-red-600" />
+
+                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-red-200/40 blur-2xl" />
+                                <div className="relative flex h-full items-center justify-between">
+                                    <div className="flex items-center">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
+                                            <X className="h-3.5 w-3.5 text-red-600" />
+                                        </div>
+                                        <div className="ml-2">
+                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Rejected</p>
+                                            <p className="text-lg font-bold leading-tight text-slate-900">
+                                                {requests.filter(r => r.status === 'rejected').length}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Rejected</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests.filter(r => r.status === 'rejected').length}
-                                        </p>
-                                    </div>
+                                    <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
                                 </div>
                             </Card>
                         </div>
 
                         {/* Filters */}
-                        <div className="bg-white rounded-lg shadow mb-3">
+                        <div className="mb-3 rounded-2xl border border-slate-200/70 bg-white/95 shadow-sm">
                             <div className="p-3">
                                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end space-y-3 lg:space-y-0 mb-3">
                                     {/* Actions */}
@@ -1524,7 +1544,7 @@ const AdminRequests = () => {
                                             placeholder="Search requests..."
                                             value={filters.search}
                                             onChange={(e) => handleFilterChange('search', e.target.value)}
-                                            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm"
+                                            className="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
                                         />
                                     </div>
                                 </div>
@@ -1586,47 +1606,71 @@ const AdminRequests = () => {
                         )}
 
                         {/* Quick Actions & Info - Table Bottom */}
-                        <div className="bg-white rounded-lg shadow p-3 mt-3">
-                            <h3 className="text-sm font-semibold text-gray-900 mb-2">Quick Actions & Info</h3>
+                        <div className="mt-3 overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/70 to-slate-100/40 p-5 shadow-sm">
+                            <div className="mb-5 flex items-center justify-between border-b border-slate-200/80 pb-4">
+                                <div>
+                                    <h3 className="text-base font-semibold text-slate-900">Quick Actions & Info</h3>
+                                    <p className="text-sm text-slate-500">Helpful shortcuts and request insights.</p>
+                                </div>
+                                <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">Admin tools</span>
+                            </div>
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                                 {/* Request Stats */}
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-700 mb-2">Request Stats</h4>
-                                    <div className="space-y-1.5">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Total Requests:</span>
-                                            <span className="font-medium">{total}</span>
+                                <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
+                                    <div className="mb-4 flex items-center gap-3">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                                            <TrendingUp className="h-4 w-4" />
                                         </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Pending:</span>
-                                            <span className="font-medium text-yellow-600">{requests.filter(r => r.status === 'pending').length}</span>
+                                        <div>
+                                            <h4 className="text-sm font-semibold text-slate-900">Request Stats</h4>
+                                            <p className="text-xs text-slate-500">Live overview of request statuses.</p>
                                         </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Approved to View:</span>
-                                            <span className="font-medium text-green-600">{requests.filter(r => r.status === 'approved_to_view').length}</span>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+                                            <span className="text-slate-600">Total Requests</span>
+                                            <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-sm">{total}</span>
                                         </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Rejected:</span>
-                                            <span className="font-medium text-red-600">{requests.filter(r => r.status === 'rejected').length}</span>
+                                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+                                            <span className="text-slate-600">Pending</span>
+                                            <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-sm">{requests.filter(r => r.status === 'pending').length}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+                                            <span className="text-slate-600">Approved to View</span>
+                                            <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-sm">{requests.filter(r => r.status === 'approved_to_view').length}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+                                            <span className="text-slate-600">Rejected</span>
+                                            <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-sm">{requests.filter(r => r.status === 'rejected').length}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Quick Filters */}
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-700 mb-2">Quick Filters</h4>
-                                    <div className="space-y-1.5">
+                                <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
+                                    <div className="mb-4 flex items-center gap-3">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                                            <Filter className="h-4 w-4" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-semibold text-slate-900">Quick Filters</h4>
+                                            <p className="text-xs text-slate-500">Apply the most used request filters.</p>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
                                         <button
                                             onClick={() => handleFilterChange('status', 'pending')}
-                                            className="w-full text-left px-3 py-1.5 text-xs bg-yellow-100 text-yellow-800 rounded-lg hover:bg-yellow-200 transition-colors"
+                                            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-white"
                                         >
-                                            Show Pending Only
+                                            <span>Show Pending Only</span>
+                                            <ChevronRight className="h-4 w-4 text-slate-400" />
                                         </button>
                                         <button
                                             onClick={() => handleFilterChange('status', 'approved_to_view')}
-                                            className="w-full text-left px-3 py-1.5 text-xs bg-green-100 text-green-800 rounded-lg hover:bg-green-200 transition-colors"
+                                            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-white"
                                         >
-                                            Show Approved to View Only
+                                            <span>Show Approved to View Only</span>
+                                            <ChevronRight className="h-4 w-4 text-slate-400" />
                                         </button>
                                         <button
                                             onClick={() => setFilters({
@@ -1635,26 +1679,45 @@ const AdminRequests = () => {
                                                 requestType: '',
                                                 urgency: ''
                                             })}
-                                            className="w-full text-left px-3 py-1.5 text-xs bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors"
+                                            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-white"
                                         >
-                                            Clear All Filters
+                                            <span>Clear All Filters</span>
+                                            <ChevronRight className="h-4 w-4 text-slate-400" />
                                         </button>
                                     </div>
                                 </div>
 
                                 {/* Recent Requests */}
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-700 mb-2">Recent Requests</h4>
-                                    <div className="space-y-1.5 max-h-24 overflow-y-auto">
-                                        {requests.slice(0, 5).map((request) => (
-                                            <div key={request._id} className="text-xs text-gray-600 border-b border-gray-200 pb-2">
-                                                <div className="font-medium text-gray-900">{request.client?.companyName || 'N/A'}</div>
-                                                <div className="text-gray-500">{request.crew?.fullName} • {formatDate(request.requestedAt)}</div>
-                                                <div className="flex items-center mt-1">
-                                                    {getStatusBadge(request.status)}
+                                <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
+                                    <div className="mb-4 flex items-center gap-3">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                                            <Clock className="h-4 w-4" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-semibold text-slate-900">Recent Requests</h4>
+                                            <p className="text-xs text-slate-500">Latest activity across client requests.</p>
+                                        </div>
+                                    </div>
+                                    <div className="max-h-40 space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#94a3b8_#f8fafc] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slate-100 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400">
+                                        {requests.slice(0, 5).length > 0 ? requests.slice(0, 5).map((request) => (
+                                            <div key={request._id} className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-600 transition-colors hover:bg-white">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <div className="truncate font-medium text-slate-900">{request.client?.companyName || 'N/A'}</div>
+                                                        <div className="mt-1 truncate text-slate-500">{request.crew?.fullName} • {formatDate(request.requestedAt)}</div>
+                                                    </div>
+                                                    <div className="flex-shrink-0">
+                                                        {getStatusBadge(request.status)}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        ))}
+                                        )) : (
+                                            <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-center">
+                                                <MessageSquare className="mb-2 h-8 w-8 text-slate-300" />
+                                                <p className="text-sm font-medium text-slate-600">No recent requests</p>
+                                                <p className="mt-1 text-xs text-slate-400">New request activity will appear here.</p>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>

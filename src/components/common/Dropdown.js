@@ -19,6 +19,9 @@ const isMobileView = () => {
  * @param {string} props.label - Label for dropdown
  * @param {boolean} props.required - Show required indicator
  * @param {string} props.error - Error message to display
+ * @param {React.ComponentType} props.leftIcon - Optional icon shown inside trigger
+ * @param {boolean} props.forceBelow - Keep menu opening below the trigger
+ * @param {string} props.maxMenuHeight - Optional max-height override for menu
  */
 const Dropdown = ({
   options = [],
@@ -29,7 +32,10 @@ const Dropdown = ({
   disabled = false,
   label = '',
   required = false,
-  error = ''
+  error = '',
+  leftIcon: LeftIcon = null,
+  forceBelow = false,
+  maxMenuHeight
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -55,6 +61,18 @@ const Dropdown = ({
   // Calculate dropdown position to prevent overflow
   useEffect(() => {
     if (isOpen && dropdownRef.current && dropdownMenuRef.current) {
+      if (forceBelow) {
+        setDropdownPosition('bottom');
+        setMenuStyle({
+          width: '100%',
+          position: 'absolute',
+          left: '0',
+          right: 'auto'
+        });
+        setIsInModal(false);
+        return;
+      }
+
       // Force a reflow to get accurate measurements
       dropdownMenuRef.current.style.visibility = 'hidden';
       dropdownMenuRef.current.style.display = 'block';
@@ -196,7 +214,7 @@ const Dropdown = ({
       setMenuStyle({});
       setIsInModal(false);
     }
-  }, [isOpen, isMobile, dropdownPosition]);
+  }, [isOpen, isMobile, dropdownPosition, forceBelow]);
 
   // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
@@ -339,15 +357,14 @@ const Dropdown = ({
         }}
         disabled={disabled}
         className={`
-          w-full text-left bg-white border border-gray-300 rounded-lg
-          focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
-          disabled:bg-gray-100 disabled:cursor-not-allowed
-          flex items-center justify-between
-          appearance-none cursor-pointer hover:border-gray-400
-          transition-colors duration-200 text-sm
-          ${error ? 'border-red-500' : 'border-gray-300'}
-          ${disabled ? 'text-gray-400' : 'text-gray-700'}
-          ${isMobile ? 'px-4 py-3 text-base min-h-[44px]' : 'px-3 py-2'}
+          w-full text-left rounded-xl border bg-slate-50/60 shadow-sm
+          focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+          disabled:bg-slate-100 disabled:cursor-not-allowed
+          flex items-center justify-between appearance-none cursor-pointer
+          transition-all duration-200 text-sm hover:bg-white
+          ${error ? 'border-red-500' : 'border-slate-300'}
+          ${disabled ? 'text-slate-400' : 'text-slate-700 hover:border-slate-400'}
+          ${isMobile ? 'px-4 py-3 text-base min-h-[44px]' : 'px-3 py-2.5'}
         `}
         style={{ 
           minHeight: isMobile ? '44px' : '44px', 
@@ -357,11 +374,14 @@ const Dropdown = ({
         aria-expanded={isOpen}
         aria-label={label || placeholder}
       >
-        <span className={`truncate ${selectedOption ? 'text-gray-700' : 'text-gray-500'}`}>
-          {selectedOption ? selectedOption.label : placeholder}
+        <span className="flex min-w-0 items-center gap-2">
+          {LeftIcon && <LeftIcon className={`${isMobile ? 'h-5 w-5' : 'h-4 w-4'} flex-shrink-0 text-slate-400`} />}
+          <span className={`truncate ${selectedOption ? 'text-slate-700 font-medium' : 'text-slate-500'}`}>
+            {selectedOption ? selectedOption.label : placeholder}
+          </span>
         </span>
         <ChevronDown 
-          className={`flex-shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'transform rotate-180' : ''} ${isMobile ? 'h-5 w-5 ml-2' : 'h-4 w-4 ml-2'}`}
+          className={`flex-shrink-0 text-slate-500 transition-transform duration-200 ${isOpen ? 'transform rotate-180' : ''} ${isMobile ? 'h-5 w-5 ml-2' : 'h-4 w-4 ml-2'}`}
         />
       </button>
 
@@ -387,29 +407,30 @@ const Dropdown = ({
           }}
           onMouseLeave={() => setHoveredIndex(null)}
           className={`
-            z-[9999] bg-white border border-gray-300 rounded-lg shadow-2xl
+            z-[9999] bg-white border border-slate-200 rounded-2xl shadow-lg ring-1 ring-slate-100
             ${menuStyle.position === 'fixed' ? '' : (dropdownPosition === 'top' ? 'bottom-full mb-1' : 'top-full mt-1')}
-            [&::-webkit-scrollbar]:hidden
+            [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-50 [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full
           `}
           style={{
             ...menuStyle,
             zIndex: isInModal ? 10001 : 9999, // Higher z-index for modals
-            maxHeight: isMobile ? '50vh' : '300px',
+            maxHeight: maxMenuHeight || (isMobile ? '50vh' : '300px'),
             overflowY: 'auto',
             overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch',
             width: menuStyle.width || '100%',
-            scrollbarWidth: 'none', // Firefox
-            msOverflowStyle: 'none', // IE and Edge
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#94a3b8 #f8fafc',
+            msOverflowStyle: 'auto',
           }}
           role="listbox"
         >
           {options.length === 0 ? (
-            <div className={`text-gray-500 text-center ${isMobile ? 'px-4 py-3 text-sm' : 'px-3 py-2 text-sm'}`}>
+            <div className={`text-slate-500 text-center ${isMobile ? 'px-4 py-3 text-sm' : 'px-3 py-2 text-sm'}`}>
               No options available
             </div>
           ) : (
-            <div className="flex flex-col">
+            <div className="flex flex-col p-2">
               {options.map((option, index) => (
                 <button
                   key={index}
@@ -457,18 +478,22 @@ const Dropdown = ({
                     }
                   }}
                   className={`
-                    w-full text-left transition-colors duration-150 block
-                    hover:bg-gray-100 active:bg-gray-200 focus:bg-gray-100 focus:outline-none
-                    ${value === option.value ? 'bg-gray-200 text-black font-medium' : 'text-gray-900'}
-                    ${hoveredIndex === index ? 'bg-gray-100' : ''}
+                    w-full text-left transition-colors duration-150 block rounded-xl
+                    hover:bg-slate-50 active:bg-slate-100 focus:bg-slate-50 focus:outline-none
+                    ${value === option.value ? 'bg-slate-100 text-slate-900 font-medium' : 'text-slate-700'}
+                    ${hoveredIndex === index ? 'bg-slate-50' : ''}
                     ${isMobile ? 'min-h-[44px] px-4 py-3 text-base' : 'min-h-[40px] px-3 py-2.5 text-sm'}
-                    border-b border-gray-100 last:border-b-0
                   `}
                   style={{ display: 'block', width: '100%' }}
                   role="option"
                   aria-selected={value === option.value}
                 >
-                  <span className="block truncate">{option.label}</span>
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="block truncate">{option.label}</span>
+                    {value === option.value && (
+                      <span className="h-2 w-2 flex-shrink-0 rounded-full bg-slate-500" />
+                    )}
+                  </span>
                 </button>
               ))}
             </div>

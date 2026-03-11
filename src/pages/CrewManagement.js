@@ -1150,55 +1150,70 @@ const CrewManagementContent = () => {
       className="crew-management-container page-layout-stable"
     >
         {/* Stats Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-3">
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center">
-              <div className="p-1 bg-blue-100 rounded-lg">
-                <Users className="h-3 w-3 text-blue-600" />
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
+          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-blue-200/40 blur-2xl" />
+            <div className="relative flex h-full items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
+                  <Users className="h-4 w-4 text-blue-600" />
+                </div>
+                <div className="ml-2.5">
+                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Crew</p>
+                  <p className="text-xl font-bold leading-tight text-slate-900">{total}</p>
+                </div>
               </div>
-              <div className="ml-2">
-                <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                <p className="text-lg font-semibold text-gray-900">{total}</p>
-              </div>
+              <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-2 py-1 text-[11px] font-semibold text-blue-700">Profiles</span>
             </div>
           </Card>
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center">
-              <div className="p-1 bg-yellow-100 rounded-lg">
-                <AlertTriangle className="h-3 w-3 text-yellow-600" />
+
+          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-yellow-200/40 blur-2xl" />
+            <div className="relative flex h-full items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
+                  <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending Review</p>
+                  <p className="text-xl font-bold leading-tight text-slate-900">{pendingCount}</p>
+                </div>
               </div>
-              <div className="ml-2">
-                <p className="text-xs font-medium text-gray-600">Pending</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {pendingCount}
-                </p>
-              </div>
+              <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
             </div>
           </Card>
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center">
-              <div className="p-1 bg-green-100 rounded-lg">
-                <Check className="h-3 w-3 text-green-600" />
+
+          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-green-200/40 blur-2xl" />
+            <div className="relative flex h-full items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
+                  <Check className="h-4 w-4 text-green-600" />
+                </div>
+                <div className="ml-2.5">
+                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved</p>
+                  <p className="text-xl font-bold leading-tight text-slate-900">
+                    {approvedCount || crews.filter(c => c.status === 'approved').length}
+                  </p>
+                </div>
               </div>
-              <div className="ml-2">
-                <p className="text-xs font-medium text-gray-600">Approved</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {approvedCount || crews.filter(c => c.status === 'approved').length}
-                </p>
-              </div>
+              <span className="whitespace-nowrap rounded-full bg-green-600/10 px-2 py-1 text-[11px] font-semibold text-green-700">Ready</span>
             </div>
           </Card>
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-center">
-              <div className="p-1 bg-red-100 rounded-lg">
-                <X className="h-3 w-3 text-red-600" />
+
+          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-red-200/40 blur-2xl" />
+            <div className="relative flex h-full items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
+                  <X className="h-4 w-4 text-red-600" />
+                </div>
+                <div className="ml-2">
+                  <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Missing Docs</p>
+                  <p className="text-xl font-bold leading-tight text-slate-900">{missingDocsCount}</p>
+                </div>
               </div>
-              <div className="ml-2">
-                <p className="text-xs font-medium text-gray-600">Missing Docs</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {missingDocsCount}
-                </p>
-              </div>
+              <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
             </div>
           </Card>
         </div>

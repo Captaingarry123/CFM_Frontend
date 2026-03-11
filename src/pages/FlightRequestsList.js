@@ -697,41 +697,84 @@ const FlightRequestsList = () => {
       }
     >
             {/* Stats Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 mb-3">
-              <Card className="hover:shadow-lg transition-shadow duration-200">
-                <div className="flex items-center">
-                  <div className="p-1 bg-blue-100 rounded-lg">
-                    <Plane className="h-3 w-3 text-blue-600" />
-                  </div>
-                  <div className="ml-2">
-                    <p className="text-xs font-medium text-gray-600">Total Requests</p>
-                    <p className="text-lg font-semibold text-gray-900">{total}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 mb-4">
+              <Card className="relative h-[88px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-blue-200/40 blur-2xl" />
+                <div className="relative flex h-full items-center">
+                  <div className="flex items-center">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
+                      <Plane className="h-3.5 w-3.5 text-blue-600" />
+                    </div>
+                    <div className="ml-2 min-w-0">
+                      <p className="text-sm font-semibold leading-tight text-slate-700">Total Requests</p>
+                      <p className="text-lg font-bold leading-tight text-slate-900">{total}</p>
+                    </div>
                   </div>
                 </div>
               </Card>
               {STATUS_OPTIONS.map(status => {
                 const count = requests?.filter(r => r.status === status.value).length || 0;
-                const colorClasses = {
-                  yellow: 'bg-yellow-100 text-yellow-600',
-                  green: 'bg-green-100 text-green-600',
-                  red: 'bg-red-100 text-red-600',
-                  orange: 'bg-orange-100 text-orange-600',
-                  blue: 'bg-blue-100 text-blue-600',
-                  gray: 'bg-gray-100 text-gray-600'
+                const colorStyles = {
+                  yellow: {
+                    card: 'from-white via-yellow-50/40 to-amber-100/80 ring-yellow-100',
+                    orb: 'bg-yellow-200/40',
+                    iconWrap: 'ring-yellow-100 bg-white/80',
+                    icon: 'text-yellow-600',
+                    badge: 'bg-yellow-600/10 text-yellow-700'
+                  },
+                  green: {
+                    card: 'from-white via-emerald-50/40 to-green-100/80 ring-green-100',
+                    orb: 'bg-green-200/40',
+                    iconWrap: 'ring-green-100 bg-white/80',
+                    icon: 'text-green-600',
+                    badge: 'bg-green-600/10 text-green-700'
+                  },
+                  red: {
+                    card: 'from-white via-rose-50/40 to-red-100/80 ring-red-100',
+                    orb: 'bg-red-200/40',
+                    iconWrap: 'ring-red-100 bg-white/80',
+                    icon: 'text-red-600',
+                    badge: 'bg-red-600/10 text-red-700'
+                  },
+                  orange: {
+                    card: 'from-white via-orange-50/40 to-amber-100/80 ring-orange-100',
+                    orb: 'bg-orange-200/40',
+                    iconWrap: 'ring-orange-100 bg-white/80',
+                    icon: 'text-orange-600',
+                    badge: 'bg-orange-600/10 text-orange-700'
+                  },
+                  blue: {
+                    card: 'from-white via-sky-50/40 to-blue-100/80 ring-blue-100',
+                    orb: 'bg-blue-200/40',
+                    iconWrap: 'ring-blue-100 bg-white/80',
+                    icon: 'text-blue-600',
+                    badge: 'bg-blue-600/10 text-blue-700'
+                  },
+                  gray: {
+                    card: 'from-white via-slate-50/40 to-slate-100/80 ring-slate-200',
+                    orb: 'bg-slate-200/40',
+                    iconWrap: 'ring-slate-200 bg-white/80',
+                    icon: 'text-slate-500',
+                    badge: 'bg-slate-600/10 text-slate-700'
+                  }
                 };
+                const style = colorStyles[status.color] || colorStyles.gray;
                 return (
-                  <Card key={status.value} className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="flex items-center">
-                      <div className={`p-1 rounded-lg ${colorClasses[status.color]}`}>
-                        {status.value === 'pending' && <Clock className="h-3 w-3" />}
-                        {status.value === 'approved' && <Check className="h-3 w-3" />}
-                        {status.value === 'rejected' && <X className="h-3 w-3" />}
-                        {status.value === 'booked' && <Plane className="h-3 w-3" />}
-                        {status.value === 'completed' && <Check className="h-3 w-3" />}
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-xs font-medium text-gray-600">{status.label}</p>
-                        <p className="text-lg font-semibold text-gray-900">{count}</p>
+                  <Card key={status.value} className={`relative h-[88px] overflow-hidden border-0 bg-gradient-to-br ${style.card} shadow-sm ring-1 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}>
+                    <div className={`absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full ${style.orb} blur-2xl`} />
+                    <div className="relative flex h-full items-center">
+                      <div className="flex items-center">
+                        <div className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-sm ring-1 ${style.iconWrap}`}>
+                          {status.value === 'pending' && <Clock className={`h-3.5 w-3.5 ${style.icon}`} />}
+                          {status.value === 'approved' && <Check className={`h-3.5 w-3.5 ${style.icon}`} />}
+                          {status.value === 'rejected' && <X className={`h-3.5 w-3.5 ${style.icon}`} />}
+                          {status.value === 'booked' && <Plane className={`h-3.5 w-3.5 ${style.icon}`} />}
+                          {status.value === 'completed' && <Check className={`h-3.5 w-3.5 ${style.icon}`} />}
+                        </div>
+                        <div className="ml-2 min-w-0">
+                          <p className="text-sm font-semibold leading-tight text-slate-700">{status.label}</p>
+                          <p className="text-lg font-bold leading-tight text-slate-900">{count}</p>
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -740,7 +783,7 @@ const FlightRequestsList = () => {
             </div>
 
             {/* Filters */}
-            <Card className="mb-3" padding={false}>
+            <Card className="mb-3 rounded-2xl border border-slate-200/70 bg-white/95 shadow-sm" padding={false}>
               <div className="p-3">
                 {/* Search and Filters - Single Row */}
                 <div className="flex flex-wrap gap-2 items-center">
@@ -769,7 +812,7 @@ const FlightRequestsList = () => {
                       placeholder="Search by crew name, passport..."
                       value={filters.search}
                       onChange={(e) => handleFilterChange('search', e.target.value)}
-                      className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full text-sm"
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                 </div>

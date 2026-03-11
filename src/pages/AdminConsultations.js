@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
+import { Dropdown } from '../components/common';
 import { Calendar, Search, Filter, Phone, Mail, Clock, Download, RefreshCw, Upload, X, FileText, Globe, ExternalLink, Printer } from 'lucide-react';
 import api from '../utils/api';
 import { format } from 'date-fns';
@@ -392,6 +393,14 @@ const AdminConsultations = () => {
         }
     };
 
+    const statusFilterOptions = [
+        { value: 'All', label: 'All Statuses' },
+        { value: 'Pending', label: 'Pending' },
+        { value: 'Confirmed', label: 'Confirmed' },
+        { value: 'Completed', label: 'Completed' },
+        { value: 'Cancelled', label: 'Cancelled' }
+    ];
+
     if (loading) {
         return (
             <div className="p-8 flex items-center justify-center min-h-[60vh]">
@@ -427,18 +436,20 @@ const AdminConsultations = () => {
         >
             <div className="pt-4 sm:pt-8 pb-6 px-0 w-full">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
+                <div className="mb-8 flex flex-col gap-4 rounded-3xl border border-slate-200/70 bg-gradient-to-br from-white via-slate-50 to-blue-50/60 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                            <Calendar className="h-6 w-6 text-blue-600" />
+                        <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 shadow-sm ring-1 ring-blue-100">
+                                <Calendar className="h-5 w-5" />
+                            </span>
                             Consultation Bookings
                         </h1>
-                        <p className="text-slate-500 mt-1">Manage and track advisory session requests</p>
+                        <p className="mt-2 text-slate-500">Manage and track advisory session requests</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <button
                             onClick={fetchConsultations}
-                            className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-slate-200"
+                            className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
                             title="Refresh"
                         >
                             <RefreshCw className="h-5 w-5" />
@@ -446,7 +457,7 @@ const AdminConsultations = () => {
                         <button
                             onClick={exportToCsv}
                             disabled={!consultations.length}
-                            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-medium text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 disabled:opacity-50"
                         >
                             <Download className="h-4 w-4" />
                             Export CSV
@@ -455,7 +466,7 @@ const AdminConsultations = () => {
                 </div>
 
                 {/* Filters */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-col sm:flex-row gap-4 flex-wrap">
+                <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-sm sm:flex-row sm:flex-wrap">
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                         <input
@@ -463,7 +474,7 @@ const AdminConsultations = () => {
                             placeholder="Search by name or email..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            className="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-2.5 pl-10 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
                     <div className="relative flex-1 min-w-[200px]">
@@ -473,62 +484,112 @@ const AdminConsultations = () => {
                             placeholder="Search by country..."
                             value={countryFilter}
                             onChange={(e) => setCountryFilter(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            className="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-2.5 pl-10 pr-4 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Filter className="h-5 w-5 text-slate-400" />
-                        <select
+                    <div className="relative min-w-[200px]">
+                        <Dropdown
                             value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="border border-slate-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white min-w-[140px]"
-                        >
-                            <option value="All">All Statuses</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
-                        </select>
+                            onChange={setStatusFilter}
+                            options={statusFilterOptions}
+                            placeholder="All Statuses"
+                            className="w-full"
+                            leftIcon={Filter}
+                            forceBelow
+                            maxMenuHeight="none"
+                        />
                     </div>
                 </div>
 
                 {/* Stats Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div className="mb-6 grid grid-cols-2 gap-2.5 md:grid-cols-4">
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('All')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'All' ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        className={`group text-left rounded-2xl border-0 p-0 transition-all duration-300 ${statusFilter === 'All' ? 'ring-2 ring-blue-400/70' : ''
                             }`}
                     >
-                        <p className="text-sm font-medium text-slate-500 mb-1">Total Bookings</p>
-                        <p className="text-2xl font-bold text-slate-900">{consultations.length}</p>
+                        <div className="relative h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 p-3.5 shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
+                            <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-blue-200/40 blur-2xl" />
+                            <div className="relative flex h-full items-center justify-between">
+                                <div className="flex items-center">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
+                                        <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                                    </div>
+                                    <div className="ml-2">
+                                        <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Bookings</p>
+                                        <p className="text-lg font-bold leading-tight text-slate-900">{consultations.length}</p>
+                                    </div>
+                                </div>
+                                <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-1.5 py-1 text-[10px] font-semibold text-blue-700">All</span>
+                            </div>
+                        </div>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Confirmed')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Confirmed' ? 'border-purple-500 bg-purple-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        className={`group text-left rounded-2xl border-0 p-0 transition-all duration-300 ${statusFilter === 'Confirmed' ? 'ring-2 ring-purple-400/70' : ''
                             }`}
                     >
-                        <p className="text-sm font-medium text-slate-500 mb-1">Confirmed</p>
-                        <p className="text-2xl font-bold text-purple-600">{consultations.filter(c => c.status === 'Confirmed').length}</p>
+                        <div className="relative h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-violet-50/40 to-purple-100/80 p-3.5 shadow-sm ring-1 ring-purple-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
+                            <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-purple-200/40 blur-2xl" />
+                            <div className="relative flex h-full items-center justify-between">
+                                <div className="flex items-center">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-purple-100">
+                                        <Calendar className="h-3.5 w-3.5 text-purple-600" />
+                                    </div>
+                                    <div className="ml-2">
+                                        <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Confirmed</p>
+                                        <p className="text-lg font-bold leading-tight text-purple-600">{consultations.filter(c => c.status === 'Confirmed').length}</p>
+                                    </div>
+                                </div>
+                                <span className="whitespace-nowrap rounded-full bg-purple-600/10 px-1.5 py-1 text-[10px] font-semibold text-purple-700">Booked</span>
+                            </div>
+                        </div>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Completed')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Completed' ? 'border-green-500 bg-green-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        className={`group text-left rounded-2xl border-0 p-0 transition-all duration-300 ${statusFilter === 'Completed' ? 'ring-2 ring-green-400/70' : ''
                             }`}
                     >
-                        <p className="text-sm font-medium text-slate-500 mb-1">Completed</p>
-                        <p className="text-2xl font-bold text-green-600">{consultations.filter(c => c.status === 'Completed').length}</p>
+                        <div className="relative h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 p-3.5 shadow-sm ring-1 ring-green-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
+                            <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-green-200/40 blur-2xl" />
+                            <div className="relative flex h-full items-center justify-between">
+                                <div className="flex items-center">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
+                                        <Calendar className="h-3.5 w-3.5 text-green-600" />
+                                    </div>
+                                    <div className="ml-2">
+                                        <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Completed</p>
+                                        <p className="text-lg font-bold leading-tight text-green-600">{consultations.filter(c => c.status === 'Completed').length}</p>
+                                    </div>
+                                </div>
+                                <span className="whitespace-nowrap rounded-full bg-green-600/10 px-1.5 py-1 text-[10px] font-semibold text-green-700">Done</span>
+                            </div>
+                        </div>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleStatusCardClick('Pending')}
-                        className={`text-left bg-white p-4 rounded-xl border shadow-sm transition-colors ${statusFilter === 'Pending' ? 'border-amber-500 bg-amber-50/60' : 'border-slate-200 hover:bg-slate-50'
+                        className={`group text-left rounded-2xl border-0 p-0 transition-all duration-300 ${statusFilter === 'Pending' ? 'ring-2 ring-amber-400/70' : ''
                             }`}
                     >
-                        <p className="text-sm font-medium text-slate-500 mb-1">Pending/Unpaid</p>
-                        <p className="text-2xl font-bold text-amber-600">{consultations.filter(c => c.status === 'Pending').length}</p>
+                        <div className="relative h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-amber-50/40 to-yellow-100/80 p-3.5 shadow-sm ring-1 ring-amber-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
+                            <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-amber-200/40 blur-2xl" />
+                            <div className="relative flex h-full items-center justify-between">
+                                <div className="flex items-center">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-amber-100">
+                                        <Clock className="h-3.5 w-3.5 text-amber-600" />
+                                    </div>
+                                    <div className="ml-2">
+                                        <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending/Unpaid</p>
+                                        <p className="text-lg font-bold leading-tight text-amber-600">{consultations.filter(c => c.status === 'Pending').length}</p>
+                                    </div>
+                                </div>
+                                <span className="whitespace-nowrap rounded-full bg-amber-600/10 px-1.5 py-1 text-[10px] font-semibold text-amber-700">Pending</span>
+                            </div>
+                        </div>
                     </button>
                 </div>
 

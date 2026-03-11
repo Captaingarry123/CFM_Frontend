@@ -235,121 +235,155 @@ const AdminDashboardContent = () => {
         {activeTab === 'overview' && (
           <>
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
           <button
             onClick={() => navigate('/admin/crew')}
-            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-2xl"
             tabIndex={0}
           >
-            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
-              <div className="flex items-center">
-                <div className="p-1 bg-blue-100 rounded-lg">
-                  <Users className="h-3 w-3 text-blue-600" />
+            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
+              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-blue-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
+              <div className="relative flex h-full items-center justify-between">
+                <div className="flex items-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
+                    <Users className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div className="ml-2.5">
+                    <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Crew</p>
+                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.total || 0}</p>
+                  </div>
                 </div>
-                <div className="ml-2">
-                  <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                  <p className="text-lg font-semibold text-gray-900">{stats.total || 0}</p>
-                </div>
+                <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-2 py-1 text-[11px] font-semibold text-blue-700">Profiles</span>
               </div>
             </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=pending')}
-            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 rounded-2xl"
             tabIndex={0}
           >
-            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
-              <div className="flex items-center">
-                <div className="p-1 bg-yellow-100 rounded-lg">
-                  <Clock className="h-3 w-3 text-yellow-600" />
+            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
+              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-yellow-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
+              <div className="relative flex h-full items-center justify-between">
+                <div className="flex items-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
+                    <Clock className="h-4 w-4 text-yellow-600" />
+                  </div>
+                  <div className="ml-2">
+                    <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending Review</p>
+                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.pending || 0}</p>
+                  </div>
                 </div>
-                <div className="ml-2">
-                  <p className="text-xs font-medium text-gray-600">Pending Review</p>
-                  <p className="text-lg font-semibold text-gray-900">{stats.pending || 0}</p>
-                </div>
+                <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
               </div>
             </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=approved')}
-            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-2xl"
             tabIndex={0}
           >
-            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
-              <div className="flex items-center">
-                <div className="p-1 bg-green-100 rounded-lg">
-                  <UserCheck className="h-3 w-3 text-green-600" />
+            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
+              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-green-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
+              <div className="relative flex h-full items-center justify-between">
+                <div className="flex items-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
+                    <UserCheck className="h-4 w-4 text-green-600" />
+                  </div>
+                  <div className="ml-2.5">
+                    <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved</p>
+                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.approved || 0}</p>
+                  </div>
                 </div>
-                <div className="ml-2">
-                  <p className="text-xs font-medium text-gray-600">Approved</p>
-                  <p className="text-lg font-semibold text-gray-900">{stats.approved || 0}</p>
-                </div>
+                <span className="whitespace-nowrap rounded-full bg-green-600/10 px-2 py-1 text-[11px] font-semibold text-green-700">Ready</span>
               </div>
             </Card>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?filter=missingDocs')}
-            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 rounded-2xl"
             tabIndex={0}
           >
-            <Card className="hover:shadow-lg transition-shadow duration-200 cursor-pointer">
-              <div className="flex items-center">
-                <div className="p-1 bg-red-100 rounded-lg">
-                  <AlertTriangle className="h-3 w-3 text-red-600" />
+            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
+              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-red-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
+              <div className="relative flex h-full items-center justify-between">
+                <div className="flex items-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
+                    <AlertTriangle className="h-4 w-4 text-red-600" />
+                  </div>
+                  <div className="ml-2">
+                    <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Missing Docs</p>
+                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.missingDocs || 0}</p>
+                  </div>
                 </div>
-                <div className="ml-2">
-                  <p className="text-xs font-medium text-gray-600">Missing Docs</p>
-                  <p className="text-lg font-semibold text-gray-900">{stats.missingDocs || 0}</p>
-                </div>
+                <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
               </div>
             </Card>
           </button>
         </div>
 
             {/* Quick Actions */}
-            <Card className="p-2 mb-3">
-              <h3 className="text-xs font-medium text-gray-900 mb-1.5">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <Card className="mb-4 overflow-hidden border-0 bg-gradient-to-br from-slate-50 via-white to-primary-50/40 shadow-sm ring-1 ring-slate-200/70">
+              <div className="relative">
+                <div className="absolute right-0 top-0 h-24 w-24 translate-x-6 -translate-y-6 rounded-full bg-primary-100/70 blur-3xl" />
+                <div className="relative mb-4 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">Quick Actions</h3>
+                    <p className="text-xs text-slate-500">Jump into the most used admin tools.</p>
+                  </div>
+                  <span className="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-700">Admin shortcuts</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <button
                   onClick={() => navigate('/admin/crew')}
-                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
                 >
-                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <FileText className="h-3 w-3 text-primary-600" />
+                  <div className="flex items-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 transition-colors group-hover:bg-primary-200">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="text-left ml-3">
+                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Manage Crew</p>
+                      <p className="text-xs text-slate-500">View and manage crew profiles</p>
+                    </div>
                   </div>
-                  <div className="text-left ml-2">
-                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Manage Crew</p>
-                    <p className="text-xs text-gray-600">View and manage crew profiles</p>
-                  </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/clients')}
-                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
                 >
-                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <Building className="h-3 w-3 text-primary-600" />
+                  <div className="flex items-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 transition-colors group-hover:bg-sky-200">
+                      <Building className="h-5 w-5" />
+                    </div>
+                    <div className="text-left ml-3">
+                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Manage Clients</p>
+                      <p className="text-xs text-slate-500">View and manage client accounts</p>
+                    </div>
                   </div>
-                  <div className="text-left ml-2">
-                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Manage Clients</p>
-                    <p className="text-xs text-gray-600">View and manage client accounts</p>
-                  </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/requests')}
-                  className="flex items-center p-1.5 border border-gray-200 rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 group"
+                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
                 >
-                  <div className="p-1 bg-primary-100 rounded-lg group-hover:bg-primary-200 transition-colors">
-                    <MessageSquare className="h-3 w-3 text-primary-600" />
+                  <div className="flex items-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 transition-colors group-hover:bg-indigo-200">
+                      <MessageSquare className="h-5 w-5" />
+                    </div>
+                    <div className="text-left ml-3">
+                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Client Requests</p>
+                      <p className="text-xs text-slate-500">Review and respond to requests</p>
+                    </div>
                   </div>
-                  <div className="text-left ml-2">
-                    <p className="text-xs font-medium text-gray-900 group-hover:text-primary-700">Client Requests</p>
-                    <p className="text-xs text-gray-600">Review and respond to requests</p>
-                  </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
                 </button>
               </div>
             </Card>
