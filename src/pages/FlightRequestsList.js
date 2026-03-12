@@ -420,20 +420,22 @@ const FlightRequestsList = () => {
   const getStatusBadge = (status) => {
     const statusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
     const colorClasses = {
-      yellow: 'bg-yellow-100 text-yellow-800',
-      green: 'bg-green-100 text-green-800',
-      red: 'bg-red-100 text-red-800',
-      orange: 'bg-orange-100 text-orange-800',
-      blue: 'bg-blue-100 text-blue-800',
-      gray: 'bg-gray-100 text-gray-800'
+      yellow: 'border-yellow-200 bg-yellow-50 text-yellow-700',
+      green: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      red: 'border-rose-200 bg-rose-50 text-rose-700',
+      orange: 'border-orange-200 bg-orange-50 text-orange-700',
+      blue: 'border-sky-200 bg-sky-50 text-sky-700',
+      gray: 'border-slate-200 bg-slate-100 text-slate-700'
     };
     
     return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colorClasses[statusOption.color]}`}>
+      <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm ${colorClasses[statusOption.color]}`}>
         {statusOption.label}
       </span>
     );
   };
+
+  const actionButtonClassName = 'inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-sm';
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
@@ -454,12 +456,12 @@ const FlightRequestsList = () => {
       render: (value, row) => (
         <div className="flex items-center">
           <div className="flex-shrink-0 h-10 w-10">
-            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-              <User className="h-5 w-5 text-blue-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-100 via-blue-50 to-white shadow-sm ring-1 ring-sky-100">
+              <User className="h-4 w-4 text-sky-600" />
             </div>
           </div>
           <div className="ml-2">
-            <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
+            <div className="text-sm font-semibold text-slate-900">{value || 'N/A'}</div>
           </div>
         </div>
       )
@@ -470,8 +472,8 @@ const FlightRequestsList = () => {
       sortable: true,
       render: (value, row) => (
         <div>
-          <div className="text-sm text-gray-900">{value || 'N/A'}</div>
-          <div className="text-sm text-gray-500">
+          <div className="text-sm font-semibold text-slate-900">{value || 'N/A'}</div>
+          <div className="text-xs text-slate-500">
             Exp: {row.passportExpiryDate ? formatDate(row.passportExpiryDate) : 'N/A'}
           </div>
         </div>
@@ -482,13 +484,13 @@ const FlightRequestsList = () => {
       label: 'Route',
       sortable: false,
       render: (value, row) => (
-        <div className="text-sm text-gray-900">
-          <div className="flex items-center">
-            <MapPin className="h-3 w-3 mr-1 text-gray-400" />
+        <div className="text-sm text-slate-900">
+          <div className="flex items-center font-medium">
+            <MapPin className="h-3 w-3 mr-1 text-sky-500" />
             {row.departureFrom || 'N/A'}
           </div>
-          <div className="flex items-center mt-1">
-            <MapPin className="h-3 w-3 mr-1 text-gray-400" />
+          <div className="mt-1 flex items-center text-slate-500">
+            <MapPin className="h-3 w-3 mr-1 text-slate-400" />
             {row.destinationTo || 'N/A'}
           </div>
         </div>
@@ -499,7 +501,7 @@ const FlightRequestsList = () => {
       label: 'Departure Date',
       sortable: true,
       render: (value) => (
-        <span className="text-sm text-gray-900">
+        <span className="text-sm font-semibold text-slate-900">
           {value ? formatDate(value) : 'N/A'}
         </span>
       )
@@ -509,7 +511,7 @@ const FlightRequestsList = () => {
       label: 'Fare Type',
       sortable: true,
       render: (value) => (
-        <span className="text-sm text-gray-900 capitalize">
+        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 capitalize">
           {value === 'seafarer' ? 'Seafarer' : 'Standard'}
         </span>
       )
@@ -520,12 +522,14 @@ const FlightRequestsList = () => {
       sortable: false,
       render: (value, row) => (
         <div className="flex items-center">
-          <Building className="h-4 w-4 text-gray-400 mr-2" />
+          <div className="mr-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <Building className="h-4 w-4" />
+          </div>
           <div>
-            <div className="text-sm text-gray-900">
+            <div className="text-sm font-semibold text-slate-900">
               {row.requestedByName || row.requestedBy?.name || row.requestedBy?.fullName || row.requestedBy?.companyName || row.requestedBy?.email || 'N/A'}
             </div>
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-slate-500">
               {row.requestedByModel === 'Client' ? 'Client' : 'Admin'}
             </div>
           </div>
@@ -543,7 +547,7 @@ const FlightRequestsList = () => {
       label: 'Requested',
       sortable: true,
       render: (value) => (
-        <span className="text-sm text-gray-500">
+        <span className="text-sm font-medium text-slate-600">
           {value ? formatDate(value) : 'N/A'}
         </span>
       )
@@ -554,10 +558,10 @@ const FlightRequestsList = () => {
       sortable: false,
       align: 'right',
       render: (value, row) => (
-        <div className="flex items-center justify-end space-x-2">
+        <div className="flex items-center justify-end gap-1.5">
           <button
             onClick={() => handleViewDetails(row._id)}
-            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+            className={`${actionButtonClassName} text-sky-600 hover:text-sky-700`}
             title="View Details"
           >
             <Eye className="h-4 w-4" />
@@ -566,7 +570,7 @@ const FlightRequestsList = () => {
           {!isAdmin && ['pending', 'approved'].includes(row.status) && (
             <button
               onClick={() => handleEdit(row)}
-              className="text-orange-600 hover:text-orange-900 p-1 rounded hover:bg-orange-50"
+              className={`${actionButtonClassName} text-orange-600 hover:text-orange-700`}
               title="Edit Request"
             >
               <Edit className="h-4 w-4" />
@@ -576,7 +580,7 @@ const FlightRequestsList = () => {
           {isAdmin && (
             <button
               onClick={() => handleUpdateStatus(row)}
-              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
+              className={`${actionButtonClassName} text-green-600 hover:text-green-700`}
               title="Update Status"
             >
               <CheckCircle className="h-4 w-4" />
@@ -586,7 +590,7 @@ const FlightRequestsList = () => {
           {isAdmin && ['approved'].includes(row.status) && !row.ticket?.url && (
             <button
               onClick={() => handleUploadTicket(row)}
-              className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50"
+              className={`${actionButtonClassName} text-purple-600 hover:text-purple-700`}
               title="Upload Ticket"
             >
               <Upload className="h-4 w-4" />
@@ -597,14 +601,14 @@ const FlightRequestsList = () => {
             <>
               <button
                 onClick={() => handleViewTicket(row._id)}
-                className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
+                className={`${actionButtonClassName} text-indigo-600 hover:text-indigo-700`}
                 title="View Ticket"
               >
                 <FileText className="h-4 w-4" />
               </button>
               <button
                 onClick={() => handleDownloadTicket(row._id, row.ticket.name)}
-                className="text-teal-600 hover:text-teal-900 p-1 rounded hover:bg-teal-50"
+                className={`${actionButtonClassName} text-teal-600 hover:text-teal-700`}
                 title="Download Ticket"
               >
                 <Download className="h-4 w-4" />
@@ -847,6 +851,9 @@ const FlightRequestsList = () => {
                   <Table
                     columns={flightRequestColumns}
                     data={requests}
+                    variant="client"
+                    className="client-table-theme-compact flight-requests-client-table"
+                    resizable={false}
                     emptyMessage={
                       <div className="flex flex-col items-center py-8">
                         <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />

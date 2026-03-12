@@ -114,6 +114,41 @@
   border-color: #bae6fd;
 }
 
+.flight-requests-client-table.client-table-theme {
+  border-radius: 16px;
+}
+
+.flight-requests-client-table .client-table-theme-table {
+  border-color: #d7edf8 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.07);
+}
+
+.flight-requests-client-table .client-table-theme-head {
+  background: linear-gradient(135deg, #20b6e8 0%, #0ea5e9 100%) !important;
+}
+
+.flight-requests-client-table .client-table-theme-head th {
+  padding: 0.78rem 0.82rem !important;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.05em !important;
+}
+
+.flight-requests-client-table .client-table-theme-body tr:nth-child(even) {
+  background: #f8fcff;
+}
+
+.flight-requests-client-table .client-table-theme-body tr:hover {
+  background: #edf8ff !important;
+}
+
+.flight-requests-client-table .client-table-theme-body td {
+  padding: 0.78rem 0.82rem !important;
+  font-size: 0.81rem !important;
+  border-bottom: 1px solid #e6f4fb !important;
+}
+
 @media (max-width: 768px) {
   .client-table-theme-head th {
     padding: 0.75rem 0.8rem !important;
@@ -123,5 +158,13 @@
   .client-table-theme-body td {
     padding: 0.75rem 0.8rem !important;
     font-size: 0.78rem !important;
+  }
+
+  .flight-requests-client-table .client-table-theme-head th {
+    padding: 0.72rem 0.74rem !important;
+  }
+
+  .flight-requests-client-table .client-table-theme-body td {
+    padding: 0.72rem 0.74rem !important;
   }
 }

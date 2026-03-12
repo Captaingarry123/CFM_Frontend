@@ -892,6 +892,7 @@ const ClientRequestsContent = () => {
                         <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
                             <Building className="h-5 w-5 text-blue-600" />
                         </div>
+
                     </div>
                     <div className="ml-4">
                         <div className="text-sm font-medium text-gray-900">{value || 'N/A'}</div>
@@ -1095,6 +1096,59 @@ const ClientRequestsContent = () => {
         }
     ];
 
+    const groupedRequestRows = getTableData();
+    const approvedPipelineStatuses = ['approved', 'approved_to_view', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded', 'completed'];
+    const statusSummaryCards = [
+        {
+            key: 'total',
+            label: 'Total Requests',
+            value: total,
+            caption: `${groupedRequestRows.length} crew profiles in this view`,
+            icon: FileText,
+            cardClassName: 'from-white via-sky-50/70 to-blue-100/90 ring-sky-100',
+            orbClassName: 'bg-sky-200/50',
+            iconWrapClassName: 'bg-white/85 text-sky-600 ring-sky-100',
+            valueClassName: 'text-slate-900',
+            captionClassName: 'text-slate-500'
+        },
+        {
+            key: 'pending',
+            label: 'Pending Review',
+            value: requests.filter((request) => request.status === 'pending').length,
+            caption: 'Awaiting response or next action',
+            icon: Clock,
+            cardClassName: 'from-white via-amber-50/70 to-yellow-100/90 ring-yellow-100',
+            orbClassName: 'bg-yellow-200/50',
+            iconWrapClassName: 'bg-white/85 text-yellow-600 ring-yellow-100',
+            valueClassName: 'text-slate-900',
+            captionClassName: 'text-slate-500'
+        },
+        {
+            key: 'active',
+            label: 'Active Pipeline',
+            value: requests.filter((request) => approvedPipelineStatuses.includes(request.status)).length,
+            caption: 'Approved, scheduled, hired, or onboarded',
+            icon: UserCheck,
+            cardClassName: 'from-white via-emerald-50/70 to-green-100/90 ring-green-100',
+            orbClassName: 'bg-emerald-200/50',
+            iconWrapClassName: 'bg-white/85 text-emerald-600 ring-emerald-100',
+            valueClassName: 'text-slate-900',
+            captionClassName: 'text-slate-500'
+        },
+        {
+            key: 'rejected',
+            label: 'Rejected',
+            value: requests.filter((request) => request.status === 'rejected').length,
+            caption: 'Requests closed without placement',
+            icon: X,
+            cardClassName: 'from-white via-rose-50/70 to-red-100/90 ring-rose-100',
+            orbClassName: 'bg-rose-200/50',
+            iconWrapClassName: 'bg-white/85 text-rose-600 ring-rose-100',
+            valueClassName: 'text-slate-900',
+            captionClassName: 'text-slate-500'
+        }
+    ];
+
     return (
         <PageLayout
             sidebarComponent={ClientSidebar}
@@ -1107,79 +1161,102 @@ const ClientRequestsContent = () => {
             }}
             sidebarOpen={sidebarOpen}
             header={
-                <div className="flex items-center py-3">
-                    <img
-                        src="/Crewdex.png?v=1"
-                        alt="Crewdex Logo"
-                        className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
-                    />
-                    <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
-                        My Requests
-                    </h1>
+                <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center">
+                        <img
+                            src="/Crewdex.png?v=1"
+                            alt="Crewdex Logo"
+                            className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200 mr-3"
+                        />
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                                My Requests
+                            </h1>
+                            <p className="text-sm text-slate-500">
+                                Track candidate progress, follow up faster, and manage every request from one place.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="inline-flex w-fit items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                            <Building className="h-4 w-4" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Client</p>
+                            <p className="text-sm font-semibold text-slate-900">{user?.companyName || 'Crewdex Client'}</p>
+                        </div>
+                    </div>
                 </div>
             }
         >
-                        {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-blue-100 rounded-lg">
-                                        <MessageSquare className="h-3 w-3 text-blue-600" />
+                        <div className="mb-4 overflow-hidden rounded-[28px] bg-gradient-to-r from-slate-950 via-sky-950 to-cyan-700 p-5 text-white shadow-[0_20px_60px_-25px_rgba(2,132,199,0.75)] sm:p-6">
+                            <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                                <div className="max-w-2xl">
+                                    <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-sky-100">
+                                        <MessageSquare className="h-3.5 w-3.5" />
+                                        Client Request Center
                                     </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Total Requests</p>
-                                        <p className="text-lg font-semibold text-gray-900">{total}</p>
+                                    <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                                        A cleaner, faster view of every crew request
+                                    </h2>
+                                    <p className="mt-2 max-w-xl text-sm leading-6 text-sky-100/85 sm:text-base">
+                                        Monitor request progress, review hiring activity, and act on important updates from one professional dashboard.
+                                    </p>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3 sm:min-w-[320px]">
+                                    <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur">
+                                        <p className="text-xs font-medium uppercase tracking-[0.2em] text-sky-100/80">Visible Requests</p>
+                                        <p className="mt-1 text-2xl font-bold text-white">{total}</p>
+                                    </div>
+                                    <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur">
+                                        <p className="text-xs font-medium uppercase tracking-[0.2em] text-sky-100/80">Crew In View</p>
+                                        <p className="mt-1 text-2xl font-bold text-white">{groupedRequestRows.length}</p>
                                     </div>
                                 </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-yellow-100 rounded-lg">
-                                        <Clock className="h-3 w-3 text-yellow-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Pending</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests?.filter(r => r.status === 'pending').length || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-green-100 rounded-lg">
-                                        <Check className="h-3 w-3 text-green-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Approved</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests?.filter(r => r.status === 'approved').length || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                            </Card>
-                            <Card className="hover:shadow-lg transition-shadow duration-200">
-                                <div className="flex items-center">
-                                    <div className="p-1 bg-red-100 rounded-lg">
-                                        <X className="h-3 w-3 text-red-600" />
-                                    </div>
-                                    <div className="ml-2">
-                                        <p className="text-xs font-medium text-gray-600">Rejected</p>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {requests?.filter(r => r.status === 'rejected').length || 0}
-                                        </p>
-                                    </div>
-                                </div>
-                            </Card>
+                            </div>
+                        </div>
+
+                        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {statusSummaryCards.map((card) => {
+                                const Icon = card.icon;
+                                return (
+                                    <Card
+                                        key={card.key}
+                                        className={`relative overflow-hidden rounded-3xl border-0 bg-gradient-to-br ${card.cardClassName} p-0 shadow-sm ring-1 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}
+                                    >
+                                        <div className={`absolute -right-4 -top-4 h-24 w-24 rounded-full ${card.orbClassName} blur-2xl`} />
+                                        <div className="relative flex h-full items-start justify-between p-5">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-slate-700">{card.label}</p>
+                                                <p className={`mt-2 text-3xl font-bold tracking-tight ${card.valueClassName}`}>{card.value}</p>
+                                                <p className={`mt-1 text-xs leading-5 ${card.captionClassName}`}>{card.caption}</p>
+                                            </div>
+                                            <div className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ring-1 ${card.iconWrapClassName}`}>
+                                                <Icon className="h-5 w-5" />
+                                            </div>
+                                        </div>
+                                    </Card>
+                                );
+                            })}
                         </div>
 
                         {/* Filters */}
-                        <Card className="mb-3" padding={false}>
-                            <div className="p-3">
-                                {/* Search and Filters - Single Row */}
-                                <div className="flex flex-wrap gap-3 items-center">
-                                    {/* Status Filter */}
-                                    <div className="w-full sm:w-auto min-w-[150px]">
+                        <Card className="mb-4 rounded-3xl border border-slate-200/80 bg-white/95 shadow-sm" padding={false}>
+                            <div className="p-4 sm:p-5">
+                                <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                                    <div>
+                                        <h3 className="text-lg font-semibold tracking-tight text-slate-900">Filter Requests</h3>
+                                        <p className="text-sm text-slate-500">
+                                            Narrow the view by status or search crew names to find requests quickly.
+                                        </p>
+                                    </div>
+                                    <div className="inline-flex w-fit items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                                        <Search className="h-3.5 w-3.5" />
+                                        {groupedRequestRows.length} results on this page
+                                    </div>
+                                </div>
+                                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                                    <div className="w-full lg:w-[240px]">
                                         <Dropdown
                                             value={filters.status}
                                             onChange={(value) => handleFilterChange('status', value)}
@@ -1194,16 +1271,14 @@ const ClientRequestsContent = () => {
                                             className="w-full"
                                         />
                                     </div>
-
-                                    {/* Search */}
-                                    <div className="relative min-w-[200px] flex-1">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                    <div className="relative flex-1">
+                                        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                         <input
                                             type="text"
-                                            placeholder="Search requests..."
+                                            placeholder="Search by crew name, rank, or request type..."
                                             value={filters.search}
                                             onChange={(e) => handleFilterChange('search', e.target.value)}
-                                            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm hover:border-gray-400 transition-colors duration-200"
+                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 py-3 pl-11 pr-4 text-sm text-slate-700 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
                                         />
                                     </div>
                                 </div>
@@ -1211,27 +1286,49 @@ const ClientRequestsContent = () => {
                         </Card>
 
                         {/* Requests Table */}
-                        <Card title="My Requests">
+                        <Card
+                            className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm"
+                            header={
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <h3 className="text-lg font-semibold tracking-tight text-slate-900">My Requests</h3>
+                                        <p className="text-sm text-slate-500">
+                                            Professional overview of every active and completed client request.
+                                        </p>
+                                    </div>
+                                    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                                        <FileText className="h-3.5 w-3.5" />
+                                        {total} total requests
+                                    </div>
+                                </div>
+                            }
+                        >
                             {loading ? (
                                 <div className="flex justify-center py-8">
                                     <Loading message="Loading requests..." />
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                <div className="overflow-hidden rounded-2xl border border-slate-100">
+                                    <div className="max-h-[28rem] overflow-x-auto overflow-y-auto">
                                     <Table
                                         columns={requestTableColumns}
-                                        data={getTableData()}
+                                        data={groupedRequestRows}
                                         emptyMessage={
-                                            <div className="flex flex-col items-center py-8">
-                                                <AlertCircle className="h-8 w-8 text-gray-400 mb-2" />
-                                                <p className="text-sm font-medium text-gray-900 mb-1">No requests found</p>
-                                                <p className="text-xs text-gray-500">Try adjusting your search or filter criteria</p>
+                                            <div className="flex flex-col items-center py-12 text-center">
+                                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                                                    <AlertCircle className="h-7 w-7" />
+                                                </div>
+                                                <p className="text-base font-semibold text-slate-900">No requests found</p>
+                                                <p className="mt-1 max-w-sm text-sm text-slate-500">
+                                                    Try adjusting your filters or search term to find the request you are looking for.
+                                                </p>
                                             </div>
                                         }
                                         onSort={handleSort}
                                         sortColumn={sortColumn}
                                         sortDirection={sortDirection}
                                     />
+                                    </div>
                                 </div>
                             )}
                         </Card>
