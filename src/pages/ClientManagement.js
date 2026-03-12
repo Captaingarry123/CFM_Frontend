@@ -5,7 +5,7 @@ import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
-import '../components/PageLayout.css';
+import './ClientManagement.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
 import { 
@@ -1482,10 +1482,10 @@ const ClientManagementContent = () => {
       label: 'Status',
       sortable: true,
       render: (value) => (
-        <span className={`px-2 py-1 text-xs rounded-full ${
+        <span className={`premium-badge ${
           value 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-red-100 text-red-800'
+            ? 'badge-green' 
+            : 'badge-red'
         }`}>
           {value ? 'Active' : 'Inactive'}
         </span>
@@ -1513,7 +1513,7 @@ const ClientManagementContent = () => {
               e.stopPropagation();
               handleViewDetails(row._id);
             }}
-            className="text-primary-600 hover:text-primary-900"
+            className="premium-action-btn text-sky-600 hover:bg-sky-50"
             title="View Details"
           >
             <Eye className="h-4 w-4" />
@@ -1523,7 +1523,7 @@ const ClientManagementContent = () => {
               e.stopPropagation();
               handleEditClient(row._id);
             }}
-            className="text-blue-600 hover:text-blue-900"
+            className="premium-action-btn text-amber-600 hover:bg-amber-50"
             title="Edit Client"
           >
             <Edit className="h-4 w-4" />
@@ -1533,7 +1533,7 @@ const ClientManagementContent = () => {
               e.stopPropagation();
               handleDeleteClient(row._id, row.companyName);
             }}
-            className="text-red-600 hover:text-red-900"
+            className="premium-action-btn text-rose-600 hover:bg-rose-50"
             title="Delete Client"
           >
             <Trash2 className="h-4 w-4" />
@@ -1543,7 +1543,7 @@ const ClientManagementContent = () => {
               e.stopPropagation();
               handleStatusUpdate(row._id, !row.isActive);
             }}
-            className={row.isActive ? "text-red-600 hover:text-red-900" : "text-green-600 hover:text-green-900"}
+            className={`premium-action-btn ${row.isActive ? "text-rose-600 hover:bg-rose-50" : "text-emerald-600 hover:bg-emerald-50"}`}
             title={row.isActive ? "Deactivate" : "Activate"}
           >
             {row.isActive ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
@@ -1591,483 +1591,451 @@ const ClientManagementContent = () => {
       }
       className="client-management-container page-layout-stable"
     >
+      <div className="p-4 sm:p-6 lg:p-8">
         {/* Stats Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4">
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-blue-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
-                  <Building className="h-4 w-4 text-blue-600" />
-                </div>
-                <div className="ml-2.5">
-                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Clients</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">{total}</p>
-                </div>
+        <div className="client-stats-grid">
+          <div className="client-stats-card stats-blue group">
+            <div className="flex items-center">
+              <div className="client-stats-icon">
+                <Building className="h-6 w-6 text-blue-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-2 py-1 text-[11px] font-semibold text-blue-700">Clients</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Clients</p>
+                <p className="text-2xl font-bold text-blue-900">{total || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-blue-100/50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Clients</span>
+          </div>
 
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-green-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
-                  <UserCheck className="h-4 w-4 text-green-600" />
-                </div>
-                <div className="ml-2.5">
-                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Active</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">
-                    {clients.filter(c => c.isActive).length}
-                  </p>
-                </div>
+          <div className="client-stats-card stats-green group">
+            <div className="flex items-center">
+              <div className="client-stats-icon">
+                <UserCheck className="h-6 w-6 text-green-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-green-600/10 px-2 py-1 text-[11px] font-semibold text-green-700">Live</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Active</p>
+                <p className="text-2xl font-bold text-green-900">{clients.filter(c => c.isActive).length || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-green-100/50 text-green-700 text-[10px] font-bold uppercase tracking-wider">Live</span>
+          </div>
 
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-red-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
-                  <UserX className="h-4 w-4 text-red-600" />
-                </div>
-                <div className="ml-2.5">
-                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Inactive</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">
-                    {clients.filter(c => !c.isActive).length}
-                  </p>
-                </div>
+          <div className="client-stats-card stats-rose group">
+            <div className="flex items-center">
+              <div className="client-stats-icon">
+                <UserX className="h-6 w-6 text-rose-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-red-600/10 px-2 py-1 text-[11px] font-semibold text-red-700">Offline</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-rose-900/60 uppercase tracking-tight">Inactive</p>
+                <p className="text-2xl font-bold text-rose-900">{clients.filter(c => !c.isActive).length || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-rose-100/50 text-rose-700 text-[10px] font-bold uppercase tracking-wider">Offline</span>
+          </div>
         </div>
 
-        {/* Filters and Actions */}
-        <div className="mb-3 rounded-2xl border border-slate-200/70 bg-white/95 shadow-sm">
-          <div className="p-3">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0 gap-3">
-
-              {/* Filters and Search */}
-              <div className="flex flex-wrap gap-3 items-center flex-1">
-                <div className="relative w-full sm:w-auto min-w-[150px]">
-                  <select
-                    value={filters.isActive}
-                    onChange={(e) => handleFilterChange('isActive', e.target.value)}
-                    className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm sm:text-base appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 bg-white"
-                  >
-                    <option value="">All Status</option>
-                    <option value="true">Active</option>
-                    <option value="false">Inactive</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <ChevronDown className="h-5 w-5 text-gray-500" />
-                  </div>
-                </div>
-
-                {/* Search */}
-                <div className="w-full sm:w-64 lg:w-80 flex-1">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder="Search by company name, contact person, or email..."
-                      value={filters.search}
-                      onChange={(e) => handleFilterChange('search', e.target.value)}
-                      className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full"
-                    />
-                    {filters.search && (
-                      <button
-                        onClick={() => handleFilterChange('search', '')}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              {/* Download and Add Buttons - Right Side */}
-              <div className="flex gap-2 w-full sm:w-auto justify-end">
-                {/* Download Data Button */}
-                <button
-                  onClick={handleDownloadData}
-                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 text-sm sm:text-base flex-1 sm:flex-none"
-                >
-                  <Download className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Download Data</span>
-                  <span className="sm:hidden">Download</span>
-                </button>
-                
-                {/* Add Client Button */}
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="flex items-center justify-center px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 text-sm sm:text-base flex-1 sm:flex-none"
-                >
-                  <Building className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Add Client</span>
-                  <span className="sm:hidden">Add</span>
-                </button>
-              </div>
-
-            </div>
+        {/* Filters and Search Bar */}
+        <div className="client-filter-bar flex flex-col md:flex-row items-center gap-4">
+          <div className="w-full md:w-48">
+            <Dropdown
+              value={filters.isActive}
+              onChange={(value) => handleFilterChange('isActive', value)}
+              placeholder="All Status"
+              options={[
+                { label: 'All Status', value: '' },
+                { label: 'Active', value: 'true' },
+                { label: 'Inactive', value: 'false' }
+              ]}
+              className="w-full"
+            />
+          </div>
+          <div className="relative flex-1 w-full">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by company name, contact person, or email..."
+              value={filters.search}
+              onChange={(e) => handleFilterChange('search', e.target.value)}
+              className="premium-search-input"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={handleDownloadData}
+              className="flex items-center px-6 py-2.5 bg-slate-50 text-slate-600 font-bold rounded-xl hover:bg-slate-100 transition-all border border-slate-100"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </button>
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center px-6 py-2.5 bg-sky-50 text-sky-600 font-bold rounded-xl hover:bg-sky-100 transition-all border border-sky-100"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Client
+            </button>
           </div>
         </div>
 
         {/* Clients Table */}
-        <Card className="overflow-hidden">
+        <Card className="premium-client-card mt-6">
+          <div className="premium-client-table">
           {loading ? (
-            <div className="p-8">
+            <div className="p-12 bg-white rounded-2xl border border-slate-100">
               <Loading message="Loading clients..." />
             </div>
           ) : (
-            <>
-              <Table
-                columns={clientTableColumns}
-                data={getTableData()}
-                emptyMessage={
-                  <div className="flex flex-col items-center py-8">
-                    <Building className="h-8 w-8 text-gray-400 mb-2" />
-                    <p className="text-sm text-gray-500">No clients found</p>
+            <Table
+              columns={clientTableColumns}
+              data={getTableData()}
+              emptyMessage={
+                <div className="flex flex-col items-center py-16 bg-white rounded-2xl">
+                  <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+                    <Building className="h-8 w-8 text-slate-300" />
                   </div>
-                }
-                onSort={handleTableSort}
-                onRowClick={(row) => toggleClientRow(row._id)}
-              />
-              
-              {/* Expandable Content */}
-              {getTableData().map((client) => (
-                expandedClients.has(client._id) && (
-                  <div key={`expanded-${client._id}`} className="px-4 py-4 bg-gray-50 border-t border-gray-200">
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between mb-3">
-                                <h4 className="text-sm font-semibold text-gray-900 flex items-center">
-                                  <Users className="h-4 w-4 mr-2" />
-                                  Staff Members ({clientStaff[client._id]?.length || 0})
-                                </h4>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenStaffModal(client);
-                                  }}
-                                  className="flex items-center px-3 py-1.5 bg-primary-600 text-white text-xs rounded-lg hover:bg-primary-700 transition-colors"
-                                >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Add Staff
-                                </button>
-                              </div>
-                              {clientStaff[client._id] && clientStaff[client._id].length > 0 ? (
-                                <Table
-                                  columns={[
-                                    { key: 'fullName', label: 'Name', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
-                                    { key: 'email', label: 'Email', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
-                                    { key: 'phone', label: 'Phone', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
-                                    { key: 'designation', label: 'Designation', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
-                                    { key: 'department', label: 'Department', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
-                                    {
-                                      key: 'isActive',
-                                      label: 'Status',
-                                      sortable: true,
-                                      render: (value) => (
-                                        <span className={`px-2 py-1 rounded-full text-xs ${
-                                          value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                        }`}>
-                                          {value ? 'Active' : 'Inactive'}
-                                        </span>
-                                      )
-                                    },
-                                    {
-                                      key: 'actions',
-                                      label: 'Actions',
-                                      sortable: false,
-                                      align: 'right',
-                                      render: (value, row) => {
-                                        const staff = row;
-                                        return (
-                                          <div className="flex justify-end space-x-2">
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleViewStaffFleet(staff, client);
-                                              }}
-                                              className="text-cyan-600 hover:text-cyan-900"
-                                              title="View Your Fleet"
-                                            >
-                                              <Eye className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleOpenVesselModalForStaff(staff, client);
-                                              }}
-                                              className="text-green-600 hover:text-green-900"
-                                              title="Add Vessel"
-                                            >
-                                              <Ship className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleEditStaff(staff, client);
-                                              }}
-                                              className="text-blue-600 hover:text-blue-900"
-                                              title="Edit"
-                                            >
-                                              <Edit className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleOpenPermissions(staff, client);
-                                              }}
-                                              className="text-purple-600 hover:text-purple-900"
-                                              title="Manage Permissions"
-                                            >
-                                              <Shield className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleDeleteStaff(staff._id, client._id, staff.fullName);
-                                              }}
-                                              className="text-red-600 hover:text-red-900"
-                                              title="Delete"
-                                            >
-                                              <Trash2 className="h-3 w-3" />
-                                            </button>
-                                          </div>
-                                        );
-                                      }
-                                    }
-                                  ]}
-                                  data={clientStaff[client._id]}
-                                  headerBgColor="#00AADB"
-                                  emptyMessage="No staff members found. Click 'Add Staff' to create one."
-                                />
-                              ) : (
-                                <div className="text-center py-4 text-sm text-gray-500">
-                                  No staff members found. Click "Add Staff" to create one.
-                                </div>
-                              )}
-
-                            {/* Fleet & Vessel Section - Only show when staff filter is active */}
-                            {selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id ? (
-                              <div className="mt-6 pt-4 border-t border-gray-300">
-                                <div className="flex items-center justify-between mb-3">
-                                  <h4 className="text-sm font-semibold text-gray-900 flex items-center">
-                                    <Ship className="h-4 w-4 mr-2" />
-                                    Vessels for {selectedStaffForFiltering.staff.fullName}
-                                    <span className="ml-2 px-2 py-1 bg-cyan-100 text-cyan-800 text-xs rounded-full">
-                                      <button
-                                        onClick={() => setSelectedStaffForFiltering(null)}
-                                        className="text-cyan-600 hover:text-cyan-800"
-                                        title="Clear filter"
-                                      >
-                                        <X className="h-3 w-3 inline" />
-                                      </button>
-                                    </span>
-                                  </h4>
-                                </div>
-                                {(() => {
-                                  // Collect all vessels from all fleets and filter by staff
-                                  const allVessels = [];
-                                  const staffId = selectedStaffForFiltering.staff._id;
-                                  const staffIdNormalized = normalizeIdForComparison(staffId);
-                                  
-                                  if (clientFleets[client._id]) {
-                                    clientFleets[client._id].forEach((fleet) => {
-                                      if (fleet.vessels) {
-                                        fleet.vessels.forEach((vessel) => {
-                                          if (vessel.createdBy) {
-                                            const createdByIdNormalized = normalizeIdForComparison(vessel.createdBy);
-                                            if (createdByIdNormalized === staffIdNormalized) {
-                                              // Add fleet info to vessel for reference
-                                              allVessels.push({
-                                                ...vessel,
-                                                fleetName: fleet.country || 'Vessels without Fleet',
-                                                fleetId: fleet._id
-                                              });
-                                            }
-                                          }
-                                        });
-                                      }
-                                    });
-                                  }
-                                  
-                                  if (allVessels.length === 0) {
-                                    return (
-                                      <div className="text-center py-8 text-sm text-gray-500">
-                                        <Ship className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                                        <p className="font-medium">No vessels found for {selectedStaffForFiltering.staff.fullName}</p>
-                                        <p className="text-xs mt-2 text-gray-400">To create a vessel for this staff member, click the "Add Vessel" icon (ship) in their actions column.</p>
-                                      </div>
-                                    );
-                                  }
-                                  
-                                  return (
-                                    <Table
-                                      columns={[
-                                        { 
-                                          key: 'name', 
-                                          label: 'Vessel Name', 
-                                          sortable: true, 
-                                          render: (value, row) => (
-                                            <span className="text-xs text-gray-900">
-                                              {value}
-                                              {row.fleetName && row.fleetName !== 'Vessels without Fleet' && (
-                                                <span className="text-gray-500"> / {row.fleetName}</span>
-                                              )}
-                                            </span>
-                                          )
-                                        },
-                                        { key: 'vesselType', label: 'Vessel Type', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
-                                        { key: 'mmsi', label: 'MMSI', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
-                                        { key: 'imo', label: 'IMO', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
-                                        {
-                                          key: 'status',
-                                          label: 'Status',
-                                          sortable: true,
-                                          render: (value) => (
-                                            <span className={`px-2 py-0.5 rounded-full text-xs ${
-                                              value === 'Active' 
-                                                ? 'bg-green-100 text-green-800' 
-                                                : value === 'In Maintenance'
-                                                ? 'bg-yellow-100 text-yellow-800'
-                                                : 'bg-gray-100 text-gray-800'
-                                            }`}>
-                                              {value || 'N/A'}
-                                            </span>
-                                          )
-                                        },
-                                        {
-                                          key: 'actions',
-                                          label: 'Actions',
-                                          sortable: false,
-                                          align: 'right',
-                                          render: (value, row) => {
-                                            const vessel = row;
-                                            // Find the fleet for this vessel
-                                            const vesselFleet = clientFleets[client._id]?.find(f => f._id === vessel.fleetId) || 
-                                                              clientFleets[client._id]?.find(f => f.isNoFleetGroup);
-                                            return (
-                                              <div className="flex justify-end space-x-2">
-                                                {transferringVessel?._id === vessel._id ? (
-                                                  <div className="flex items-center space-x-2">
-                                                    <select
-                                                      value={transferFleetId}
-                                                      onChange={(e) => setTransferFleetId(e.target.value)}
-                                                      onClick={(e) => e.stopPropagation()}
-                                                      className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 bg-white"
-                                                      autoFocus
-                                                    >
-                                                      <option value="">Select Fleet</option>
-                                                      {(() => {
-                                                        const allFleets = clientFleets[client._id] || [];
-                                                        const currentFleetId = vesselFleet?._id?.toString() || String(vesselFleet?._id || '');
-                                                        const otherFleets = allFleets.filter(f => {
-                                                          if (!f || !f._id) return false;
-                                                          const fId = f._id?.toString() || String(f._id);
-                                                          return fId && fId !== currentFleetId;
-                                                        });
-                                                        
-                                                        if (otherFleets.length === 0) {
-                                                          return <option value="" disabled>No other fleets available</option>;
-                                                        }
-                                                        
-                                                        return otherFleets.map((f) => (
-                                                          <option key={f._id} value={f._id}>
-                                                            {f.country}
-                                                          </option>
-                                                        ));
-                                                      })()}
-                                                    </select>
-                                                    <button
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleTransferVessel(vessel, vesselFleet, client);
-                                                      }}
-                                                      className="text-green-600 hover:text-green-900"
-                                                      title="Confirm Transfer"
-                                                      disabled={!transferFleetId}
-                                                    >
-                                                      <ArrowRight className="h-3 w-3" />
-                                                    </button>
-                                                    <button
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setTransferringVessel(null);
-                                                        setTransferFleetId('');
-                                                      }}
-                                                      className="text-gray-600 hover:text-gray-900"
-                                                      title="Cancel"
-                                                    >
-                                                      <X className="h-3 w-3" />
-                                                    </button>
-                                                  </div>
-                                                ) : (
-                                                  <>
-                                                    <button
-                                                      onClick={async (e) => {
-                                                        e.stopPropagation();
-                                                        await fetchClientFleets(client._id);
-                                                        setTransferringVessel(vessel);
-                                                        setTransferFleetId('');
-                                                      }}
-                                                      className="text-purple-600 hover:text-purple-900"
-                                                      title="Transfer Vessel"
-                                                    >
-                                                      <ArrowRight className="h-3 w-3" />
-                                                    </button>
-                                                    <button
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleEditVessel(vessel, vesselFleet, client);
-                                                      }}
-                                                      className="text-blue-600 hover:text-blue-900"
-                                                      title="Edit"
-                                                    >
-                                                      <Edit className="h-3 w-3" />
-                                                    </button>
-                                                    <button
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteVessel(vessel._id, client._id, vessel.name);
-                                                      }}
-                                                      className="text-red-600 hover:text-red-900"
-                                                      title="Delete"
-                                                    >
-                                                      <Trash2 className="h-3 w-3" />
-                                                    </button>
-                                                  </>
-                                                )}
-                                              </div>
-                                            );
-                                          }
-                                        }
-                                      ]}
-                                      data={allVessels}
-                                      headerBgColor="#00AADB"
-                                      emptyMessage="No vessels found"
-                                    />
-                                  );
-                                })()}
-                              </div>
-                            ) : null}
-                          </div>
-                  </div>
-                )
-              ))}
-            </>
+                  <p className="text-slate-500 font-medium text-lg">No clients found</p>
+                  <p className="text-slate-400 text-sm mt-1">Try adjusting your search or filters</p>
+                </div>
+              }
+              onSort={handleTableSort}
+              onRowClick={(row) => toggleClientRow(row._id)}
+              headerClassName="premium-table-header"
+              rowClassName="premium-table-row"
+            />
           )}
-        </Card>
-        
+        </div>
+              
+        {/* Expandable Content */}
+        {getTableData().map((client) => (
+          expandedClients.has(client._id) && (
+            <div key={`expanded-${client._id}`} className="mt-4 px-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-semibold text-gray-900 flex items-center">
+                    <Users className="h-4 w-4 mr-2" />
+                    Staff Members ({clientStaff[client._id]?.length || 0})
+                  </h4>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenStaffModal(client);
+                    }}
+                    className="flex items-center px-3 py-1.5 bg-primary-600 text-white text-xs rounded-lg hover:bg-primary-700 transition-colors"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Staff
+                  </button>
+                </div>
+                {clientStaff[client._id] && clientStaff[client._id].length > 0 ? (
+                  <Table
+                    columns={[
+                      { key: 'fullName', label: 'Name', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                      { key: 'email', label: 'Email', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                      { key: 'phone', label: 'Phone', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                      { key: 'designation', label: 'Designation', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
+                      { key: 'department', label: 'Department', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                      {
+                        key: 'isActive',
+                        label: 'Status',
+                        sortable: true,
+                        render: (value) => (
+                          <span className={`px-2 py-1 rounded-full text-xs ${
+                            value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          }`}>
+                            {value ? 'Active' : 'Inactive'}
+                          </span>
+                        )
+                      },
+                      {
+                        key: 'actions',
+                        label: 'Actions',
+                        sortable: false,
+                        align: 'right',
+                        render: (value, row) => {
+                          const staff = row;
+                          return (
+                            <div className="flex justify-end space-x-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleViewStaffFleet(staff, client);
+                                }}
+                                className="text-cyan-600 hover:text-cyan-900"
+                                title="View Your Fleet"
+                              >
+                                <Eye className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenVesselModalForStaff(staff, client);
+                                }}
+                                className="text-green-600 hover:text-green-900"
+                                title="Add Vessel"
+                              >
+                                <Ship className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditStaff(staff, client);
+                                }}
+                                className="text-blue-600 hover:text-blue-900"
+                                title="Edit"
+                              >
+                                <Edit className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenPermissions(staff, client);
+                                }}
+                                className="text-purple-600 hover:text-purple-900"
+                                title="Manage Permissions"
+                              >
+                                <Shield className="h-3 w-3" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteStaff(staff._id, client._id, staff.fullName);
+                                }}
+                                className="text-red-600 hover:text-red-900"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          );
+                        }
+                      }
+                    ]}
+                    data={clientStaff[client._id]}
+                    headerBgColor="#00AADB"
+                    emptyMessage="No staff members found. Click 'Add Staff' to create one."
+                  />
+                ) : (
+                  <div className="text-center py-4 text-sm text-gray-500">
+                    No staff members found. Click "Add Staff" to create one.
+                  </div>
+                )}
+              </div>
+                
+              {/* Fleet & Vessel Section - Only show when staff filter is active */}
+              {selectedStaffForFiltering && selectedStaffForFiltering.client._id === client._id ? (
+                <div className="mt-6 pt-4 border-t border-gray-300">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-sm font-semibold text-gray-900 flex items-center">
+                      <Ship className="h-4 w-4 mr-2" />
+                      Vessels for {selectedStaffForFiltering.staff.fullName}
+                      <span className="ml-2 px-2 py-1 bg-cyan-100 text-cyan-800 text-xs rounded-full flex items-center">
+                        <button
+                          onClick={() => setSelectedStaffForFiltering(null)}
+                          className="text-cyan-600 hover:text-cyan-800"
+                          title="Clear filter"
+                        >
+                          <X className="h-3 w-3 inline" />
+                        </button>
+                      </span>
+                    </h4>
+                  </div>
+                  {(() => {
+                    // Collect all vessels from all fleets and filter by staff
+                    const allVessels = [];
+                    const staffId = selectedStaffForFiltering.staff._id;
+                    const staffIdNormalized = normalizeIdForComparison(staffId);
+                    
+                    if (clientFleets[client._id]) {
+                      clientFleets[client._id].forEach((fleet) => {
+                        if (fleet.vessels) {
+                          fleet.vessels.forEach((vessel) => {
+                            if (vessel.createdBy) {
+                              const createdByIdNormalized = normalizeIdForComparison(vessel.createdBy);
+                              if (createdByIdNormalized === staffIdNormalized) {
+                                // Add fleet info to vessel for reference
+                                allVessels.push({
+                                  ...vessel,
+                                  fleetName: fleet.country || 'Vessels without Fleet',
+                                  fleetId: fleet._id
+                                });
+                              }
+                            }
+                          });
+                        }
+                      });
+                    }
+                    
+                    if (allVessels.length === 0) {
+                      return (
+                        <div className="text-center py-8 text-sm text-gray-500">
+                          <Ship className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                          <p className="font-medium">No vessels found for {selectedStaffForFiltering.staff.fullName}</p>
+                          <p className="text-xs mt-2 text-gray-400">To create a vessel for this staff member, click the "Add Vessel" icon (ship) in their actions column.</p>
+                        </div>
+                      );
+                    }
+                    
+                    return (
+                      <Table
+                        columns={[
+                          { 
+                            key: 'name', 
+                            label: 'Vessel Name', 
+                            sortable: true, 
+                            render: (value, row) => (
+                              <span className="text-xs text-gray-900">
+                                {value}
+                                {row.fleetName && row.fleetName !== 'Vessels without Fleet' && (
+                                  <span className="text-gray-500"> / {row.fleetName}</span>
+                                )}
+                              </span>
+                            )
+                          },
+                          { key: 'vesselType', label: 'Vessel Type', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                          { key: 'mmsi', label: 'MMSI', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                          { key: 'imo', label: 'IMO', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value || 'N/A'}</span> },
+                          {
+                            key: 'status',
+                            label: 'Status',
+                            sortable: true,
+                            render: (value) => (
+                              <span className={`px-2 py-0.5 rounded-full text-xs ${
+                                value === 'Active' 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : value === 'In Maintenance'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {value || 'N/A'}
+                              </span>
+                            )
+                          },
+                          {
+                            key: 'actions',
+                            label: 'Actions',
+                            sortable: false,
+                            align: 'right',
+                            render: (value, row) => {
+                              const vessel = row;
+                              const vesselFleet = clientFleets[client._id]?.find(f => f._id === vessel.fleetId);
+                              
+                              if (transferringVessel?._id === vessel._id) {
+                                return (
+                                  <div className="flex items-center space-x-2">
+                                    <select
+                                      value={transferFleetId}
+                                      onChange={(e) => setTransferFleetId(e.target.value)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 bg-white"
+                                      autoFocus
+                                    >
+                                      <option value="">Select Fleet</option>
+                                      {(() => {
+                                        const allFleets = clientFleets[client._id] || [];
+                                        const currentFleetId = vesselFleet?._id?.toString() || String(vesselFleet?._id || '');
+                                        const otherFleets = allFleets.filter(f => {
+                                          if (!f || !f._id) return false;
+                                          const fId = f._id?.toString() || String(f._id);
+                                          return fId && fId !== currentFleetId;
+                                        });
+                                        
+                                        if (otherFleets.length === 0) {
+                                          return <option value="" disabled>No other fleets available</option>;
+                                        }
+                                        
+                                        return otherFleets.map((f) => (
+                                          <option key={f._id} value={f._id}>
+                                            {f.country}
+                                          </option>
+                                        ));
+                                      })()}
+                                    </select>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleTransferVessel(vessel, vesselFleet, client);
+                                      }}
+                                      className="text-green-600 hover:text-green-900"
+                                      title="Confirm Transfer"
+                                      disabled={!transferFleetId}
+                                    >
+                                      <ArrowRight className="h-3 w-3" />
+                                    </button>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setTransferringVessel(null);
+                                        setTransferFleetId('');
+                                      }}
+                                      className="text-gray-600 hover:text-gray-900"
+                                      title="Cancel"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <div className="flex justify-end space-x-2">
+                                  {vessel.transferredFrom ? (
+                                    <span className="text-[10px] text-gray-400 italic">Transferred</span>
+                                  ) : (
+                                    <>
+                                      <button
+                                        onClick={async (e) => {
+                                          e.stopPropagation();
+                                          await fetchClientFleets(client._id);
+                                          setTransferringVessel(vessel);
+                                          setTransferFleetId('');
+                                        }}
+                                        className="text-purple-600 hover:text-purple-900"
+                                        title="Transfer Vessel"
+                                      >
+                                        <ArrowRight className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleEditVessel(vessel, vesselFleet, client);
+                                        }}
+                                        className="text-blue-600 hover:text-blue-900"
+                                        title="Edit"
+                                      >
+                                        <Edit className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteVessel(vessel._id, client._id, vessel.name);
+                                        }}
+                                        className="text-red-600 hover:text-red-900"
+                                        title="Delete"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              );
+                            }
+                          }
+                        ]}
+                        data={allVessels}
+                        headerBgColor="#00AADB"
+                        emptyMessage="No vessels found"
+                      />
+                    );
+                  })()}
+                </div>
+              ) : null}
+            </div>
+          )
+        ))}
+
         {/* Pagination - Using TableFooter Component */}
         {totalPages > 1 && (
-          <div className="mt-3">
+          <div className="mt-6 border-t border-slate-100 pt-6">
             <TableFooter
               currentPage={currentPage}
               totalPages={totalPages}
@@ -2078,6 +2046,9 @@ const ClientManagementContent = () => {
             />
           </div>
         )}
+        </Card>
+      </div>
+
 
       {/* Client Detail Modal - Using ViewModal */}
       <ViewModal

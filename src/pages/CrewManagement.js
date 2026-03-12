@@ -9,6 +9,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import toast from 'react-hot-toast';
 import '../components/PageLayout.css';
+import './CrewManagement.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
 import { 
@@ -38,7 +39,8 @@ import {
   Printer,
   CheckCircle,
   AlertCircle,
-  Trash2
+  Trash2,
+  Clock
 } from 'lucide-react';
 
 const STATUS_OPTIONS = [
@@ -1133,8 +1135,7 @@ const CrewManagementContent = () => {
         sidebarOpen,
         setSidebarOpen,
         user,
-        logout,
-        reminders: []
+        logout
       }}
       sidebarOpen={sidebarOpen}
       header={
@@ -1142,129 +1143,113 @@ const CrewManagementContent = () => {
           <img 
             src="/Crewdex.png?v=1" 
             alt="Crewdex Logo" 
-            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-3"
           />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Crew Management</h1>
         </div>
       }
-      className="crew-management-container page-layout-stable"
     >
-        {/* Stats Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-blue-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
-                  <Users className="h-4 w-4 text-blue-600" />
-                </div>
-                <div className="ml-2.5">
-                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Crew</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">{total}</p>
-                </div>
+      <div className="crew-management-container p-4 sm:p-6 lg:p-8">
+        {/* Stats Overview */}
+        <div className="crew-stats-grid">
+          <button
+            onClick={() => handleFilterChange('status', '')}
+            className="crew-stats-card stats-blue group"
+          >
+            <div className="flex items-center">
+              <div className="crew-stats-icon">
+                <Users className="h-6 w-6 text-blue-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-2 py-1 text-[11px] font-semibold text-blue-700">Profiles</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
+                <p className="text-2xl font-bold text-blue-900">{total || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-blue-100/50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Profiles</span>
+          </button>
 
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-yellow-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
-                  <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                </div>
-                <div className="ml-2">
-                  <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending Review</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">{pendingCount}</p>
-                </div>
+          <button
+            onClick={() => handleFilterChange('status', 'pending')}
+            className="crew-stats-card stats-yellow group"
+          >
+            <div className="flex items-center">
+              <div className="crew-stats-icon">
+                <Clock className="h-6 w-6 text-yellow-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
+                <p className="text-2xl font-bold text-yellow-900">{pendingCount || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-yellow-100/50 text-yellow-700 text-[10px] font-bold uppercase tracking-wider">Review</span>
+          </button>
 
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-green-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
-                  <Check className="h-4 w-4 text-green-600" />
-                </div>
-                <div className="ml-2.5">
-                  <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">
-                    {approvedCount || crews.filter(c => c.status === 'approved').length}
-                  </p>
-                </div>
+          <button
+            onClick={() => handleFilterChange('status', 'approved')}
+            className="crew-stats-card stats-green group"
+          >
+            <div className="flex items-center">
+              <div className="crew-stats-icon">
+                <CheckCircle className="h-6 w-6 text-green-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-green-600/10 px-2 py-1 text-[11px] font-semibold text-green-700">Ready</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
+                <p className="text-2xl font-bold text-green-900">{approvedCount || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-green-100/50 text-green-700 text-[10px] font-bold uppercase tracking-wider">Ready</span>
+          </button>
 
-          <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-red-200/40 blur-2xl" />
-            <div className="relative flex h-full items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
-                  <X className="h-4 w-4 text-red-600" />
-                </div>
-                <div className="ml-2">
-                  <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Missing Docs</p>
-                  <p className="text-xl font-bold leading-tight text-slate-900">{missingDocsCount}</p>
-                </div>
+          <button
+            onClick={() => handleFilterChange('status', 'missing_docs')}
+            className="crew-stats-card stats-red group"
+          >
+            <div className="flex items-center">
+              <div className="crew-stats-icon">
+                <AlertTriangle className="h-6 w-6 text-red-600" />
               </div>
-              <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
+              <div className="ml-4">
+                <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>
+                <p className="text-2xl font-bold text-red-900">{missingDocsCount || 0}</p>
+              </div>
             </div>
-          </Card>
+            <span className="px-3 py-1 rounded-full bg-red-100/50 text-red-700 text-[10px] font-bold uppercase tracking-wider">Alert</span>
+          </button>
         </div>
-
-        {/* Filters and Actions */}
-        <div className="mb-3">
-          <Card padding={false}>
-            <div className="p-3">
-              <div className="flex flex-col sm:flex-row flex-wrap gap-2 sm:gap-3 items-stretch sm:items-center">
-                {/* Filters */}
-                <div className="relative w-full sm:w-auto sm:min-w-[120px] flex-shrink-0" style={{ zIndex: 10 }}>
-                  <Dropdown
-                    value={filters.status}
-                    onChange={(value) => handleFilterChange('status', value)}
-                    placeholder="All Status"
-                    options={[
-                      { label: 'All Status', value: '' },
-                      ...STATUS_OPTIONS.map(status => ({
-                        label: status.label,
-                        value: status.value
-                      }))
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-
-                {/* Search */}
-                <div className="relative flex-1 w-full sm:min-w-[200px] sm:max-w-none">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by name, email, phone, or vessel..."
-                    value={filters.search}
-                    onChange={(e) => handleFilterChange('search', e.target.value)}
-                    className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full hover:border-gray-400 transition-colors duration-200 text-sm"
-                  />
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Export Button - Below Card */}
-          <div className="mt-2 flex justify-end">
-            <button
-              onClick={handleExport}
-              className="flex items-center px-3 sm:px-4 py-2 text-sky-600 bg-sky-50 rounded-lg hover:bg-sky-100 text-sm transition-colors whitespace-nowrap w-full sm:w-auto justify-center sm:justify-start"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </button>
+        {/* Filters and Search Bar */}
+        <div className="crew-filter-bar flex flex-col md:flex-row items-center gap-4">
+          <div className="w-full md:w-48">
+            <Dropdown
+              value={filters.status}
+              onChange={(value) => handleFilterChange('status', value)}
+              placeholder="All Status"
+              options={[
+                { label: 'All Status', value: '' },
+                ...STATUS_OPTIONS.map(status => ({
+                  label: status.label,
+                  value: status.value
+                }))
+              ]}
+              className="w-full"
+            />
           </div>
+          <div className="relative flex-1 w-full">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search crew members by name, email, or rank..."
+              value={filters.search}
+              onChange={(e) => handleFilterChange('search', e.target.value)}
+              className="premium-search-input"
+            />
+          </div>
+          <button
+            onClick={handleExport}
+            className="flex items-center px-6 py-2.5 bg-sky-50 text-sky-600 font-bold rounded-xl hover:bg-sky-100 transition-all border border-sky-100"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </button>
         </div>
 
         {/* Bulk Operations */}
@@ -1332,44 +1317,47 @@ const CrewManagementContent = () => {
           </Card>
         )}
 
-        {/* Crew Table - Using Common Table Component */}
-        <Card>
+        {/* Crew Table */}
+        <div className="premium-crew-table bg-white">
           {loading ? (
-            <div className="flex justify-center py-8">
-              <Loading message="Loading crew members..." />
+            <div className="flex justify-center py-20">
+              <Loading message="Fetching crew data..." />
             </div>
           ) : (
-            <>
+            <div className="overflow-x-auto">
               <Table
                 columns={crewTableColumns}
                 data={crews}
+                headerClassName="premium-table-header"
+                rowClassName="premium-table-row"
                 emptyMessage={
-                  <div className="flex flex-col items-center py-8">
-                    <Users className="h-8 w-8 text-gray-400 mb-2" />
-                    <p className="text-sm font-medium text-gray-900 mb-1">No crew members found</p>
-                    <p className="text-xs text-gray-500">Try adjusting your search or filter criteria</p>
+                  <div className="flex flex-col items-center py-20 text-center">
+                    <div className="bg-slate-50 p-6 rounded-full mb-4">
+                      <Users className="h-12 w-12 text-slate-300" />
+                    </div>
+                    <p className="text-lg font-bold text-slate-900 mb-1">No crew members found</p>
+                    <p className="text-slate-500 max-w-xs mx-auto">Try refining your search or filters to find what you're looking for.</p>
                   </div>
                 }
                 onSort={handleTableSort}
                 sortColumn={sortColumn}
                 sortDirection={sortDirection}
               />
-              {/* Pagination - Using TableFooter Component */}
+              {/* Pagination */}
               {totalPages > 1 && (
-                <div className="mt-3">
+                <div className="p-4 border-t border-slate-100 bg-slate-50/50">
                   <TableFooter
                     currentPage={currentPage}
                     totalPages={totalPages}
                     totalItems={total}
                     itemsPerPage={limit}
                     onPageChange={setCurrentPage}
-                    itemsPerPageOptions={[10, 20, 50, 100]}
                   />
                 </div>
               )}
-            </>
+            </div>
           )}
-        </Card>
+        </div>
 
         {/* Recent Submissions - Bottom Section with Auto-Rotate Carousel */}
         <div className="mt-3 bg-gradient-to-r from-blue-50 via-white to-blue-50 rounded-lg shadow-lg overflow-hidden border border-blue-100">
@@ -1442,6 +1430,7 @@ const CrewManagementContent = () => {
             </div>
           </div>
         </div>
+      </div>
 
       {/* Crew Detail Modal */}
       <Modal

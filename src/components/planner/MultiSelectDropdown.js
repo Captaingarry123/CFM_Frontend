@@ -61,7 +61,7 @@ const MultiSelectDropdown = ({
       : `${selectedOptions.length} selected`;
 
   return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
+    <div className={`relative ${isOpen ? 'z-[70]' : 'z-10'} ${className}`} ref={dropdownRef}>
       <label className="block text-sm font-medium text-gray-700 mb-1">
         {label}
       </label>
@@ -112,7 +112,7 @@ const MultiSelectDropdown = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+        <div className="absolute left-0 top-full z-[80] mt-2 w-full overflow-auto rounded-xl border border-sky-200 bg-white shadow-[0_18px_36px_rgba(14,165,233,0.16)] max-h-60">
           <div className="p-2 border-b border-gray-200 sticky top-0 bg-white">
             <button
               type="button"

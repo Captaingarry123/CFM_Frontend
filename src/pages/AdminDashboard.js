@@ -8,6 +8,7 @@ import PageLayout from '../components/PageLayout';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from 'recharts';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
+import './AdminDashboard.css';
 
 import { 
   Users, 
@@ -41,7 +42,8 @@ import {
   Calendar,
   Mail,
   Phone,
-  MapPin
+  MapPin,
+  ChevronRight
 } from 'lucide-react';
 
 const AdminDashboardContent = () => {
@@ -231,163 +233,134 @@ const AdminDashboardContent = () => {
         </div>
       }
     >
+      <div className="admin-dashboard-container p-4 sm:p-6 lg:p-8">
         {/* Tab Content */}
         {activeTab === 'overview' && (
-          <>
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
+          <div className="space-y-8">
+            {/* Stats Overview */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <button
             onClick={() => navigate('/admin/crew')}
-            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-2xl"
-            tabIndex={0}
+            className="dashboard-stats-card stats-card-blue group"
           >
-            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
-              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-blue-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
-              <div className="relative flex h-full items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
-                    <Users className="h-4 w-4 text-blue-600" />
-                  </div>
-                  <div className="ml-2.5">
-                    <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Crew</p>
-                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.total || 0}</p>
-                  </div>
-                </div>
-                <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-2 py-1 text-[11px] font-semibold text-blue-700">Profiles</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="stats-icon-bg">
+                <Users className="h-6 w-6 text-blue-600" />
               </div>
-            </Card>
+              <span className="px-3 py-1 rounded-full bg-blue-100/50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Profiles</span>
+            </div>
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
+              <p className="text-3xl font-extrabold text-blue-900 mt-1">{stats.total || 0}</p>
+            </div>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=pending')}
-            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 rounded-2xl"
-            tabIndex={0}
+            className="dashboard-stats-card stats-card-yellow group"
           >
-            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
-              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-yellow-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
-              <div className="relative flex h-full items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
-                    <Clock className="h-4 w-4 text-yellow-600" />
-                  </div>
-                  <div className="ml-2">
-                    <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending Review</p>
-                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.pending || 0}</p>
-                  </div>
-                </div>
-                <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="stats-icon-bg">
+                <Clock className="h-6 w-6 text-yellow-600" />
               </div>
-            </Card>
+              <span className="px-3 py-1 rounded-full bg-yellow-100/50 text-yellow-700 text-[10px] font-bold uppercase tracking-wider">Review</span>
+            </div>
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
+              <p className="text-3xl font-extrabold text-yellow-900 mt-1">{stats.pending || 0}</p>
+            </div>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?status=approved')}
-            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-2xl"
-            tabIndex={0}
+            className="dashboard-stats-card stats-card-green group"
           >
-            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
-              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-green-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
-              <div className="relative flex h-full items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
-                    <UserCheck className="h-4 w-4 text-green-600" />
-                  </div>
-                  <div className="ml-2.5">
-                    <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved</p>
-                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.approved || 0}</p>
-                  </div>
-                </div>
-                <span className="whitespace-nowrap rounded-full bg-green-600/10 px-2 py-1 text-[11px] font-semibold text-green-700">Ready</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="stats-icon-bg">
+                <UserCheck className="h-6 w-6 text-green-600" />
               </div>
-            </Card>
+              <span className="px-3 py-1 rounded-full bg-green-100/50 text-green-700 text-[10px] font-bold uppercase tracking-wider">Ready</span>
+            </div>
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
+              <p className="text-3xl font-extrabold text-green-900 mt-1">{stats.approved || 0}</p>
+            </div>
           </button>
 
           <button
             onClick={() => navigate('/admin/crew?filter=missingDocs')}
-            className="group w-full text-left focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 rounded-2xl"
-            tabIndex={0}
+            className="dashboard-stats-card stats-card-red group"
           >
-            <Card className="relative h-[92px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl cursor-pointer">
-              <div className="absolute right-0 top-0 h-16 w-16 translate-x-5 -translate-y-5 rounded-full bg-red-200/40 blur-2xl transition-transform duration-300 group-hover:scale-125" />
-              <div className="relative flex h-full items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
-                    <AlertTriangle className="h-4 w-4 text-red-600" />
-                  </div>
-                  <div className="ml-2">
-                    <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Missing Docs</p>
-                    <p className="text-xl font-bold leading-tight text-slate-900">{stats.missingDocs || 0}</p>
-                  </div>
-                </div>
-                <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="stats-icon-bg">
+                <AlertTriangle className="h-6 w-6 text-red-600" />
               </div>
-            </Card>
+              <span className="px-3 py-1 rounded-full bg-red-100/50 text-red-700 text-[10px] font-bold uppercase tracking-wider">Alert</span>
+            </div>
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>
+              <p className="text-3xl font-extrabold text-red-900 mt-1">{stats.missingDocs || 0}</p>
+            </div>
           </button>
         </div>
 
             {/* Quick Actions */}
-            <Card className="mb-4 overflow-hidden border-0 bg-gradient-to-br from-slate-50 via-white to-primary-50/40 shadow-sm ring-1 ring-slate-200/70">
-              <div className="relative">
-                <div className="absolute right-0 top-0 h-24 w-24 translate-x-6 -translate-y-6 rounded-full bg-primary-100/70 blur-3xl" />
-                <div className="relative mb-4 flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900">Quick Actions</h3>
-                    <p className="text-xs text-slate-500">Jump into the most used admin tools.</p>
-                  </div>
-                  <span className="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-700">Admin shortcuts</span>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="mb-8">
+              <h3 className="section-title-premium">
+                <TrendingUp className="h-5 w-5 text-blue-600" />
+                Quick Actions
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <button
                   onClick={() => navigate('/admin/crew')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
+                  className="quick-action-btn group"
                 >
                   <div className="flex items-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 transition-colors group-hover:bg-primary-200">
+                    <div className="quick-action-icon-wrapper bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all">
                       <FileText className="h-5 w-5" />
                     </div>
-                    <div className="text-left ml-3">
-                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Manage Crew</p>
-                      <p className="text-xs text-slate-500">View and manage crew profiles</p>
+                    <div className="text-left ml-4">
+                      <p className="text-sm font-bold text-slate-900">Manage Crew</p>
+                      <p className="text-xs text-slate-500">Profiles & Data</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/clients')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
+                  className="quick-action-btn group"
                 >
                   <div className="flex items-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 transition-colors group-hover:bg-sky-200">
+                    <div className="quick-action-icon-wrapper bg-sky-50 text-sky-600 group-hover:bg-sky-600 group-hover:text-white transition-all">
                       <Building className="h-5 w-5" />
                     </div>
-                    <div className="text-left ml-3">
-                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Manage Clients</p>
-                      <p className="text-xs text-slate-500">View and manage client accounts</p>
+                    <div className="text-left ml-4">
+                      <p className="text-sm font-bold text-slate-900">Manage Clients</p>
+                      <p className="text-xs text-slate-500">Client Accounts</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-sky-600 group-hover:translate-x-1 transition-all" />
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/requests')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:bg-primary-50/60 hover:shadow-lg hover:shadow-primary-100/60"
+                  className="quick-action-btn group"
                 >
                   <div className="flex items-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 transition-colors group-hover:bg-indigo-200">
+                    <div className="quick-action-icon-wrapper bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all">
                       <MessageSquare className="h-5 w-5" />
                     </div>
-                    <div className="text-left ml-3">
-                      <p className="text-sm font-semibold text-slate-900 group-hover:text-primary-700">Client Requests</p>
-                      <p className="text-xs text-slate-500">Review and respond to requests</p>
+                    <div className="text-left ml-4">
+                      <p className="text-sm font-bold text-slate-900">Client Requests</p>
+                      <p className="text-xs text-slate-500">Review Requests</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors group-hover:bg-primary-100 group-hover:text-primary-700">Open</span>
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
                 </button>
               </div>
-            </Card>
-          </>
+            </div>
+          </div>
         )}
 
         {activeTab === 'recent-crew' && (
@@ -1164,6 +1137,7 @@ const AdminDashboardContent = () => {
           </div>
         </div>
       </EditModal>
+      </div>
     </PageLayout>
   );
 };

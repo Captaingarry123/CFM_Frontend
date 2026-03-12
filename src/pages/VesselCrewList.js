@@ -6,6 +6,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
+import '../components/common/clientTableTheme.css';
 import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2, Users, UserCheck, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
@@ -2028,6 +2029,7 @@ const VesselCrewList = () => {
                 <Card className="mx-0 sm:mx-2 md:mx-4" padding={false}>
                   <div className="overflow-x-auto px-2 py-2">
                     <Table
+                      variant="client"
                       columns={useAllCrewColumns ? [
                         // All Crew List Columns (across all vessels)
                         {
@@ -2152,46 +2154,32 @@ const VesselCrewList = () => {
                           sortable: false,
                           align: 'right',
                           render: (value, row) => {
-                            if (row.signOffDate) {
-                              return (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                            const isReturnee = getSyncedStatusLabel(row) === 'Returnee';
+                            const actions = row.signOffDate ? [
+                              { label: 'View Crew', value: 'viewCrew' },
+                              ...(!isReturnee ? [
+                                { label: 'Flight Request', value: 'createFlight', className: 'text-blue-400 font-medium' },
+                                { label: 'Move to Reliever', value: 'moveToReliever' },
+                                { label: 'Move to Returnees', value: 'moveToReturnees' }
+                              ] : [])
+                            ] : [
+                              { label: 'View Crew', value: 'viewCrew' }
+                            ];
+
+                            return (
+                              <Dropdown
+                                options={actions}
+                                value=""
+                                onChange={(val) => {
+                                  if (val === 'createFlight') {
                                     handleCreateFlightRequest(row);
-                                  }}
-                                  className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                                  title="Create Flight Request"
-                                >
-                                  <Plane className="h-3 w-3" />
-                                  <span>Flight Request</span>
-                                </button>
-                              );
-                            } else {
-                              return (
-                                <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
-                                  <select
-                                    value=""
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      if (val) {
-                                        handleActionClick(row, val);
-                                        e.target.value = '';
-                                      }
-                                    }}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
-                                    style={{ minHeight: '44px', fontSize: '16px' }}
-                                  >
-                                    <option value="">Select Action</option>
-                                    <option value="viewCrew">View Crew</option>
-                                    <option value="moveToReliever">Move to Reliever</option>
-                                    <option value="moveToReturnees">Move to Returnees</option>
-                                  </select>
-                                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                    <ChevronDown className="h-4 w-4 text-gray-400" />
-                                  </div>
-                                </div>
-                              );
-                            }
+                                  } else {
+                                    handleActionClick(row, val);
+                                  }
+                                }}
+                                placeholder="Select Action"
+                              />
+                            );
                           }
                         }
                       ] : showRelieverList ? [
@@ -2282,26 +2270,12 @@ const VesselCrewList = () => {
                           sortable: false,
                           align: 'right',
                           render: (value, row) => (
-                            <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
-                              <select
-                                value=""
-                                onChange={(e) => {
-                                  const actionValue = e.target.value;
-                                  if (actionValue) {
-                                    handleActionClick(row, actionValue);
-                                    e.target.value = '';
-                                  }
-                                }}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
-                                style={{ minHeight: '44px', fontSize: '16px' }}
-                              >
-                                <option value="">Select Action</option>
-                                <option value="viewCrew">View Crew</option>
-                              </select>
-                              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                <ChevronDown className="h-4 w-4 text-gray-400" />
-                              </div>
-                            </div>
+                            <Dropdown
+                              options={[{ label: 'View Crew', value: 'viewCrew' }]}
+                              value=""
+                              onChange={(val) => handleActionClick(row, val)}
+                              placeholder="Select Action"
+                            />
                           )
                         }
                       ] : shouldUseSignedOffColumns ? [
@@ -2459,19 +2433,27 @@ const VesselCrewList = () => {
                           label: 'Action',
                           sortable: false,
                           align: 'right',
-                          render: (value, row) => (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleCreateFlightRequest(row);
-                              }}
-                              className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                              title="Create Flight Request"
-                            >
-                              <Plane className="h-3 w-3" />
-                              <span>Flight Request</span>
-                            </button>
-                          )
+                          render: (value, row) => {
+                            const isReturnee = getSyncedStatusLabel(row) === 'Returnee';
+                            if (isReturnee) {
+                              return (
+                                <button
+                                  onClick={() => handleActionClick(row, 'viewCrew')}
+                                  className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200"
+                                >
+                                  View Crew
+                                </button>
+                              );
+                            }
+                            return (
+                              <button
+                                onClick={() => handleCreateFlightRequest(row)}
+                                className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
+                              >
+                                Flight Request
+                              </button>
+                            );
+                          }
                         }
                       ] : [
                         {
@@ -2653,25 +2635,25 @@ const VesselCrewList = () => {
                             const statusLabel = getSyncedStatusLabel(row);
                             const statusValue = statusLabel === 'Waiting to Onboard' ? 'Pending Joining' : statusLabel;
                             return (
-                            <div className="flex flex-col gap-1">
-                              <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${statusValue === 'Active'
-                                ? 'bg-green-100 text-green-800'
-                                : statusValue === 'Pending Joining'
-                                  ? 'bg-yellow-100 text-yellow-800'
-                                  : statusValue === 'Completed' || statusValue === 'Signed Off'
-                                    ? 'bg-gray-100 text-gray-800'
-                                    : statusValue === 'Returnee'
-                                      ? 'bg-orange-100 text-orange-800'
-                                      : 'bg-blue-100 text-blue-800'
-                                }`}>
-                                {statusLabel}
-                              </span>
-                              {row.workExtended && row.workExtendedDate && (
-                                <div className="text-xs text-gray-600">
-                                  Work Extended: {calculateWorkExtendedDays(row.workExtendedDate)} days
-                                </div>
-                              )}
-                            </div>
+                              <div className="flex flex-col gap-1">
+                                <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full w-fit ${statusValue === 'Active'
+                                  ? 'bg-green-100 text-green-800'
+                                  : statusValue === 'Pending Joining'
+                                    ? 'bg-yellow-100 text-yellow-800'
+                                    : statusValue === 'Completed' || statusValue === 'Signed Off'
+                                      ? 'bg-gray-100 text-gray-800'
+                                      : statusValue === 'Returnee'
+                                        ? 'bg-orange-100 text-orange-800'
+                                        : 'bg-blue-100 text-blue-800'
+                                  }`}>
+                                  {statusLabel}
+                                </span>
+                                {row.workExtended && row.workExtendedDate && (
+                                  <div className="text-xs text-gray-600">
+                                    Work Extended: {calculateWorkExtendedDays(row.workExtendedDate)} days
+                                  </div>
+                                )}
+                              </div>
                             );
                           }
                         },
@@ -2770,79 +2752,71 @@ const VesselCrewList = () => {
                             }
                             // Show action dropdown for all crew members except signed-off crew (unless they're reliever entries)
                             // For "Pending Joining" (Waiting to Onboard) status, show all action options
+                            const getActions = () => {
+                              const isReturnee = getSyncedStatusLabel(member) === 'Returnee';
+                              if (member.signOffDate && !member.isRelieverEntry) {
+                                // For signed-off crew: direct Flight Request button is shown above
+                                // This path shouldn't be reached for signed-off, but just in case:
+                                if (!isReturnee) {
+                                  return [{ label: 'View Crew', value: 'viewCrew' }];
+                                }
+                                return [{ label: 'View Crew', value: 'viewCrew' }];
+                              }
+
+                              const actions = [{ label: 'View Crew', value: 'viewCrew' }];
+                              if (!showReturneesList) {
+                                const crewId = member.crew?._id || member.crewId || member.crew;
+                                const hasProfile = crewPayrollProfiles[crewId];
+                                if (hasPayrollView) {
+                                  if (hasProfile) actions.push({ label: 'View Payroll Profile', value: 'viewPayroll' });
+                                  else if (hasPayrollManage) actions.push({ label: 'Create Payroll Profile', value: 'createPayroll' });
+                                }
+                                actions.push({ label: 'Reliever Name', value: 'relieverName' });
+                                actions.push({ label: 'Work Extended', value: 'workExtended' });
+                                actions.push({ label: 'Promotion', value: 'promotion' });
+                                actions.push({ label: 'Swap', value: 'swap' });
+                                actions.push({ label: 'Sign Off', value: 'signOff' });
+                              }
+                              return actions;
+                            };
+
+                            // For signed-off crew: show direct Flight Request button
+                            const isReturnee = getSyncedStatusLabel(member) === 'Returnee';
                             if (member.signOffDate && !member.isRelieverEntry) {
-                              // Signed-off crew: Show flight request button
+                              if (isReturnee) {
+                                return (
+                                  <button
+                                    onClick={() => handleActionClick(member, 'viewCrew')}
+                                    className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200"
+                                  >
+                                    View Crew
+                                  </button>
+                                );
+                              }
                               return (
                                 <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleCreateFlightRequest(member);
-                                  }}
-                                  className="flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs w-full"
-                                  title="Create Flight Request"
+                                  onClick={() => handleCreateFlightRequest(member)}
+                                  className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
                                 >
-                                  <Plane className="h-3 w-3" />
-                                  <span>Flight Request</span>
+                                  Flight Request
                                 </button>
                               );
-                            } else {
-                              // Action dropdown for active crew members and "Pending Joining" status
-                              // This includes crew with status "Pending Joining" (Waiting to Onboard)
-                              return (
-                                <div className="relative action-dropdown-wrapper" style={{ minWidth: '120px', maxWidth: '100%', position: 'relative', zIndex: 1 }}>
-                                  <select
-                                    value=""
-                                    onChange={(e) => {
-                                      const value = e.target.value;
-                                      if (value) {
-                                        handleActionClick(member, value);
-                                        e.target.value = ''; // Reset after selection
-                                      }
-                                    }}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 appearance-none cursor-pointer hover:border-gray-400 transition-colors duration-200 text-sm"
-                                    style={{ minHeight: '44px', fontSize: '16px' }}
-                                  >
-                                    <option value="">Select Action</option>
-                                    <option value="viewCrew">View Crew</option>
-                                    {!showReturneesList && (
-                                      <>
-                                        {(() => {
-                                          // Show payroll options if:
-                                          // 1. User has payrollView permission
-                                          // 2. User has payrollManage permission (for creating)
-                                          // Note: Removed clientCreated check - all clients can create payroll for any crew
-
-                                          if (!hasPayrollView) {
-                                            console.log('Payroll option hidden: No payrollView permission');
-                                            return null;
-                                          }
-
-                                          const crewId = member.crew?._id || member.crewId || member.crew;
-                                          const hasPayrollProfile = crewPayrollProfiles[crewId];
-
-                                          if (hasPayrollProfile) {
-                                            return <option value="viewPayroll">View Payroll Profile</option>;
-                                          } else if (hasPayrollManage) {
-                                            return <option value="createPayroll">Create Payroll Profile</option>;
-                                          } else {
-                                            console.log('Payroll option hidden: No payrollManage permission');
-                                            return null;
-                                          }
-                                        })()}
-                                        <option value="relieverName">Reliever Name</option>
-                                        <option value="workExtended">Work Extended</option>
-                                        <option value="promotion">Promotion</option>
-                                        <option value="swap">Swap</option>
-                                        <option value="signOff">Sign Off</option>
-                                      </>
-                                    )}
-                                  </select>
-                                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                    <ChevronDown className="h-4 w-4 text-gray-400" />
-                                  </div>
-                                </div>
-                              );
                             }
+
+                            return (
+                              <Dropdown
+                                options={getActions()}
+                                value=""
+                                onChange={(val) => {
+                                  if (val === 'createFlight') {
+                                    handleCreateFlightRequest(member);
+                                  } else {
+                                    handleActionClick(member, val);
+                                  }
+                                }}
+                                placeholder="Select Action"
+                              />
+                            );
                           }
                         }
                       ]}
@@ -2907,14 +2881,14 @@ const VesselCrewList = () => {
                       {relieverCrew
                         .filter((reliever) => isRelieverOptionAvailable(reliever))
                         .map((reliever) => (
-                        <option
-                          key={`reliever-${reliever.crewId || reliever._id}`}
-                          value={`${getFleetCrewId(reliever)}::${reliever.crewName || reliever.crew?.fullName || 'N/A'}`}
-                        >
-                          {reliever.crewName || reliever.crew?.fullName || 'N/A'}
-                          {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
-                          {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
-                        </option>
+                          <option
+                            key={`reliever-${reliever.crewId || reliever._id}`}
+                            value={`${getFleetCrewId(reliever)}::${reliever.crewName || reliever.crew?.fullName || 'N/A'}`}
+                          >
+                            {reliever.crewName || reliever.crew?.fullName || 'N/A'}
+                            {reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}
+                            {reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}
+                          </option>
                         ))}
                     </optgroup>
                   )}
@@ -2924,14 +2898,14 @@ const VesselCrewList = () => {
                       {returneesCrew
                         .filter((returnee) => isRelieverOptionAvailable(returnee))
                         .map((returnee) => (
-                        <option
-                          key={`returnee-${returnee.crewId || returnee._id}`}
-                          value={`${getFleetCrewId(returnee)}::${returnee.crewName || returnee.crew?.fullName || 'N/A'}`}
-                        >
-                          {returnee.crewName || returnee.crew?.fullName || 'N/A'}
-                          {returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}
-                          {returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}
-                        </option>
+                          <option
+                            key={`returnee-${returnee.crewId || returnee._id}`}
+                            value={`${getFleetCrewId(returnee)}::${returnee.crewName || returnee.crew?.fullName || 'N/A'}`}
+                          >
+                            {returnee.crewName || returnee.crew?.fullName || 'N/A'}
+                            {returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}
+                            {returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}
+                          </option>
                         ))}
                     </optgroup>
                   )}
@@ -3770,9 +3744,9 @@ const VesselCrewList = () => {
                 </div>
                 {seaServiceRecords && seaServiceRecords.length > 0 ? (
                   <div className="border border-gray-200 rounded-lg overflow-hidden">
-                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50 sticky top-0">
+                    <div className="overflow-x-auto max-h-96 overflow-y-auto client-table-theme client-table-theme-compact">
+                      <table className="min-w-full divide-y divide-gray-200 client-table-theme-table">
+                        <thead className="bg-gray-50 sticky top-0 client-table-theme-head">
                           <tr>
                             <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
                             <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
@@ -3794,7 +3768,7 @@ const VesselCrewList = () => {
                             <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
+                        <tbody className="bg-white divide-y divide-gray-200 client-table-theme-body">
                           {seaServiceRecords.map((record, index) => (
                             <tr key={index} className="hover:bg-gray-50">
                               <td className="px-2 py-2 text-xs text-gray-900">{record.imoNumber || '-'}</td>

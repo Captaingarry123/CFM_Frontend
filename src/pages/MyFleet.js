@@ -561,24 +561,60 @@ const MyFleet = () => {
             <Loading message="Loading vessels..." />
           ) : (
             <Table
+              variant="client"
               columns={[
-                { key: 'name', label: 'Vessel Name', sortable: true },
-                { key: 'vesselType', label: 'Vessel Type', sortable: true },
-                { key: 'vesselId', label: 'Vessel ID', sortable: true, render: (value) => value || '-' },
+                {
+                  key: 'name',
+                  label: 'Vessel Name',
+                  sortable: true,
+                  render: (value) => (
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                        <Ship className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-slate-900">{value || 'N/A'}</div>
+                        <div className="text-xs text-slate-500">Client fleet vessel</div>
+                      </div>
+                    </div>
+                  )
+                },
+                {
+                  key: 'vesselType',
+                  label: 'Vessel Type',
+                  sortable: true,
+                  render: (value) => (
+                    <span className="client-table-theme-badge client-table-theme-badge-info">
+                      {value || 'N/A'}
+                    </span>
+                  )
+                },
+                {
+                  key: 'vesselId',
+                  label: 'Vessel ID',
+                  sortable: true,
+                  render: (value) => (
+                    <span className="client-table-theme-badge client-table-theme-badge-info">
+                      {value || '-'}
+                    </span>
+                  )
+                },
                 {
                   key: 'status',
                   label: 'Status',
                   sortable: true,
                   render: (value) => (
-                    <Badge
-                      variant={
-                        value === 'Active' ? 'success' :
-                          value === 'In Maintenance' ? 'warning' : 'default'
-                      }
-                      size="sm"
+                    <span
+                      className={`client-table-theme-badge ${
+                        value === 'Active'
+                          ? 'client-table-theme-badge-success'
+                          : value === 'In Maintenance'
+                            ? 'client-table-theme-badge-warning'
+                            : 'client-table-theme-badge-info'
+                      }`}
                     >
                       {value}
-                    </Badge>
+                    </span>
                   )
                 },
                 {
@@ -587,13 +623,23 @@ const MyFleet = () => {
                   sortable: true,
                   render: (value, row) => {
                     if (crewCountsLoading) {
-                      return '...';
+                      return <span className="text-sm font-medium text-slate-400">...</span>;
                     }
                     const exactCount = crewCounts[row._id];
                     if (typeof exactCount === 'number') {
-                      return exactCount;
+                      return (
+                        <span className="client-table-theme-badge client-table-theme-badge-success">
+                          <Users className="h-3.5 w-3.5" />
+                          {exactCount}
+                        </span>
+                      );
                     }
-                    return 0;
+                    return (
+                      <span className="client-table-theme-badge client-table-theme-badge-info">
+                        <Users className="h-3.5 w-3.5" />
+                        0
+                      </span>
+                    );
                   }
                 },
                 {
@@ -601,18 +647,17 @@ const MyFleet = () => {
                   label: 'Actions',
                   sortable: false,
                   render: (value, row) => (
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                    <button
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         handleViewCrew(row._id);
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 hover:-translate-y-px"
                     >
-                      <Eye className="h-4 w-4 mr-1" />
+                      <Eye className="h-3.5 w-3.5" />
                       View Crew List
-                    </Button>
+                    </button>
                   )
                 }
               ]}
@@ -627,4 +672,3 @@ const MyFleet = () => {
 };
 
 export default MyFleet;
-

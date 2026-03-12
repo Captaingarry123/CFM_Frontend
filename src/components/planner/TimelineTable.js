@@ -375,11 +375,23 @@ const TimelineTable = ({
   const timelineMinWidth = calculateTimelineMinWidth();
 
   return (
-    <Card style={{ width: '100%', maxWidth: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <Card className="overflow-hidden border border-sky-100 shadow-[0_20px_40px_rgba(14,165,233,0.08)]" style={{ width: '100%', maxWidth: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div className="border-b border-sky-100 bg-gradient-to-r from-sky-50 to-white px-4 py-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-500">Timeline Planner</p>
+            <h3 className="text-lg font-semibold text-slate-900">Vessel assignment timeline</h3>
+            <p className="text-sm text-slate-500">Track rotations, vacancies, and crew movements across all selected vessels.</p>
+          </div>
+          <div className="inline-flex items-center rounded-full border border-sky-200 bg-white px-4 py-2 text-xs font-semibold text-sky-700 shadow-sm">
+            {periodFilter.charAt(0).toUpperCase() + periodFilter.slice(1)} view
+          </div>
+        </div>
+      </div>
       {/* Calendar Header - Fixed */}
       <div
         ref={headerScrollRef}
-        className="border-b border-gray-200 bg-gray-50 overflow-x-auto hide-scrollbar"
+        className="border-b border-sky-100 bg-slate-50/90 overflow-x-auto hide-scrollbar"
         style={{
           position: 'sticky',
           top: 0,
@@ -396,10 +408,10 @@ const TimelineTable = ({
         <div className="min-w-full" style={{ minWidth: `${160 + timelineMinWidth}px` }}>
           {periodFilter === 'daily' ? (
             // Daily view: Two-row header structure
-            <div className="flex flex-col border-b border-gray-200 bg-gray-50">
+            <div className="flex flex-col border-b border-sky-100 bg-slate-50/90">
               {/* Month Header Row */}
               <div className="flex">
-                <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-30">
+                <div className="w-40 flex-shrink-0 border-r border-sky-100 p-3 font-semibold text-sm text-slate-700 sticky left-0 bg-slate-50 z-30">
                   Vessel / Rank
                 </div>
                 {(() => {
@@ -435,7 +447,7 @@ const TimelineTable = ({
                         return (
                           <div
                             key={groupIdx}
-                            className="border-r border-gray-200 p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200"
+                            className="border-r border-sky-100 border-b border-sky-100 p-3 text-center font-semibold text-sm text-slate-700"
                             style={{
                               minWidth: `${group.dates.length * dayWidth}px`,
                               width: `${group.dates.length * dayWidth}px`
@@ -451,12 +463,12 @@ const TimelineTable = ({
               </div>
               {/* Day Header Row */}
               <div className="flex">
-                <div className="w-40 flex-shrink-0 border-r border-gray-200 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}></div>
+                <div className="w-40 flex-shrink-0 border-r border-sky-100 sticky left-0 bg-slate-50 z-30" style={{ isolation: 'isolate' }}></div>
                 <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
                   {dateHeaders.map((period, idx) => (
                     <div
                       key={idx}
-                      className="border-r border-gray-200 p-1 text-xs text-gray-600 text-center whitespace-nowrap"
+                      className="border-r border-sky-100 p-1 text-xs text-slate-500 text-center whitespace-nowrap"
                       style={{ minWidth: `${timelineMinWidth / dateHeaders.length}px` }}
                     >
                       {periodFilter === 'daily' ? (
@@ -475,7 +487,7 @@ const TimelineTable = ({
           ) : (
             // Other views: Original single-row header structure
             <div className="flex">
-              <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 font-semibold text-sm text-gray-700 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}>
+              <div className="w-40 flex-shrink-0 border-r border-sky-100 p-3 font-semibold text-sm text-slate-700 sticky left-0 bg-slate-50 z-30" style={{ isolation: 'isolate' }}>
                 Vessel / Rank
               </div>
               <div className="flex" style={{ minWidth: `${timelineMinWidth}px` }}>
@@ -523,11 +535,11 @@ const TimelineTable = ({
                       : timelineMinWidth / dateHeaders.length;
 
                     return (
-                      <div key={idx} className="border-r border-gray-200" style={{
+                      <div key={idx} className="border-r border-sky-100" style={{
                         minWidth: `${columnWidth}px`,
                         width: `${columnWidth}px`
                       }}>
-                        <div className="p-2 text-center font-semibold text-sm text-gray-700 border-b border-gray-200 whitespace-nowrap">
+                        <div className="border-b border-sky-100 p-3 text-center font-semibold text-sm text-slate-700 whitespace-nowrap">
                           {periodLabel}
                         </div>
                         {periodFilter !== 'weekly' && (
@@ -535,7 +547,7 @@ const TimelineTable = ({
                             {dateMarkers.map((marker, markerIdx) => (
                               <div
                                 key={markerIdx}
-                                className="p-1 text-xs text-gray-600 text-center border-r border-gray-100 whitespace-nowrap"
+                                className="p-1 text-xs text-slate-500 text-center border-r border-sky-50 whitespace-nowrap"
                                 style={{
                                   minWidth: `${widthPerMarker}px`,
                                   width: `${widthPerMarker}px`,
@@ -577,7 +589,7 @@ const TimelineTable = ({
       >
         <div className="min-w-full" style={{ minWidth: `${160 + timelineMinWidth}px` }}>
           {/* Rows */}
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-sky-100">
             {vessels.length === 0 ? (
               <div className="p-8 text-center text-gray-500">
                 <p>No vessels found. Please add vessels to your fleet first.</p>
@@ -591,8 +603,8 @@ const TimelineTable = ({
                 return (
                   <div key={vesselId}>
                     {/* Vessel Header */}
-                    <div className="flex bg-gray-50 hover:bg-gray-100">
-                      <div className="w-40 flex-shrink-0 border-r border-gray-200 p-2 sticky left-0 bg-gray-50 z-30" style={{ isolation: 'isolate' }}>
+                    <div className="flex bg-slate-50/90 hover:bg-sky-50/70">
+                      <div className="w-40 flex-shrink-0 border-r border-sky-100 p-3 sticky left-0 bg-slate-50 z-30" style={{ isolation: 'isolate' }}>
                         <button
                           onClick={() => toggleVessel(vesselId)}
                           className="flex items-center gap-2 text-sm font-semibold text-gray-900 w-full text-left"
@@ -624,13 +636,13 @@ const TimelineTable = ({
 
                       return (
                         <div key={key}>
-                          <div className={`flex hover:bg-gray-50 ${isActiveRow ? 'bg-green-50/70' : ''}`}>
-                            <div className={`w-40 flex-shrink-0 border-r border-gray-200 p-2 pl-8 sticky left-0 z-30 ${isActiveRow ? 'bg-green-50' : 'bg-white'}`} style={{ isolation: 'isolate' }}>
+                          <div className={`flex hover:bg-sky-50/40 ${isActiveRow ? 'bg-emerald-50/70' : ''}`}>
+                            <div className={`w-40 flex-shrink-0 border-r border-sky-100 p-3 pl-8 sticky left-0 z-30 ${isActiveRow ? 'bg-emerald-50' : 'bg-white'}`} style={{ isolation: 'isolate' }}>
                               <span className={`text-sm ${isActiveRow ? 'text-green-800 font-medium' : 'text-gray-700'}`}>{rank}</span>
                             </div>
                             <div
                               className={`relative h-10 timeline-row ${canEdit ? 'cursor-pointer' : ''} ${canEdit && positionRotations.length === 0
-                                  ? 'hover:bg-blue-50 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:shadow-md'
+                                  ? 'hover:bg-sky-50 border-2 border-dashed border-sky-200 hover:border-sky-400 hover:shadow-md'
                                   : ''
                                 } transition-all`}
                               style={{ minHeight: '40px', overflow: 'visible', position: 'relative', minWidth: `${timelineMinWidth}px`, zIndex: 1 }}
@@ -645,7 +657,7 @@ const TimelineTable = ({
                                 }
                                 e.preventDefault();
                                 e.stopPropagation();
-                                e.currentTarget.classList.add('bg-blue-200', 'border-blue-500', 'border-solid');
+                                e.currentTarget.classList.add('bg-sky-100', 'border-sky-500', 'border-solid');
                                 e.currentTarget.style.transform = 'scale(1.02)';
                               }}
                               onDragLeave={(e) => {
@@ -718,8 +730,8 @@ const TimelineTable = ({
                                       })
                                     ) : (
                                       <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${vacancyMessage?.severity === 'critical' ? 'text-red-600 font-semibold bg-red-50' :
-                                          vacancyMessage?.severity === 'warning' ? 'text-yellow-600 font-medium bg-yellow-50' :
-                                            canEdit ? 'text-gray-600 font-medium' : 'text-gray-400'
+                                          vacancyMessage?.severity === 'warning' ? 'text-amber-600 font-medium bg-amber-50' :
+                                            canEdit ? 'text-sky-700 font-medium bg-sky-50/50' : 'text-gray-400'
                                         } transition-colors rounded px-2`}>
                                         {vacancyMessage ? (
                                           vacancyMessage.message

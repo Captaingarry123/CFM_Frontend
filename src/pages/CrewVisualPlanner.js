@@ -580,19 +580,56 @@ const CrewVisualPlanner = () => {
       }}
       sidebarOpen={sidebarOpen}
       header={
-        <div className="flex items-center justify-between py-3">
+        <div className="flex items-center justify-between gap-4 py-3">
           <div className="flex items-center">
             <img
               src="/Crewdex.png?v=1"
               alt="Crewdex Logo"
-              className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+              className="h-8 w-8 sm:h-10 sm:w-10 bg-white rounded-xl shadow-sm mr-2 sm:mr-3 p-1"
             />
-            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Crew Visual Planner</h1>
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-sky-500">Client Planning Workspace</p>
+              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Crew Visual Planner</h1>
+            </div>
+          </div>
+          <div className="hidden md:inline-flex items-center gap-2 rounded-full border border-sky-100 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-700">
+            <Calendar className="h-4 w-4" />
+            Live crew rotation planning
           </div>
         </div>
       }
     >
-      <div className="space-y-4" style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <div className="space-y-5" style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+        <div className="rounded-[24px] border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-cyan-50 px-5 py-5 shadow-[0_18px_40px_rgba(14,165,233,0.08)]">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-500">Crew Operations</p>
+              <h2 className="text-2xl font-bold text-slate-900">Plan vessel rotations with a cleaner visual workflow.</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+                Filter vessels, review available crew, and manage timeline assignments from one client-friendly planner dashboard.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Vessels</p>
+                <p className="mt-1 text-xl font-bold text-slate-900">{vessels.length}</p>
+              </div>
+              <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Ranks</p>
+                <p className="mt-1 text-xl font-bold text-slate-900">{ranks.length}</p>
+              </div>
+              <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Rotations</p>
+                <p className="mt-1 text-xl font-bold text-slate-900">{filteredRotations.length}</p>
+              </div>
+              <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Crew Pool</p>
+                <p className="mt-1 text-xl font-bold text-slate-900">{crewPool.length}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Legend */}
         <div className="flex justify-end">
           <PlannerLegend />
@@ -623,7 +660,7 @@ const CrewVisualPlanner = () => {
 
         {/* Available Crew Pool - Top Section */}
         {crewPoolLoading ? (
-          <Card>
+          <Card className="border border-sky-100 shadow-[0_16px_36px_rgba(14,165,233,0.08)]">
             <div className="p-4 text-center">
               <Loading />
               <p className="text-sm text-gray-500 mt-2">Loading crew pool...</p>
@@ -644,7 +681,7 @@ const CrewVisualPlanner = () => {
             canEdit={canEdit}
           />
         ) : (
-          <Card>
+          <Card className="border border-sky-100 shadow-[0_16px_36px_rgba(14,165,233,0.08)]">
             <div className="p-4 text-center">
               <p className="text-sm text-gray-500 mb-2">
                 {canEdit ? 'No crew members available' : 'No crew members found'}

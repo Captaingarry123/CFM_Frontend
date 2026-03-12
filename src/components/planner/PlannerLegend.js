@@ -9,7 +9,7 @@ const PlannerLegend = () => {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+        className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-2 text-sm font-semibold text-sky-700 shadow-sm transition-colors hover:bg-sky-50"
         title="Show Legend"
       >
         <Info className="h-4 w-4" />
@@ -19,12 +19,15 @@ const PlannerLegend = () => {
   }
 
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-gray-900">Color & Icon Legend</h3>
+    <Card className="border border-sky-100 p-4 shadow-[0_16px_36px_rgba(14,165,233,0.08)]">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-500">Planner Guide</p>
+          <h3 className="font-semibold text-gray-900">Color & Icon Legend</h3>
+        </div>
         <button
           onClick={() => setIsOpen(false)}
-          className="text-gray-400 hover:text-gray-600"
+          className="rounded-full p-2 text-gray-400 transition-colors hover:bg-sky-50 hover:text-sky-700"
         >
           <X className="h-4 w-4" />
         </button>

@@ -1461,6 +1461,38 @@ const ClientPortal = () => {
         return shortlistedCrew.some(crew => crew._id === crewId);
     };
 
+    const getCrewDisplayStatus = (row) => {
+        if (isCrewAssigned(row._id)) {
+            return {
+                label: 'Assigned',
+                tone: 'Assigned',
+                icon: Anchor
+            };
+        }
+
+        if (hasBookingRequest(row._id)) {
+            return {
+                label: 'Booking Sent',
+                tone: 'Booking',
+                icon: Calendar
+            };
+        }
+
+        if (isShortlisted(row._id)) {
+            return {
+                label: 'Shortlisted',
+                tone: 'Shortlisted',
+                icon: Heart
+            };
+        }
+
+        return {
+            label: 'Available',
+            tone: 'Available',
+            icon: CheckCircle
+        };
+    };
+
     // Table columns definition for crew table
     const crewTableColumns = [
         {
@@ -1473,24 +1505,24 @@ const ClientPortal = () => {
                 const isHighlighted = highlightIdStr === crewIdStr;
 
                 return (
-                    <div className="flex items-center">
-                        <div className="mr-4">
-                            <div className="text-xs font-bold text-gray-600">
+                    <div className={styles.tableCrewCell}>
+                        <div className={styles.tableCrewIdentity}>
+                            <div className={styles.tableCrewId}>
                                 ID: {row.crewId || (row._id ? row._id.toString().substring(18, 24).toUpperCase() : 'N/A')}
                             </div>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <div className="text-sm font-medium text-gray-900">{row.fullName}</div>
+                        <div className={styles.tableCrewDetails}>
+                            <div className={styles.tableCrewNameRow}>
+                                <div className={styles.tableCrewName}>{row.fullName}</div>
                                 {pendingContractUploads[row._id] && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white border border-red-700 animate-pulse" title="Contract document and flight booking request required">
+                                    <span className={styles.tableUrgentBadge} title="Contract document and flight booking request required">
                                         ⚠️ URGENT
                                     </span>
                                 )}
                             </div>
-                            <div className="text-sm text-gray-500">{row.currentLocation}</div>
+                            <div className={styles.tableCrewMeta}>{row.currentLocation || 'Location unavailable'}</div>
                             {pendingContractUploads[row._id] && (
-                                <div className="text-xs text-red-600 font-semibold mt-1">
+                                <div className={styles.tableUrgentText}>
                                     📄 Contract & Flight Booking Required
                                 </div>
                             )}
@@ -1504,9 +1536,9 @@ const ClientPortal = () => {
             label: 'Available Date',
             sortable: true,
             render: (value) => (
-                <div className="flex items-center">
-                    <Calendar className="h-4 w-4 mr-2 text-purple-500" />
-                    <span className="text-sm text-gray-900">{formatDate(value)}</span>
+                <div className={styles.tableInfoPill}>
+                    <Calendar className={styles.tableInfoIcon} />
+                    <span>{formatDate(value)}</span>
                 </div>
             )
         },
@@ -1516,9 +1548,9 @@ const ClientPortal = () => {
             label: 'vessel Type',
             sortable: true,
             render: (value, row) => (
-                <div className="flex items-center">
-                    <Ship className="h-4 w-4 mr-2 text-orange-500" />
-                    <span className="text-sm text-gray-900">
+                <div className={styles.tableInfoPill}>
+                    <Ship className={styles.tableInfoIcon} />
+                    <span className={styles.tableVesselText}>
                         {row.preferredVesselType || row.vesselType || 'Any'}
                     </span>
                 </div>
@@ -1530,29 +1562,15 @@ const ClientPortal = () => {
             sortable: false,
             align: 'center',
             render: (value, row) => {
-                const isAssigned = isCrewAssigned(row._id);
-                const hasBooking = hasBookingRequest(row._id);
-                const isShortlistedCrew = isShortlisted(row._id);
+                const status = getCrewDisplayStatus(row);
+                const StatusIcon = status.icon;
 
                 return (
-                    <div className="flex items-center justify-center">
-                        {isAssigned ? (
-                            <div className="flex items-center justify-center" title="Assigned">
-                                <Anchor className="h-5 w-5 text-blue-600" />
-                            </div>
-                        ) : hasBooking ? (
-                            <div className="flex items-center justify-center" title="Booking Request Sent">
-                                <Calendar className="h-5 w-5 text-orange-600" />
-                            </div>
-                        ) : isShortlistedCrew ? (
-                            <div className="flex items-center justify-center" title="Shortlisted">
-                                <Heart className="h-5 w-5 text-red-600 fill-current" />
-                            </div>
-                        ) : (
-                            <div className="flex items-center justify-center" title="Available">
-                                <CheckCircle className="h-5 w-5 text-green-600" />
-                            </div>
-                        )}
+                    <div className={styles.tableStatusWrap}>
+                        <span className={`${styles.tableStatusBadge} ${styles[`tableStatus${status.tone}`]}`} title={status.label}>
+                            <StatusIcon className={styles.tableStatusIcon} />
+                            {status.label}
+                        </span>
                     </div>
                 );
             }
@@ -1563,16 +1581,16 @@ const ClientPortal = () => {
             sortable: false,
             align: 'center',
             render: (value, row) => (
-                <div className="flex items-center justify-center gap-1.5">
+                <div className={styles.tableActions}>
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             handleViewDetails(row._id);
                         }}
-                        className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                        className={`${styles.tableActionButton} ${styles.tableActionPrimary}`}
                         title="View Details"
                     >
-                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        <Eye className={styles.tableActionIcon} />
                         View
                     </button>
                     <button
@@ -1580,13 +1598,13 @@ const ClientPortal = () => {
                             e.stopPropagation();
                             handleShortlist(row._id);
                         }}
-                        className={`inline-flex items-center px-2 py-1 border text-xs font-medium rounded-md transition-colors ${isShortlisted(row._id)
-                            ? 'border-red-300 text-red-700 bg-red-50 hover:bg-red-100'
-                            : 'border-gray-300 text-gray-700 bg-gray-50 hover:bg-gray-100'
+                        className={`${styles.tableActionButton} ${isShortlisted(row._id)
+                            ? styles.tableActionDanger
+                            : styles.tableActionSecondary
                             }`}
                         title={isShortlisted(row._id) ? 'Remove from Shortlist' : 'Add to Shortlist'}
                     >
-                        <Heart className={`h-3.5 w-3.5 mr-1 ${isShortlisted(row._id) ? 'fill-current' : ''}`} />
+                        <Heart className={`${styles.tableActionIcon} ${isShortlisted(row._id) ? styles.tableActionFilledIcon : ''}`} />
                         {isShortlisted(row._id) ? 'Remove' : 'Shortlist'}
                     </button>
                     {(() => {
@@ -1598,13 +1616,13 @@ const ClientPortal = () => {
                                     handleBooking(row._id);
                                 }}
                                 disabled={!!existingBooking}
-                                className={`inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md transition-colors ${existingBooking
-                                    ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                    : 'text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'
+                                className={`${styles.tableActionButton} ${existingBooking
+                                    ? styles.tableActionMuted
+                                    : styles.tableActionSuccess
                                     }`}
                                 title={existingBooking ? `Booking request already sent (Status: ${existingBooking.status})` : 'Book this candidate'}
                             >
-                                <Calendar className="h-3.5 w-3.5 mr-1" />
+                                <Calendar className={styles.tableActionIcon} />
                                 {existingBooking ? 'Sent' : 'Booking'}
                             </button>
                         );
@@ -1804,6 +1822,27 @@ const ClientPortal = () => {
         }
     ];
 
+    const requestCount = Array.isArray(requestHistory) ? requestHistory.length : 0;
+    const approvedCount = Array.isArray(requestHistory)
+        ? requestHistory.filter((request) => request.status === 'approved').length
+        : 0;
+    const activeFiltersCount = Object.values(filters).filter(Boolean).length;
+    const activeTabLabel = activeTab === 'shortlisted'
+        ? 'Shortlisted Crew'
+        : activeTab === 'requests'
+            ? 'Request Pipeline'
+            : 'All Crew';
+    const activeTabDescription = activeTab === 'shortlisted'
+        ? 'Review your saved candidates and move the right people into the hiring pipeline.'
+        : activeTab === 'requests'
+            ? 'Track every request, follow its status, and stay aligned with the hiring process.'
+            : 'Browse available crew profiles, compare candidates, and start requests faster.';
+    const currentResultCount = activeTab === 'shortlisted'
+        ? shortlistedCrew.length
+        : activeTab === 'requests'
+            ? requestCount
+            : total;
+
     return (
         <PageLayout
             sidebarComponent={ClientSidebar}
@@ -1816,75 +1855,104 @@ const ClientPortal = () => {
             }}
             sidebarOpen={sidebarOpen}
             header={
-                <div className="flex items-center py-3">
-                    <img
-                        src="/Crewdex.png?v=1"
-                        alt="Crewdex Logo"
-                        className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
-                    />
-                    <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Client Portal</h1>
+                <div className={styles.pageHeader}>
+                    <div className={styles.pageHeaderBrand}>
+                        <img
+                            src="/Crewdex.png?v=1"
+                            alt="Crewdex Logo"
+                            className={styles.pageHeaderLogo}
+                        />
+                        <div>
+                            <h1 className={styles.pageHeaderTitle}>Client Portal</h1>
+                        </div>
+                    </div>
+                    <div className={styles.pageHeaderStatus}>
+                        Live crew hiring overview
+                    </div>
                 </div>
             }
             className="client-portal-container page-layout-stable"
         >
             <div className={styles.clientPortalContainer}>
-                {/* Stats Bar */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                    <Card className="hover:shadow-lg transition-shadow duration-200">
-                        <div className="flex items-center">
-                            <div className="p-1 bg-blue-100 rounded-lg">
-                                <Users className="h-3 w-3 text-blue-600" />
-                            </div>
-                            <div className="ml-2">
-                                <p className="text-xs font-medium text-gray-600">Available Crew</p>
-                                <p className="text-lg font-semibold text-gray-900">{total}</p>
-                            </div>
-                        </div>
-                    </Card>
-                    <Card className="hover:shadow-lg transition-shadow duration-200">
-                        <div className="flex items-center">
-                            <div className="p-1 bg-pink-100 rounded-lg">
-                                <Heart className="h-3 w-3 text-pink-600" />
-                            </div>
-                            <div className="ml-2">
-                                <p className="text-xs font-medium text-gray-600">Shortlisted</p>
-                                <p className="text-lg font-semibold text-gray-900">{shortlistedCrew.length}</p>
-                            </div>
-                        </div>
-                    </Card>
-                    <Card className="hover:shadow-lg transition-shadow duration-200">
-                        <div className="flex items-center">
-                            <div className="p-1 bg-green-100 rounded-lg">
-                                <MessageSquare className="h-3 w-3 text-green-600" />
-                            </div>
-                            <div className="ml-2">
-                                <p className="text-xs font-medium text-gray-600">Requests Sent</p>
-                                <p className="text-lg font-semibold text-gray-900">{Array.isArray(requestHistory) ? requestHistory.length : 0}</p>
-                            </div>
-                        </div>
-                    </Card>
-                    <Card className="hover:shadow-lg transition-shadow duration-200">
-                        <div className="flex items-center">
-                            <div className="p-1 bg-purple-100 rounded-lg">
-                                <CheckCircle className="h-3 w-3 text-purple-600" />
-                            </div>
-                            <div className="ml-2">
-                                <p className="text-xs font-medium text-gray-600">Approved</p>
-                                <p className="text-lg font-semibold text-gray-900">
-                                    {Array.isArray(requestHistory) ? requestHistory.filter(r => r.status === 'approved').length : 0}
-                                </p>
-                            </div>
-                        </div>
-                    </Card>
-                </div>
+                <section className={styles.heroSection}>
+                    <div className={styles.heroContent}>
+                        <p className={styles.heroEyebrow}>Crew sourcing workspace</p>
+                        <h2 className={styles.heroTitle}>Find, shortlist, and manage hiring requests from one clean dashboard.</h2>
+                        <p className={styles.heroDescription}>
+                            Track crew availability, review candidates faster, and keep every client request visible in a single workflow.
+                        </p>
+                    </div>
+                </section>
 
-                {/* Search and Filters - Single Row */}
-                <Card padding={false}>
-                    <div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
-                            {/* Vessel Type Dropdown */}
+                <section className={styles.statsLayout}>
+                    <div className={styles.statSurface}>
+                        <div className={`${styles.statIconWrap} ${styles.statBlue}`}>
+                            <Users className={styles.statIcon} />
+                        </div>
+                        <div>
+                            <p className={styles.statLabel}>Available Crew</p>
+                            <p className={styles.statValue}>{total}</p>
+                            <p className={styles.statMeta}>Profiles ready for review</p>
+                        </div>
+                    </div>
+                    <div className={styles.statSurface}>
+                        <div className={`${styles.statIconWrap} ${styles.statPink}`}>
+                            <Heart className={styles.statIcon} />
+                        </div>
+                        <div>
+                            <p className={styles.statLabel}>Shortlisted</p>
+                            <p className={styles.statValue}>{shortlistedCrew.length}</p>
+                            <p className={styles.statMeta}>Saved candidates to revisit</p>
+                        </div>
+                    </div>
+                    <div className={styles.statSurface}>
+                        <div className={`${styles.statIconWrap} ${styles.statGreen}`}>
+                            <MessageSquare className={styles.statIcon} />
+                        </div>
+                        <div>
+                            <p className={styles.statLabel}>Requests Sent</p>
+                            <p className={styles.statValue}>{requestCount}</p>
+                            <p className={styles.statMeta}>Requests currently in pipeline</p>
+                        </div>
+                    </div>
+                    <div className={styles.statSurface}>
+                        <div className={`${styles.statIconWrap} ${styles.statPurple}`}>
+                            <CheckCircle className={styles.statIcon} />
+                        </div>
+                        <div>
+                            <p className={styles.statLabel}>Approved</p>
+                            <p className={styles.statValue}>{approvedCount}</p>
+                            <p className={styles.statMeta}>Requests approved for action</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section className={styles.filterSurface}>
+                    <div className={styles.filterHeader}>
+                        <div>
+                            <p className={styles.sectionEyebrow}>Search & filters</p>
+                        </div>
+                        {activeFiltersCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setFilters({
+                                        search: '',
+                                        vesselType: '',
+                                        availabilityDate: ''
+                                    });
+                                    setCurrentPage(1);
+                                }}
+                                className={styles.clearFiltersButton}
+                            >
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
+                    <div className={styles.filtersLayout}>
+                        <div className={styles.filterField}>
+                            <label className={styles.filterLabel}>Vessel Type</label>
                             <Dropdown
-                                // label="Vessel Type"
                                 value={filters.vesselType}
                                 onChange={(value) => handleFilterChange('vesselType', value)}
                                 placeholder="All Vessel Types"
@@ -1897,81 +1965,94 @@ const ClientPortal = () => {
                                 ]}
                                 className="w-full"
                             />
+                        </div>
 
-                            {/* Availability Date */}
-                            <div className="relative dateInputWrapper">
+                        <div className={styles.filterField}>
+                            <label className={styles.filterLabel}>Available From</label>
+                            <div className={styles.filterInputWrap}>
+                                <Calendar className={styles.filterInputIcon} />
                                 <input
                                     type="date"
                                     placeholder="mm/dd/yyyy"
                                     value={filters.availabilityDate}
                                     onChange={(e) => handleFilterChange('availabilityDate', e.target.value)}
-                                    className="w-full pl-3 pr-10 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-gray-400 transition-colors duration-200 date-input-responsive"
+                                    className={styles.filterInput}
                                 />
                             </div>
+                        </div>
 
-                            {/* Search Bar */}
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none z-10" />
+                        <div className={styles.filterField}>
+                            <label className={styles.filterLabel}>Search Crew</label>
+                            <div className={styles.filterInputWrap}>
+                                <Search className={styles.filterInputIcon} />
                                 <input
                                     type="text"
-                                    placeholder="Search..."
+                                    placeholder="Search by name, vessel, or skill"
                                     value={filters.search}
                                     onChange={(e) => handleFilterChange('search', e.target.value)}
-                                    className="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full appearance-none hover:border-gray-400 transition-colors duration-200"
+                                    className={styles.filterInput}
                                 />
                             </div>
                         </div>
                     </div>
-                </Card>
+                </section>
 
-                {/* Crew Table */}
-                <div className="mb-3">
-                    {/* Tab Switcher */}
-                    <Card className="mb-3" padding={false}>
-                        <div className="border-b border-gray-200">
-                            <nav className="flex space-x-1 px-4">
+                <section className={styles.resultsSection}>
+                    <div className={styles.tabsSurface}>
+                        <div className={styles.tabsHeader}>
+                            <div className={styles.tabButtonGroup}>
                                 <button
                                     onClick={() => {
                                         setSearchParams({});
                                         setCurrentPage(1);
                                     }}
-                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'all'
-                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                        }`}
+                                    className={`${styles.tabButton} ${activeTab === 'all' ? styles.tabButtonActive : ''}`}
                                 >
-                                    All Crew ({total})
+                                    All Crew
+                                    <span className={styles.tabCount}>{total}</span>
                                 </button>
                                 <button
                                     onClick={() => {
                                         setSearchParams({ tab: 'shortlisted' });
                                         setCurrentPage(1);
                                     }}
-                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'shortlisted'
-                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                        }`}
+                                    className={`${styles.tabButton} ${activeTab === 'shortlisted' ? styles.tabButtonActive : ''}`}
                                 >
-                                    Shortlisted ({shortlistedCrew.length})
+                                    Shortlisted
+                                    <span className={styles.tabCount}>{shortlistedCrew.length}</span>
                                 </button>
                                 <button
                                     onClick={() => {
                                         setSearchParams({ tab: 'requests' });
                                         setCurrentPage(1);
                                     }}
-                                    className={`py-3 px-4 text-sm font-semibold border-b-2 transition-all duration-200 ${activeTab === 'requests'
-                                        ? 'border-primary-500 text-primary-600 bg-primary-50'
-                                        : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                                        }`}
+                                    className={`${styles.tabButton} ${activeTab === 'requests' ? styles.tabButtonActive : ''}`}
                                 >
-                                    My Requests ({requestHistory.length})
+                                    My Requests
+                                    <span className={styles.tabCount}>{requestCount}</span>
                                 </button>
-                            </nav>
+                            </div>
+                            <div className={styles.tabsMeta}>
+                                {currentResultCount} items in view
+                            </div>
                         </div>
-                    </Card>
+                    </div>
 
-                    {/* Main Content */}
-                    <div className="w-full">
+                    <div className={styles.contentSurface}>
+                        <div className={styles.contentHeader}>
+                            <div>
+                                <p className={styles.sectionEyebrow}>Current workspace</p>
+                                <h3 className={styles.sectionTitle}>{activeTabLabel}</h3>
+                                <p className={styles.contentDescription}>{activeTabDescription}</p>
+                            </div>
+                            {activeFiltersCount > 0 && (
+                                <div className={styles.filterBadge}>
+                                    {activeFiltersCount} active filter{activeFiltersCount > 1 ? 's' : ''}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className={styles.contentBody}>
                         {loading ? (
                             <div className="bg-white rounded-lg shadow">
                                 <div className="p-12 text-center">
@@ -2022,6 +2103,7 @@ const ClientPortal = () => {
                                     <Table
                                         columns={crewTableColumns}
                                         data={getDisplayedCrews()}
+                                        className={styles.clientPortalTable}
                                         emptyMessage="No crew members found"
                                         onRowClick={(row) => handleViewDetails(row._id)}
                                         headerBgColor="#00AADB"
@@ -2037,6 +2119,7 @@ const ClientPortal = () => {
                                 <Table
                                     columns={requestTableColumns}
                                     data={Array.isArray(requestHistory) ? requestHistory : []}
+                                    className={styles.clientPortalTable}
                                     emptyMessage={
                                         <div className="text-center py-8">
                                             <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />
@@ -2047,8 +2130,9 @@ const ClientPortal = () => {
                                 />
                             </Card>
                         )}
+                        </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Pagination - Show for All Crew tab when there are more items than limit */}
                 {activeTab === 'all' && total > limit && (

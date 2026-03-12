@@ -32,6 +32,7 @@ import { useNavigate } from 'react-router-dom';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
+import './AdminRequests.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
@@ -1165,7 +1166,7 @@ const AdminRequests = () => {
                                         e.stopPropagation();
                                         handleDownloadContract(row.requestWithContract._id, row.crewId, row.contractData.name, row.crewName, row.useRequestSpecific);
                                     }}
-                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                    className="premium-action-btn btn-blue py-1 px-2"
                                     title={`Download Contract for ${row.crewName || 'Crew'}`}
                                 >
                                     <Download className="h-3 w-3 mr-0.5" />
@@ -1176,7 +1177,7 @@ const AdminRequests = () => {
                                         e.stopPropagation();
                                         handleViewContract(row.requestWithContract._id, row.crewId, row.useRequestSpecific);
                                     }}
-                                    className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700 transition-colors"
+                                    className="premium-action-btn btn-green py-1 px-2"
                                     title={`View Contract for ${row.crewName || 'Crew'}`}
                                 >
                                     <Eye className="h-3 w-3 mr-0.5" />
@@ -1223,9 +1224,9 @@ const AdminRequests = () => {
                                                             handleApproveToView(request._id);
                                                         }}
                                                         disabled={approveDisabled}
-                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
+                                                        className={`premium-action-btn ${approveDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                : 'text-white bg-blue-600 hover:bg-blue-700'
+                                                                : 'btn-blue'
                                                             }`}
                                                         title="Approve to View Documents"
                                                     >
@@ -1243,9 +1244,9 @@ const AdminRequests = () => {
                                                             handleScheduleMeeting(request);
                                                         }}
                                                         disabled={meetingDisabled}
-                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${meetingDisabled
+                                                        className={`premium-action-btn ${meetingDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                : 'text-white bg-purple-600 hover:bg-purple-700'
+                                                                : 'btn-purple'
                                                             }`}
                                                         title="Schedule Interview Meeting"
                                                     >
@@ -1263,9 +1264,9 @@ const AdminRequests = () => {
                                                             handleRequestContract(request._id);
                                                         }}
                                                         disabled={contractDisabled}
-                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${contractDisabled
+                                                        className={`premium-action-btn ${contractDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                : 'text-white bg-yellow-600 hover:bg-yellow-700'
+                                                                : 'btn-yellow'
                                                             }`}
                                                         title="Request Contract Upload"
                                                     >
@@ -1294,9 +1295,9 @@ const AdminRequests = () => {
                                                             handleApproveFlightRequest(flightRequest._id, request._id);
                                                         }}
                                                         disabled={approveDisabled}
-                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${approveDisabled
+                                                        className={`premium-action-btn ${approveDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                : 'text-white bg-green-600 hover:bg-green-700'
+                                                                : 'btn-green'
                                                             }`}
                                                         title="Approve Flight Request"
                                                     >
@@ -1317,9 +1318,9 @@ const AdminRequests = () => {
                                                             handleRequestVesselAssignment(request._id);
                                                         }}
                                                         disabled={vesselDisabled}
-                                                        className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors ${vesselDisabled
+                                                        className={`premium-action-btn ${vesselDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
-                                                                : 'text-white bg-blue-600 hover:bg-blue-700'
+                                                                : 'btn-blue'
                                                             }`}
                                                         title="Request Client to Assign Vessel"
                                                     >
@@ -1336,7 +1337,7 @@ const AdminRequests = () => {
                                                             e.stopPropagation();
                                                             handleRespond(request);
                                                         }}
-                                                        className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors"
+                                                        className="premium-action-btn btn-green"
                                                         title="Respond to Request"
                                                     >
                                                         <Edit className="h-3 w-3 mr-1" />
@@ -1351,7 +1352,7 @@ const AdminRequests = () => {
                                                         e.stopPropagation();
                                                         handleViewDetails(request._id);
                                                     }}
-                                                    className="inline-flex items-center px-2 sm:px-3 py-1 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                                    className="premium-action-btn btn-blue"
                                                     title={`View ${request.requestType} Details`}
                                                 >
                                                     <Eye className="h-3 w-3 mr-1" />
@@ -1406,169 +1407,149 @@ const AdminRequests = () => {
                         {/* Bar to Respond Section - REMOVED - All buttons now in Actions column */}
 
                         {/* Stats Bar */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
-                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-blue-50/40 to-blue-100/70 shadow-sm ring-1 ring-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-blue-200/40 blur-2xl" />
-                                <div className="relative flex h-full items-center justify-between">
-                                    <div className="flex items-center">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-blue-100">
-                                            <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
-                                        </div>
-                                        <div className="ml-2">
-                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Total Requests</p>
-                                            <p className="text-lg font-bold leading-tight text-slate-900">{total}</p>
-                                        </div>
+                        <div className="requests-stats-grid">
+                            <div className="requests-stats-card stats-blue group">
+                                <div className="flex items-center">
+                                    <div className="requests-stats-icon">
+                                        <MessageSquare className="h-6 w-6 text-blue-600" />
                                     </div>
-                                    <span className="whitespace-nowrap rounded-full bg-blue-600/10 px-1.5 py-1 text-[10px] font-semibold text-blue-700">All</span>
+                                    <div className="ml-4">
+                                        <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Requests</p>
+                                        <p className="text-2xl font-bold text-blue-900">{total}</p>
+                                    </div>
                                 </div>
-                            </Card>
+                                <span className="px-3 py-1 rounded-full bg-blue-100/50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">All</span>
+                            </div>
 
-                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-yellow-50/40 to-amber-100/80 shadow-sm ring-1 ring-yellow-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-yellow-200/40 blur-2xl" />
-                                <div className="relative flex h-full items-center justify-between">
-                                    <div className="flex items-center">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-yellow-100">
-                                            <Clock className="h-3.5 w-3.5 text-yellow-600" />
-                                        </div>
-                                        <div className="ml-2">
-                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Pending</p>
-                                            <p className="text-lg font-bold leading-tight text-slate-900">
-                                                {requests.filter(r => r.status === 'pending').length}
-                                            </p>
-                                        </div>
+                            <div className="requests-stats-card stats-yellow group">
+                                <div className="flex items-center">
+                                    <div className="requests-stats-icon">
+                                        <Clock className="h-6 w-6 text-yellow-600" />
                                     </div>
-                                    <span className="whitespace-nowrap rounded-full bg-yellow-600/10 px-1.5 py-1 text-[10px] font-semibold text-yellow-700">Review</span>
+                                    <div className="ml-4">
+                                        <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending</p>
+                                        <p className="text-2xl font-bold text-yellow-900">
+                                            {requests.filter(r => r.status === 'pending').length}
+                                        </p>
+                                    </div>
                                 </div>
-                            </Card>
+                                <span className="px-3 py-1 rounded-full bg-yellow-100/50 text-yellow-700 text-[10px] font-bold uppercase tracking-wider">Review</span>
+                            </div>
 
-                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-emerald-50/40 to-green-100/80 shadow-sm ring-1 ring-green-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-green-200/40 blur-2xl" />
-                                <div className="relative flex h-full items-center justify-between">
-                                    <div className="flex items-center">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-green-100">
-                                            <Check className="h-3.5 w-3.5 text-green-600" />
-                                        </div>
-                                        <div className="ml-2">
-                                            <p className="text-sm font-semibold leading-tight text-slate-700 whitespace-nowrap">Approved to View</p>
-                                            <p className="text-lg font-bold leading-tight text-slate-900">
-                                                {requests.filter(r => r.status === 'approved_to_view').length}
-                                            </p>
-                                        </div>
+                            <div className="requests-stats-card stats-emerald group">
+                                <div className="flex items-center">
+                                    <div className="requests-stats-icon">
+                                        <Check className="h-6 w-6 text-emerald-600" />
                                     </div>
-                                    <span className="whitespace-nowrap rounded-full bg-green-600/10 px-1.5 py-1 text-[10px] font-semibold text-green-700">Visible</span>
+                                    <div className="ml-4">
+                                        <p className="text-sm font-semibold text-emerald-900/60 uppercase tracking-tight">Approved</p>
+                                        <p className="text-2xl font-bold text-emerald-900">
+                                            {requests.filter(r => r.status === 'approved_to_view').length}
+                                        </p>
+                                    </div>
                                 </div>
-                            </Card>
+                                <span className="px-3 py-1 rounded-full bg-emerald-100/50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">Visible</span>
+                            </div>
 
-                            <Card className="relative h-[84px] overflow-hidden border-0 bg-gradient-to-br from-white via-rose-50/40 to-red-100/80 shadow-sm ring-1 ring-red-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                                <div className="absolute right-0 top-0 h-14 w-14 translate-x-4 -translate-y-4 rounded-full bg-red-200/40 blur-2xl" />
-                                <div className="relative flex h-full items-center justify-between">
-                                    <div className="flex items-center">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm ring-1 ring-red-100">
-                                            <X className="h-3.5 w-3.5 text-red-600" />
-                                        </div>
-                                        <div className="ml-2">
-                                            <p className="text-[15px] font-semibold leading-tight text-slate-700 whitespace-nowrap">Rejected</p>
-                                            <p className="text-lg font-bold leading-tight text-slate-900">
-                                                {requests.filter(r => r.status === 'rejected').length}
-                                            </p>
-                                        </div>
+                            <div className="requests-stats-card stats-rose group">
+                                <div className="flex items-center">
+                                    <div className="requests-stats-icon">
+                                        <X className="h-6 w-6 text-rose-600" />
                                     </div>
-                                    <span className="whitespace-nowrap rounded-full bg-red-600/10 px-1.5 py-1 text-[10px] font-semibold text-red-700">Alert</span>
+                                    <div className="ml-4">
+                                        <p className="text-sm font-semibold text-rose-900/60 uppercase tracking-tight">Rejected</p>
+                                        <p className="text-2xl font-bold text-rose-900">
+                                            {requests.filter(r => r.status === 'rejected').length}
+                                        </p>
+                                    </div>
                                 </div>
-                            </Card>
+                                <span className="px-3 py-1 rounded-full bg-rose-100/50 text-rose-700 text-[10px] font-bold uppercase tracking-wider">Alert</span>
+                            </div>
                         </div>
 
                         {/* Filters */}
-                        <div className="mb-3 rounded-2xl border border-slate-200/70 bg-white/95 shadow-sm">
-                            <div className="p-3">
-                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end space-y-3 lg:space-y-0 mb-3">
-                                    {/* Actions */}
-                                    <div className="flex space-x-2">
-                                    </div>
-                                </div>
-                                
-                                {/* Search and Filters - Single Row */}
-                                <div className="flex flex-wrap gap-2 sm:gap-4 items-center w-full">
-                                    <div className="w-full sm:w-auto min-w-[150px]">
-                                        <Dropdown
-                                            value={filters.status}
-                                            onChange={(value) => handleFilterChange('status', value)}
-                                            placeholder="All Status"
-                                            options={[
-                                                { label: 'All Status', value: '' },
-                                                ...STATUS_OPTIONS.map(status => ({
-                                                    label: status.label,
-                                                    value: status.value
-                                                }))
-                                            ]}
-                                            className="w-full"
-                                        />
-                                    </div>
+                        <div className="requests-filter-bar flex flex-col md:flex-row items-center gap-4">
+                            <div className="w-full md:w-48">
+                                <Dropdown
+                                    value={filters.status}
+                                    onChange={(value) => handleFilterChange('status', value)}
+                                    placeholder="All Status"
+                                    options={[
+                                        { label: 'All Status', value: '' },
+                                        ...STATUS_OPTIONS.map(status => ({
+                                            label: status.label,
+                                            value: status.value
+                                        }))
+                                    ]}
+                                    className="w-full"
+                                />
+                            </div>
 
-                                    <div className="w-full sm:w-auto min-w-[150px]">
-                                        <Dropdown
-                                            value={filters.requestType}
-                                            onChange={(value) => handleFilterChange('requestType', value)}
-                                            placeholder="All Types"
-                                            options={[
-                                                { label: 'All Types', value: '' },
-                                                { label: 'Interview Request', value: 'Interview Request' },
-                                                { label: 'Booking Request', value: 'Booking Request' },
-                                                { label: 'Hold Candidate', value: 'Hold Candidate' },
-                                                { label: 'More Information', value: 'More Information' }
-                                            ]}
-                                            className="w-full"
-                                        />
-                                    </div>
+                            <div className="w-full md:w-48">
+                                <Dropdown
+                                    value={filters.requestType}
+                                    onChange={(value) => handleFilterChange('requestType', value)}
+                                    placeholder="All Types"
+                                    options={[
+                                        { label: 'All Types', value: '' },
+                                        { label: 'Interview Request', value: 'Interview Request' },
+                                        { label: 'Booking Request', value: 'Booking Request' },
+                                        { label: 'Hold Candidate', value: 'Hold Candidate' },
+                                        { label: 'More Information', value: 'More Information' }
+                                    ]}
+                                    className="w-full"
+                                />
+                            </div>
 
-                                    <div className="w-full sm:w-auto min-w-[150px]">
-                                        <Dropdown
-                                            value={filters.urgency}
-                                            onChange={(value) => handleFilterChange('urgency', value)}
-                                            placeholder="All Urgency"
-                                            options={[
-                                                { label: 'All Urgency', value: '' },
-                                                { label: 'Normal', value: 'normal' },
-                                                { label: 'Urgent', value: 'urgent' },
-                                                { label: 'ASAP', value: 'asap' }
-                                            ]}
-                                            className="w-full"
-                                        />
-                                    </div>
+                            <div className="w-full md:w-48">
+                                <Dropdown
+                                    value={filters.urgency}
+                                    onChange={(value) => handleFilterChange('urgency', value)}
+                                    placeholder="All Urgency"
+                                    options={[
+                                        { label: 'All Urgency', value: '' },
+                                        { label: 'Normal', value: 'normal' },
+                                        { label: 'Urgent', value: 'urgent' },
+                                        { label: 'ASAP', value: 'asap' }
+                                    ]}
+                                    className="w-full"
+                                />
+                            </div>
 
-                                    {/* Search */}
-                                    <div className="relative min-w-[200px] flex-1">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search requests..."
-                                            value={filters.search}
-                                            onChange={(e) => handleFilterChange('search', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
-                                        />
-                                    </div>
-                                </div>
+                            <div className="relative flex-1 w-full">
+                                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
+                                <input
+                                    type="text"
+                                    placeholder="Search requests..."
+                                    value={filters.search}
+                                    onChange={(e) => handleFilterChange('search', e.target.value)}
+                                    className="premium-search-input"
+                                />
                             </div>
                         </div>
 
                         {/* Requests Table */}
-                        <Card className="overflow-hidden">
-                            <div className="px-4 py-2 border-b border-gray-200">
-                                <h3 className="text-sm font-medium text-gray-900">Client Requests</h3>
+                        <Card className="overflow-hidden mt-6">
+                            <div className="premium-requests-table-container">
+                                <Table
+                                    columns={requestTableColumns}
+                                    data={getTableData()}
+                                    emptyMessage={
+                                        <div className="flex flex-col items-center py-16 bg-white rounded-2xl">
+                                            <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
+                                                <MessageSquare className="h-8 w-8 text-slate-300" />
+                                            </div>
+                                            <p className="text-slate-500 font-medium text-lg">No requests found</p>
+                                            <p className="text-slate-400 text-sm mt-1">Try adjusting your search or filters</p>
+                                        </div>
+                                    }
+                                    onSort={handleSort}
+                                    sortColumn={sortColumn}
+                                    sortDirection={sortDirection}
+                                    headerClassName="premium-table-header"
+                                    rowClassName="premium-table-row"
+                                />
                             </div>
-                            <Table
-                                columns={requestTableColumns}
-                                data={getTableData()}
-                                emptyMessage={
-                                    <div className="flex flex-col items-center py-8">
-                                        <MessageSquare className="h-8 w-8 text-gray-400 mb-2" />
-                                        <p className="text-sm text-gray-500">No requests found</p>
-                                    </div>
-                                }
-                                onSort={handleSort}
-                                sortColumn={sortColumn}
-                                sortDirection={sortDirection}
-                            />
                         </Card>
 
                         {/* Pagination */}
@@ -1712,10 +1693,10 @@ const AdminRequests = () => {
                                                 </div>
                                             </div>
                                         )) : (
-                                            <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-center">
-                                                <MessageSquare className="mb-2 h-8 w-8 text-slate-300" />
-                                                <p className="text-sm font-medium text-slate-600">No recent requests</p>
-                                                <p className="mt-1 text-xs text-slate-400">New request activity will appear here.</p>
+                                            <div className="premium-empty-state">
+                                                <MessageSquare className="premium-empty-icon h-10 w-10" />
+                                                <h5 className="premium-empty-title">No recent requests</h5>
+                                                <p className="premium-empty-subtitle">New request activity will appear here.</p>
                                             </div>
                                         )}
                                     </div>

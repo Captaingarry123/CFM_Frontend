@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 
 // Helper to check if mobile (using standard mobile breakpoint)
@@ -35,6 +36,7 @@ const Dropdown = ({
   error = '',
   leftIcon: LeftIcon = null,
   forceBelow = false,
+  forceAbove = false,
   maxMenuHeight
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -60,161 +62,77 @@ const Dropdown = ({
 
   // Calculate dropdown position to prevent overflow
   useEffect(() => {
-    if (isOpen && dropdownRef.current && dropdownMenuRef.current) {
-      if (forceBelow) {
-        setDropdownPosition('bottom');
-        setMenuStyle({
-          width: '100%',
-          position: 'absolute',
-          left: '0',
-          right: 'auto'
-        });
-        setIsInModal(false);
-        return;
-      }
+    const updatePosition = () => {
+      if (isOpen && dropdownRef.current && dropdownMenuRef.current) {
+        const rect = dropdownRef.current.getBoundingClientRect();
+        
+        if (forceBelow) {
+          setDropdownPosition('bottom');
+          setMenuStyle({
+            width: `${rect.width}px`,
+            position: 'fixed',
+            left: `${rect.left}px`,
+            top: `${rect.bottom + 4}px`,
+            zIndex: 10001
+          });
+          return;
+        }
 
-      // Force a reflow to get accurate measurements
-      dropdownMenuRef.current.style.visibility = 'hidden';
-      dropdownMenuRef.current.style.display = 'block';
-      
-      const rect = dropdownRef.current.getBoundingClientRect();
-      const menuRect = dropdownMenuRef.current.getBoundingClientRect();
-      const menuHeight = menuRect.height || 200;
-      const menuWidth = rect.width; // Use exact button width
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      const viewportWidth = window.innerWidth;
-      
-      // Check if dropdown is inside a table
-      let isInTable = false;
-      let parent = dropdownRef.current.parentElement;
-      while (parent && parent !== document.body) {
-        if (parent.tagName === 'TABLE' || parent.tagName === 'TBODY' || parent.tagName === 'TR' || parent.tagName === 'TD' || parent.tagName === 'TH') {
-          isInTable = true;
-          break;
+        if (forceAbove) {
+          setDropdownPosition('top');
+          setMenuStyle({
+            width: `${rect.width}px`,
+            position: 'fixed',
+            left: `${rect.left}px`,
+            top: `auto`,
+            bottom: `${window.innerHeight - rect.top + 4}px`,
+            zIndex: 10001
+          });
+          return;
         }
-        parent = parent.parentElement;
-      }
-      
-      // Determine if dropdown should open above or below
-      // For table dropdowns, always open downward
-      let shouldOpenAbove = false;
-      if (!isInTable) {
-        // Check if there's enough space below (with some padding)
-        const enoughSpaceBelow = spaceBelow >= menuHeight + 8;
-        const enoughSpaceAbove = spaceAbove >= menuHeight + 8;
+
+        // Default auto-positioning with fixed rendering via portal
+        const menuHeight = dropdownMenuRef.current.scrollHeight || 200;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
         
-        // If not enough space below but enough above, position above
-        // Also check if space above is significantly more than space below
-        shouldOpenAbove = (!enoughSpaceBelow && enoughSpaceAbove) || 
-                                (spaceAbove > spaceBelow && spaceBelow < menuHeight);
-      }
-      
-      if (shouldOpenAbove) {
-        setDropdownPosition('top');
-      } else {
-        setDropdownPosition('bottom');
-      }
-      
-      // Calculate horizontal position to prevent overflow
-      let leftPos = 0;
-      let useFixed = false;
-      let topPos = 0;
-      
-      // Check if dropdown would overflow viewport
-      const wouldOverflowRight = rect.right + menuWidth > viewportWidth - 8;
-      const wouldOverflowLeft = rect.left < 8;
-      const enoughSpaceBelow = spaceBelow >= menuHeight + 8;
-      const enoughSpaceAbove = spaceAbove >= menuHeight + 8;
-      const wouldOverflowBottom = !enoughSpaceBelow && enoughSpaceAbove;
-      
-      // For table dropdowns, always use fixed positioning to render outside table
-      // On mobile or when overflow would occur, use fixed positioning
-      const modalCheck = dropdownRef.current.closest('[role="dialog"], .modal, .modal-overlay, .modal-container');
-      setIsInModal(!!modalCheck);
-      
-      // For modals, use absolute positioning relative to the dropdown container
-      // This ensures proper alignment and prevents the dropdown from appearing on the right side
-      if (modalCheck && !isInTable) {
-        // Use absolute positioning for modals - it will align properly with the button
-        setMenuStyle({
-          width: '100%',
-          position: 'absolute',
-          left: '0',
-          right: 'auto',
-          top: 'auto',
-          bottom: 'auto'
-        });
-      } else if (isInTable || isMobile || wouldOverflowRight || wouldOverflowLeft || wouldOverflowBottom || shouldOpenAbove) {
-        useFixed = true;
+        const shouldOpenAbove = spaceBelow < menuHeight + 20 && spaceAbove > spaceBelow;
         
-        // Calculate left position - always align to left edge of button by default
-        // Only adjust if it would overflow viewport
-        leftPos = rect.left;
-        
-        // Adjust if dropdown would overflow right edge
-        if (leftPos + menuWidth > viewportWidth - 8) {
-          leftPos = Math.max(8, viewportWidth - menuWidth - 8);
-        }
-        
-        // Adjust if dropdown would overflow left edge
-        if (leftPos < 8) {
-          leftPos = 8;
-        }
-        
-        // Calculate top position
-        // For table dropdowns, always open downward
-        if (isInTable) {
-          // Always open below the button for table dropdowns
-          topPos = rect.bottom + 4;
-          // Ensure it doesn't go below viewport
-          if (topPos + menuHeight > window.innerHeight - 8) {
-            topPos = Math.max(8, window.innerHeight - menuHeight - 8);
-          }
-        } else if (shouldOpenAbove) {
-          // Open above the button
-          topPos = Math.max(8, rect.top - menuHeight - 4);
-          // If even above doesn't fit, position it at the top of viewport
-          if (topPos < 8) {
-            topPos = 8;
-          }
-        } else {
-          // Open below the button
-          topPos = Math.min(rect.bottom + 4, window.innerHeight - menuHeight - 8);
-          // If doesn't fit below, try above
-          if (topPos < 8 || (topPos + menuHeight > window.innerHeight - 8 && enoughSpaceAbove)) {
-            topPos = Math.max(8, rect.top - menuHeight - 4);
-          }
-          if (topPos < 8) topPos = 8;
-        }
-        
-        setMenuStyle({
-          width: `${menuWidth}px`,
+        const newMenuStyle = {
+          width: `${rect.width}px`,
           position: 'fixed',
-          left: `${leftPos}px`,
-          top: `${topPos}px`,
-          maxWidth: `calc(100vw - 16px)`
-        });
-      } else {
-        // Desktop: use absolute positioning relative to parent
-        // The className will handle top/bottom positioning based on dropdownPosition
-        setMenuStyle({
-          width: '100%',
-          position: 'absolute',
-          left: '0',
-          right: 'auto'
-        });
+          left: `${rect.left}px`,
+          zIndex: 10001
+        };
+
+        if (shouldOpenAbove) {
+          setDropdownPosition('top');
+          newMenuStyle.bottom = `${window.innerHeight - rect.top + 4}px`;
+          newMenuStyle.top = 'auto';
+        } else {
+          setDropdownPosition('bottom');
+          newMenuStyle.top = `${rect.bottom + 4}px`;
+          newMenuStyle.bottom = 'auto';
+        }
+
+        setMenuStyle(newMenuStyle);
       }
-      
-      // Make visible again
-      dropdownMenuRef.current.style.visibility = 'visible';
-      dropdownMenuRef.current.style.display = '';
+    };
+
+    if (isOpen) {
+      updatePosition();
+      // Listen to scroll and resize to keep fixed positioning in sync
+      window.addEventListener('scroll', updatePosition, true);
+      window.addEventListener('resize', updatePosition);
     } else {
-      // Reset style when closed
       setMenuStyle({});
-      setIsInModal(false);
     }
-  }, [isOpen, isMobile, dropdownPosition, forceBelow]);
+
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen, isMobile, forceBelow, forceAbove]);
 
   // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
@@ -385,43 +303,35 @@ const Dropdown = ({
         />
       </button>
 
-      {isOpen && !disabled && (
+      {isOpen && !disabled && createPortal(
         <div 
           ref={dropdownMenuRef}
           onClick={(e) => {
-            // Stop propagation to prevent closing when clicking inside dropdown
-            // This handles both desktop clicks and mobile click events (fired after touch)
             e.stopPropagation();
           }}
           onMouseDown={(e) => {
-            // Stop propagation to prevent closing when clicking inside dropdown
             e.stopPropagation();
           }}
           onTouchStart={(e) => {
-            // Stop propagation to prevent closing when touching inside dropdown
             e.stopPropagation();
           }}
           onTouchEnd={(e) => {
-            // Stop propagation on touch end to prevent closing
             e.stopPropagation();
           }}
           onMouseLeave={() => setHoveredIndex(null)}
           className={`
-            z-[9999] bg-white border border-slate-200 rounded-2xl shadow-lg ring-1 ring-slate-100
-            ${menuStyle.position === 'fixed' ? '' : (dropdownPosition === 'top' ? 'bottom-full mb-1' : 'top-full mt-1')}
+            z-[10001] bg-white border border-slate-200 rounded-2xl shadow-xl ring-1 ring-slate-100/50
             [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-slate-50 [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full
+            fade-in-up
           `}
           style={{
             ...menuStyle,
-            zIndex: isInModal ? 10001 : 9999, // Higher z-index for modals
-            maxHeight: maxMenuHeight || (isMobile ? '50vh' : '300px'),
+            maxHeight: maxMenuHeight || (isMobile ? '40vh' : '300px'),
             overflowY: 'auto',
             overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch',
-            width: menuStyle.width || '100%',
             scrollbarWidth: 'thin',
             scrollbarColor: '#94a3b8 #f8fafc',
-            msOverflowStyle: 'auto',
           }}
           role="listbox"
         >
@@ -439,18 +349,14 @@ const Dropdown = ({
                     e.stopPropagation();
                     e.preventDefault();
                     if (!isMobile) {
-                      // On desktop, use click
                       handleSelect(option, e);
                     }
                   }}
                   onMouseDown={(e) => {
-                    // Stop propagation to prevent dropdown from closing
                     e.stopPropagation();
                   }}
                   onTouchStart={(e) => {
-                    // Stop propagation to prevent dropdown from closing
                     e.stopPropagation();
-                    // Better touch handling on mobile - use state instead of direct style
                     if (isMobile) {
                       setHoveredIndex(index);
                     }
@@ -459,9 +365,7 @@ const Dropdown = ({
                     e.stopPropagation();
                     e.preventDefault();
                     if (isMobile) {
-                      // Handle selection on touch end for mobile
                       handleSelect(option, e);
-                      // Reset hover state after a short delay
                       setTimeout(() => {
                         setHoveredIndex(null);
                       }, 150);
@@ -478,11 +382,11 @@ const Dropdown = ({
                     }
                   }}
                   className={`
-                    w-full text-left transition-colors duration-150 block rounded-xl
-                    hover:bg-slate-50 active:bg-slate-100 focus:bg-slate-50 focus:outline-none
-                    ${value === option.value ? 'bg-slate-100 text-slate-900 font-medium' : 'text-slate-700'}
+                    w-full text-left transition-all duration-150 block rounded-xl
+                    hover:bg-slate-50 active:bg-slate-100 focus:bg-slate-100 focus:outline-none
+                    ${value === option.value ? 'bg-blue-50/50 text-blue-700 font-semibold' : 'text-slate-700'}
                     ${hoveredIndex === index ? 'bg-slate-50' : ''}
-                    ${isMobile ? 'min-h-[44px] px-4 py-3 text-base' : 'min-h-[40px] px-3 py-2.5 text-sm'}
+                    ${isMobile ? 'min-h-[48px] px-4 py-3 text-base' : 'min-h-[40px] px-3 py-2.5 text-sm'}
                   `}
                   style={{ display: 'block', width: '100%' }}
                   role="option"
@@ -491,14 +395,17 @@ const Dropdown = ({
                   <span className="flex items-center justify-between gap-3">
                     <span className="block truncate">{option.label}</span>
                     {value === option.value && (
-                      <span className="h-2 w-2 flex-shrink-0 rounded-full bg-slate-500" />
+                      <span className="h-5 w-5 flex items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                        <ChevronDown className="h-3 w-3" />
+                      </span>
                     )}
                   </span>
                 </button>
               ))}
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
 
       {error && (

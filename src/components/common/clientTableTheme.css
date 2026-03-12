@@ -1,0 +1,127 @@
+.client-table-theme {
+  width: 100%;
+  border-radius: 18px;
+}
+
+.client-table-theme-table {
+  width: 100%;
+  border: 1px solid #c7e8f9 !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+  box-shadow: 0 18px 32px rgba(14, 165, 233, 0.08);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.client-table-theme-head {
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%) !important;
+}
+
+.client-table-theme-head th {
+  padding: 0.9rem 1rem !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  color: #ffffff !important;
+  border-bottom: none !important;
+  white-space: nowrap;
+}
+
+.client-table-theme-body {
+  background: #ffffff;
+}
+
+.client-table-theme-body tr:nth-child(even) {
+  background: #f7fcff;
+}
+
+.client-table-theme-body tr:hover {
+  background: #e0f2fe !important;
+}
+
+.client-table-theme-body td {
+  padding: 0.95rem 1rem !important;
+  font-size: 0.84rem !important;
+  color: #0f172a;
+  border-bottom: 1px solid #e0f2fe !important;
+  vertical-align: middle;
+}
+
+.client-table-theme-compact th {
+  padding: 0.72rem 0.85rem !important;
+}
+
+.client-table-theme-compact td {
+  padding: 0.72rem 0.85rem !important;
+  font-size: 0.8rem !important;
+}
+
+.client-table-theme-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.client-table-theme-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #0284c7;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.client-table-theme-link:hover {
+  color: #0369a1;
+}
+
+.client-table-theme-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.34rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.client-table-theme-badge-success {
+  background: #ecfeff;
+  color: #0f766e;
+  border-color: #a5f3fc;
+}
+
+.client-table-theme-badge-warning {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.client-table-theme-badge-danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.client-table-theme-badge-info {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+@media (max-width: 768px) {
+  .client-table-theme-head th {
+    padding: 0.75rem 0.8rem !important;
+    font-size: 0.68rem !important;
+  }
+
+  .client-table-theme-body td {
+    padding: 0.75rem 0.8rem !important;
+    font-size: 0.78rem !important;
+  }
+}

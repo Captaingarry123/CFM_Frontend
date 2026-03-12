@@ -6,6 +6,7 @@ import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
+import './AdminManagement.css';
 import { 
   Users, 
   LogOut, 
@@ -367,9 +368,9 @@ const AdminManagementContent = () => {
             {user?.role === 'super_admin' && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="flex items-center px-3 sm:px-4 py-2 text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-sm sm:text-base"
+                className="btn-primary-premium flex items-center px-4 py-2 text-white rounded-lg transition-all text-sm sm:text-base"
               >
-                <Plus className="h-4 w-4 sm:mr-1" />
+                <Plus className="h-4 w-4 mr-2" />
                 <span className="hidden sm:inline">Add Admin</span>
                 <span className="sm:hidden">Add</span>
               </button>
@@ -379,73 +380,69 @@ const AdminManagementContent = () => {
       }
       className="page-layout-stable"
     >
+      <div className="admin-mgmt-container">
             {/* System Stats */}
             {systemStats && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                <Card className="hover:shadow-lg transition-shadow duration-200">
-                  <div className="flex items-center">
-                    <div className="p-1 bg-blue-100 rounded-lg">
-                      <Users className="h-3 w-3 text-blue-600" />
-                    </div>
-                    <div className="ml-2">
-                      <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {systemStats?.crewCount?.toLocaleString() || '0'}
-                      </p>
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="stats-card-premium stats-card-blue">
+                  <div className="stats-icon-wrapper bg-blue-50">
+                    <Users className="h-5 w-5 text-blue-600" />
                   </div>
-                </Card>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Crew</p>
+                    <p className="text-3xl font-bold text-gray-900 mt-1">
+                      {systemStats?.crewCount?.toLocaleString() || '0'}
+                    </p>
+                  </div>
+                </div>
 
-                <Card className="hover:shadow-lg transition-shadow duration-200">
-                  <div className="flex items-center">
-                    <div className="p-1 bg-green-100 rounded-lg">
-                      <Users className="h-3 w-3 text-green-600" />
-                    </div>
-                    <div className="ml-2">
-                      <p className="text-xs font-medium text-gray-600">Total Clients</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {systemStats?.clientCount?.toLocaleString() || '0'}
-                      </p>
-                    </div>
+                <div className="stats-card-premium stats-card-green">
+                  <div className="stats-icon-wrapper bg-green-50">
+                    <Users className="h-5 w-5 text-green-600" />
                   </div>
-                </Card>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Clients</p>
+                    <p className="text-3xl font-bold text-gray-900 mt-1">
+                      {systemStats?.clientCount?.toLocaleString() || '0'}
+                    </p>
+                  </div>
+                </div>
 
-                <Card className="hover:shadow-lg transition-shadow duration-200">
-                  <div className="flex items-center">
-                    <div className="p-1 bg-purple-100 rounded-lg">
-                      <Shield className="h-3 w-3 text-purple-600" />
-                    </div>
-                    <div className="ml-2">
-                      <p className="text-xs font-medium text-gray-600">Admins</p>
-                      <p className="text-lg font-semibold text-gray-900">
-                        {systemStats?.adminCount?.toLocaleString() || '0'}
-                      </p>
-                    </div>
+                <div className="stats-card-premium stats-card-purple">
+                  <div className="stats-icon-wrapper bg-purple-50">
+                    <Shield className="h-5 w-5 text-purple-600" />
                   </div>
-                </Card>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Admins</p>
+                    <p className="text-3xl font-bold text-gray-900 mt-1">
+                      {systemStats?.adminCount?.toLocaleString() || '0'}
+                    </p>
+                  </div>
+                </div>
 
-                <Card className="hover:shadow-lg transition-shadow duration-200">
-                  <div className="flex items-center">
-                    <div className="p-1 bg-orange-100 rounded-lg">
-                      <Check className="h-3 w-3 text-orange-600" />
-                    </div>
-                    <div className="ml-2">
-                      <p className="text-xs font-medium text-gray-600">System Health</p>
-                      <p className="text-lg font-semibold text-gray-900 capitalize">
-                        {systemStats?.systemHealth || 'Unknown'}
+                <div className="stats-card-premium stats-card-orange">
+                  <div className="stats-icon-wrapper bg-orange-50">
+                    <Check className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">System Health</p>
+                    <div className="flex items-center mt-1">
+                      <p className="text-2xl font-bold text-gray-900 capitalize">
+                        {systemStats?.systemHealth || 'Healthy'}
                       </p>
+                      <div className="ml-2 h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
                     </div>
                   </div>
-                </Card>
+                </div>
               </div>
             )}
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow mb-3">
-              <div className="p-3">
-                <div className="flex flex-wrap gap-2 items-center">
+            <div className="bg-white/80 backdrop-blur-md rounded-2xl shadow-sm border border-gray-100 mb-6 transition-all hover:shadow-md">
+              <div className="p-4">
+                <div className="flex flex-wrap gap-4 items-center">
                   {/* All Roles Dropdown */}
-                  <div className="relative w-full sm:w-auto min-w-[150px]">
+                  <div className="relative w-full sm:w-auto min-w-[180px]">
                     <Dropdown
                       value={filters.role}
                       onChange={(value) => handleFilterChange('role', value)}
@@ -456,12 +453,12 @@ const AdminManagementContent = () => {
                         { label: 'Admin', value: 'admin' },
                         { label: 'Moderator', value: 'moderator' }
                       ]}
-                      className="w-full"
+                      className="w-full rounded-xl"
                     />
                   </div>
 
                   {/* All Status Dropdown */}
-                  <div className="relative w-full sm:w-auto min-w-[150px]">
+                  <div className="relative w-full sm:w-auto min-w-[180px]">
                     <Dropdown
                       value={filters.isActive}
                       onChange={(value) => handleFilterChange('isActive', value)}
@@ -471,19 +468,19 @@ const AdminManagementContent = () => {
                         { label: 'Active', value: 'true' },
                         { label: 'Inactive', value: 'false' }
                       ]}
-                      className="w-full"
+                      className="w-full rounded-xl"
                     />
                   </div>
 
                   {/* Search */}
-                  <div className="relative min-w-[200px] flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <div className="relative min-w-[250px] flex-1">
+                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Search admins..."
+                      placeholder="Search admins by name or email..."
                       value={filters.search}
                       onChange={(e) => handleFilterChange('search', e.target.value)}
-                      className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm"
+                      className="pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent w-full text-sm transition-all"
                     />
                   </div>
                 </div>
@@ -491,7 +488,11 @@ const AdminManagementContent = () => {
             </div>
 
             {/* Admins Table - Using Common Table Component */}
-            <Card title="Admin Users">
+            <div className="premium-table-container border border-gray-100">
+              <div className="p-6 border-b border-gray-100">
+                <h3 className="text-lg font-bold text-gray-900">Admin Users</h3>
+                <p className="text-sm text-gray-500">Manage your system administrators and their roles</p>
+              </div>
               <Table
                 columns={[
                   {
@@ -504,17 +505,17 @@ const AdminManagementContent = () => {
                       const name = admin.fullName || admin.name || 'Unknown';
                       const initials = name !== 'Unknown' ? name.split(' ').map(n => n[0]).join('').toUpperCase() : 'AD';
                       return (
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                              <span className="text-xs sm:text-sm font-medium text-primary-600">
+                        <div className="flex items-center py-1">
+                          <div className="flex-shrink-0 h-10 w-10">
+                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-sm">
+                              <span className="text-sm font-bold text-white">
                                 {initials}
                               </span>
                             </div>
                           </div>
-                          <div className="ml-2 sm:ml-4">
-                            <div className="text-xs sm:text-sm font-medium text-gray-900">{name}</div>
-                            <div className="text-xs sm:text-sm text-gray-500">{admin.email || 'No email'}</div>
+                          <div className="ml-4">
+                            <div className="text-sm font-semibold text-gray-900">{name}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">{admin.email || 'No email'}</div>
                           </div>
                         </div>
                       );
@@ -528,7 +529,8 @@ const AdminManagementContent = () => {
                       const admin = row;
                       if (!admin) return <span>N/A</span>;
                       return (
-                        <span className={`px-2 py-1 text-xs rounded-full ${getRoleBadge(admin.role)}`}>
+                        <span className={`badge-premium px-3 py-1 text-[10px] rounded-full inline-flex items-center ${getRoleBadge(admin.role)}`}>
+                          <Shield className="h-3 w-3 mr-1" />
                           {admin.role ? admin.role.replace('_', ' ').toUpperCase() : 'UNKNOWN'}
                         </span>
                       );
@@ -542,11 +544,14 @@ const AdminManagementContent = () => {
                       const admin = row;
                       if (!admin) return <span>N/A</span>;
                       return (
-                        <span className={`px-2 py-1 text-xs rounded-full ${
-                          admin.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                        }`}>
-                          {admin.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                        <div className="flex items-center">
+                          <div className={`h-2 w-2 rounded-full mr-2 ${admin.isActive ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                          <span className={`text-xs font-medium ${
+                            admin.isActive ? 'text-green-700' : 'text-red-700'
+                          }`}>
+                            {admin.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
                       );
                     }
                   },
@@ -558,8 +563,8 @@ const AdminManagementContent = () => {
                       const admin = row;
                       if (!admin) return <span>N/A</span>;
                       return (
-                        <span className="text-xs sm:text-sm text-gray-500">
-                          {admin.createdAt ? new Date(admin.createdAt).toLocaleDateString() : 'Unknown'}
+                        <span className="text-xs font-medium text-gray-500 bg-gray-50 px-2 py-1 rounded-md">
+                          {admin.createdAt ? new Date(admin.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Unknown'}
                         </span>
                       );
                     }
@@ -572,14 +577,14 @@ const AdminManagementContent = () => {
                       const admin = row;
                       if (!admin) return <span></span>;
                       return (
-                        <div className="flex items-center justify-end space-x-2">
+                        <div className="flex items-center justify-end space-x-1">
                           {user?.role === 'super_admin' && admin.role !== 'super_admin' && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openPermissionsModal(admin);
                               }}
-                              className="text-purple-600 hover:text-purple-900"
+                              className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-all"
                               title="Manage Permissions"
                             >
                               <Lock className="h-4 w-4" />
@@ -590,7 +595,7 @@ const AdminManagementContent = () => {
                               e.stopPropagation();
                               openEditModal(admin);
                             }}
-                            className="text-primary-600 hover:text-primary-900"
+                            className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
                             title="Edit Admin"
                           >
                             <Edit className="h-4 w-4" />
@@ -601,7 +606,7 @@ const AdminManagementContent = () => {
                                 e.stopPropagation();
                                 openPasswordModal(admin);
                               }}
-                              className="text-yellow-600 hover:text-yellow-900"
+                              className="p-2 text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-all"
                               title="Change Password"
                             >
                               <Key className="h-4 w-4" />
@@ -613,7 +618,7 @@ const AdminManagementContent = () => {
                                 e.stopPropagation();
                                 openDeleteModal(admin._id);
                               }}
-                              className="text-red-600 hover:text-red-900"
+                              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                               title="Delete Admin"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -626,17 +631,21 @@ const AdminManagementContent = () => {
                 ]}
                 data={admins || []}
                 emptyMessage="No admins found"
+                rowClassName="admin-row"
                 footer={
-                  <TableFooter
-                    currentPage={pagination.currentPage}
-                    totalPages={pagination.totalPages}
-                    total={pagination.total}
-                    onPageChange={(page) => setPagination(prev => ({ ...prev, currentPage: page }))}
-                    itemsPerPage={10}
-                  />
+                  <div className="p-4 border-t border-gray-50">
+                    <TableFooter
+                      currentPage={pagination.currentPage}
+                      totalPages={pagination.totalPages}
+                      total={pagination.total}
+                      onPageChange={(page) => setPagination(prev => ({ ...prev, currentPage: page }))}
+                      itemsPerPage={10}
+                    />
+                  </div>
                 }
               />
-            </Card>
+            </div>
+      </div>
 
       {/* Create Admin Modal - Using AddModal */}
       <AddModal

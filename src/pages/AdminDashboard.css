@@ -1,0 +1,119 @@
+/* Premium Admin Dashboard Styles */
+
+.admin-dashboard-container {
+    animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Glassmorphism Stats Cards */
+.dashboard-stats-card {
+    border-radius: 20px;
+    padding: 1.5rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.dashboard-stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
+}
+
+.stats-card-blue { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+.stats-card-yellow { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); }
+.stats-card-green { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); }
+.stats-card-red { background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); }
+
+.stats-icon-bg {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Quick Actions */
+.quick-action-btn {
+    background: white;
+    border: 1px solid #f1f5f9;
+    border-radius: 18px;
+    padding: 1.25rem;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.quick-action-btn:hover {
+    background: #f8fafc;
+    border-color: #3b82f6;
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.quick-action-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+/* Tabs Styling */
+.premium-tabs {
+    display: flex;
+    gap: 0.5rem;
+    background: #f1f5f9;
+    padding: 0.4rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.premium-tab-item {
+    padding: 0.6rem 1.2rem;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    color: #64748b;
+}
+
+.premium-tab-item.active {
+    background: white;
+    color: #3b82f6;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Section Header */
+.section-title-premium {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Charts Card */
+.premium-chart-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}

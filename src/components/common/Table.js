@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import './clientTableTheme.css';
 
 /**
  * Reusable Table Component with Header and Footer
@@ -24,7 +25,8 @@ const Table = ({
   loading = false,
   onSort = null,
   headerBgColor = '#00AADB',
-  resizable = true
+  resizable = true,
+  variant = 'default'
 }) => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   const [columnWidths, setColumnWidths] = useState({});
@@ -157,14 +159,15 @@ const Table = ({
 
   // Determine if headerBgColor is a hex color or Tailwind class
   const isHexColor = headerBgColor && headerBgColor.startsWith('#');
-  const headerStyle = isHexColor ? { backgroundColor: headerBgColor } : {};
-  const headerClassName = isHexColor ? '' : headerBgColor;
+  const isClientVariant = variant === 'client';
+  const headerStyle = isHexColor && !isClientVariant ? { backgroundColor: headerBgColor } : {};
+  const headerClassName = `${isHexColor && !isClientVariant ? '' : headerBgColor} ${isClientVariant ? 'client-table-theme-head' : ''}`.trim();
   const hoverColor = isHexColor ? darkenColor(headerBgColor, 10) : 'hover:bg-blue-700';
   const borderColor = isHexColor ? darkenColor(headerBgColor, 15) : 'border-blue-500';
 
   return (
-    <div className={`overflow-x-auto responsive-table-container ${className}`}>
-      <table className="min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden responsive-table">
+    <div className={`overflow-x-auto responsive-table-container ${isClientVariant ? 'client-table-theme' : ''} ${className}`}>
+      <table className={`min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden responsive-table ${isClientVariant ? 'client-table-theme-table' : ''}`}>
         <thead className={headerClassName} style={headerStyle}>
           <tr>
             {columns.map((column, index) => {
@@ -180,26 +183,26 @@ const Table = ({
                     px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] font-semibold text-white uppercase tracking-wider relative
                     ${getAlignmentClass(align)}
                     ${column.sortable ? 'cursor-pointer transition-colors select-none' : ''}
-                    ${isHexColor ? '' : 'border-b border-blue-500'}
+                    ${isHexColor && !isClientVariant ? '' : 'border-b border-blue-500'}
                   `}
                   style={{
                     whiteSpace: 'nowrap',
                     width: columnWidth !== 'auto' ? `${columnWidth}px` : 'auto',
                     minWidth: columnWidth !== 'auto' ? `${columnWidth}px` : '100px',
-                    ...(isHexColor && column.sortable ? {
+                    ...(isHexColor && !isClientVariant && column.sortable ? {
                       '--hover-color': hoverColor
                     } : {}),
-                    ...(isHexColor ? {
+                    ...(isHexColor && !isClientVariant ? {
                       borderBottomColor: borderColor
                     } : {})
                   }}
                   onMouseEnter={(e) => {
-                    if (isHexColor && column.sortable) {
+                    if (isHexColor && !isClientVariant && column.sortable) {
                       e.currentTarget.style.backgroundColor = hoverColor;
                     }
                   }}
                   onMouseLeave={(e) => {
-                    if (isHexColor && column.sortable) {
+                    if (isHexColor && !isClientVariant && column.sortable) {
                       e.currentTarget.style.backgroundColor = headerBgColor;
                     }
                   }}
@@ -237,7 +240,7 @@ const Table = ({
             })}
           </tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody className={`bg-white divide-y divide-gray-200 ${isClientVariant ? 'client-table-theme-body' : ''}`}>
           {sortedData.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-2 sm:px-4 py-8 text-center text-gray-500">
@@ -340,4 +343,3 @@ const Table = ({
 };
 
 export default Table;
-
