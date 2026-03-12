@@ -225,12 +225,10 @@ const ClientVesselOutboundData = () => {
 
   if (loading) {
     return (
-      <Card>
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading data...</p>
-        </div>
-      </Card>
+      <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '60px 24px', textAlign: 'center' }}>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto"></div>
+        <p style={{ marginTop: '16px', fontSize: '14px', color: '#64748b', fontWeight: '500' }}>Loading data...</p>
+      </div>
     );
   }
 
@@ -238,37 +236,69 @@ const ClientVesselOutboundData = () => {
   const filteredStaffData = getFilteredStaffData();
 
   return (
-    <Card>
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-gray-900">Vessel Outbound Data</h2>
-        <p className="text-sm text-gray-600 mt-1">View outbound data from all staff members' vessels</p>
+    <div>
+      {/* Professional Header Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, #0f1e3c 0%, #1e3a5f 50%, #2563eb 100%)',
+        borderRadius: '16px',
+        padding: '28px 32px',
+        marginBottom: '24px',
+        position: 'relative',
+        overflow: 'hidden'
+      }}>
+        <div style={{ position: 'absolute', top: '-30px', right: '-10px', width: '150px', height: '150px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
+        <div style={{ position: 'absolute', bottom: '-40px', right: '100px', width: '100px', height: '100px', borderRadius: '50%', background: 'rgba(255,255,255,0.03)' }} />
+        <div className="flex items-center justify-between relative" style={{ zIndex: 1 }}>
+          <div className="flex items-center gap-4">
+            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)' }}>
+              <Ship className="h-6 w-6" style={{ color: '#ffffff' }} />
+            </div>
+            <div>
+              <h2 style={{ color: '#ffffff', fontSize: '22px', fontWeight: '700', marginBottom: '4px' }}>Vessel Outbound Data</h2>
+              <p style={{ color: '#94b4d4', fontSize: '14px' }}>View all submitted outbound data from your vessels</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Vessel Filter Dropdown */}
+      {/* Vessel Filter */}
       {allVessels.length > 0 && (
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Filter by Vessel:
-          </label>
+        <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <label style={{ fontSize: '14px', fontWeight: '600', color: '#475569', whiteSpace: 'nowrap' }}>Filter by Vessel:</label>
           <select
             value={selectedVessel}
             onChange={(e) => setSelectedVessel(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            style={{
+              border: '1px solid #e2e8f0',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              minWidth: '220px',
+              fontSize: '14px',
+              color: '#1e293b',
+              background: '#ffffff',
+              outline: 'none',
+              cursor: 'pointer',
+              transition: 'border-color 0.2s',
+              appearance: 'auto'
+            }}
+            onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
+            onBlur={(e) => e.currentTarget.style.borderColor = '#e2e8f0'}
           >
             <option value="all">All Vessels</option>
             {allVessels.map(vessel => (
-              <option key={vessel._id} value={vessel._id}>
-                {vessel.name}
-              </option>
+              <option key={vessel._id} value={vessel._id}>{vessel.name}</option>
             ))}
           </select>
         </div>
       )}
 
       {filteredStaffData.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          <Ship className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-          <p>No vessel outbound data found</p>
+        <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '60px 24px', textAlign: 'center' }}>
+          <div style={{ width: '64px', height: '64px', borderRadius: '16px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <Ship className="h-7 w-7" style={{ color: '#94a3b8' }} />
+          </div>
+          <p style={{ fontSize: '16px', fontWeight: '600', color: '#475569', marginBottom: '4px' }}>No vessel outbound data found</p>
+          <p style={{ fontSize: '13px', color: '#94a3b8' }}>Data will appear here when submitted by staff</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -282,36 +312,45 @@ const ClientVesselOutboundData = () => {
               (staff.provisionsLists?.length || 0);
 
             return (
-              <div key={staff.staffId} className="border border-gray-200 rounded-lg">
+              <div key={staff.staffId} style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', overflow: 'hidden', transition: 'box-shadow 0.2s' }}
+                onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.06)'}
+                onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}
+              >
                 <button
                   onClick={() => toggleStaff(staff.staffId)}
-                  className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                  style={{ width: '100%', padding: '18px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: isExpanded ? '#f8fafc' : 'transparent', border: 'none', cursor: 'pointer', transition: 'background 0.2s' }}
+                  onMouseEnter={(e) => { if (!isExpanded) e.currentTarget.style.background = '#f8fafc'; }}
+                  onMouseLeave={(e) => { if (!isExpanded) e.currentTarget.style.background = 'transparent'; }}
                 >
                   <div className="flex items-center gap-3">
-                    <Users className="h-5 w-5 text-blue-600" />
+                    <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Users className="h-5 w-5" style={{ color: '#2563eb' }} />
+                    </div>
                     <div className="text-left">
-                      <h3 className="font-semibold text-gray-900">{staff.staffName}</h3>
-                      <p className="text-sm text-gray-600">
+                      <h3 style={{ fontWeight: '600', color: '#1e293b', fontSize: '15px' }}>{staff.staffName}</h3>
+                      <p style={{ fontSize: '13px', color: '#94a3b8' }}>
                         {staff.vessels?.length || 0} Vessel(s) • {totalItems} Total Items
                       </p>
                     </div>
                   </div>
-                  {isExpanded ? (
-                    <ChevronUp className="h-5 w-5 text-gray-500" />
-                  ) : (
-                    <ChevronDown className="h-5 w-5 text-gray-500" />
-                  )}
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: isExpanded ? '#eff6ff' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
+                    {isExpanded ? (
+                      <ChevronUp className="h-4 w-4" style={{ color: '#2563eb' }} />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" style={{ color: '#64748b' }} />
+                    )}
+                  </div>
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-gray-200 p-4">
-                    {/* Vessel List */}
+                  <div style={{ borderTop: '1px solid #f1f5f9', padding: '20px 22px' }}>
+                    {/* Vessel Tags */}
                     {staff.vessels && staff.vessels.length > 0 && (
-                      <div className="mb-4">
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">Vessels:</h4>
+                      <div style={{ marginBottom: '20px' }}>
+                        <p style={{ fontSize: '12px', fontWeight: '600', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Vessels</p>
                         <div className="flex flex-wrap gap-2">
                           {staff.vessels.map(vessel => (
-                            <span key={vessel._id} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                            <span key={vessel._id} style={{ padding: '5px 14px', background: '#eff6ff', color: '#2563eb', borderRadius: '20px', fontSize: '13px', fontWeight: '500', border: '1px solid #bfdbfe' }}>
                               {vessel.name}
                             </span>
                           ))}
@@ -320,34 +359,44 @@ const ClientVesselOutboundData = () => {
                     )}
 
                     {/* Tabs */}
-                    <div className="border-b border-gray-200 mb-4">
-                      <nav className="flex space-x-4">
-                        {[
-                          { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, count: staff.dailyCrewLists?.length || 0 },
-                          { id: 'timesheet', label: 'Timesheet', icon: FileText, count: staff.timesheets?.length || 0 },
-                          { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: staff.crewReports?.length || 0 },
-                          { id: 'provisions', label: 'Provisions List', icon: Package, count: staff.provisionsLists?.length || 0 }
-                        ].map((tab) => {
-                          const Icon = tab.icon;
-                          const isActive = currentTab === tab.id;
-                          return (
-                            <button
-                              key={tab.id}
-                              onClick={() => setActiveTabForStaff(staff.staffId, tab.id)}
-                              className={`
-                                flex items-center gap-2 py-2 px-3 border-b-2 text-sm font-medium
-                                ${isActive
-                                  ? 'border-blue-600 text-blue-600'
-                                  : 'border-transparent text-gray-500 hover:text-gray-700'
-                                }
-                              `}
-                            >
-                              <Icon className="h-4 w-4" />
-                              {tab.label} ({tab.count})
-                            </button>
-                          );
-                        })}
-                      </nav>
+                    <div style={{ marginBottom: '20px', borderBottom: '2px solid #f1f5f9', display: 'flex', gap: '4px' }}>
+                      {[
+                        { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, count: staff.dailyCrewLists?.length || 0 },
+                        { id: 'timesheet', label: 'Timesheet', icon: FileText, count: staff.timesheets?.length || 0 },
+                        { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: staff.crewReports?.length || 0 },
+                        { id: 'provisions', label: 'Provisions List', icon: Package, count: staff.provisionsLists?.length || 0 }
+                      ].map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = currentTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            onClick={() => setActiveTabForStaff(staff.staffId, tab.id)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '10px 16px',
+                              fontSize: '13px',
+                              fontWeight: isActive ? '600' : '500',
+                              color: isActive ? '#2563eb' : '#64748b',
+                              background: isActive ? '#eff6ff' : 'transparent',
+                              border: 'none',
+                              borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent',
+                              marginBottom: '-2px',
+                              cursor: 'pointer',
+                              borderRadius: '8px 8px 0 0',
+                              transition: 'all 0.2s'
+                            }}
+                            onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.color = '#2563eb'; e.currentTarget.style.background = '#f8fafc'; }}}
+                            onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.background = 'transparent'; }}}
+                          >
+                            <Icon className="h-4 w-4" />
+                            {tab.label}
+                            <span style={{ padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: isActive ? '#dbeafe' : '#f1f5f9', color: isActive ? '#2563eb' : '#94a3b8' }}>{tab.count}</span>
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {/* Tab Content */}
@@ -395,7 +444,12 @@ const ClientVesselOutboundData = () => {
                           </tbody>
                         </table>
                         {(staff.dailyCrewLists || []).length === 0 && (
-                          <div className="text-center py-8 text-gray-500 text-sm">No daily crew lists found</div>
+                          <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                              <ClipboardList className="h-5 w-5" style={{ color: '#94a3b8' }} />
+                            </div>
+                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No daily crew lists found</p>
+                          </div>
                         )}
                       </div>
                     )}
@@ -453,7 +507,12 @@ const ClientVesselOutboundData = () => {
                           </tbody>
                         </table>
                         {(staff.timesheets || []).length === 0 && (
-                          <div className="text-center py-8 text-gray-500 text-sm">No timesheets found</div>
+                          <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                              <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
+                            </div>
+                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No timesheets found</p>
+                          </div>
                         )}
                       </div>
                     )}
@@ -530,7 +589,12 @@ const ClientVesselOutboundData = () => {
                           </tbody>
                         </table>
                         {(staff.crewReports || []).length === 0 && (
-                          <div className="text-center py-8 text-gray-500 text-sm">No crew reports found</div>
+                          <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                              <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
+                            </div>
+                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No crew reports found</p>
+                          </div>
                         )}
                       </div>
                     )}
@@ -579,7 +643,12 @@ const ClientVesselOutboundData = () => {
                           </tbody>
                         </table>
                         {(staff.provisionsLists || []).length === 0 && (
-                          <div className="text-center py-8 text-gray-500 text-sm">No provisions lists found</div>
+                          <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                              <Package className="h-5 w-5" style={{ color: '#94a3b8' }} />
+                            </div>
+                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No provisions lists found</p>
+                          </div>
                         )}
                       </div>
                     )}
@@ -968,7 +1037,7 @@ const ClientVesselOutboundData = () => {
           </div>
         )}
       </ViewModal>
-    </Card>
+    </div>
   );
 };
 

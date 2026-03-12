@@ -115,22 +115,22 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     }] : []),
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount },
     ...(hasMaintenanceDashboardView ? [
-    { id: '_divider_maintenance', type: 'divider' },
-    {
-      id: 'maintenance',
-      label: 'Maintenance',
-      icon: ShieldCheck,
-      path: '/client/maintenance/dashboard',
-      submenu: [
-        { id: 'maint-dashboard', label: 'Maintenance Dashboard', path: '/client/maintenance/dashboard' },
-        { id: 'compliance-score', label: 'Compliance Score', path: '/client/maintenance/compliance-detail' },
-        { id: 'upcoming-surveys', label: 'Upcoming Surveys', path: '/client/maintenance/dashboard?tab=surveys' },
-        { id: 'active-incidents', label: 'Active Incidents', path: '/client/maintenance/dashboard?tab=incidents' },
-        { id: 'downtime-reports', label: 'Downtime Reports', path: '/client/maintenance/dashboard?tab=downtime' },
-        { id: 'safety-score', label: 'Safety Score', path: '/client/maintenance/safety-detail' },
-        ...(hasDownloadReports ? [{ id: 'maint-reports', label: 'Download Reports', path: '/client/maintenance/reports-download' }] : [])
-      ]
-    }
+      { id: '_divider_maintenance', type: 'divider' },
+      {
+        id: 'maintenance',
+        label: 'Maintenance',
+        icon: ShieldCheck,
+        path: '/client/maintenance/dashboard',
+        submenu: [
+          { id: 'maint-dashboard', label: 'Maintenance Dashboard', path: '/client/maintenance/dashboard' },
+          { id: 'compliance-score', label: 'Compliance Score', path: '/client/maintenance/compliance-detail' },
+          { id: 'upcoming-surveys', label: 'Upcoming Surveys', path: '/client/maintenance/dashboard?tab=surveys' },
+          { id: 'active-incidents', label: 'Active Incidents', path: '/client/maintenance/dashboard?tab=incidents' },
+          { id: 'downtime-reports', label: 'Downtime Reports', path: '/client/maintenance/dashboard?tab=downtime' },
+          { id: 'safety-score', label: 'Safety Score', path: '/client/maintenance/safety-detail' },
+          ...(hasDownloadReports ? [{ id: 'maint-reports', label: 'Download Reports', path: '/client/maintenance/reports-download' }] : [])
+        ]
+      }
     ] : [])
   ];
 
@@ -194,7 +194,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       )}
       <div
         id="client-sidebar-unique"
-        className={`client-sidebar-stable bg-white shadow-lg transition-all duration-300 flex flex-col h-screen ${
+        className={`client-sidebar-stable shadow-lg transition-all duration-300 flex flex-col h-screen ${
           // Mobile: right side, completely hidden when closed
           'right-0'
           } ${
@@ -210,6 +210,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         style={{
           position: 'fixed',
           top: 0,
+          backgroundColor: '#0f1e3c',
           // Mobile: always right side
           ...(isMobile ? {
             right: 0,
@@ -225,7 +226,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         }}
       >
         {/* Sidebar Header */}
-        <div className="p-4 border-b border-gray-200">
+        <div className="p-4" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
           <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
             {sidebarOpen && (
               <div className="flex items-center">
@@ -235,15 +236,18 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   className="h-8 w-auto"
                 />
                 <div className="ml-3">
-                  <h2 className="text-lg font-bold text-gray-900">Client Portal</h2>
-                  <p className="text-xs text-gray-500">CFM Services</p>
+                  <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Client Portal</h2>
+                  <p className="text-xs" style={{ color: '#64748b' }}>CFM Services</p>
                 </div>
               </div>
             )}
             {!sidebarOpen && (
               <button
                 onClick={handleSidebarToggle}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center w-10 h-10"
+                className="p-2 rounded-lg transition-colors flex items-center justify-center w-10 h-10"
+                style={{ color: '#64748b' }}
+                onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 title="Open Sidebar"
               >
                 <Menu className="h-5 w-5" />
@@ -252,7 +256,10 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             {sidebarOpen && (
               <button
                 onClick={handleSidebarToggle}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-lg transition-colors"
+                style={{ color: '#64748b' }}
+                onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 title="Toggle Sidebar"
               >
                 <Menu className="h-5 w-5" />
@@ -265,7 +272,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {menuItems.map((item) => {
             if (item.type === 'divider') {
-              return <div key={item.id} className="border-t border-gray-200 my-3" aria-hidden />;
+              return <div key={item.id} className="my-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }} aria-hidden />;
             }
             const Icon = item.icon;
             const active = isActive(item.path, item.id);
@@ -290,39 +297,28 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                     }
                   }}
                   title={item.label}
-                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors ${active
-                    ? sidebarOpen
-                      ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-600'
-                      : 'bg-blue-600'
-                    : 'text-gray-600 hover:bg-gray-100'
-                    }`}
-                  style={active && !sidebarOpen ? {
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
-                    outline: 'none'
-                  } : active ? {
-                    backgroundColor: '#dbeafe',
-                    color: '#1e40af',
-                    borderRight: '2px solid #2563eb',
+                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors`}
+                  style={active ? {
+                    backgroundColor: 'rgba(59,130,246,0.25)',
+                    color: '#60a5fa',
+                    borderLeft: '3px solid #3b82f6',
                     transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
                     outline: 'none'
                   } : {
-                    transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out, border-color 0.2s ease-in-out',
+                    color: '#94b4d4',
+                    transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
                     outline: 'none'
                   }}
+                  onMouseEnter={e => { if (!active) { e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)'; e.currentTarget.style.color = '#60a5fa'; } }}
+                  onMouseLeave={e => { if (!active) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94b4d4'; } }}
                 >
                   <Icon
                     className="h-5 w-5 flex-shrink-0"
-                    style={{
-                      color: active
-                        ? (sidebarOpen ? '#1e40af' : '#ffffff')
-                        : '#4b5563'
-                    }}
+                    style={{ color: 'inherit' }}
                   />
                   {sidebarOpen && (
                     <>
-                      <span className="ml-3 font-medium flex-1 text-left">{item.label}</span>
+                      <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>{item.label}</span>
                       {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
                         <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center mr-2">
                           {item.badge}
@@ -331,7 +327,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                       {hasSubmenu && (
                         <ChevronDown
                           className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                          style={{ color: active ? (sidebarOpen ? '#1e40af' : '#ffffff') : '#4b5563' }}
+                          style={{ color: 'inherit' }}
                         />
                       )}
                     </>
@@ -346,24 +342,30 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                         <button
                           key={subItem.id}
                           onClick={(e) => handleNavigation(subItem.path, e)}
-                          className="w-full flex items-center px-3 py-1.5 rounded-lg transition-colors text-sm"
+                          className="w-full flex items-center px-3 py-2 rounded-lg transition-colors text-sm"
                           style={subActive ? {
-                            backgroundColor: '#2563eb',
-                            color: '#ffffff'
+                            backgroundColor: 'rgba(59,130,246,0.25)',
+                            color: '#60a5fa',
+                            borderLeft: '3px solid #3b82f6',
+                            transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out'
                           } : {
                             backgroundColor: 'transparent',
-                            color: '#94a3b8'
+                            color: '#94a3b8',
+                            borderLeft: '3px solid transparent',
+                            transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out'
                           }}
                           onMouseEnter={(e) => {
                             if (!subActive) {
-                              e.currentTarget.style.backgroundColor = '#334155';
-                              e.currentTarget.style.color = '#ffffff';
+                              e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)';
+                              e.currentTarget.style.color = '#60a5fa';
+                              e.currentTarget.style.borderLeft = '3px solid #3b82f6';
                             }
                           }}
                           onMouseLeave={(e) => {
                             if (!subActive) {
                               e.currentTarget.style.backgroundColor = 'transparent';
                               e.currentTarget.style.color = '#94a3b8';
+                              e.currentTarget.style.borderLeft = '3px solid transparent';
                             }
                           }}
                         >
@@ -379,7 +381,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
             <div className="flex-shrink-0">
               <div className="h-8 w-8 bg-blue-600 rounded-full flex items-center justify-center">
@@ -388,16 +390,19 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             </div>
             {sidebarOpen && (
               <div className="ml-3 flex-1">
-                <p className="text-sm font-medium text-gray-900">{user?.companyName || 'Client'}</p>
-                <p className="text-xs text-gray-500">Client Account</p>
+                <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.companyName || 'Client'}</p>
+                <p className="text-xs" style={{ color: '#94b4d4' }}>Client Account</p>
               </div>
             )}
             <button
               onClick={logout}
-              className="ml-2 p-1 rounded-lg hover:bg-gray-100 transition-colors"
+              className="ml-2 p-1 rounded-lg transition-colors"
+              style={{ color: '#94b4d4' }}
+              onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#ef4444'; }}
+              onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94b4d4'; }}
               title="Logout"
             >
-              <LogOut className="h-4 w-4 text-gray-500" />
+              <LogOut className="h-4 w-4" style={{ color: 'inherit' }} />
             </button>
           </div>
         </div>
