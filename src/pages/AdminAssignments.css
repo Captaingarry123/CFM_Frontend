@@ -1,0 +1,138 @@
+/* Premium Admin Assignments Styles */
+
+.admin-assignments-container {
+    animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Glassmorphism Stats Cards */
+.assignments-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+@media (min-width: 640px) {
+    .assignments-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1024px) {
+    .assignments-stats-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.assignments-stats-card {
+    border-radius: 20px;
+    padding: 1.5rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: white;
+    cursor: pointer;
+}
+
+.assignments-stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
+}
+
+.assignments-stats-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10%;
+    bottom: 10%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+}
+
+.stats-emerald::before { background: #10b981; }
+.stats-blue::before { background: #3b82f6; }
+.stats-orange::before { background: #f97316; }
+.stats-yellow::before { background: #eab308; }
+
+.stats-emerald { background: white; }
+.stats-blue { background: white; }
+.stats-orange { background: white; }
+.stats-yellow { background: white; }
+
+.assignments-stats-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* Filter Section */
+.assignments-filter-bar {
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 2rem;
+}
+
+.premium-search-input {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    width: 100%;
+    transition: all 0.2s;
+}
+
+.premium-search-input:focus {
+    background: white;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    outline: none;
+}
+
+/* Premium Table Styles */
+.premium-assignments-table-container {
+    border-radius: 20px !important;
+    overflow: hidden;
+    border: 1px solid #f1f5f9 !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+.premium-table-header {
+    background: #f8fafc !important;
+}
+
+.premium-table-header th {
+    color: #64748b !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    font-size: 0.75rem !important;
+    padding: 1rem 1.5rem !important;
+}
+
+.premium-table-row {
+    transition: background-color 0.2s;
+}
+
+.premium-table-row:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Badge Styles */
+.premium-badge {
+    padding: 0.35rem 0.75rem !important;
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+    font-size: 0.75rem !important;
+}

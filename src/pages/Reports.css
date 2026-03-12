@@ -1,0 +1,187 @@
+/* Premium Reports & Analytics Styles */
+
+.reports-container {
+    animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Tab Navigation */
+.reports-tab-nav {
+    display: flex;
+    gap: 2rem;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 1.5rem;
+}
+
+.reports-tab-btn {
+    padding: 0.75rem 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #64748b;
+    position: relative;
+    transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+}
+
+.reports-tab-btn:hover {
+    color: #1e293b;
+}
+
+.reports-tab-btn.active {
+    color: #3b82f6;
+    border-bottom-color: #3b82f6;
+}
+
+/* Glassmorphism Stats Cards */
+.reports-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+@media (min-width: 640px) {
+    .reports-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1024px) {
+    .reports-stats-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.reports-stats-card {
+    border-radius: 20px;
+    padding: 1.5rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: white;
+    cursor: pointer;
+}
+
+.reports-stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
+}
+
+.reports-stats-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10%;
+    bottom: 10%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    z-index: 10;
+}
+
+.card-blue::before { background: #3b82f6; }
+.card-green::before { background: #10b981; }
+.card-yellow::before { background: #eab308; }
+.card-red::before { background: #ef4444; }
+
+.reports-stats-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    margin-bottom: 1.25rem;
+    margin-right: 0; /* reset */
+}
+
+.icon-blue { background: #eff6ff; color: #3b82f6; }
+.icon-green { background: #f0fdf4; color: #22c55e; }
+.icon-yellow { background: #fefce8; color: #eab308; }
+.icon-red { background: #fef2f2; color: #ef4444; }
+
+/* Premium Chart Cards */
+.premium-chart-card {
+    background: white;
+    border-radius: 24px;
+    padding: 1.5rem;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.chart-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f8fafc;
+}
+
+.chart-item-row:last-child {
+    border-bottom: none;
+}
+
+.chart-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 0.75rem;
+}
+
+/* Vessel Type Grid */
+.vessel-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .vessel-type-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.vessel-type-pill {
+    padding: 1.25rem;
+    border-radius: 20px;
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.vessel-type-pill:hover {
+    background: white;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    transform: translateY(-2px);
+}
+
+.vessel-type-icon {
+    margin-bottom: 0.75rem;
+}
+
+.vessel-type-count {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #3b82f6;
+}
+
+/* Document Stats Grid */
+.doc-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.doc-stat-card {
+    padding: 1.5rem;
+    background: #f8fafc;
+    border-radius: 20px;
+    text-align: center;
+    border: 1px solid #f1f5f9;
+}

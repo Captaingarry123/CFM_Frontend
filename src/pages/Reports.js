@@ -6,6 +6,7 @@ import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
+import './Reports.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, Input } from '../components/common';
 import { 
@@ -127,39 +128,27 @@ const ReportsContent = () => {
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Reports & Analytics</h1>
         </div>
       }
-      className="page-layout-stable"
+      className="reports-container page-layout-stable"
     >
             {/* Tab Navigation */}
-            <div className="mb-3">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-              <nav className="flex space-x-8">
+            <div className="mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+              <nav className="reports-tab-nav">
                 <button
                   onClick={() => setActiveTab('overview')}
-                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === 'overview'
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
+                  className={`reports-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
                 >
                   Overview
                 </button>
                 <button
                   onClick={() => setActiveTab('crew')}
-                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === 'crew'
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
+                  className={`reports-tab-btn ${activeTab === 'crew' ? 'active' : ''}`}
                 >
                   Crew Analytics
                 </button>
                 <button
                   onClick={() => setActiveTab('documents')}
-                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === 'documents'
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
+                  className={`reports-tab-btn ${activeTab === 'documents' ? 'active' : ''}`}
                 >
                   Document Status
                 </button>
@@ -209,203 +198,221 @@ const ReportsContent = () => {
             {activeTab === 'overview' && analyticsData && (
               <div className="space-y-6">
                 {/* Key Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-                  <Card className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="flex items-center">
-                      <div className="p-1 bg-blue-100 rounded-lg">
-                        <Users className="h-3 w-3 text-blue-600" />
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-xs font-medium text-gray-600">Total Crew</p>
-                        <p className="text-lg font-semibold text-gray-900">
-                          {formatNumber(analyticsData.crewStats.total)}
-                        </p>
-                      </div>
+                <div className="reports-stats-grid">
+                  <div className="reports-stats-card card-blue">
+                    <div className="reports-stats-icon-wrapper icon-blue">
+                      <Users className="h-5 w-5" />
                     </div>
-                  </Card>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Total Crew</div>
+                    <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {formatNumber(analyticsData.crewStats.total)}
+                    </div>
+                  </div>
 
-                  <Card className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="flex items-center">
-                      <div className="p-1 bg-green-100 rounded-lg">
-                        <CheckCircle className="h-3 w-3 text-green-600" />
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-xs font-medium text-gray-600">Approved</p>
-                        <p className="text-lg font-semibold text-gray-900">
-                          {formatNumber(analyticsData.crewStats.approved)}
-                        </p>
-                      </div>
+                  <div className="reports-stats-card card-green">
+                    <div className="reports-stats-icon-wrapper icon-green">
+                      <CheckCircle className="h-5 w-5" />
                     </div>
-                  </Card>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Approved</div>
+                    <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {formatNumber(analyticsData.crewStats.approved)}
+                    </div>
+                  </div>
 
-                  <Card className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="flex items-center">
-                      <div className="p-1 bg-yellow-100 rounded-lg">
-                        <Clock className="h-3 w-3 text-yellow-600" />
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-xs font-medium text-gray-600">Pending</p>
-                        <p className="text-lg font-semibold text-gray-900">
-                          {formatNumber(analyticsData.crewStats.pending)}
-                        </p>
-                      </div>
+                  <div className="reports-stats-card card-yellow">
+                    <div className="reports-stats-icon-wrapper icon-yellow">
+                      <Clock className="h-5 w-5" />
                     </div>
-                  </Card>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Pending</div>
+                    <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {formatNumber(analyticsData.crewStats.pending)}
+                    </div>
+                  </div>
 
-                  <Card className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="flex items-center">
-                      <div className="p-1 bg-red-100 rounded-lg">
-                        <AlertTriangle className="h-3 w-3 text-red-600" />
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-xs font-medium text-gray-600">Missing Docs</p>
-                        <p className="text-lg font-semibold text-gray-900">
-                          {formatNumber(analyticsData.crewStats.missingDocs)}
-                        </p>
-                      </div>
+                  <div className="reports-stats-card card-red">
+                    <div className="reports-stats-icon-wrapper icon-red">
+                      <AlertTriangle className="h-5 w-5" />
                     </div>
-                  </Card>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Missing Docs</div>
+                    <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {formatNumber(analyticsData.crewStats.missingDocs)}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Charts Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Nationality Distribution */}
-                  <Card title="Top Nationalities" className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="space-y-2 -mt-4">
-                      {analyticsData.nationalityStats.slice(0, 10).map((item, index) => (
-                        <div key={index} className="flex items-center justify-between">
+                  <div className="premium-chart-card">
+                    <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                      <Compass className="h-5 w-5 text-blue-500" />
+                      Top Nationalities
+                    </h3>
+                    <div className="space-y-1">
+                      {analyticsData.nationalityStats.slice(0, 8).map((item, index) => (
+                        <div key={index} className="chart-item-row">
                           <div className="flex items-center">
-                            <div className="w-2 h-2 rounded-full bg-primary-500 mr-2"></div>
-                            <span className="text-xs font-medium text-gray-700">{item._id}</span>
+                            <div className="chart-dot bg-blue-500"></div>
+                            <span className="text-sm font-semibold text-slate-700">{item._id}</span>
                           </div>
-                          <span className="text-xs font-semibold text-gray-900">{item.count}</span>
+                          <span className="text-sm font-bold text-slate-900">{item.count}</span>
                         </div>
                       ))}
                     </div>
-                  </Card>
+                  </div>
 
                   {/* Rank Distribution */}
-                  <Card title="Top Ranks" className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="space-y-2 -mt-4">
-                      {analyticsData.rankStats.slice(0, 10).map((item, index) => (
-                        <div key={index} className="flex items-center justify-between">
+                  <div className="premium-chart-card">
+                    <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                      <Zap className="h-5 w-5 text-green-500" />
+                      Top Ranks
+                    </h3>
+                    <div className="space-y-1">
+                      {analyticsData.rankStats.slice(0, 8).map((item, index) => (
+                        <div key={index} className="chart-item-row">
                           <div className="flex items-center">
-                            <div className="w-2 h-2 rounded-full bg-green-500 mr-2"></div>
-                            <span className="text-xs font-medium text-gray-700">{item._id}</span>
+                            <div className="chart-dot bg-green-500"></div>
+                            <span className="text-sm font-semibold text-slate-700">{item._id}</span>
                           </div>
-                          <span className="text-xs font-semibold text-gray-900">{item.count}</span>
+                          <span className="text-sm font-bold text-slate-900">{item.count}</span>
                         </div>
                       ))}
                     </div>
-                  </Card>
+                  </div>
                 </div>
 
                 {/* Vessel Type Preferences */}
-                <Card title="Vessel Type Preferences" padding={false} className="p-3">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <div className="premium-chart-card">
+                  <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                    <Ship className="h-5 w-5 text-primary-500" />
+                    Vessel Type Preferences
+                  </h3>
+                  <div className="vessel-type-grid">
                     {analyticsData.vesselStats.map((item, index) => {
-                      // Get appropriate icon based on vessel type
                       const getVesselIcon = (vesselType) => {
                         const type = vesselType?.toLowerCase() || '';
-                        if (type.includes('ahts') || type.includes('tug')) return <Anchor className="h-5 w-5 text-blue-600" />;
-                        if (type.includes('container') || type.includes('cargo')) return <Ship className="h-5 w-5 text-green-600" />;
-                        if (type.includes('barge') || type.includes('flat')) return <Waves className="h-5 w-5 text-purple-600" />;
-                        if (type.includes('tanker') || type.includes('oil')) return <Zap className="h-5 w-5 text-orange-600" />;
-                        if (type.includes('cruise') || type.includes('passenger')) return <Compass className="h-5 w-5 text-pink-600" />;
-                        return <Ship className="h-5 w-5 text-primary-600" />;
+                        if (type.includes('ahts') || type.includes('tug')) return <Anchor className="h-6 w-6 text-blue-600" />;
+                        if (type.includes('container') || type.includes('cargo')) return <Ship className="h-6 w-6 text-green-600" />;
+                        if (type.includes('barge') || type.includes('flat')) return <Waves className="h-6 w-6 text-purple-600" />;
+                        if (type.includes('tanker') || type.includes('oil')) return <Zap className="h-6 w-6 text-orange-600" />;
+                        if (type.includes('cruise') || type.includes('passenger')) return <Compass className="h-6 w-6 text-pink-600" />;
+                        return <Ship className="h-6 w-6 text-primary-600" />;
                       };
 
                       return (
-                        <div key={index} className="text-center p-2 bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg hover:shadow-md transition-shadow">
-                          <div className="flex justify-center mb-1">
+                        <div key={index} className="vessel-type-pill">
+                          <div className="vessel-type-icon">
                             {getVesselIcon(item._id)}
                           </div>
-                          <p className="text-xs font-medium text-gray-900 mb-1">{item._id}</p>
-                          <p className="text-sm font-bold text-primary-600">{item.count}</p>
+                          <p className="text-xs font-bold text-slate-500 mb-1">{item._id}</p>
+                          <p className="vessel-type-count">{item.count}</p>
                         </div>
                       );
                     })}
                   </div>
-                </Card>
+                </div>
               </div>
             )}
 
             {/* Crew Analytics Tab */}
             {activeTab === 'crew' && analyticsData && (
-              <div className="space-y-6">
+              <div className="space-y-8">
                 {/* Crew Statistics */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <Card title="Status Distribution" className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="space-y-2 -mt-4">
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Approved</span>
-                        <span className="text-xs font-semibold text-green-600">
-                          {analyticsData.crewStats.approved}
-                        </span>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="premium-chart-card">
+                    <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-emerald-500" />
+                      Status Distribution
+                    </h3>
+                    <div className="space-y-1">
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-green-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">Approved</span>
+                        </div>
+                        <span className="text-sm font-bold text-green-600">{analyticsData.crewStats.approved}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Pending</span>
-                        <span className="text-xs font-semibold text-yellow-600">
-                          {analyticsData.crewStats.pending}
-                        </span>
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-yellow-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">Pending</span>
+                        </div>
+                        <span className="text-sm font-bold text-yellow-600">{analyticsData.crewStats.pending}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Rejected</span>
-                        <span className="text-xs font-semibold text-red-600">
-                          {analyticsData.crewStats.rejected}
-                        </span>
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-red-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">Rejected</span>
+                        </div>
+                        <span className="text-sm font-bold text-red-600">{analyticsData.crewStats.rejected}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Missing Docs</span>
-                        <span className="text-xs font-semibold text-orange-600">
-                          {analyticsData.crewStats.missingDocs}
-                        </span>
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-orange-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">Missing Docs</span>
+                        </div>
+                        <span className="text-sm font-bold text-orange-600">{analyticsData.crewStats.missingDocs}</span>
                       </div>
                     </div>
-                  </Card>
+                  </div>
 
-                  <Card title="Priority & Visa Status" className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="space-y-2 -mt-4">
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">High Priority</span>
-                        <span className="text-xs font-semibold text-red-600">
-                          {analyticsData.crewStats.priority}
-                        </span>
+                  <div className="premium-chart-card">
+                    <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-blue-500" />
+                      Priority & Visa Status
+                    </h3>
+                    <div className="space-y-1">
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-red-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">High Priority</span>
+                        </div>
+                        <span className="text-sm font-bold text-red-600">{analyticsData.crewStats.priority}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">With Visa</span>
-                        <span className="text-xs font-semibold text-blue-600">
-                          {analyticsData.crewStats.withVisa}
-                        </span>
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-blue-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">With Visa</span>
+                        </div>
+                        <span className="text-sm font-bold text-blue-600">{analyticsData.crewStats.withVisa}</span>
                       </div>
                     </div>
-                  </Card>
+                  </div>
 
-                  <Card title="Client Assignment" className="hover:shadow-lg transition-shadow duration-200">
-                    <div className="space-y-2 -mt-4">
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Assigned to Clients</span>
-                        <span className="text-xs font-semibold text-green-600">
-                          {analyticsData.clientStats.assigned}
-                        </span>
+                  <div className="premium-chart-card">
+                    <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                      <Users className="h-5 w-5 text-purple-500" />
+                      Client Assignment
+                    </h3>
+                    <div className="space-y-1">
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-green-500"></div>
+                          <span className="text-sm font-semibold text-slate-700">Assigned to Clients</span>
+                        </div>
+                        <span className="text-sm font-bold text-green-600">{analyticsData.clientStats.assigned}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-xs text-gray-600">Unassigned</span>
-                        <span className="text-xs font-semibold text-gray-600">
-                          {analyticsData.clientStats.unassigned}
-                        </span>
+                      <div className="chart-item-row">
+                        <div className="flex items-center">
+                          <div className="chart-dot bg-slate-400"></div>
+                          <span className="text-sm font-semibold text-slate-700">Unassigned</span>
+                        </div>
+                        <span className="text-sm font-bold text-slate-600">{analyticsData.clientStats.unassigned}</span>
                       </div>
                     </div>
-                  </Card>
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Document Status Tab */}
             {activeTab === 'documents' && analyticsData && (
-              <div className="space-y-3">
-                <Card title="Document Completion Rates" padding={false} className="p-3">
-                  <div className="grid grid-cols-2 gap-2">
+              <div className="premium-chart-card">
+                <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-blue-500" />
+                  Document Completion Rates
+                </h3>
+                  <div className="doc-stats-grid">
                     {Object.entries(analyticsData.documentStats).map(([key, value]) => {
                       if (key === 'total') return null;
                       const docName = key.replace('Complete', '').toUpperCase();
@@ -414,16 +421,20 @@ const ReportsContent = () => {
                         : 0;
                       
                       return (
-                        <div key={key} className="text-center p-2 bg-gray-50 rounded-lg">
-                          <FileText className="h-5 w-5 text-primary-600 mx-auto mb-1" />
-                          <p className="text-xs font-medium text-gray-900">{docName}</p>
-                          <p className="text-sm font-bold text-primary-600">{percentage}%</p>
-                          <p className="text-xs text-gray-500">{value} of {analyticsData.documentStats.total}</p>
+                        <div key={key} className="doc-stat-card transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 mx-auto mb-4">
+                            <FileText className="h-6 w-6 text-primary-600" />
+                          </div>
+                          <p className="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">{docName}</p>
+                          <p className="text-2xl font-bold text-primary-600 mb-1">{percentage}%</p>
+                          <div className="w-full bg-slate-200 h-1.5 rounded-full mt-3 overflow-hidden">
+                            <div className="bg-primary-500 h-full rounded-full transition-all duration-1000" style={{ width: `${percentage}%` }}></div>
+                          </div>
+                          <p className="text-[11px] font-semibold text-slate-400 mt-2">{value} of {analyticsData.documentStats.total} completed</p>
                         </div>
                       );
                     })}
                   </div>
-                </Card>
               </div>
             )}
     </PageLayout>
