@@ -1224,14 +1224,13 @@ const AdminRequests = () => {
                                                             handleApproveToView(request._id);
                                                         }}
                                                         disabled={approveDisabled}
-                                                        className={`premium-action-btn ${approveDisabled
+                                                        className={`premium-action-btn icon-only ${approveDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                 : 'btn-blue'
                                                             }`}
                                                         title="Approve to View Documents"
                                                     >
-                                                        <CheckCircle className="h-3 w-3 mr-1" />
-                                                        Approve
+                                                        <CheckCircle className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1244,14 +1243,13 @@ const AdminRequests = () => {
                                                             handleScheduleMeeting(request);
                                                         }}
                                                         disabled={meetingDisabled}
-                                                        className={`premium-action-btn ${meetingDisabled
+                                                        className={`premium-action-btn icon-only ${meetingDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                 : 'btn-purple'
                                                             }`}
                                                         title="Schedule Interview Meeting"
                                                     >
-                                                        <Calendar className="h-3 w-3 mr-1" />
-                                                        Meeting
+                                                        <Calendar className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1264,14 +1262,13 @@ const AdminRequests = () => {
                                                             handleRequestContract(request._id);
                                                         }}
                                                         disabled={contractDisabled}
-                                                        className={`premium-action-btn ${contractDisabled
+                                                        className={`premium-action-btn icon-only ${contractDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                 : 'btn-yellow'
                                                             }`}
                                                         title="Request Contract Upload"
                                                     >
-                                                        <Upload className="h-3 w-3 mr-1" />
-                                                        Contract
+                                                        <Upload className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1295,14 +1292,13 @@ const AdminRequests = () => {
                                                             handleApproveFlightRequest(flightRequest._id, request._id);
                                                         }}
                                                         disabled={approveDisabled}
-                                                        className={`premium-action-btn ${approveDisabled
+                                                        className={`premium-action-btn icon-only ${approveDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                 : 'btn-green'
                                                             }`}
                                                         title="Approve Flight Request"
                                                     >
-                                                        <CheckCircle className="h-3 w-3 mr-1" />
-                                                        Approve
+                                                        <CheckCircle className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1318,14 +1314,13 @@ const AdminRequests = () => {
                                                             handleRequestVesselAssignment(request._id);
                                                         }}
                                                         disabled={vesselDisabled}
-                                                        className={`premium-action-btn ${vesselDisabled
+                                                        className={`premium-action-btn icon-only ${vesselDisabled
                                                                 ? 'bg-gray-400 text-white cursor-not-allowed opacity-60'
                                                                 : 'btn-blue'
                                                             }`}
                                                         title="Request Client to Assign Vessel"
                                                     >
-                                                        <Ship className="h-3 w-3 mr-1" />
-                                                        Assign Vessel
+                                                        <Ship className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1337,11 +1332,10 @@ const AdminRequests = () => {
                                                             e.stopPropagation();
                                                             handleRespond(request);
                                                         }}
-                                                        className="premium-action-btn btn-green"
+                                                        className="premium-action-btn icon-only btn-green"
                                                         title="Respond to Request"
                                                     >
-                                                        <Edit className="h-3 w-3 mr-1" />
-                                                        Respond
+                                                        <Edit className="h-4 w-4" />
                                                     </button>
                                                 );
                                             }
@@ -1352,11 +1346,10 @@ const AdminRequests = () => {
                                                         e.stopPropagation();
                                                         handleViewDetails(request._id);
                                                     }}
-                                                    className="premium-action-btn btn-blue"
+                                                    className="premium-action-btn icon-only btn-blue"
                                                     title={`View ${request.requestType} Details`}
                                                 >
-                                                    <Eye className="h-3 w-3 mr-1" />
-                                                    View
+                                                    <Eye className="h-4 w-4" />
                                                 </button>
                                             );
                                         })()}

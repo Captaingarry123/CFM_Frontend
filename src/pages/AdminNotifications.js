@@ -32,12 +32,13 @@ const AdminNotificationsContent = () => {
   const {
     notifications,
     unreadCount,
+    totalCount,
     loading,
     fetchNotifications,
     markAsRead,
-    markAllAsRead,
     deleteNotification,
-    deleteAllRead
+    deleteAllRead,
+    deleteAll
   } = useNotifications();
 
   const [filter, setFilter] = useState('all'); // all, unread, read
@@ -60,11 +61,6 @@ const AdminNotificationsContent = () => {
     toast.success('Notification marked as read');
   };
 
-  const handleMarkAllAsRead = async () => {
-    await markAllAsRead();
-    toast.success('All notifications marked as read');
-  };
-
   const handleDelete = async (notificationId) => {
     if (window.confirm('Are you sure you want to delete this notification?')) {
       await deleteNotification(notificationId);
@@ -76,6 +72,13 @@ const AdminNotificationsContent = () => {
     if (window.confirm('Are you sure you want to delete all read notifications?')) {
       await deleteAllRead();
       toast.success('All read notifications deleted');
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (window.confirm('Are you sure you want to clear all notifications? This will remove unread and read notifications.')) {
+      await deleteAll();
+      toast.success('All notifications cleared');
     }
   };
 
@@ -154,6 +157,14 @@ const AdminNotificationsContent = () => {
           </div>
           <div className={styles.headerActions}>
             <button
+              onClick={handleClearAll}
+              className={styles.markAllButton}
+            >
+              <CheckCheck className="h-4 w-4" />
+              <span className="hidden sm:inline">Clear All</span>
+              <span className="sm:hidden">Clear</span>
+            </button>
+            <button
               onClick={handleDeleteAllRead}
               className={styles.deleteButton}
             >
@@ -175,7 +186,7 @@ const AdminNotificationsContent = () => {
             >
               <Filter className="h-4 w-4" />
               <span>All</span>
-              <span>({notifications.length})</span>
+              <span>({totalCount || notifications.length})</span>
             </button>
             <button
               className={`${styles.filterButton} ${filter === 'unread' ? styles.active : ''}`}

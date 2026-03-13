@@ -16,6 +16,7 @@ export const NotificationProvider = ({ children }) => {
   const { user, userType } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [pollingInterval, setPollingInterval] = useState(null);
 
@@ -48,8 +49,13 @@ export const NotificationProvider = ({ children }) => {
         isRead: n.isRead
       })));
       
-      setNotifications(response.data.notifications || []);
-      setUnreadCount(response.data.unreadCount || 0);
+      const fetchedNotifications = response.data.notifications || [];
+      const fetchedUnread = response.data.unreadCount || 0;
+      const fetchedTotal = response.data.total || fetchedNotifications.length || 0;
+
+      setNotifications(fetchedNotifications);
+      setUnreadCount(fetchedUnread);
+      setTotalCount(fetchedTotal);
     } catch (error) {
       console.error('[NOTIFICATION FETCH] Error fetching notifications:', error);
       console.error('[NOTIFICATION FETCH] Error details:', {
@@ -69,6 +75,9 @@ export const NotificationProvider = ({ children }) => {
     try {
       const response = await api.get('/notifications/unread-count');
       setUnreadCount(response.data.unreadCount || 0);
+      if (typeof response.data.total === 'number') {
+        setTotalCount(response.data.total);
+      }
     } catch (error) {
       console.error('Error fetching unread count:', error);
     }
@@ -91,19 +100,6 @@ export const NotificationProvider = ({ children }) => {
     }
   }, []);
 
-  // Mark all as read
-  const markAllAsRead = useCallback(async () => {
-    try {
-      await api.patch('/notifications/mark-all-read');
-      setNotifications(prev => 
-        prev.map(notif => ({ ...notif, isRead: true, readAt: new Date() }))
-      );
-      setUnreadCount(0);
-    } catch (error) {
-      console.error('Error marking all as read:', error);
-    }
-  }, []);
-
   // Delete notification
   const deleteNotification = useCallback(async (notificationId) => {
     try {
@@ -113,6 +109,7 @@ export const NotificationProvider = ({ children }) => {
       if (notification && !notification.isRead) {
         setUnreadCount(prev => Math.max(0, prev - 1));
       }
+      setTotalCount(prev => Math.max(0, prev - 1));
     } catch (error) {
       console.error('Error deleting notification:', error);
     }
@@ -125,6 +122,18 @@ export const NotificationProvider = ({ children }) => {
       setNotifications(prev => prev.filter(notif => !notif.isRead));
     } catch (error) {
       console.error('Error deleting all read notifications:', error);
+    }
+  }, []);
+
+  // Delete all notifications (read + unread)
+  const deleteAll = useCallback(async () => {
+    try {
+      await api.delete('/notifications/all');
+      setNotifications([]);
+      setUnreadCount(0);
+      setTotalCount(0);
+    } catch (error) {
+      console.error('Error deleting all notifications:', error);
     }
   }, []);
 
@@ -161,13 +170,14 @@ export const NotificationProvider = ({ children }) => {
   const value = {
     notifications,
     unreadCount,
+    totalCount,
     loading,
     fetchNotifications,
     fetchUnreadCount,
     markAsRead,
-    markAllAsRead,
     deleteNotification,
-    deleteAllRead
+    deleteAllRead,
+    deleteAll
   };
 
   return (
