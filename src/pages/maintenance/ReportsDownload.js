@@ -4,17 +4,9 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
-import { FileText, Download, ChevronLeft, Calendar, FileSpreadsheet } from 'lucide-react';
-import { Button } from '../../components/common';
+import { FileText, Download, ChevronLeft, Calendar, Ship, FileSpreadsheet } from 'lucide-react';
+import { Card, Button, Input } from '../../components/common';
 import toast from 'react-hot-toast';
-import './maintenance.css';
-
-const REPORT_OPTIONS = [
-    { value: 'WorkOrders', label: 'Work Orders Summary' },
-    { value: 'EngineLogs', label: 'Engine Performance Logs' },
-    { value: 'Incidents', label: 'Safety Incident Logs' },
-    { value: 'Compliance', label: 'Certification Audit' }
-];
 
 const ReportsDownload = () => {
     const { user, logout } = useAuth();
@@ -55,108 +47,85 @@ const ReportsDownload = () => {
         <MaintenanceLayout
             header={
                 <div className="flex items-center py-3">
-                    <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mr-2 shrink-0">
-                        <ChevronLeft className="h-5 w-5" />
-                    </Button>
-                    <FileText className="h-7 w-7 mr-3 text-blue-500 shrink-0" />
-                    <h1 className="reports-page-title">
+                    <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={() => navigate(-1)} className="mr-4" />
+                    <FileText className="h-8 w-8 mr-3 text-orange-600" />
+                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
                         Fleet Reports Center
                     </h1>
                 </div>
             }
         >
-            <div className="maintenance-hub max-w-4xl space-y-6">
-                <p className="reports-page-subtitle">Generate global maintenance & safety reports</p>
+            <div className="max-w-4xl space-y-8">
+                <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Generate Global Maintenance & Safety Reports</p>
 
-                <div className="reports-config-card">
-                    <h2 className="reports-config-heading">Report Configuration</h2>
-                    <div className="p-6 space-y-6">
+                <Card title="Report Configuration" subtitle="Define scope and time range">
+                    <div className="space-y-6 p-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label className="reports-form-label">Report Type</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Report Type</label>
                                 <select
-                                    className="reports-select"
+                                    className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-bold uppercase italic"
                                     value={filters.reportType}
                                     onChange={(e) => setFilters({ ...filters, reportType: e.target.value })}
                                 >
-                                    {REPORT_OPTIONS.map((opt) => (
-                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
+                                    <option value="WorkOrders">Work Orders Summary</option>
+                                    <option value="EngineLogs">Engine Performance Logs</option>
+                                    <option value="Incidents">Safety Incident Logs</option>
+                                    <option value="Compliance">Certification Audit</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="reports-form-label">Vessel Scope</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Vessel Scope</label>
                                 <select
-                                    className="reports-select"
+                                    className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-bold"
                                     value={filters.vesselId}
                                     onChange={(e) => setFilters({ ...filters, vesselId: e.target.value })}
                                 >
                                     <option value="all">Entire Fleet</option>
+                                    {/* Vessels would be populated here */}
                                 </select>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="relative">
-                                <label className="reports-form-label">Start Date</label>
-                                <div className="relative">
-                                    <input
-                                        type="date"
-                                        className="reports-date-input pr-10"
-                                        value={filters.startDate}
-                                        onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-                                    />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <Calendar size={18} />
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="relative">
-                                <label className="reports-form-label">End Date</label>
-                                <div className="relative">
-                                    <input
-                                        type="date"
-                                        className="reports-date-input pr-10"
-                                        value={filters.endDate}
-                                        onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-                                    />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <Calendar size={18} />
-                                    </div>
-                                </div>
-                            </div>
+                            <Input
+                                label="Start Date"
+                                type="date"
+                                value={filters.startDate}
+                                onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+                                icon={<Calendar size={14} />}
+                            />
+                            <Input
+                                label="End Date"
+                                type="date"
+                                value={filters.endDate}
+                                onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+                                icon={<Calendar size={14} />}
+                            />
                         </div>
 
-                        <div className="reports-actions">
-                            <button
-                                type="button"
-                                className="reports-btn-excel"
-                                disabled={generating}
+                        <div className="flex flex-col md:flex-row gap-4 pt-6 border-t font-black">
+                            <Button
+                                className="flex-1 h-12 text-lg"
+                                variant="primary"
+                                icon={FileSpreadsheet}
+                                loading={generating}
                                 onClick={() => handleDownload('excel')}
                             >
-                                {generating ? (
-                                    <span className="inline-block h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                ) : (
-                                    <FileSpreadsheet className="h-5 w-5 shrink-0" />
-                                )}
-                                Generate Excel (.xlsx)
-                            </button>
-                            <button
-                                type="button"
-                                className="reports-btn-pdf"
-                                disabled={generating}
+                                GENERATE EXCEL (.XLSX)
+                            </Button>
+                            <Button
+                                className="flex-1 h-12 text-lg"
+                                variant="danger"
+                                icon={Download}
+                                loading={generating}
                                 onClick={() => handleDownload('pdf')}
                             >
-                                {generating ? (
-                                    <span className="inline-block h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                ) : (
-                                    <Download className="h-5 w-5 shrink-0" />
-                                )}
-                                Generate PDF (.pdf)
-                            </button>
+                                GENERATE PDF (.PDF)
+                            </Button>
                         </div>
                     </div>
-                </div>
+                </Card>
             </div>
         </MaintenanceLayout>
     );

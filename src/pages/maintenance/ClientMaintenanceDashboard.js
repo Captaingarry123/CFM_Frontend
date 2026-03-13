@@ -7,17 +7,19 @@ import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
 import toast from 'react-hot-toast';
 import {
     BarChart3,
+    Wrench,
+    AlertTriangle,
     ShieldCheck,
     Ship,
     Clock,
     Search,
+    FileText,
     Activity,
     ChevronRight,
     Filter
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
-import './maintenance.css';
 
 const ClientMaintenanceDashboard = () => {
     const { user, logout } = useAuth();
@@ -80,25 +82,23 @@ const ClientMaintenanceDashboard = () => {
 
         return (
             <div className="space-y-8">
-                {/* Fleet Summary Cards */}
+                {/* Fleet Summary Charts */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div
-                        className="maint-score-card cursor-pointer p-5"
+                    <Card
+                        title="Fleet Compliance Score"
+                        subtitle="Percentage of valid certifications across all vessels"
+                        className="cursor-pointer hover:shadow-lg transition-all border-green-100 hover:border-green-300"
                         onClick={() => navigate('/client/maintenance/compliance-detail')}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === 'Enter' && navigate('/client/maintenance/compliance-detail')}
                     >
-                        <h3 className="mb-4">Fleet Compliance Score</h3>
-                        <div className="flex items-center justify-around py-2">
-                            <div className="h-44 w-44 relative flex-shrink-0">
+                        <div className="flex items-center justify-around py-4">
+                            <div className="h-48 w-48 relative">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie
                                             data={complianceData}
-                                            innerRadius={56}
-                                            outerRadius={76}
-                                            paddingAngle={4}
+                                            innerRadius={60}
+                                            outerRadius={80}
+                                            paddingAngle={5}
                                             dataKey="value"
                                         >
                                             {complianceData.map((entry, index) => (
@@ -107,41 +107,39 @@ const ClientMaintenanceDashboard = () => {
                                         </Pie>
                                     </PieChart>
                                 </ResponsiveContainer>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                    <span className="maint-gauge-value text-green-600">{stats.complianceScore}%</span>
-                                    <span className="maint-gauge-label">Global</span>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span className="text-3xl font-black text-gray-900">{stats.complianceScore}%</span>
+                                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Global</span>
                                 </div>
                             </div>
-                            <div className="space-y-5">
+                            <div className="space-y-4">
                                 <div>
-                                    <p className="maint-stat-value">{stats.totalVessels}</p>
-                                    <p className="maint-stat-label">Total Vessels</p>
+                                    <p className="text-2xl font-black text-gray-900">{stats.totalVessels}</p>
+                                    <p className="text-xs font-bold text-gray-400 uppercase">Total Vessels</p>
                                 </div>
                                 <div>
-                                    <p className="maint-stat-value maint-stat-blue">{stats.activeWorkOrders}</p>
-                                    <p className="maint-stat-label">Active Jobs</p>
+                                    <p className="text-2xl font-black text-blue-600">{stats.activeWorkOrders}</p>
+                                    <p className="text-xs font-bold text-gray-400 uppercase">Active Jobs</p>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </Card>
 
-                    <div
-                        className="maint-score-card cursor-pointer p-5"
+                    <Card
+                        title="Fleet Safety Score"
+                        subtitle="Real-time safety performance index"
+                        className="cursor-pointer hover:shadow-lg transition-all border-blue-100 hover:border-blue-300"
                         onClick={() => navigate('/client/maintenance/safety-detail')}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === 'Enter' && navigate('/client/maintenance/safety-detail')}
                     >
-                        <h3 className="mb-4">Fleet Safety Score</h3>
-                        <div className="flex items-center justify-around py-2">
-                            <div className="h-44 w-44 relative flex-shrink-0">
+                        <div className="flex items-center justify-around py-4">
+                            <div className="h-48 w-48 relative">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie
                                             data={safetyData}
-                                            innerRadius={56}
-                                            outerRadius={76}
-                                            paddingAngle={4}
+                                            innerRadius={60}
+                                            outerRadius={80}
+                                            paddingAngle={5}
                                             dataKey="value"
                                         >
                                             {safetyData.map((entry, index) => (
@@ -150,144 +148,130 @@ const ClientMaintenanceDashboard = () => {
                                         </Pie>
                                     </PieChart>
                                 </ResponsiveContainer>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                    <span className="maint-gauge-value text-blue-600">{stats.safetyScore}</span>
-                                    <span className="maint-gauge-label">Index</span>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span className="text-3xl font-black text-gray-900">{stats.safetyScore}</span>
+                                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Index</span>
                                 </div>
                             </div>
-                            <div className="space-y-5">
+                            <div className="space-y-4">
                                 <div>
-                                    <p className="maint-stat-value maint-stat-red">{stats.activeIncidents}</p>
-                                    <p className="maint-stat-label">Active Incidents</p>
+                                    <p className="text-2xl font-black text-red-600">{stats.activeIncidents}</p>
+                                    <p className="text-xs font-bold text-gray-400 uppercase">Active Incidents</p>
                                 </div>
                                 <div>
-                                    <p className="maint-stat-value maint-stat-orange">{stats.overdueWorkOrders}</p>
-                                    <p className="maint-stat-label">Overdue Tasks</p>
+                                    <p className="text-2xl font-black text-orange-600">{stats.overdueWorkOrders}</p>
+                                    <p className="text-xs font-bold text-gray-400 uppercase">Overdue Tasks</p>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </Card>
                 </div>
 
-                {/* Vessel Maintenance Status Table */}
-                <div className="maint-table-card bg-white">
-                    <div className="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3 bg-gray-50/50">
-                        <h3 className="maint-table-title">Vessel Maintenance Status</h3>
-                        <div className="flex items-center gap-3 w-full sm:w-auto">
-                            <div className="relative flex-1 sm:flex-initial sm:w-72 maint-search-wrap">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-                                <input
-                                    type="text"
-                                    placeholder="Search vessels..."
-                                    className="w-full pl-10 pr-4 py-2.5 bg-white"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                            <button type="button" className="maint-filters-btn flex items-center gap-2 shrink-0">
-                                <Filter className="h-4 w-4" />
-                                Filters
-                            </button>
+                {/* Vessel List Table */}
+                <Card title="Vessel Maintenance Status" subtitle="Fleet-wide health overview" noPadding>
+                    <div className="p-4 border-b flex justify-between items-center bg-gray-50/50">
+                        <div className="relative w-80">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <input
+                                type="text"
+                                placeholder="Search vessels..."
+                                className="w-full pl-10 pr-4 py-2 bg-white border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
                         </div>
+                        <Button variant="outline" size="sm" icon={Filter}>Filters</Button>
                     </div>
-                    <div className="overflow-x-auto">
-                        <Table
-                            variant="client"
-                            columns={[
-                                {
-                                    key: 'name',
-                                    label: 'Vessel',
-                                    sortable: true,
-                                    render: (val) => (
-                                        <div className="flex items-center gap-3">
-                                            <div className="maint-vessel-icon">
-                                                <Ship size={16} />
-                                            </div>
-                                            <span className="maint-vessel-cell">{val || '—'}</span>
+                    <Table
+                        columns={[
+                            {
+                                key: 'name',
+                                label: 'Vessel',
+                                sortable: true,
+                                render: (val, row) => (
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600">
+                                            <Ship size={18} />
                                         </div>
-                                    )
-                                },
-                                { key: 'vesselType', label: 'Type', sortable: true, render: (val) => val || '—' },
-                                {
-                                    key: 'complianceScore',
-                                    label: 'Compliance',
-                                    render: (val) => {
-                                        const v = Number(val);
-                                        const color = v < 70 ? 'bg-red-500' : (v < 90 ? 'bg-orange-500' : 'bg-green-500');
-                                        return (
-                                            <div className="flex items-center gap-2 w-28">
-                                                <div className="maint-compliance-bar flex-1 min-w-[60px]">
-                                                    <div
-                                                        className={`maint-compliance-bar-fill ${color}`}
-                                                        style={{ width: `${Math.min(100, v)}%` }}
-                                                    />
-                                                </div>
-                                                <span className="text-xs font-bold text-gray-600 tabular-nums">{v}%</span>
+                                        <span className="font-bold text-gray-900 uppercase italic">{val}</span>
+                                    </div>
+                                )
+                            },
+                            { key: 'vesselType', label: 'Type', sortable: true, render: (val) => val || '—' },
+                            {
+                                key: 'complianceScore',
+                                label: 'Compliance',
+                                render: (val) => {
+                                    const v = Number(val);
+                                    return (
+                                        <div className="flex items-center gap-2 w-32">
+                                            <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                                <div
+                                                    className={`h-full ${v < 70 ? 'bg-red-500' : (v < 90 ? 'bg-orange-500' : 'bg-green-500')}`}
+                                                    style={{ width: `${Math.min(100, v)}%` }}
+                                                />
                                             </div>
-                                        );
-                                    }
-                                },
-                                {
-                                    key: 'openWorkOrders',
-                                    label: 'Open WOS',
-                                    align: 'center',
-                                    render: (val) => (
-                                        <Badge variant={(val || 0) > 0 ? 'info' : 'default'} size="sm">
-                                            {(val ?? 0).toString().padStart(2, '0')}
-                                        </Badge>
-                                    )
-                                },
-                                {
-                                    key: 'health',
-                                    label: 'Health',
-                                    render: (val) => {
-                                        const v = val || 'Optimal';
-                                        if (v === 'Optimal') return <span className="maint-health-optimal">Optimal</span>;
-                                        return <Badge variant={v === 'At Risk' ? 'warning' : 'danger'} size="sm">{v}</Badge>;
-                                    }
-                                },
-                                {
-                                    key: 'action',
-                                    label: '',
-                                    align: 'right',
-                                    render: (val, row) => (
-                                        <button
-                                            type="button"
-                                            className="maint-portal-btn flex items-center gap-1.5"
-                                            onClick={() => navigate(`/client/maintenance/work-orders?vesselId=${row._id}`)}
-                                        >
-                                            Portal
-                                            <ChevronRight className="h-4 w-4" />
-                                        </button>
-                                    )
+                                            <span className="text-[10px] font-black">{v}%</span>
+                                        </div>
+                                    );
                                 }
-                            ]}
-                            data={(stats.vesselStatus || filteredVessels).map(v => ({
-                                ...v,
-                                complianceScore: v.complianceScore ?? 0,
-                                openWorkOrders: v.openWorkOrders ?? 0,
-                                health: v.health || 'Optimal'
-                            }))}
-                            emptyMessage="No vessels found matching your search."
-                        />
-                    </div>
-                </div>
+                            },
+                            {
+                                key: 'openWorkOrders',
+                                label: 'Open WOs',
+                                align: 'center',
+                                render: (val) => <Badge variant={(val || 0) > 0 ? 'blue' : 'default'}>{(val ?? 0).toString().padStart(2, '0')}</Badge>
+                            },
+                            {
+                                key: 'health',
+                                label: 'Health',
+                                render: (val) => {
+                                    const variants = { 'Optimal': 'success', 'At Risk': 'warning', 'Critical': 'danger' };
+                                    return <Badge variant={variants[val] || 'success'}>{val || 'Optimal'}</Badge>;
+                                }
+                            },
+                            {
+                                key: 'action',
+                                label: '',
+                                align: 'right',
+                                render: (val, row) => (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        icon={ChevronRight}
+                                        onClick={() => navigate(`/client/maintenance/work-orders?vesselId=${row._id}`)}
+                                    >
+                                        Portal
+                                    </Button>
+                                )
+                            }
+                        ]}
+                        data={(stats.vesselStatus || filteredVessels).map(v => ({
+                            ...v,
+                            complianceScore: v.complianceScore ?? 0,
+                            openWorkOrders: v.openWorkOrders ?? 0,
+                            health: v.health || 'Optimal'
+                        }))}
+                        emptyMessage="No vessels found matching your search."
+                    />
+                </Card>
             </div>
         );
     };
 
     const renderCompliance = () => (
-        <div className="maint-sub-card bg-white">
-            <div className="maint-sub-header flex flex-wrap items-center justify-between gap-4">
+        <Card noPadding>
+            <div className="p-6 border-b bg-gray-50/30 flex items-center justify-between">
                 <div>
-                    <h2>Fleet Compliance Tracker</h2>
-                    <p className="maint-sub-subtitle">Total Fleet Certification Health</p>
+                    <h2 className="text-xl font-black text-gray-900 uppercase italic">Fleet Compliance Tracker</h2>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Total Fleet Certification Health</p>
                 </div>
-                <Badge variant="success" className="font-semibold">98% Global Score</Badge>
+                <div className="flex items-center gap-2">
+                    <Badge variant="success" className="font-black italic">98% Global Score</Badge>
+                </div>
             </div>
-            <div className="p-4 sm:p-6">
+            <div className="p-6">
                 <Table
-                    variant="client"
                     columns={[
                         {
                             key: 'cert',
@@ -313,57 +297,35 @@ const ClientMaintenanceDashboard = () => {
                     ]}
                 />
             </div>
-        </div>
+        </Card>
     );
 
-    const incidentData = [
-        { id: 'INC-2024-001', vessel: 'Alpha', severity: 'High', title: 'Main Engine Fuel Leak', date: '2024-03-01', status: 'Investigation' },
-        { id: 'INC-2024-002', vessel: 'Beta', severity: 'Medium', title: 'Hydraulic Pump Failure', date: '2024-03-03', status: 'Pending' }
-    ];
-
     const renderIncidents = () => (
-        <div className="maint-incident-card">
-            <div className="maint-incident-header">
+        <Card noPadding>
+            <div className="p-6 border-b bg-gray-50/30 flex items-center justify-between">
                 <div>
-                    <h2 className="maint-incident-title">Active Incident Log</h2>
-                    <p className="maint-incident-subtitle">Safety & equipment failure monitoring</p>
+                    <h2 className="text-xl font-black text-gray-900 uppercase italic">Active Incident Log</h2>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Safety & equipment failure monitoring</p>
                 </div>
-                <span className="maint-incident-active-badge">{incidentData.length.toString().padStart(2, '0')} Active</span>
+                <Badge variant="danger" className="font-black italic">02 Active</Badge>
             </div>
-            <div className="p-0 overflow-x-auto">
+            <div className="p-6">
                 <Table
-                    variant="client"
-                    className="maint-incident-table"
                     columns={[
-                        { key: 'id', label: 'ID', sortable: true, render: (val) => <span className="maint-incident-id">{val}</span> },
-                        { key: 'vessel', label: 'Vessel', sortable: true, render: (val) => <span className="maint-incident-vessel">{val}</span> },
-                        {
-                            key: 'severity',
-                            label: 'Severity',
-                            sortable: true,
-                            render: (val) => (
-                                <span className={val === 'High' ? 'maint-severity-high' : 'maint-severity-medium'}>
-                                    {val}
-                                </span>
-                            )
-                        },
-                        { key: 'title', label: 'Issue', sortable: true, render: (val) => <span className="maint-incident-issue">{val}</span> },
-                        { key: 'date', label: 'Reported', sortable: true, render: (val) => <span className="maint-incident-date">{val}</span> },
-                        {
-                            key: 'status',
-                            label: 'Status',
-                            render: (val) => (
-                                <span className={`maint-status-badge ${val === 'Investigation' ? 'maint-status-italic' : ''}`}>
-                                    {val === 'Investigation' ? 'Investigation' : val.toUpperCase()}
-                                </span>
-                            )
-                        }
+                        { key: 'id', label: 'ID', sortable: true, render: (val) => <span className="font-black text-gray-400 uppercase tracking-tighter text-[10px]">{val}</span> },
+                        { key: 'vessel', label: 'Vessel', sortable: true, render: (val) => <span className="font-bold text-gray-700 uppercase">{val}</span> },
+                        { key: 'severity', label: 'Severity', sortable: true, render: (val) => <Badge variant={val === 'High' ? 'danger' : 'warning'} className="font-black uppercase italic">{val}</Badge> },
+                        { key: 'title', label: 'Issue', sortable: true, render: (val) => <span className="font-black text-gray-900 uppercase italic">{val}</span> },
+                        { key: 'date', label: 'Reported', sortable: true, render: (val) => <span className="font-medium text-gray-500 italic">{val}</span> },
+                        { key: 'status', label: 'Status', render: (val) => <Badge variant="blue" className="font-black uppercase italic">{val}</Badge> }
                     ]}
-                    data={incidentData}
-                    emptyMessage="No active incidents."
+                    data={[
+                        { id: 'INC-2024-001', vessel: 'Alpha', severity: 'High', title: 'Main Engine Fuel Leak', date: '2024-03-01', status: 'Investigation' },
+                        { id: 'INC-2024-002', vessel: 'Beta', severity: 'Medium', title: 'Hydraulic Pump Failure', date: '2024-03-03', status: 'Pending' }
+                    ]}
                 />
             </div>
-        </div>
+        </Card>
     );
 
     const renderPlaceholder = (title, icon) => (
@@ -394,22 +356,22 @@ const ClientMaintenanceDashboard = () => {
         <MaintenanceLayout
             header={
                 <div className="flex items-center py-3">
-                    <BarChart3 className="h-7 w-7 mr-3 text-blue-600 shrink-0" />
-                    <h1 className="maint-header-title">
+                    <BarChart3 className="h-8 w-8 mr-3 text-blue-600" />
+                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
                         {activeTab === 'dashboard' ? 'Fleet Maintenance Hub' : `Maintenance: ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}`}
                     </h1>
                 </div>
             }
         >
-            <div className="maintenance-hub space-y-8">
-                {/* Breadcrumb */}
-                <nav className="flex items-center gap-2 -mt-2 mb-4 maint-breadcrumb" aria-label="Breadcrumb">
-                    <span className="text-gray-500">Maintenance</span>
-                    <ChevronRight className="h-3.5 w-3 text-gray-400" />
-                    <span className="maint-breadcrumb-current">{activeTab === 'dashboard' ? 'Dashboard' : activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</span>
-                </nav>
+            <div className="space-y-8">
+                {/* Breadcrumbs - inside layout */}
+                <div className="flex items-center gap-2 -mt-2 mb-4">
+                    <span className="text-gray-400 font-bold text-[10px] uppercase tracking-widest opacity-60">Maintenance</span>
+                    <ChevronRight className="h-3 w-3 text-gray-300" />
+                    <span className="text-blue-600 font-black text-[10px] uppercase tracking-widest italic">{activeTab}</span>
+                </div>
 
-                {/* Main Content */}
+                {/* Main Content Area */}
                 {getActiveView()}
             </div>
         </MaintenanceLayout>
