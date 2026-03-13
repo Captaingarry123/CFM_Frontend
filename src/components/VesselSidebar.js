@@ -173,16 +173,18 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#94b4d4' }}>Outbound</h3>
             </div>
           )}
-          {outboundTabs.map((item) => {
+          {outboundTabs.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.path);
             return (
               <button
                 key={item.id}
                 onClick={(e) => handleNavigation(item.path, e)}
-                className={`flex items-center rounded-xl transition-colors ${
-                  sidebarOpen ? 'w-full px-3 py-2 justify-start' : 'w-10 h-10 justify-center'
-                }`}
+                className={`group flex items-center rounded-xl transition-all ${
+                  sidebarOpen
+                    ? 'w-full px-3 py-2 justify-start'
+                    : 'w-10 h-10 justify-center'
+                } ${!sidebarOpen && 'relative'}`}
                 style={
                   active
                     ? {
@@ -194,21 +196,9 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                         color: '#94b4d4'
                       }
                 }
-                onMouseEnter={e => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'rgba(148,180,212,0.12)';
-                    e.currentTarget.style.color = '#e5f1ff';
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = '#94b4d4';
-                  }
-                }}
               >
                 <Icon
-                  className="h-5 w-5 flex-shrink-0"
+                  className="h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110"
                   style={{ color: 'inherit' }}
                 />
                 {sidebarOpen && (
@@ -236,9 +226,11 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               <button
                 key={item.id}
                 onClick={(e) => handleNavigation(item.path, e)}
-                className={`flex items-center rounded-xl transition-colors ${
-                  sidebarOpen ? 'w-full px-3 py-2 justify-start' : 'w-10 h-10 justify-center'
-                }`}
+                className={`group flex items-center rounded-xl transition-all ${
+                  sidebarOpen
+                    ? 'w-full px-3 py-2 justify-start'
+                    : 'w-10 h-10 justify-center'
+                } ${!sidebarOpen && 'relative'}`}
                 style={
                   active
                     ? {
@@ -250,21 +242,9 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                         color: '#94b4d4'
                       }
                 }
-                onMouseEnter={e => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'rgba(148,180,212,0.12)';
-                    e.currentTarget.style.color = '#e5f1ff';
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = '#94b4d4';
-                  }
-                }}
               >
                 <Icon
-                  className="h-5 w-5 flex-shrink-0"
+                  className="h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110"
                   style={{ color: 'inherit' }}
                 />
                 {sidebarOpen && (
