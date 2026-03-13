@@ -451,6 +451,16 @@ const FlightRequestsList = () => {
   // Table columns definition
   const flightRequestColumns = [
     {
+      key: '_id',
+      label: 'ID',
+      sortable: true,
+      render: (value) => (
+        <div className="premium-id-badge group-hover:scale-110 transition-transform duration-200">
+          #{value.substring(value.length - 6).toUpperCase()}
+        </div>
+      )
+    },
+    {
       key: 'crewName',
       label: 'Crew Name',
       sortable: true,
@@ -798,6 +808,7 @@ const FlightRequestsList = () => {
                     data={requests}
                     variant="client"
                     className="client-table-theme-compact flight-requests-client-table"
+                    rowClassName="premium-table-row group"
                     resizable={false}
                     emptyMessage={
                       <div className="flex flex-col items-center py-12">

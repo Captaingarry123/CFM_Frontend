@@ -245,9 +245,8 @@ const AdminDashboardContent = () => {
           >
             <div className="flex items-center justify-between w-full">
               <div className="stats-icon-bg">
-                <Users className="h-6 w-6 text-blue-600" />
+                <Users className="h-6 w-6" />
               </div>
-              <span className="px-3 py-1 rounded-full bg-blue-100/50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">Profiles</span>
             </div>
             <div className="mt-4">
               <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
@@ -261,9 +260,8 @@ const AdminDashboardContent = () => {
           >
             <div className="flex items-center justify-between w-full">
               <div className="stats-icon-bg">
-                <Clock className="h-6 w-6 text-yellow-600" />
+                <Clock className="h-6 w-6" />
               </div>
-              <span className="px-3 py-1 rounded-full bg-yellow-100/50 text-yellow-700 text-[10px] font-bold uppercase tracking-wider">Review</span>
             </div>
             <div className="mt-4">
               <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
@@ -277,9 +275,8 @@ const AdminDashboardContent = () => {
           >
             <div className="flex items-center justify-between w-full">
               <div className="stats-icon-bg">
-                <UserCheck className="h-6 w-6 text-green-600" />
+                <UserCheck className="h-6 w-6" />
               </div>
-              <span className="px-3 py-1 rounded-full bg-green-100/50 text-green-700 text-[10px] font-bold uppercase tracking-wider">Ready</span>
             </div>
             <div className="mt-4">
               <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
@@ -293,9 +290,8 @@ const AdminDashboardContent = () => {
           >
             <div className="flex items-center justify-between w-full">
               <div className="stats-icon-bg">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
+                <AlertTriangle className="h-6 w-6" />
               </div>
-              <span className="px-3 py-1 rounded-full bg-red-100/50 text-red-700 text-[10px] font-bold uppercase tracking-wider">Alert</span>
             </div>
             <div className="mt-4">
               <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>

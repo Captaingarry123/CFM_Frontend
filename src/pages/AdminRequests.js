@@ -1074,6 +1074,16 @@ const AdminRequests = () => {
     // Table columns definition
     const requestTableColumns = [
         {
+            key: '_id',
+            label: 'ID',
+            sortable: true,
+            render: (value) => (
+                <div className="premium-id-badge group-hover:scale-110 transition-transform duration-200">
+                    #{value.substring(value.length - 6).toUpperCase()}
+                </div>
+            )
+        },
+        {
             key: 'client',
             label: 'Client',
             sortable: true,
@@ -1540,7 +1550,7 @@ const AdminRequests = () => {
                                     sortColumn={sortColumn}
                                     sortDirection={sortDirection}
                                     headerClassName="premium-table-header"
-                                    rowClassName="premium-table-row"
+                                    rowClassName="premium-table-row group"
                                 />
                             </div>
                         </Card>

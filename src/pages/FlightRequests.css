@@ -108,6 +108,38 @@
   box-shadow: 0 0 0 4px rgba(0, 170, 219, 0.1);
 }
 
+/* Table Row premium motion */
+.premium-table-row {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  cursor: pointer;
+}
+
+.premium-table-row:hover {
+  background-color: #f8fafc !important;
+  transform: translateX(5px);
+  box-shadow: inset 4px 0 0 0 #3b82f6;
+}
+
+/* Badge & ID Styles to match Admin Requests */
+.premium-id-badge {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  display: inline-block;
+  transition: all 0.2s ease;
+}
+
+.premium-table-row:hover .premium-id-badge {
+    background: #e2e8f0;
+    color: #1e293b;
+    scale: 1.1;
+}
+
 /* Modal Enhancements */
 .flight-request-modal-backdrop {
   background: rgba(15, 23, 42, 0.3);
