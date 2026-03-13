@@ -3,6 +3,7 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { FileText, Upload, Lock, AlertCircle, AlertTriangle, Unlock } from 'lucide-react';
+import './DailyCrewList.css';
 
 const CrewReports = () => {
   const { user } = useAuth();
@@ -178,105 +179,133 @@ const CrewReports = () => {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-                <FileText className="h-6 w-6 mr-2" />
-                Crew Reports
-              </h1>
-              <p className="text-gray-600 mt-1">Submit appraisal, incident, and accident reports</p>
+    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Premium Header */}
+        <div className="premium-vessel-header mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="header-title-section">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <FileText className="h-7 w-7 text-sky-400" />
+                </div>
+                <h1 className="text-white">CREW REPORTS</h1>
+              </div>
+              <p className="text-slate-400 font-medium">
+                Submit appraisal, incident, and accident reports
+              </p>
             </div>
-            <button
-              onClick={() => setShowModal(true)}
-              className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-            >
-              <Upload className="h-5 w-5 mr-2" />
-              Submit Report
-            </button>
-          </div>
-
-          <div className="mb-4 flex space-x-2">
-            {['Appraisal', 'Incident', 'Accident'].map((type) => (
+            <div className="flex items-center">
               <button
-                key={type}
-                onClick={() => {
-                  setReportType(type);
-                  loadReports();
-                }}
-                className={`px-4 py-2 rounded-lg ${
-                  reportType === type
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                onClick={() => setShowModal(true)}
+                className="bg-sky-500 hover:bg-sky-600 text-white px-6 py-3 rounded-xl flex items-center gap-2 font-bold text-sm shadow-lg shadow-sky-500/30"
               >
-                {type}
+                <Upload className="h-5 w-5" />
+                SUBMIT REPORT
               </button>
-            ))}
+            </div>
           </div>
+        </div>
 
+        {/* Segmented control */}
+        <div className="mb-6 inline-flex bg-slate-100 rounded-xl p-1">
+          {['Appraisal', 'Incident', 'Accident'].map((type) => (
+            <button
+              key={type}
+              onClick={() => {
+                setReportType(type);
+                loadReports();
+              }}
+              className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
+                reportType === type
+                  ? 'bg-white text-sky-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-800'
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
           {loading && reports.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading reports...</p>
+            <div className="text-center py-16">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600 font-medium">Loading reports...</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4 p-6">
               {reports
                 .filter((r) => r.reportType === reportType)
                 .map((report) => (
                   <div
                     key={report._id}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                    className="border border-slate-100 rounded-2xl p-4 lg:p-5 hover:border-sky-200 hover:shadow-md transition-all bg-slate-50/60"
                   >
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-2">
-                          {getReportIcon(report.reportType)}
-                          <h3 className="font-semibold text-gray-900">{report.reportType} Report</h3>
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="p-1.5 rounded-lg bg-white shadow-sm">
+                            {getReportIcon(report.reportType)}
+                          </div>
+                          <h3 className="font-semibold text-slate-900 text-sm">
+                            {report.reportType} Report
+                          </h3>
                           {report.isLocked && (
-                            <span className="flex items-center text-red-600 text-sm">
-                              <Lock className="h-4 w-4 mr-1" />
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-600">
+                              <Lock className="h-3 w-3 mr-1" />
                               Locked
                             </span>
                           )}
                         </div>
                         {report.reportType === 'Appraisal' && report.appraisal && (
-                          <div className="text-sm text-gray-600">
-                            <p>Crew: {report.appraisal.crew?.fullName || 'N/A'}</p>
-                            <p>Date: {new Date(report.appraisal.appraisalDate).toLocaleDateString()}</p>
-                            {report.appraisal.remarks && <p>Remarks: {report.appraisal.remarks}</p>}
+                          <div className="text-xs sm:text-sm text-slate-600 space-y-1">
+                            <p>
+                              <span className="font-semibold text-slate-800">Crew:</span>{' '}
+                              {report.appraisal.crew?.fullName || 'N/A'}
+                            </p>
+                            <p>
+                              <span className="font-semibold text-slate-800">Date:</span>{' '}
+                              {new Date(report.appraisal.appraisalDate).toLocaleDateString()}
+                            </p>
+                            {report.appraisal.remarks && (
+                              <p>
+                                <span className="font-semibold text-slate-800">Remarks:</span>{' '}
+                                {report.appraisal.remarks}
+                              </p>
+                            )}
                           </div>
                         )}
                         {(report.reportType === 'Incident' || report.reportType === 'Accident') && (
-                          <div className="text-sm text-gray-600">
+                          <div className="text-xs sm:text-sm text-slate-600 space-y-1">
                             <p>
-                              Date:{' '}
+                              <span className="font-semibold text-slate-800">Date:</span>{' '}
                               {new Date(
                                 report.incident?.incidentDate || report.accident?.accidentDate
                               ).toLocaleDateString()}
                             </p>
                             <p>
-                              Crew Involved:{' '}
+                              <span className="font-semibold text-slate-800">
+                                {report.reportType === 'Incident' ? 'Crew Involved' : 'Affected Crew'}:
+                              </span>{' '}
                               {(report.incident?.crewInvolved || report.accident?.affectedCrew || [])
                                 .map((c) => c.fullName)
                                 .join(', ') || 'N/A'}
                             </p>
                           </div>
                         )}
-                        <p className="text-xs text-gray-500 mt-2">
+                        <p className="text-[11px] text-slate-500 mt-2">
                           Submitted: {new Date(report.createdAt).toLocaleString()}
                         </p>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-col items-end gap-2">
                         {report.reportType === 'Appraisal' && report.appraisal?.reportFile?.url && (
                           <a
                             href={report.appraisal.reportFile.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary-600 hover:underline text-sm"
+                            className="text-xs font-semibold text-sky-600 hover:text-sky-700"
                           >
                             View Report
                           </a>
@@ -286,7 +315,7 @@ const CrewReports = () => {
                             href={report.incident?.reportFile?.url || report.accident?.reportFile?.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary-600 hover:underline text-sm"
+                            className="text-xs font-semibold text-sky-600 hover:text-sky-700"
                           >
                             View Report
                           </a>
@@ -297,9 +326,9 @@ const CrewReports = () => {
                               setSelectedReport(report);
                               setShowUnlockModal(true);
                             }}
-                            className="flex items-center px-3 py-1.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 text-sm"
+                            className="mt-1 inline-flex items-center px-3 py-1.5 bg-amber-500 text-white rounded-lg hover:bg-amber-600 text-xs font-semibold shadow-sm"
                           >
-                            <Unlock className="h-4 w-4 mr-1" />
+                            <Unlock className="h-3 w-3 mr-1" />
                             Request Unlock
                           </button>
                         )}
@@ -308,9 +337,11 @@ const CrewReports = () => {
                   </div>
                 ))}
               {reports.filter((r) => r.reportType === reportType).length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No {reportType.toLowerCase()} reports submitted yet</p>
+                <div className="text-center py-16 text-gray-500">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">
+                    No {reportType.toLowerCase()} reports submitted yet
+                  </p>
                 </div>
               )}
             </div>

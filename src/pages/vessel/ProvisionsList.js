@@ -3,6 +3,7 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Package, Save, Lock, Calendar, Download, Plus, Trash2, Unlock } from 'lucide-react';
+import './DailyCrewList.css';
 
 const ProvisionsList = () => {
   const { user } = useAuth();
@@ -180,120 +181,135 @@ const ProvisionsList = () => {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-                <Package className="h-6 w-6 mr-2" />
-                Provisions List
-              </h1>
-              <p className="text-gray-600 mt-1">Update vessel provisions log</p>
+    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Premium Header */}
+        <div className="premium-vessel-header mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="header-title-section">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <Package className="h-7 w-7 text-sky-400" />
+                </div>
+                <h1 className="text-white">PROVISIONS LIST</h1>
+              </div>
+              <p className="text-slate-400 font-medium">Update vessel provisions log</p>
               {submissionPeriod?.endDate && (
-                <div className="mt-2">
+                <div className="mt-2 text-xs">
                   {new Date(submissionPeriod.endDate) < new Date() ? (
-                    <p className="text-sm text-red-600">
-                      Submission period ended on {new Date(submissionPeriod.endDate).toLocaleDateString()}
+                    <p className="text-rose-300">
+                      Submission period ended on{' '}
+                      {new Date(submissionPeriod.endDate).toLocaleDateString()}
                     </p>
-                  ) : new Date(submissionPeriod.endDate) - new Date() < 7 * 24 * 60 * 60 * 1000 ? (
-                    <p className="text-sm text-orange-600">
-                      Submission period ends on {new Date(submissionPeriod.endDate).toLocaleDateString()}
+                  ) : new Date(submissionPeriod.endDate) - new Date() <
+                    7 * 24 * 60 * 60 * 1000 ? (
+                    <p className="text-amber-200">
+                      Submission period ends on{' '}
+                      {new Date(submissionPeriod.endDate).toLocaleDateString()}
                     </p>
                   ) : (
-                    <p className="text-sm text-gray-500">
-                      Submission period ends on {new Date(submissionPeriod.endDate).toLocaleDateString()}
+                    <p className="text-slate-300">
+                      Submission period ends on{' '}
+                      {new Date(submissionPeriod.endDate).toLocaleDateString()}
                     </p>
                   )}
                 </div>
               )}
             </div>
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <Calendar className="h-5 w-5 text-gray-500" />
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                  className="border border-gray-300 rounded-lg px-3 py-2"
-                  disabled={isLocked}
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
-                    <option key={month} value={month}>
-                      {new Date(2000, month - 1).toLocaleString('default', { month: 'long' })}
-                    </option>
-                  ))}
-                </select>
+            <div className="flex flex-col items-end gap-3">
+              <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-2 rounded-xl border border-slate-700/60">
+                <Calendar className="h-4 w-4 text-sky-400" />
+                <div className="premium-select-wrapper">
+                  <select
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                    className="premium-select"
+                    disabled={isLocked}
+                  >
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                      <option key={month} value={month}>
+                        {new Date(2000, month - 1).toLocaleString('default', { month: 'long' })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <input
                   type="number"
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                  className="border border-gray-300 rounded-lg px-3 py-2 w-24"
+                  className="bg-transparent text-white text-sm w-20 border-none focus:ring-0"
                   disabled={isLocked}
                 />
               </div>
               {isLocked && (
-                <div className="flex items-center space-x-2">
-                  <span className="flex items-center text-red-600">
-                    <Lock className="h-5 w-5 mr-1" />
-                    Locked
-                  </span>
-                  <button
-                    onClick={() => setShowUnlockModal(true)}
-                    className="flex items-center px-3 py-1.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 text-sm"
-                  >
-                    <Unlock className="h-4 w-4 mr-1" />
-                    Request Unlock
-                  </button>
-                </div>
+                <button
+                  onClick={() => setShowUnlockModal(true)}
+                  className="inline-flex items-center px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold shadow-sm hover:bg-amber-600"
+                >
+                  <Unlock className="h-3 w-3 mr-1" />
+                  REQUEST UNLOCK
+                </button>
               )}
             </div>
           </div>
+        </div>
 
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
           {/* Add New Item */}
           {!isLocked && (
-            <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-              <h3 className="font-semibold mb-3">Add New Item</h3>
+            <div className="p-5 border-b border-slate-100 bg-slate-50/80">
+              <h3 className="text-sm font-semibold text-slate-900 mb-3">Add New Item</h3>
               <div className="grid grid-cols-5 gap-4">
                 <input
                   type="text"
                   placeholder="Item name"
                   value={newItem.item}
                   onChange={(e) => setNewItem({ ...newItem, item: e.target.value })}
-                  className="border border-gray-300 rounded-lg px-3 py-2"
+                  className="premium-input"
                 />
                 <input
                   type="number"
                   placeholder="Opening Qty"
                   value={newItem.openingQuantity}
                   onChange={(e) =>
-                    setNewItem({ ...newItem, openingQuantity: parseFloat(e.target.value) || 0 })
+                    setNewItem({
+                      ...newItem,
+                      openingQuantity: parseFloat(e.target.value) || 0
+                    })
                   }
-                  className="border border-gray-300 rounded-lg px-3 py-2"
+                  className="premium-input"
                 />
                 <input
                   type="number"
                   placeholder="Used Qty"
                   value={newItem.usedQuantity}
                   onChange={(e) =>
-                    setNewItem({ ...newItem, usedQuantity: parseFloat(e.target.value) || 0 })
+                    setNewItem({
+                      ...newItem,
+                      usedQuantity: parseFloat(e.target.value) || 0
+                    })
                   }
-                  className="border border-gray-300 rounded-lg px-3 py-2"
+                  className="premium-input"
                 />
                 <input
                   type="number"
                   placeholder="Ordered Qty"
                   value={newItem.orderedQuantity}
                   onChange={(e) =>
-                    setNewItem({ ...newItem, orderedQuantity: parseFloat(e.target.value) || 0 })
+                    setNewItem({
+                      ...newItem,
+                      orderedQuantity: parseFloat(e.target.value) || 0
+                    })
                   }
-                  className="border border-gray-300 rounded-lg px-3 py-2"
+                  className="premium-input"
                 />
                 <button
                   onClick={handleAddItem}
-                  className="flex items-center justify-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
+                  className="btn-premium-add flex items-center justify-center gap-2"
                 >
-                  <Plus className="h-5 w-5 mr-1" />
-                  Add
+                  <Plus className="h-4 w-4" />
+                  ADD
                 </button>
               </div>
             </div>
@@ -301,106 +317,118 @@ const ProvisionsList = () => {
 
           {/* Items Table */}
           {loading && items.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading provisions list...</p>
+            <div className="text-center py-16">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600 font-medium">Loading provisions list...</p>
             </div>
           ) : (
-            <>
+            <div className="p-5">
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+                <table className="min-w-full divide-y divide-slate-100">
+                  <thead className="bg-slate-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Item
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Opening Qty
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Used Qty
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Balance
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Ordered Qty
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         Remarks
                       </th>
                       {!isLocked && (
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-center text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                           Actions
                         </th>
                       )}
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-slate-100">
                     {items.map((item, index) => (
-                      <tr key={index}>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                      <tr key={index} className="hover:bg-slate-50/80">
+                        <td className="px-4 py-3">
                           <input
                             type="text"
                             value={item.item}
                             onChange={(e) => handleUpdateItem(index, 'item', e.target.value)}
                             disabled={isLocked}
-                            className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm"
+                            className="premium-input text-sm"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3">
                           <input
                             type="number"
                             value={item.openingQuantity}
                             onChange={(e) =>
-                              handleUpdateItem(index, 'openingQuantity', parseFloat(e.target.value) || 0)
+                              handleUpdateItem(
+                                index,
+                                'openingQuantity',
+                                parseFloat(e.target.value) || 0
+                              )
                             }
                             disabled={isLocked}
-                            className="border border-gray-300 rounded-lg px-3 py-1 w-24 text-sm"
+                            className="premium-input w-24 text-sm"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3">
                           <input
                             type="number"
                             value={item.usedQuantity}
                             onChange={(e) =>
-                              handleUpdateItem(index, 'usedQuantity', parseFloat(e.target.value) || 0)
+                              handleUpdateItem(
+                                index,
+                                'usedQuantity',
+                                parseFloat(e.target.value) || 0
+                              )
                             }
                             disabled={isLocked}
-                            className="border border-gray-300 rounded-lg px-3 py-1 w-24 text-sm"
+                            className="premium-input w-24 text-sm"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap font-semibold">
+                        <td className="px-4 py-3 text-sm font-semibold text-slate-800">
                           {item.balance || item.openingQuantity - item.usedQuantity}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 py-3">
                           <input
                             type="number"
                             value={item.orderedQuantity}
                             onChange={(e) =>
-                              handleUpdateItem(index, 'orderedQuantity', parseFloat(e.target.value) || 0)
+                              handleUpdateItem(
+                                index,
+                                'orderedQuantity',
+                                parseFloat(e.target.value) || 0
+                              )
                             }
                             disabled={isLocked}
-                            className="border border-gray-300 rounded-lg px-3 py-1 w-24 text-sm"
+                            className="premium-input w-24 text-sm"
                           />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <input
                             type="text"
                             value={item.remarks || ''}
                             onChange={(e) => handleUpdateItem(index, 'remarks', e.target.value)}
                             disabled={isLocked}
-                            className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm"
+                            className="premium-input text-sm"
                             placeholder="Add remarks..."
                           />
                         </td>
                         {!isLocked && (
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-4 py-3 text-center">
                             <button
                               onClick={() => handleDeleteItem(index)}
-                              className="text-red-600 hover:text-red-800"
+                              className="p-2 rounded-lg text-rose-500 hover:bg-rose-50"
                             >
-                              <Trash2 className="h-5 w-5" />
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </td>
                         )}
@@ -411,47 +439,46 @@ const ProvisionsList = () => {
               </div>
 
               {items.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No items added yet. Add items using the form above.</p>
+                <div className="text-center py-16 text-gray-500">
+                  <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">
+                    No items added yet. Add items using the form above.
+                  </p>
                 </div>
               )}
 
               <div className="mt-6 flex items-center justify-between">
                 <button
                   onClick={handleExport}
-                  className="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                  className="inline-flex items-center px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <Download className="h-5 w-5 mr-2" />
+                  <Download className="h-4 w-4 mr-2" />
                   Export Monthly
                 </button>
-                <div className="flex space-x-3">
-                  {!isLocked && (
-                    <>
-                      <button
-                        onClick={handleSubmit}
-                        disabled={loading}
-                        className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-                      >
-                        <Save className="h-5 w-5 mr-2" />
-                        Save
-                      </button>
-                      <button
-                        onClick={handleLock}
-                        disabled={loading}
-                        className="flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-                      >
-                        <Lock className="h-5 w-5 mr-2" />
-                        Lock
-                      </button>
-                    </>
-                  )}
-                </div>
+                {!isLocked && (
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleSubmit}
+                      disabled={loading}
+                      className="btn-premium-save inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save
+                    </button>
+                    <button
+                      onClick={handleLock}
+                      disabled={loading}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-black disabled:opacity-50"
+                    >
+                      <Lock className="h-4 w-4" />
+                      Lock
+                    </button>
+                  </div>
+                )}
               </div>
-            </>
+            </div>
           )}
         </div>
-      </div>
 
       {/* Unlock Request Modal */}
       {showUnlockModal && (
@@ -496,6 +523,7 @@ const ProvisionsList = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

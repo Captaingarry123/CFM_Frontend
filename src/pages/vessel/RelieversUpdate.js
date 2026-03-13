@@ -3,6 +3,7 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Users, Calendar, ArrowRight } from 'lucide-react';
+import './DailyCrewList.css';
 
 const RelieversUpdate = () => {
   const { user } = useAuth();
@@ -33,71 +34,87 @@ const RelieversUpdate = () => {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-              <Users className="h-6 w-6 mr-2" />
-              Relievers Update
-            </h1>
-            <p className="text-gray-600 mt-1">View assigned reliever crew and replacement mapping</p>
+    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Premium Header */}
+        <div className="premium-vessel-header mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="header-title-section">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <Users className="h-7 w-7 text-sky-400" />
+                </div>
+                <h1 className="text-white">RELIEVERS UPDATE</h1>
+              </div>
+              <p className="text-slate-400 font-medium">
+                View assigned reliever crew and replacement mapping
+              </p>
+            </div>
           </div>
+        </div>
 
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
           {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading relievers...</p>
+            <div className="text-center py-16">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600 font-medium">Loading relievers...</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4 p-6">
               {relievers.map((assignment) => (
                 <div
                   key={assignment._id}
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="border border-slate-100 rounded-2xl p-4 lg:p-5 bg-slate-50/70 hover:border-sky-200 hover:shadow-md transition-all"
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      {/* Replacement Mapping */}
-                      <div className="mb-3 p-3 bg-blue-50 rounded-lg">
-                        <div className="flex items-center space-x-2 mb-2">
-                          <h3 className="font-semibold text-gray-900">
+                      <div className="mb-3 p-3 bg-sky-50 rounded-xl border border-sky-100">
+                        <div className="flex items-center flex-wrap gap-2 mb-2">
+                          <h3 className="font-semibold text-slate-900">
                             {assignment.crew?.fullName || 'N/A'}
                           </h3>
-                          <span className="text-sm text-gray-500">
-                            ({assignment.crew?.rank || 'N/A'})
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-900/5 text-slate-500">
+                            {assignment.crew?.rank || 'N/A'}
                           </span>
-                          <span className="text-xs text-gray-400">is being replaced by</span>
+                          <span className="text-[11px] text-slate-400 uppercase tracking-wide">
+                            is being replaced by
+                          </span>
                         </div>
                         {assignment.relieverName ? (
-                          <div className="flex items-center space-x-2 text-sm font-medium text-blue-700">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-sky-700">
                             <ArrowRight className="h-4 w-4" />
                             <span>{assignment.relieverName}</span>
                           </div>
                         ) : (
-                          <div className="text-sm text-gray-500 italic">
+                          <div className="text-sm text-slate-500 italic">
                             Reliever not yet assigned
                           </div>
                         )}
                       </div>
 
-                      {/* Dates and Details */}
-                      <div className="grid grid-cols-2 gap-4 mb-2">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
                         {assignment.signOffDate && (
-                          <div className="flex items-center space-x-2 text-sm text-gray-600">
-                            <Calendar className="h-4 w-4" />
+                          <div className="flex items-center gap-2 text-sm text-slate-600">
+                            <Calendar className="h-4 w-4 text-slate-500" />
                             <div>
-                              <span className="font-medium">Sign-Off Date: </span>
-                              <span>{new Date(assignment.signOffDate).toLocaleDateString()}</span>
+                              <span className="font-semibold text-slate-800">
+                                Sign-Off Date:{' '}
+                              </span>
+                              <span>
+                                {new Date(assignment.signOffDate).toLocaleDateString()}
+                              </span>
                             </div>
                           </div>
                         )}
                         {assignment.joiningDate && (
-                          <div className="flex items-center space-x-2 text-sm text-gray-600">
-                            <Calendar className="h-4 w-4" />
+                          <div className="flex items-center gap-2 text-sm text-slate-600">
+                            <Calendar className="h-4 w-4 text-emerald-500" />
                             <div>
-                              <span className="font-medium">Expected Joining Date: </span>
-                              <span className="text-green-700 font-semibold">
+                              <span className="font-semibold text-slate-800">
+                                Expected Joining:{' '}
+                              </span>
+                              <span className="text-emerald-600 font-semibold">
                                 {new Date(assignment.joiningDate).toLocaleDateString()}
                               </span>
                             </div>
@@ -105,23 +122,27 @@ const RelieversUpdate = () => {
                         )}
                       </div>
 
-                      {/* Office Remarks */}
                       {(assignment.joiningNotes || assignment.signOffNote) && (
-                        <div className="mt-3 p-2 bg-gray-50 rounded border-l-4 border-primary-500">
-                          <p className="text-xs font-semibold text-gray-700 mb-1">Office Remarks:</p>
+                        <div className="mt-3 px-3 py-2 bg-slate-50 rounded-xl border-l-4 border-sky-500">
+                          <p className="text-[11px] font-semibold text-slate-700 mb-1 uppercase">
+                            Office Remarks
+                          </p>
                           {assignment.joiningNotes && (
-                            <p className="text-sm text-gray-600">{assignment.joiningNotes}</p>
+                            <p className="text-xs sm:text-sm text-slate-600">
+                              {assignment.joiningNotes}
+                            </p>
                           )}
                           {assignment.signOffNote && (
-                            <p className="text-sm text-gray-600 mt-1">{assignment.signOffNote}</p>
+                            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                              {assignment.signOffNote}
+                            </p>
                           )}
                         </div>
                       )}
 
-                      {/* Sign-Off Reason */}
                       {assignment.signOffReason && (
-                        <p className="text-sm text-gray-600 mt-2">
-                          <span className="font-medium">Sign-Off Reason: </span>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-2">
+                          <span className="font-semibold text-slate-800">Sign-Off Reason: </span>
                           {assignment.signOffReason}
                         </p>
                       )}
@@ -130,9 +151,9 @@ const RelieversUpdate = () => {
                 </div>
               ))}
               {relievers.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No relievers assigned yet</p>
+                <div className="text-center py-16 text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">No relievers assigned yet</p>
                 </div>
               )}
             </div>

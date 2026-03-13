@@ -3,6 +3,7 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Upload, FileText, Calendar, Users, Lock, Unlock } from 'lucide-react';
+import './DailyCrewList.css';
 
 const Timesheet = () => {
   const { user } = useAuth();
@@ -109,86 +110,97 @@ const Timesheet = () => {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-                <FileText className="h-6 w-6 mr-2" />
-                Timesheet
-              </h1>
-              <p className="text-gray-600 mt-1">Upload crew timesheets (daily / weekly / monthly)</p>
+    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Premium Header */}
+        <div className="premium-vessel-header mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="header-title-section">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <FileText className="h-7 w-7 text-sky-400" />
+                </div>
+                <h1 className="text-white">TIMESHEET</h1>
+              </div>
+              <p className="text-slate-400 font-medium">
+                Upload crew timesheets (daily / weekly / monthly)
+              </p>
             </div>
-            <button
-              onClick={() => setShowUploadModal(true)}
-              className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-            >
-              <Upload className="h-5 w-5 mr-2" />
-              Upload Timesheet
-            </button>
+            <div className="flex items-center">
+              <button
+                onClick={() => setShowUploadModal(true)}
+                className="bg-sky-500 hover:bg-sky-600 text-white px-6 py-3 rounded-xl flex items-center gap-2 font-bold text-sm shadow-lg shadow-sky-500/30"
+              >
+                <Upload className="h-5 w-5" />
+                UPLOAD TIMESHEET
+              </button>
+            </div>
           </div>
+        </div>
 
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
           {loading && timesheets.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading timesheets...</p>
+            <div className="text-center py-16">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600 font-medium">Loading timesheets...</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-slate-100">
+                <thead className="bg-slate-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Crew Member
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Period Type
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Date Range
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       File
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Submitted
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-slate-100">
                   {timesheets.map((timesheet) => (
-                    <tr key={timesheet._id}>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                    <tr key={timesheet._id} className="hover:bg-slate-50/80">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">
                         {timesheet.crew?.fullName || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap capitalize">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 capitalize">
                         {timesheet.periodType}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {new Date(timesheet.dateRange.startDate).toLocaleDateString()} -{' '}
                         {new Date(timesheet.dateRange.endDate).toLocaleDateString()}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {timesheet.file?.fileName && (
                           <a
                             href={timesheet.file.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary-600 hover:underline"
+                            className="inline-flex items-center gap-2 text-sky-600 hover:text-sky-700 font-semibold"
                           >
+                            <FileText className="h-4 w-4" />
                             {timesheet.file.fileName}
                           </a>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {timesheet.isLocked ? (
-                          <div className="flex items-center space-x-2">
-                            <span className="flex items-center text-red-600">
-                              <Lock className="h-4 w-4 mr-1" />
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600">
+                              <Lock className="h-3 w-3 mr-1" />
                               Locked
                             </span>
                             <button
@@ -196,17 +208,19 @@ const Timesheet = () => {
                                 setSelectedTimesheet(timesheet);
                                 setShowUnlockModal(true);
                               }}
-                              className="text-orange-600 hover:text-orange-800 text-sm flex items-center"
+                              className="inline-flex items-center text-xs font-semibold text-amber-600 hover:text-amber-700"
                             >
-                              <Unlock className="h-4 w-4 mr-1" />
+                              <Unlock className="h-3 w-3 mr-1" />
                               Request Unlock
                             </button>
                           </div>
                         ) : (
-                          <span className="text-green-600">Active</span>
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-600">
+                            Active
+                          </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500">
                         {new Date(timesheet.createdAt).toLocaleDateString()}
                       </td>
                     </tr>
@@ -214,9 +228,9 @@ const Timesheet = () => {
                 </tbody>
               </table>
               {timesheets.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No timesheets uploaded yet</p>
+                <div className="text-center py-16 text-gray-500">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">No timesheets uploaded yet</p>
                 </div>
               )}
             </div>

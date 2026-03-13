@@ -3,6 +3,7 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Users, Calendar, UserCheck, AlertCircle } from 'lucide-react';
+import './DailyCrewList.css';
 
 const VesselCrewListView = () => {
   const { user } = useAuth();
@@ -34,108 +35,118 @@ const VesselCrewListView = () => {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-              <Users className="h-6 w-6 mr-2" />
-              Vessel Crew List
-            </h1>
-            <p className="text-gray-600 mt-1">View current onboard crew</p>
+    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1200px] mx-auto">
+        {/* Premium Header */}
+        <div className="premium-vessel-header mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="header-title-section">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <Users className="h-7 w-7 text-sky-400" />
+                </div>
+                <h1 className="text-white">VESSEL CREW LIST</h1>
+              </div>
+              <p className="text-slate-400 font-medium">View current onboard crew</p>
+            </div>
           </div>
+        </div>
 
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
           {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading crew list...</p>
+            <div className="text-center py-16">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600 font-medium">Loading crew list...</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-slate-100">
+                <thead className="bg-slate-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Crew Member
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Rank
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Sign-On Date
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Status
                     </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Sign-Off Date
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       Upcoming Sign-Off
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-slate-100">
                   {crewList.map((assignment) => (
-                    <tr key={assignment._id} className="hover:bg-gray-50 cursor-pointer">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                    <tr key={assignment._id} className="hover:bg-slate-50/80 cursor-pointer">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">
                         <a
                           href={`/vessel/dashboard/onboard-profile/${assignment.crew?._id || assignment.crew}`}
-                          className="text-primary-600 hover:text-primary-800 hover:underline"
+                          className="text-sky-600 hover:text-sky-700 hover:underline"
                         >
                           {assignment.crew?.fullName || 'N/A'}
                         </a>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {assignment.crew?.rank || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {assignment.joiningDate
                           ? new Date(assignment.joiningDate).toLocaleDateString()
                           : 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                          className={`px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                             assignment.status === 'Active'
-                              ? 'bg-green-100 text-green-800'
+                              ? 'bg-emerald-50 text-emerald-600'
                               : assignment.status === 'Pending Joining'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-gray-100 text-gray-800'
+                              ? 'bg-amber-50 text-amber-600'
+                              : 'bg-slate-50 text-slate-600'
                           }`}
                         >
                           {assignment.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         {assignment.signOffDate
                           ? new Date(assignment.signOffDate).toLocaleDateString()
                           : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {assignment.signOffDate ? (() => {
                           const signOffDate = new Date(assignment.signOffDate);
                           const today = new Date();
-                          const daysUntilSignOff = Math.ceil((signOffDate - today) / (1000 * 60 * 60 * 24));
-                          
+                          const daysUntilSignOff = Math.ceil(
+                            (signOffDate - today) / (1000 * 60 * 60 * 24)
+                          );
+
                           if (daysUntilSignOff > 0 && daysUntilSignOff <= 30) {
                             return (
-                              <span className="flex items-center text-orange-600">
-                                <AlertCircle className="h-4 w-4 mr-1" />
+                              <span className="inline-flex items-center text-amber-600 text-xs font-semibold">
+                                <AlertCircle className="h-3 w-3 mr-1" />
                                 {daysUntilSignOff} days
                               </span>
                             );
-                          } else if (daysUntilSignOff > 30) {
-                            return (
-                              <span className="text-gray-600">
-                                {daysUntilSignOff} days
-                              </span>
-                            );
-                          } else {
-                            return <span className="text-gray-400">Past</span>;
                           }
+                          if (daysUntilSignOff > 30) {
+                            return (
+                              <span className="text-slate-600 text-xs font-semibold">
+                                {daysUntilSignOff} days
+                              </span>
+                            );
+                          }
+                          return <span className="text-slate-400 text-xs">Past</span>;
                         })() : (
-                          <span className="text-gray-400">Not scheduled</span>
+                          <span className="text-slate-400 text-xs">Not scheduled</span>
                         )}
                       </td>
                     </tr>
@@ -143,9 +154,9 @@ const VesselCrewListView = () => {
                 </tbody>
               </table>
               {crewList.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No crew members assigned to this vessel</p>
+                <div className="text-center py-16 text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="font-medium">No crew members assigned to this vessel</p>
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import {
@@ -24,9 +24,20 @@ import {
 const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [expandedMenus, setExpandedMenus] = React.useState({ moms: true, pms: true });
+  const [expandedMenus, setExpandedMenus] = useState({ moms: true, pms: true });
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Prevent automatic sidebar state changes
+  // Detect mobile like client sidebar
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Stable sidebar toggle handler (mirrors client sidebar)
   const handleSidebarToggle = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -69,48 +80,97 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const handleNavigation = (path, e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    // Close sidebar on mobile after navigation
+    if (isMobile || window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+
     navigate(path);
   };
 
   return (
-    <div
-      id="vessel-sidebar-unique"
-      className={`vessel-sidebar-stable ${sidebarOpen ? 'w-64' : 'w-16'} bg-white shadow-lg transition-all duration-300 flex flex-col h-screen`}
-      style={{ position: 'relative', zIndex: 1000 }}
-    >
-      {/* Sidebar Header */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          {sidebarOpen && (
-            <div className="flex items-center">
-              <img
-                src="/logo-main1.png"
-                alt="CFM Logo"
-                className="h-8 w-auto"
-              />
-              <div className="ml-3">
-                <h2 className="text-lg font-bold text-gray-900">Vessel Portal</h2>
-                <p className="text-xs text-gray-500">{user?.vessel?.name || 'Vessel'}</p>
+    <>
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={handleSidebarToggle}
+          style={{ zIndex: 999 }}
+        />
+      )}
+      <div
+        id="vessel-sidebar-unique"
+        className={`vessel-sidebar-stable fixed top-0 h-full shadow-lg transition-all duration-300 flex flex-col
+          right-0
+          ${sidebarOpen ? 'w-64 translate-x-0' : 'w-14 translate-x-0'}
+          lg:left-0 lg:right-auto lg:translate-x-0
+          ${sidebarOpen ? 'lg:w-64' : 'lg:w-16'}
+        `}
+        style={{
+          position: 'fixed',
+          top: 0,
+          ...(isMobile
+            ? { right: 0, left: 'auto' }
+            : { left: 0, right: 'auto' }),
+          height: '100vh',
+          zIndex: 1000,
+          backgroundColor: '#0f1e3c',
+          color: '#ffffff',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Sidebar Header */}
+        <div className="p-4" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
+          <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
+            {sidebarOpen && (
+              <div className="flex items-center">
+                <img
+                  src="/logo-main1.png"
+                  alt="CFM Logo"
+                  className="h-8 w-auto"
+                />
+                <div className="ml-3">
+                  <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Vessel Portal</h2>
+                  <p className="text-xs" style={{ color: '#64748b' }}>{user?.vessel?.name || 'Vessel'}</p>
+                </div>
               </div>
-            </div>
-          )}
-          <button
-            onClick={handleSidebarToggle}
-            className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+            )}
+            {!sidebarOpen && (
+              <button
+                onClick={handleSidebarToggle}
+                className="p-2 rounded-lg transition-colors flex items-center justify-center w-10 h-10"
+                style={{ color: '#64748b' }}
+                onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; }}
+                onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                title="Open Sidebar"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+            {sidebarOpen && (
+              <button
+                onClick={handleSidebarToggle}
+                className="p-2 rounded-lg transition-colors"
+                style={{ color: '#64748b' }}
+                onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; }}
+                onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                title="Toggle Sidebar"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Sidebar Navigation */}
-      <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+        {/* Sidebar Navigation */}
+        <nav className={`flex-1 overflow-y-auto text-slate-200 ${sidebarOpen ? 'p-4 space-y-2' : 'py-6 px-2 flex flex-col items-center space-y-4'}`}>
         {/* Outbound Section */}
         <div className="mb-6">
           {sidebarOpen && (
             <div className="flex items-center space-x-2 mb-3 px-2">
-              <Upload className="h-4 w-4 text-gray-500" />
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Outbound</h3>
+              <Upload className="h-4 w-4" style={{ color: '#94b4d4' }} />
+              <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#94b4d4' }}>Outbound</h3>
             </div>
           )}
           {outboundTabs.map((item) => {
@@ -120,21 +180,41 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               <button
                 key={item.id}
                 onClick={(e) => handleNavigation(item.path, e)}
-                className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${active
-                  ? 'bg-blue-600 text-white border-r-2 border-blue-700'
-                  : 'text-gray-600 hover:bg-gray-100'
-                  }`}
+                className={`flex items-center rounded-xl transition-colors ${
+                  sidebarOpen ? 'w-full px-3 py-2 justify-start' : 'w-10 h-10 justify-center'
+                }`}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'rgba(59,130,246,0.18)',
+                        color: '#60a5fa',
+                        boxShadow: sidebarOpen ? '0 0 0 1px rgba(59,130,246,0.4)' : '0 0 0 2px rgba(59,130,246,1)'
+                      }
+                    : {
+                        color: '#94b4d4'
+                      }
+                }
+                onMouseEnter={e => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'rgba(148,180,212,0.12)';
+                    e.currentTarget.style.color = '#e5f1ff';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = '#94b4d4';
+                  }
+                }}
               >
                 <Icon
                   className="h-5 w-5 flex-shrink-0"
-                  style={{
-                    color: active
-                      ? '#ffffff'
-                      : '#4b5563'
-                  }}
+                  style={{ color: 'inherit' }}
                 />
                 {sidebarOpen && (
-                  <span className={`ml-3 font-medium ${active ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
+                  <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>
+                    {item.label}
+                  </span>
                 )}
               </button>
             );
@@ -142,11 +222,11 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </div>
 
         {/* Inbound Section */}
-        <div className="pb-4 border-b border-gray-100">
+        <div className="pb-4 border-b border-gray-700/60">
           {sidebarOpen && (
             <div className="flex items-center space-x-2 mb-3 px-2">
-              <Download className="h-4 w-4 text-gray-500" />
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Inbound</h3>
+              <Download className="h-4 w-4" style={{ color: '#94b4d4' }} />
+              <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#94b4d4' }}>Inbound</h3>
             </div>
           )}
           {inboundTabs.map((item) => {
@@ -156,21 +236,41 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               <button
                 key={item.id}
                 onClick={(e) => handleNavigation(item.path, e)}
-                className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${active
-                  ? 'bg-blue-600 text-white border-r-2 border-blue-700'
-                  : 'text-gray-600 hover:bg-gray-100'
-                  }`}
+                className={`flex items-center rounded-xl transition-colors ${
+                  sidebarOpen ? 'w-full px-3 py-2 justify-start' : 'w-10 h-10 justify-center'
+                }`}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'rgba(59,130,246,0.18)',
+                        color: '#60a5fa',
+                        boxShadow: sidebarOpen ? '0 0 0 1px rgba(59,130,246,0.4)' : '0 0 0 2px rgba(59,130,246,1)'
+                      }
+                    : {
+                        color: '#94b4d4'
+                      }
+                }
+                onMouseEnter={e => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'rgba(148,180,212,0.12)';
+                    e.currentTarget.style.color = '#e5f1ff';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = '#94b4d4';
+                  }
+                }}
               >
                 <Icon
                   className="h-5 w-5 flex-shrink-0"
-                  style={{
-                    color: active
-                      ? '#ffffff'
-                      : '#4b5563'
-                  }}
+                  style={{ color: 'inherit' }}
                 />
                 {sidebarOpen && (
-                  <span className={`ml-3 font-medium ${active ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
+                  <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>
+                    {item.label}
+                  </span>
                 )}
               </button>
             );
@@ -181,11 +281,16 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         <div className="pt-4">
           <button
             onClick={() => sidebarOpen && setExpandedMenus(prev => ({ ...prev, moms: !prev.moms }))}
-            className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors text-gray-600 hover:bg-gray-100 ${sidebarOpen ? 'justify-between' : 'justify-center'}`}
+            className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${sidebarOpen ? 'justify-between' : 'justify-center'}`}
+            style={{ color: '#94b4d4' }}
           >
             <div className="flex items-center">
               <Wrench className="h-5 w-5 flex-shrink-0" />
-              {sidebarOpen && <span className="ml-3 font-semibold text-xs uppercase tracking-wider">MOMS (Maintenance)</span>}
+              {sidebarOpen && (
+                <span className="ml-3 font-semibold text-xs uppercase tracking-wider">
+                  MOMS (Maintenance)
+                </span>
+              )}
             </div>
             {sidebarOpen && (
               <ChevronDown className={`h-4 w-4 transition-transform ${expandedMenus.moms ? 'rotate-180' : ''}`} />
@@ -201,14 +306,32 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   <button
                     key={item.id}
                     onClick={(e) => handleNavigation(item.path, e)}
-                    className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${active
-                      ? 'bg-red-600 text-white border-r-2 border-red-700'
-                      : 'text-gray-600 hover:bg-gray-100'
-                      }`}
+                    className="w-full flex items-center px-3 py-2 rounded-lg transition-colors"
+                    style={active ? {
+                      backgroundColor: 'rgba(248,113,113,0.25)',
+                      color: '#fecaca',
+                      borderLeft: '3px solid #f87171'
+                    } : {
+                      color: '#94b4d4'
+                    }}
+                    onMouseEnter={e => {
+                      if (!active) {
+                        e.currentTarget.style.backgroundColor = 'rgba(248,113,113,0.25)';
+                        e.currentTarget.style.color = '#fecaca';
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!active) {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                        e.currentTarget.style.color = '#94b4d4';
+                      }
+                    }}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <Icon className="h-4 w-4 flex-shrink-0" style={{ color: 'inherit' }} />
                     {sidebarOpen && (
-                      <span className={`ml-3 text-sm ${active ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
+                      <span className="ml-3 text-sm" style={{ color: 'inherit' }}>
+                        {item.label}
+                      </span>
                     )}
                   </button>
                 );
@@ -221,7 +344,8 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         <div className="pt-2">
           <button
             onClick={() => sidebarOpen && setExpandedMenus(prev => ({ ...prev, pms: !prev.pms }))}
-            className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors text-gray-600 hover:bg-gray-100 ${sidebarOpen ? 'justify-between' : 'justify-center'}`}
+            className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${sidebarOpen ? 'justify-between' : 'justify-center'}`}
+            style={{ color: '#94b4d4' }}
           >
             <div className="flex items-center">
               <Package className="h-5 w-5 flex-shrink-0" />
@@ -241,14 +365,32 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   <button
                     key={item.id}
                     onClick={(e) => handleNavigation(item.path, e)}
-                    className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${active
-                      ? 'bg-blue-600 text-white border-r-2 border-blue-700'
-                      : 'text-gray-600 hover:bg-gray-100'
-                      }`}
+                    className="w-full flex items-center px-3 py-2 rounded-lg transition-colors"
+                    style={active ? {
+                      backgroundColor: 'rgba(59,130,246,0.25)',
+                      color: '#60a5fa',
+                      borderLeft: '3px solid #3b82f6'
+                    } : {
+                      color: '#94b4d4'
+                    }}
+                    onMouseEnter={e => {
+                      if (!active) {
+                        e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)';
+                        e.currentTarget.style.color = '#60a5fa';
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!active) {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                        e.currentTarget.style.color = '#94b4d4';
+                      }
+                    }}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <Icon className="h-4 w-4 flex-shrink-0" style={{ color: 'inherit' }} />
                     {sidebarOpen && (
-                      <span className={`ml-3 text-sm ${active ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
+                      <span className="ml-3 text-sm" style={{ color: 'inherit' }}>
+                        {item.label}
+                      </span>
                     )}
                   </button>
                 );
@@ -256,32 +398,42 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             </div>
           )}
         </div>
-      </nav>
+        </nav>
 
-      {/* Sidebar Footer */}
-      <div className="p-4 border-t border-gray-200">
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <div className="h-8 w-8 bg-primary-600 rounded-full flex items-center justify-center">
-              <User className="h-5 w-5 text-white" />
+        {/* Sidebar Footer */}
+        <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+          <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
+            <div className="flex-shrink-0">
+              <div className="h-8 w-8 bg-blue-600 rounded-full flex items-center justify-center">
+                <User className="h-5 w-5 text-white" />
+              </div>
             </div>
+            {sidebarOpen && (
+              <div className="ml-3 flex-1">
+                <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.fullName || 'Vessel User'}</p>
+                <p className="text-xs" style={{ color: '#94b4d4' }}>{user?.role || 'Vessel Master'}</p>
+              </div>
+            )}
+            <button
+              onClick={logout}
+              className="ml-2 p-1 rounded-lg transition-colors"
+              style={{ color: '#94b4d4' }}
+              onMouseEnter={e => {
+                e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                e.currentTarget.style.color = '#ef4444';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#94b4d4';
+              }}
+              title="Logout"
+            >
+              <LogOut className="h-4 w-4" style={{ color: 'inherit' }} />
+            </button>
           </div>
-          {sidebarOpen && (
-            <div className="ml-3 flex-1">
-              <p className="text-sm font-medium text-gray-900">{user?.fullName || 'Vessel User'}</p>
-              <p className="text-xs text-gray-500">{user?.role || 'Vessel Master'}</p>
-            </div>
-          )}
-          <button
-            onClick={logout}
-            className="ml-2 p-1 rounded-lg hover:bg-gray-100 transition-colors"
-            title="Logout"
-          >
-            <LogOut className="h-4 w-4 text-gray-500" />
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

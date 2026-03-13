@@ -62,7 +62,7 @@ const VesselDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="flex h-screen bg-gray-50 overflow-hidden">
       {/* Sidebar */}
       <VesselSidebar
         sidebarOpen={sidebarOpen}
@@ -72,43 +72,76 @@ const VesselDashboard = () => {
       />
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto bg-gray-50">
-        <Routes>
-          <Route path="dashboard/daily-crew-list" element={<DailyCrewList />} />
-          <Route path="dashboard/timesheet" element={<Timesheet />} />
-          <Route path="dashboard/crew-reports" element={<CrewReports />} />
-          <Route path="dashboard/provisions" element={<ProvisionsList />} />
-          <Route path="dashboard/crew-list" element={<VesselCrewListView />} />
-          <Route path="dashboard/relievers" element={<RelieversUpdate />} />
-          <Route path="dashboard/reliever-profile" element={<RelieverCrewProfile />} />
-          <Route path="dashboard/reliever-profile/:crewId" element={<RelieverCrewProfile />} />
-          <Route path="dashboard/onboard-profile" element={<OnboardCrewProfile />} />
-          <Route path="dashboard/onboard-profile/:crewId" element={<OnboardCrewProfile />} />
-          <Route path="dashboard/payslips" element={<VesselPayslips />} />
+      <div
+        className={`flex-1 flex flex-col transition-all duration-300 ${
+          sidebarOpen ? 'lg:ml-64' : 'lg:ml-16'
+        }`}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          width: '100%',
+          maxWidth: '100%',
+          minWidth: 0,
+          minHeight: '100vh',
+          backgroundColor: '#f9fafb',
+          overflowX: 'hidden'
+        }}
+      >
+        <div
+          className="flex-1 overflow-y-auto"
+          style={{
+            width: '100%',
+            maxWidth: '100%',
+            position: 'relative',
+            zIndex: 1,
+            overflowX: 'hidden',
+            boxSizing: 'border-box',
+            minWidth: 0
+          }}
+        >
+          <Routes>
+            <Route path="dashboard/daily-crew-list" element={<DailyCrewList />} />
+            <Route path="dashboard/timesheet" element={<Timesheet />} />
+            <Route path="dashboard/crew-reports" element={<CrewReports />} />
+            <Route path="dashboard/provisions" element={<ProvisionsList />} />
+            <Route path="dashboard/crew-list" element={<VesselCrewListView />} />
+            <Route path="dashboard/relievers" element={<RelieversUpdate />} />
+            <Route path="dashboard/reliever-profile" element={<RelieverCrewProfile />} />
+            <Route path="dashboard/reliever-profile/:crewId" element={<RelieverCrewProfile />} />
+            <Route path="dashboard/onboard-profile" element={<OnboardCrewProfile />} />
+            <Route path="dashboard/onboard-profile/:crewId" element={<OnboardCrewProfile />} />
+            <Route path="dashboard/payslips" element={<VesselPayslips />} />
 
-          {/* MOMS Routes */}
-          <Route path="moms/work-orders" element={<WorkOrders />} />
-          <Route path="moms/engine-logs" element={<EngineLogs />} />
-          <Route path="moms/incident-reports" element={<IncidentReports />} />
+            {/* MOMS Routes */}
+            <Route path="moms/work-orders" element={<WorkOrders />} />
+            <Route path="moms/engine-logs" element={<EngineLogs />} />
+            <Route path="moms/incident-reports" element={<IncidentReports />} />
 
-          {/* PMS Routes */}
-          <Route path="pms/equipment-tree" element={<EquipmentTree />} />
-          <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
-          <Route path="pms/spare-parts" element={<SpareParts />} />
-          <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
-          <Route path="dashboard" element={
-            <div className="p-8">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Welcome to Vessel Portal</h1>
-              <p className="text-gray-600">Select a tab from the sidebar to get started.</p>
-            </div>
-          } />
-          <Route path="*" element={
-            <div className="p-8">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Welcome to Vessel Portal</h1>
-              <p className="text-gray-600">Select a tab from the sidebar to get started.</p>
-            </div>
-          } />
-        </Routes>
+            {/* PMS Routes */}
+            <Route path="pms/equipment-tree" element={<EquipmentTree />} />
+            <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
+            <Route path="pms/spare-parts" element={<SpareParts />} />
+            <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
+            <Route
+              path="dashboard"
+              element={
+                <div className="p-8">
+                  <h1 className="text-2xl font-bold text-gray-900 mb-4">Welcome to Vessel Portal</h1>
+                  <p className="text-gray-600">Select a tab from the sidebar to get started.</p>
+                </div>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <div className="p-8">
+                  <h1 className="text-2xl font-bold text-gray-900 mb-4">Welcome to Vessel Portal</h1>
+                  <p className="text-gray-600">Select a tab from the sidebar to get started.</p>
+                </div>
+              }
+            />
+          </Routes>
+        </div>
       </div>
     </div>
   );
