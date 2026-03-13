@@ -1,0 +1,152 @@
+/* Flight Requests Page Premium Styling */
+
+/* Page Container Animation */
+.flight-requests-container {
+  animation: fadeIn 0.6s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Premium Header Card */
+.flight-requests-header-card {
+  background: linear-gradient(135deg, #00AADB 0%, #007796 100%);
+  border-radius: 24px;
+  padding: 24px 32px;
+  color: white;
+  margin-bottom: 24px;
+  box-shadow: 0 10px 25px -5px rgba(0, 170, 219, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.flight-requests-header-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* Stats Grid & Cards */
+.flight-request-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.flight-request-stats-card {
+  background: white;
+  border: 1px solid #f1f5f9;
+  border-left: 4px solid #cbd5e1; /* Default border */
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.flight-request-stats-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+.flight-request-stats-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+/* Color Themes for Stats - Boxed Style */
+.stats-border-blue { border-left-color: #3b82f6 !important; }
+.stats-border-amber { border-left-color: #f59e0b !important; }
+.stats-border-green { border-left-color: #10b981 !important; }
+.stats-border-rose { border-left-color: #f43f5e !important; }
+.stats-border-orange { border-left-color: #f97316 !important; }
+.stats-border-slate { border-left-color: #64748b !important; }
+
+.stats-icon-bg-blue { background: #eff6ff; color: #3b82f6; }
+.stats-icon-bg-amber { background: #fffbeb; color: #d97706; }
+.stats-icon-bg-green { background: #f0fdf4; color: #16a34a; }
+.stats-icon-bg-rose { background: #fff1f2; color: #e11d48; }
+.stats-icon-bg-orange { background: #fff7ed; color: #ea580c; }
+.stats-icon-bg-slate { background: #f8fafc; color: #475569; }
+
+/* Table Wrapper styling */
+.flight-requests-table-wrapper {
+  background: white;
+  border-radius: 24px;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+/* Search Bar customization */
+.premium-search-container {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #E2E8F0;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.premium-search-container:focus-within {
+  border-color: #00AADB;
+  box-shadow: 0 0 0 4px rgba(0, 170, 219, 0.1);
+}
+
+/* Modal Enhancements */
+.flight-request-modal-backdrop {
+  background: rgba(15, 23, 42, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.flight-request-modal-content {
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.modal-header-gradient-blue {
+  background: linear-gradient(135deg, #00AADB 0%, #007796 100%);
+  color: white;
+}
+
+.modal-header-gradient-green {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: white;
+}
+
+.modal-header-gradient-amber {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: white;
+}
+
+/* Action Buttons */
+.premium-action-button {
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.premium-action-button:active {
+  transform: scale(0.97);
+}
