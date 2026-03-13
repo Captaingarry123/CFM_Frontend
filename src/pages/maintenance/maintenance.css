@@ -1,0 +1,567 @@
+/**
+ * Fleet Maintenance Hub - Professional dashboard styling
+ * Scoped to .maintenance-hub
+ */
+
+ .maintenance-hub {
+    --maint-card-radius: 14px;
+    --maint-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --maint-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.08);
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  
+  /* ========== Header ========== */
+  .maintenance-hub .maint-header-title {
+    font-weight: 700;
+    font-size: 1.35rem;
+    letter-spacing: 0.02em;
+    color: #111827;
+  }
+  
+  @media (min-width: 1024px) {
+    .maintenance-hub .maint-header-title {
+      font-size: 1.5rem;
+    }
+  }
+  
+  /* ========== Breadcrumb ========== */
+  .maintenance-hub .maint-breadcrumb {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  
+  .maintenance-hub .maint-breadcrumb-current {
+    color: #2563eb;
+    font-weight: 700;
+  }
+  
+  /* ========== Dashboard cards (Fleet Compliance / Fleet Safety) ========== */
+  .maintenance-hub .maint-score-card {
+    border-radius: var(--maint-card-radius);
+    border: 1px solid #e5e7eb;
+    box-shadow: var(--maint-shadow);
+    background: #fff;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  
+  .maintenance-hub .maint-score-card:hover {
+    box-shadow: var(--maint-shadow-hover);
+    border-color: #d1d5db;
+  }
+  
+  .maintenance-hub .maint-score-card h3 {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #111827;
+    margin: 0;
+  }
+  
+  .maintenance-hub .maint-gauge-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #111827;
+  }
+  
+  .maintenance-hub .maint-gauge-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+  
+  .maintenance-hub .maint-stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #111827;
+  }
+  
+  .maintenance-hub .maint-stat-value.maint-stat-red {
+    color: #dc2626;
+  }
+  
+  .maintenance-hub .maint-stat-value.maint-stat-orange {
+    color: #ea580c;
+  }
+  
+  .maintenance-hub .maint-stat-value.maint-stat-blue {
+    color: #2563eb;
+  }
+  
+  .maintenance-hub .maint-stat-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+  
+  /* ========== Vessel Maintenance Status section ========== */
+  .maintenance-hub .maint-table-card {
+    border-radius: var(--maint-card-radius);
+    border: 1px solid #e5e7eb;
+    box-shadow: var(--maint-shadow);
+    overflow: hidden;
+  }
+  
+  .maintenance-hub .maint-table-card .maint-table-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #111827;
+    margin: 0;
+  }
+  
+  /* Search bar */
+  .maintenance-hub .maint-search-wrap input {
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    font-size: 0.875rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  
+  .maintenance-hub .maint-search-wrap input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  
+  /* Filters button - primary blue */
+  .maintenance-hub .maint-filters-btn {
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #fff;
+    border: none;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  
+  .maintenance-hub .maint-filters-btn:hover {
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    transform: translateY(-1px);
+  }
+  
+  /* Table inside maintenance - use client theme with refinements */
+  .maintenance-hub .client-table-theme-table {
+    border-radius: 0 0 var(--maint-card-radius) var(--maint-card-radius);
+    border: none;
+    border-top: 1px solid #e5e7eb;
+  }
+  
+  .maintenance-hub .client-table-theme-head th {
+    font-size: 0.7rem !important;
+    letter-spacing: 0.06em;
+    padding: 0.9rem 1rem !important;
+  }
+  
+  .maintenance-hub .client-table-theme-body td {
+    padding: 0.85rem 1rem !important;
+    font-size: 0.8125rem;
+    color: #334155;
+  }
+  
+  .maintenance-hub .client-table-theme-body tr:hover {
+    background: #f8fafc !important;
+  }
+  
+  /* Portal button in table */
+  .maintenance-hub .maint-portal-btn {
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 0.4rem 0.9rem;
+    background: #374151;
+    color: #fff;
+    border: none;
+    transition: background 0.2s, transform 0.15s;
+  }
+  
+  .maintenance-hub .maint-portal-btn:hover {
+    background: #1f2937;
+    transform: translateY(-1px);
+  }
+  
+  /* Health badge - Optimal green pill */
+  .maintenance-hub .maint-health-optimal {
+    background: #dcfce7 !important;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+  }
+  
+  /* Compliance progress bar in table */
+  .maintenance-hub .maint-compliance-bar {
+    height: 6px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    overflow: hidden;
+  }
+  
+  .maintenance-hub .maint-compliance-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+  }
+  
+  /* Vessel name with icon */
+  .maintenance-hub .maint-vessel-cell {
+    font-weight: 700;
+    color: #111827;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  
+  .maintenance-hub .maint-vessel-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    color: #1d4ed8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  /* Sub-views (Compliance, Incidents) - same card style */
+  .maintenance-hub .maint-sub-card {
+    border-radius: var(--maint-card-radius);
+    border: 1px solid #e5e7eb;
+    box-shadow: var(--maint-shadow);
+    overflow: hidden;
+  }
+  
+  .maintenance-hub .maint-sub-card .maint-sub-header {
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 1rem 1.25rem;
+  }
+  
+  .maintenance-hub .maint-sub-card h2 {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #111827;
+    margin: 0;
+    letter-spacing: 0.02em;
+  }
+  
+  .maintenance-hub .maint-sub-card .maint-sub-subtitle {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-top: 4px;
+  }
+  
+  /* ========== Active Incident Log - Professional styling ========== */
+  .maintenance-hub .maint-incident-card {
+    background: #fafafa;
+    border-radius: var(--maint-card-radius);
+    border: 1px solid #e5e7eb;
+    box-shadow: var(--maint-shadow);
+    overflow: hidden;
+  }
+  
+  .maintenance-hub .maint-incident-header {
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  
+  .maintenance-hub .maint-incident-title {
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: #111827;
+    margin: 0;
+    letter-spacing: 0.02em;
+  }
+  
+  .maintenance-hub .maint-incident-subtitle {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-top: 4px;
+  }
+  
+  /* 02 Active badge - light red bg, white text */
+  .maintenance-hub .maint-incident-active-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    background: #dc2626;
+    color: #fff;
+    border: none;
+  }
+  
+  /* Severity: HIGH - red pill, white text */
+  .maintenance-hub .maint-severity-high {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #dc2626;
+    color: #fff;
+    border: none;
+  }
+  
+  /* Severity: MEDIUM - yellow/gold pill */
+  .maintenance-hub .maint-severity-medium {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #ca8a04;
+    color: #fff;
+    border: none;
+  }
+  
+  /* Status badge - light gray, dark text (Investigation / Pending) */
+  .maintenance-hub .maint-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+  }
+  
+  .maintenance-hub .maint-status-badge.maint-status-italic {
+    font-style: italic;
+    text-transform: capitalize;
+  }
+  
+  /* Incident table cell typography */
+  .maintenance-hub .maint-incident-id {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #6b7280;
+    letter-spacing: 0.02em;
+  }
+  
+  .maintenance-hub .maint-incident-vessel {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #374151;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  
+  .maintenance-hub .maint-incident-issue {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #111827;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  
+  .maintenance-hub .maint-incident-date {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #6b7280;
+  }
+  
+  /* Alternating row background for incident table */
+  .maintenance-hub .maint-incident-table .client-table-theme-body tr:nth-child(even) {
+    background: #f9fafb !important;
+  }
+  
+  .maintenance-hub .maint-incident-table .client-table-theme-body tr:nth-child(odd) {
+    background: #fff !important;
+  }
+  
+  .maintenance-hub .maint-incident-table .client-table-theme-body tr:hover {
+    background: #f1f5f9 !important;
+  }
+  
+  /* ========== Fleet Reports Center ========== */
+  .maintenance-hub .reports-page-title {
+    font-weight: 700;
+    font-size: 1.35rem;
+    letter-spacing: 0.04em;
+    color: #111827;
+    text-transform: uppercase;
+  }
+  
+  @media (min-width: 1024px) {
+    .maintenance-hub .reports-page-title {
+      font-size: 1.5rem;
+    }
+  }
+  
+  .maintenance-hub .reports-page-subtitle {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  
+  .maintenance-hub .reports-config-card {
+    background: #fff;
+    border-radius: var(--maint-card-radius);
+    border: 1px solid #e5e7eb;
+    box-shadow: var(--maint-shadow);
+    overflow: hidden;
+  }
+  
+  .maintenance-hub .reports-config-card .reports-config-heading {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #111827;
+    margin: 0;
+    letter-spacing: 0.02em;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fafafa;
+  }
+  
+  .maintenance-hub .reports-config-card .reports-form-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.5rem;
+  }
+  
+  .maintenance-hub .reports-config-card select.reports-select {
+    width: 100%;
+    padding: 0.625rem 2.25rem 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1.25rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  
+  .maintenance-hub .reports-config-card select.reports-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  
+  .maintenance-hub .reports-config-card .reports-date-input,
+  .maintenance-hub .reports-config-card input[type="date"] {
+    width: 100%;
+    padding: 0.625rem 2.5rem 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #111827;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  
+  .maintenance-hub .reports-config-card .reports-date-input:focus,
+  .maintenance-hub .reports-config-card input[type="date"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  
+  .maintenance-hub .reports-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+  }
+  
+  .maintenance-hub .reports-btn-excel {
+    flex: 1;
+    min-width: 200px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  
+  .maintenance-hub .reports-btn-excel:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+    transform: translateY(-1px);
+  }
+  
+  .maintenance-hub .reports-btn-pdf {
+    flex: 1;
+    min-width: 200px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  
+  .maintenance-hub .reports-btn-pdf:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
+    transform: translateY(-1px);
+  }
+  
+  .maintenance-hub .reports-btn-excel:disabled,
+  .maintenance-hub .reports-btn-pdf:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+  }
