@@ -23,11 +23,12 @@ const WorkOrders = () => {
     const { user, userType } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
-    const userVesselId = user?.vessel?._id || user?.vessel;
-    const userVesselName = user?.vessel?.name;
+    // Ensure we always get a string ID (backend may return vessel as object; avoid [object Object] in URLs)
+    const userVesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
+    const userVesselName = typeof user?.vessel === 'object' ? user?.vessel?.name : undefined;
 
     const [vessels, setVessels] = useState([]);
-    const [selectedVesselId, setSelectedVesselId] = useState(userVesselId || '');
+    const [selectedVesselId, setSelectedVesselId] = useState(typeof userVesselId === 'string' ? userVesselId : '');
     const [workOrders, setWorkOrders] = useState([]);
     const [equipmentList, setEquipmentList] = useState([]);
     const [crewList, setCrewList] = useState([]);
@@ -55,7 +56,10 @@ const WorkOrders = () => {
         assignedTo: []
     });
 
-    const vesselId = selectedVesselId || userVesselId;
+    const vesselId = (() => {
+        const v = selectedVesselId || userVesselId;
+        return typeof v === 'string' ? v : (v?._id || v?.id || '');
+    })();
     const vesselName = selectedVesselId ? (vessels.find(v => v._id === selectedVesselId)?.name || userVesselName) : userVesselName;
     const activeOrderCount = workOrders.filter(o => ['Open', 'In Progress', 'Overdue'].includes(o.status)).length;
 

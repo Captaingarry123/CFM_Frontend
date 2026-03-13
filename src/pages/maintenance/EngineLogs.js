@@ -49,7 +49,7 @@ const EngineLogs = () => {
         notes: ''
     });
 
-    const vesselId = user?.vessel?._id || user?.vessel;
+    const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
 
     useEffect(() => {
         if (vesselId && selectedDate) {

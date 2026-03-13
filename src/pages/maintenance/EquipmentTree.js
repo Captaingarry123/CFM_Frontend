@@ -141,7 +141,9 @@ const EquipmentTree = () => {
         notes: ''
     });
 
-    const vesselId = user?.vessel?._id || user?.vessel;
+    // Normalize to string ID: backend expects ObjectId string, not full vessel object (e.g. { id, name })
+    const vesselRaw = user?.vessel;
+    const vesselId = !vesselRaw ? '' : (typeof vesselRaw === 'object' ? (vesselRaw._id || vesselRaw.id || '') : String(vesselRaw));
 
     useEffect(() => {
         if (vesselId) {
@@ -174,7 +176,14 @@ const EquipmentTree = () => {
             manufacturer: '',
             model: '',
             serialNumber: '',
-            description: ''
+            description: '',
+            installationDate: '',
+            serviceIntervalType: 'Days',
+            serviceIntervalValue: 90,
+            lastServiceDate: '',
+            lastServiceHours: 0,
+            spareParts: [],
+            notes: ''
         });
         setIsEditing(false);
         setShowModal(true);
@@ -190,7 +199,14 @@ const EquipmentTree = () => {
             manufacturer: '',
             model: '',
             serialNumber: '',
-            description: ''
+            description: '',
+            installationDate: '',
+            serviceIntervalType: 'Days',
+            serviceIntervalValue: 90,
+            lastServiceDate: '',
+            lastServiceHours: 0,
+            spareParts: [],
+            notes: ''
         });
         setIsEditing(false);
         setShowModal(true);
@@ -227,12 +243,23 @@ const EquipmentTree = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const vesselIdStr = (typeof vesselId === 'object' && vesselId && (vesselId.id || vesselId._id)) ? (vesselId.id || vesselId._id) : (vesselId || '');
+        if (!vesselIdStr) {
+            toast.error('Vessel not found. Please log in again.');
+            return;
+        }
+        const payload = {
+            ...formData,
+            vessel: vesselIdStr,
+            serviceIntervalType: formData.serviceIntervalType || 'Days',
+            serviceIntervalValue: formData.serviceIntervalValue ?? 90
+        };
         try {
             if (isEditing) {
-                await api.patch(`/maintenance/equipment/${currentNode._id}`, { ...formData, vessel: vesselId });
+                await api.patch(`/maintenance/equipment/${currentNode._id}`, payload);
                 toast.success('Equipment updated');
             } else {
-                await api.post('/maintenance/equipment', { ...formData, vessel: vesselId });
+                await api.post('/maintenance/equipment', payload);
                 toast.success('Equipment added');
             }
             setShowModal(false);

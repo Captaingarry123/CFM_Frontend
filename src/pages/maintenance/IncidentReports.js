@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../utils/api';
+import { getVesselId } from '../../utils/maintenanceRoles';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
@@ -45,7 +46,7 @@ const IncidentReports = () => {
         occuredAt: new Date().toISOString().slice(0, 16)
     });
 
-    const vesselId = user?.vessel?._id || user?.vessel;
+    const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
 
     useEffect(() => {
         if (vesselId) loadIncidents();

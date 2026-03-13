@@ -10,6 +10,7 @@ import React from 'react';
  * @param {string} props.className - Additional CSS classes
  * @param {boolean} props.shadow - Show shadow
  * @param {boolean} props.padding - Add padding
+ * @param {boolean} props.noPadding - If true, no padding (do not pass to DOM)
  * @param {Function} props.onClick - Click handler
  */
 const Card = ({
@@ -20,9 +21,11 @@ const Card = ({
   className = '',
   shadow = true,
   padding = true,
+  noPadding = false,
   onClick,
   ...props
 }) => {
+  const effectivePadding = noPadding ? false : padding;
   return (
     <div
       onClick={onClick}
@@ -41,7 +44,7 @@ const Card = ({
         </div>
       )}
 
-      <div className={padding ? 'p-4' : ''}>
+      <div className={effectivePadding ? 'p-4' : ''}>
         {children}
       </div>
 
