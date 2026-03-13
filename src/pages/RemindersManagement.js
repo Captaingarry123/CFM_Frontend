@@ -174,7 +174,10 @@ const RemindersManagementContent = () => {
               <div className="px-4 py-2 border-b border-gray-200">
                 <h3 className="text-sm font-medium text-gray-900">Reminders</h3>
               </div>
-              <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 300px)', minHeight: '400px' }}>
+              <div
+                className="overflow-y-auto"
+                style={{ maxHeight: 'calc(100vh - 260px)' }}
+              >
                 <Table
                 columns={[
                   {
