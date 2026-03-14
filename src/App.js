@@ -84,6 +84,8 @@ const SafetyScoreDetail = lazy(() => import('./pages/maintenance/SafetyScoreDeta
 const ReportsDownload = lazy(() => import('./pages/maintenance/ReportsDownload'));
 const AdminMaintenanceOverview = lazy(() => import('./pages/maintenance/AdminMaintenanceOverview'));
 const AdminComplianceCenter = lazy(() => import('./pages/maintenance/AdminComplianceCenter'));
+const ClientProfile = lazy(() => import('./pages/ClientProfile'));
+const AdminProfile = lazy(() => import('./pages/AdminProfile'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -129,6 +131,7 @@ const AdminRoutes = () => {
       <Route path="payroll/salary-structures" element={<SalaryStructures />} />
       <Route path="payroll/analysis" element={<PayrollAdvancedAnalysis />} />
       <Route path="payroll/employee" element={<EmployeeSelfService />} />
+      <Route path="profile" element={<AdminProfile />} />
       <Route path="*" element={<Navigate to="/admin/dashboard" />} />
     </Routes>
   );
@@ -179,6 +182,7 @@ const ClientRoutes = () => {
       <Route path="maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
       <Route path="maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
       <Route path="maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
+      <Route path="profile" element={<ClientProfile />} />
       <Route path="*" element={<Navigate to="/client/portal" replace />} />
     </Routes>
   );

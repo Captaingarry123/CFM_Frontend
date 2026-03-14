@@ -50,8 +50,9 @@ const VesselProfile = () => {
   const profileImageUrl = user?.profileImageUrl;
 
   return (
-    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-      <div className="max-w-[560px] mx-auto">
+    <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1600px] mx-auto space-y-8">
+        {/* Same header as other vessel pages */}
         <div className="premium-vessel-header mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
             <div className="header-title-section">
@@ -66,63 +67,72 @@ const VesselProfile = () => {
           </div>
         </div>
 
+        {/* Same card style as other vessel pages */}
         <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
-          <div className="p-8">
-            <div className="flex flex-col sm:flex-row items-center gap-8">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                className="hidden"
-                onChange={handleFileChange}
-              />
+          <div className="flex flex-col sm:flex-row sm:items-start gap-6 p-6 sm:p-8">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              onClick={handleAvatarClick}
+              disabled={uploading}
+              className="relative flex-shrink-0 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+            >
+              <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+                {profileImageUrl ? (
+                  <img src={profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="h-14 w-14 sm:h-16 sm:w-16 text-slate-400" />
+                )}
+              </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity rounded-full">
+                <Camera className="h-7 w-7 text-white" />
+              </span>
+              {uploading && (
+                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/60">
+                  <span className="animate-spin rounded-full h-7 w-7 border-2 border-white border-t-transparent" />
+                </span>
+              )}
+            </button>
+            <div className="flex-1 min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+                <div>
+                  <span className="text-slate-400 font-medium">Name</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">{user?.fullName || 'Vessel User'}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400 font-medium">Role</span>
+                  <p className="font-semibold text-slate-800 mt-0.5">{user?.role || 'Vessel Master'}</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <span className="text-slate-400 font-medium">Email</span>
+                  <p className="font-medium text-slate-700 mt-0.5">{user?.email}</p>
+                </div>
+                {user?.vessel?.name && (
+                  <div>
+                    <span className="text-slate-400 font-medium">Vessel</span>
+                    <p className="font-medium text-slate-700 mt-0.5">{user.vessel.name}</p>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={handleAvatarClick}
                 disabled={uploading}
-                className="relative flex-shrink-0 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors shadow-lg shadow-sky-500/30"
               >
-                <div className="w-32 h-32 flex items-center justify-center">
-                  {profileImageUrl ? (
-                    <img
-                      src={profileImageUrl}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <User className="h-16 w-16 text-slate-400" />
-                  )}
-                </div>
-                <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity rounded-full">
-                  <Camera className="h-8 w-8 text-white" />
-                </span>
-                {uploading && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full">
-                    <span className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent" />
-                  </span>
-                )}
+                <Camera className="h-4 w-4" />
+                {profileImageUrl ? 'Change Photo' : 'Upload Photo'}
               </button>
-              <div className="flex-1 text-center sm:text-left">
-                <h2 className="text-xl font-bold text-slate-900">{user?.fullName || 'Vessel User'}</h2>
-                <p className="text-slate-600 font-medium mt-1">{user?.role || 'Vessel Master'}</p>
-                <p className="text-sm text-slate-500 mt-1">{user?.email}</p>
-                {user?.vessel?.name && (
-                  <p className="text-sm text-slate-500 mt-1">Vessel: {user.vessel.name}</p>
-                )}
-                <button
-                  type="button"
-                  onClick={handleAvatarClick}
-                  disabled={uploading}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors"
-                >
-                  <Camera className="h-4 w-4" />
-                  {profileImageUrl ? 'Change Photo' : 'Upload Photo'}
-                </button>
-              </div>
+              <p className="text-xs text-slate-500 mt-4 max-w-md">
+                Click the photo or &quot;Upload Photo&quot; to set your profile image. It will appear in the sidebar.
+              </p>
             </div>
-            <p className="text-xs text-slate-500 mt-6 text-center sm:text-left">
-              Click the photo or &quot;Upload Photo&quot; to set your profile image. It will appear in the sidebar and persist until you change it.
-            </p>
           </div>
         </div>
       </div>

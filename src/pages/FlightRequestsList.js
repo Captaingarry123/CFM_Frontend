@@ -27,6 +27,7 @@ import {
   AlertCircle,
   Plus,
   MapPin,
+  ArrowRight,
   User,
   FileText,
   CheckCircle,
@@ -495,15 +496,16 @@ const FlightRequestsList = () => {
       label: 'Route',
       sortable: false,
       render: (value, row) => (
-        <div className="text-sm text-slate-900">
-          <div className="flex items-center font-medium">
-            <MapPin className="h-3 w-3 mr-1 text-sky-500" />
-            {row.departureFrom || 'N/A'}
-          </div>
-          <div className="mt-1 flex items-center text-slate-500">
-            <MapPin className="h-3 w-3 mr-1 text-slate-400" />
-            {row.destinationTo || 'N/A'}
-          </div>
+        <div className="text-sm text-slate-900 flex items-center gap-1.5 flex-wrap">
+          <span className="flex items-center font-medium">
+            <MapPin className="h-3 w-3 mr-1 text-sky-500 shrink-0" />
+            <span className="truncate max-w-[100px]">{row.departureFrom || 'N/A'}</span>
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden />
+          <span className="flex items-center text-slate-600">
+            <MapPin className="h-3 w-3 mr-1 text-slate-400 shrink-0" />
+            <span className="truncate max-w-[100px]">{row.destinationTo || 'N/A'}</span>
+          </span>
         </div>
       )
     },

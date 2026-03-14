@@ -407,7 +407,7 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                 <button
                   type="button"
                   onClick={handleProfileClick}
-                  className="text-left block w-full truncate focus:outline-none hover:bg-transparent active:bg-transparent cursor-pointer"
+                  className="vessel-sidebar-profile-btn text-left block w-full truncate focus:outline-none active:bg-transparent cursor-pointer rounded-lg py-1 pr-2"
                   style={{ background: 'transparent' }}
                 >
                   <p className="text-sm font-medium truncate" style={{ color: '#ffffff' }}>{user?.fullName || 'Vessel User'}</p>

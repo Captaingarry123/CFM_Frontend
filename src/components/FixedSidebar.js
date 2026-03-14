@@ -38,6 +38,11 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     // Notifications context not available
   }
 
+  const handleProfileClick = () => {
+    if (isMobile || window.innerWidth < 1024) setSidebarOpen(false);
+    navigate('/admin/profile');
+  };
+
   // Check if user has permission to view flight requests
   const hasFlightPermission = () => {
     // Super Admin has all permissions
@@ -99,7 +104,8 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
 
     // MOMS/PMS tabs only for Client & Vessel login; admin manages permissions via Edit Client
-    { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
+    { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' },
+    { id: 'profile', label: 'My Profile', icon: User, path: '/admin/profile' }
   ];
 
   // Filter menu items based on permissions
@@ -370,27 +376,53 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
           })}
         </nav>
 
-        {/* Sidebar Footer */}
-        <div className="p-4 border-t" style={{ borderColor: '#334155', backgroundColor: '#1e293b' }}>
+        {/* Sidebar Footer - same as Vessel profile block */}
+        <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
-            <div className="flex-shrink-0">
-              <div className="h-8 w-8 bg-primary-600 rounded-full flex items-center justify-center">
-                <User className="h-5 w-5 text-white" />
+            <button
+              type="button"
+              onClick={handleProfileClick}
+              className="flex-shrink-0 rounded-full overflow-hidden border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-white/50"
+              title="Open profile"
+            >
+              <div className="h-8 w-8 rounded-full flex items-center justify-center bg-blue-600 overflow-hidden">
+                {user?.profileImageUrl ? (
+                  <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="h-5 w-5 text-white" />
+                )}
               </div>
-            </div>
+            </button>
             {sidebarOpen && (
-              <div className="ml-3 flex-1">
-                <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.fullName || 'Admin'}</p>
-                <p className="text-xs" style={{ color: '#cbd5e1' }}>Administrator</p>
+              <div className="ml-3 flex-1 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  className="vessel-sidebar-profile-btn text-left block w-full truncate focus:outline-none active:bg-transparent cursor-pointer rounded-lg py-1 pr-2"
+                  style={{ background: 'transparent' }}
+                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.08)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                >
+                  <p className="text-sm font-medium truncate" style={{ color: '#ffffff' }}>{user?.fullName || 'Admin'}</p>
+                  <p className="text-xs truncate" style={{ color: '#94b4d4' }}>Administrator</p>
+                </button>
               </div>
             )}
             <button
               onClick={logout}
-              className={`p-1 rounded-lg hover:bg-gray-700 transition-colors ${sidebarOpen ? 'ml-2' : 'ml-0'}`}
+              className="ml-2 p-1 rounded-lg transition-colors"
+              style={{ color: '#94b4d4' }}
+              onMouseEnter={e => {
+                e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                e.currentTarget.style.color = '#ef4444';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#94b4d4';
+              }}
               title="Logout"
-              style={{ color: '#ffffff' }}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" style={{ color: 'inherit' }} />
             </button>
           </div>
         </div>

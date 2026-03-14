@@ -156,8 +156,6 @@ const MaintenanceScheduler = () => {
         }
     ];
 
-    if (loading && tasks.length === 0) return <div className="p-20"><Loading /></div>;
-
     const mainContent = (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             <div className="space-y-6">
@@ -245,8 +243,8 @@ const MaintenanceScheduler = () => {
 
     if (userType === 'vessel') {
         return (
-            <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-                <div className="max-w-[1200px] mx-auto space-y-8">
+            <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
+                <div className="space-y-8">
                     <div className="premium-vessel-header mb-8">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                             <div className="header-title-section">

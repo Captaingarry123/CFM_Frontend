@@ -66,7 +66,7 @@ const ReportsDownload = () => {
                 </div>
             }
         >
-            <div className="maintenance-hub reports-center-page max-w-4xl mx-auto px-4 sm:px-6">
+            <div className="maintenance-hub reports-center-page max-w-4xl mx-auto px-2 sm:px-3 md:px-4">
                 <div className="reports-config-card">
                     <h2 className="reports-config-heading">Report Configuration</h2>
                     <div className="reports-config-body">

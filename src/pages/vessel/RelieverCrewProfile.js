@@ -66,8 +66,8 @@ const RelieverCrewProfile = () => {
   // Show relievers list if no crewId
   if (showList || !crewId) {
     return (
-      <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-        <div className="max-w-[1200px] mx-auto">
+      <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
+        <div className="max-w-[1600px] mx-auto">
           {/* Premium Header */}
           <div className="premium-vessel-header mb-8">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
@@ -162,8 +162,8 @@ const RelieverCrewProfile = () => {
   }
 
   return (
-    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-      <div className="max-w-[1100px] mx-auto">
+    <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
+      <div className="max-w-[1600px] mx-auto">
         <div className="mb-4">
           <Link
             to="/vessel/dashboard/reliever-profile"

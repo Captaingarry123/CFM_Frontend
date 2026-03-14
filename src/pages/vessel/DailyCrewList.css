@@ -237,6 +237,53 @@
     box-shadow: inset 4px 0 0 0 #3b82f6;
 }
 
+/* Crew list table: no box around inputs – flat, clean cells */
+.crew-list-table input.premium-input,
+.crew-list-table select.premium-input {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0.35rem 0.5rem !important;
+    border-bottom: 1px solid transparent !important;
+    transition: border-color 0.15s, background 0.15s;
+}
+.crew-list-table input.premium-input:hover,
+.crew-list-table select.premium-input:hover {
+    background: rgba(248, 250, 252, 0.6) !important;
+}
+.crew-list-table input.premium-input:focus,
+.crew-list-table select.premium-input:focus {
+    background: rgba(255, 255, 255, 0.8) !important;
+    border-bottom-color: #3b82f6 !important;
+    outline: none !important;
+}
+.crew-list-table input.premium-input:disabled,
+.crew-list-table select.premium-input:disabled {
+    background: rgba(241, 245, 249, 0.5) !important;
+}
+
+/* Crew list table: scrollbar – thin and clean (no heavy “right sidebar” look) */
+.crew-list-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+}
+.crew-list-table-wrap::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+.crew-list-table-wrap::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+.crew-list-table-wrap::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.crew-list-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
 /* Action Buttons */
 .btn-premium-save {
     background: #3b82f6;
@@ -618,4 +665,28 @@
     transform: translateY(-50%);
     color: #94a3b8;
     pointer-events: none;
+}
+
+/* Spare Parts: table fits without horizontal scroll, minimal left/right space */
+.spare-parts-table-wrap {
+    overflow-x: visible;
+    width: 100%;
+}
+.spare-parts-inventory-table {
+    overflow-x: visible !important;
+    width: 100% !important;
+}
+.spare-parts-inventory-table table {
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+.spare-parts-inventory-table th,
+.spare-parts-inventory-table td {
+    white-space: normal !important;
+    min-width: 0 !important;
+    word-break: break-word;
+}
+.spare-parts-inventory-table td .flex.items-center {
+    flex-wrap: wrap;
 }

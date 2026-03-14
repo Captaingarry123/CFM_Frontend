@@ -388,8 +388,6 @@ const ClientMaintenanceDashboard = () => {
         }
     };
 
-    if (loading) return <div className="p-20 text-center"><Loading /></div>;
-
     return (
         <MaintenanceLayout
             header={
@@ -410,7 +408,7 @@ const ClientMaintenanceDashboard = () => {
                 </nav>
 
                 {/* Main Content */}
-                {getActiveView()}
+                {loading ? <div className="py-12 flex justify-center"><Loading /></div> : getActiveView()}
             </div>
         </MaintenanceLayout>
     );

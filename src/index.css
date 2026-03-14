@@ -128,3 +128,24 @@ body > div[class*="react-hot-toast"] {
   /* Support for IE. */
   font-feature-settings: 'liga';
 }
+
+/* Vessel portal: at 100% browser zoom content looks like 80% – small and compact on all pages */
+.vessel-content-scale {
+  font-size: 80%;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+.vessel-content-scale::-webkit-scrollbar {
+  width: 8px;
+}
+.vessel-content-scale::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+.vessel-content-scale::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.vessel-content-scale::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

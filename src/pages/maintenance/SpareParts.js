@@ -186,11 +186,9 @@ const SpareParts = () => {
         }
     ];
 
-    if (loading && spareParts.length === 0) return <div className="p-20"><Loading /></div>;
-
     const mainContent = (
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <div className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
+            <div className="space-y-4 lg:col-span-3">
                 <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/80">
                         <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Inventory Health</h3>
@@ -222,8 +220,8 @@ const SpareParts = () => {
                 </div>
             </div>
 
-            <div className="lg:col-span-3">
-                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
+            <div className="lg:col-span-9 min-w-0">
+                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden min-w-0">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row gap-4 items-center justify-between">
                         <div className="relative w-full md:w-80">
                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -246,8 +244,8 @@ const SpareParts = () => {
                     </div>
 
                     {viewMode === 'table' ? (
-                        <div className="overflow-x-auto">
-                            <Table columns={columns} data={filteredParts} emptyMessage="No spare parts found in inventory." variant={userType === 'vessel' ? 'vessel' : 'default'} />
+                        <div className="overflow-x-auto min-w-0 spare-parts-table-wrap">
+                            <Table columns={columns} data={filteredParts} loading={loading} emptyMessage="No spare parts found in inventory." variant={userType === 'vessel' ? 'vessel' : 'default'} className="spare-parts-inventory-table" />
                         </div>
                     ) : (
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 bg-white">
@@ -365,17 +363,17 @@ const SpareParts = () => {
 
     if (userType === 'vessel') {
         return (
-            <div className="daily-crew-list-container max-w-[1200px] mx-auto px-4 sm:px-6 py-6 bg-slate-50/50 min-h-screen">
+            <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 bg-slate-50/50 min-h-screen">
                 <div className="premium-vessel-header">
                     <div>
-                        <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">SPARE PARTS INVENTORY</h1>
-                        <p className="text-sm text-slate-500 font-medium mt-0.5">Fleet machinery spares</p>
+                        <h1 className="text-2xl font-extrabold text-white tracking-tight">SPARE PARTS INVENTORY</h1>
+                        <p className="text-sm text-slate-300 font-medium mt-0.5">Fleet machinery spares</p>
                     </div>
                     <Button variant="primary" onClick={() => { setFormData({ name: '', partNumber: '', equipment: '', quantity: 0, minQuantity: 5, unit: 'pcs', location: '', supplier: '', description: '' }); setIsEditing(false); setShowModal(true); }}>
                         <Plus className="h-4 w-4 mr-2" /> Add Spare Part
                     </Button>
                 </div>
-                <div className="mt-8">{mainContent}</div>
+                <div className="mt-4 sm:mt-6">{mainContent}</div>
                 {modalBlock}
             </div>
         );

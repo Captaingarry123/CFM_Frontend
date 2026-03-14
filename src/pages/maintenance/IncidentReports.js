@@ -291,8 +291,6 @@ const IncidentReports = () => {
         }
     ];
 
-    if (loading && incidents.length === 0) return <div className="p-20"><Loading /></div>;
-
     const stats = [
         { label: 'Open', value: incidents.filter(i => i.status === 'Open').length, icon: FileText, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
         { label: 'Under Investigation', value: incidents.filter(i => i.status === 'Investigating').length, icon: Search, color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100' },
@@ -377,8 +375,8 @@ const IncidentReports = () => {
 
     if (userType === 'vessel') {
         return (
-            <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-                <div className="max-w-[1200px] mx-auto space-y-8">
+            <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
+                <div className="space-y-8">
                     <div className="premium-vessel-header mb-8">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                             <div className="header-title-section">

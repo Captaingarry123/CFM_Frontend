@@ -89,7 +89,7 @@ const VesselDashboard = () => {
         }}
       >
         <div
-          className="flex-1 overflow-y-auto"
+          className="flex-1 overflow-y-auto vessel-content-scale"
           style={{
             width: '100%',
             maxWidth: '100%',

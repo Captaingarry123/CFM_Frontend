@@ -130,6 +130,17 @@
   border-right: none !important;
 }
 
-.vessel-sidebar-stable button:hover:not(.bg-blue-600):not(.bg-red-600) {
+.vessel-sidebar-stable button:hover:not(.bg-blue-600):not(.bg-red-600):not(.vessel-sidebar-profile-btn) {
   background-color: #f3f4f6 !important;
+}
+
+/* Profile button in footer: no light hover so text stays visible on dark sidebar */
+.vessel-sidebar-stable .vessel-sidebar-profile-btn:hover {
+  background-color: rgba(255,255,255,0.08) !important;
+}
+.vessel-sidebar-stable .vessel-sidebar-profile-btn p:first-child {
+  color: #ffffff !important;
+}
+.vessel-sidebar-stable .vessel-sidebar-profile-btn p:last-child {
+  color: #94b4d4 !important;
 }

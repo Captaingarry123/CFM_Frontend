@@ -480,7 +480,7 @@ const DailyCrewList = () => {
   };
 
   return (
-    <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+    <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
       <div className="max-w-[1600px] mx-auto">
         {/* Premium Header */}
         <div className="premium-vessel-header">
@@ -740,8 +740,8 @@ const DailyCrewList = () => {
                     )}
                   </div>
                 </div>
-                <div className="overflow-x-auto" style={{ maxHeight: '600px' }}>
-                  <table className="min-w-full divide-y divide-slate-100" style={{ minWidth: '2400px' }}>
+                <div className="overflow-x-auto overflow-y-auto crew-list-table-wrap" style={{ maxHeight: '600px' }}>
+                  <table className="min-w-full divide-y divide-slate-100 crew-list-table" style={{ minWidth: '2400px' }}>
                     <thead className="premium-table-header sticky top-0 z-10">
                       <tr>
                         <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '80px' }}>6. No.</th>

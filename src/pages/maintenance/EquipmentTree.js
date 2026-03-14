@@ -19,7 +19,6 @@ import {
     Download
 } from 'lucide-react';
 import { Card, Button, Input, Loading, Modal, Badge } from '../../components/common';
-import '../vessel/DailyCrewList.css';
 
 const EquipmentNode = ({ node, level, onAddChild, onEdit, onDelete, onSelect, selectedId }) => {
     const isSelected = selectedId === node._id;
@@ -118,7 +117,7 @@ const filterTreeByQuery = (nodes, q) => {
 };
 
 const EquipmentTree = () => {
-    const { user, userType } = useAuth();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const { setSidebarOpen } = useSidebar();
     const [treeData, setTreeData] = useState([]);
@@ -270,26 +269,59 @@ const EquipmentTree = () => {
         }
     };
 
-    const mainContent = (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Left Panel - Tree View (5 Cols) */}
-            <div className="lg:col-span-5">
-                <div className="min-h-[600px] flex flex-col rounded-3xl overflow-hidden border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
-                        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Vessel Systems</h2>
-                            <div className="relative w-44">
-                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                            <input
-                                type="text"
-                                placeholder="Filter..."
-                                className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
+    return (
+        <MaintenanceLayout
+            header={
+                <div className="flex items-center py-3">
+                    <GanttChart className="h-8 w-8 mr-3 text-blue-600" />
+                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
+                        Equipment Tree
+                    </h1>
+                </div>
+            }
+        >
+            <div className="space-y-8">
+                {/* Secondary Header / Controls */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Manage Vessel Machinery & Systems</p>
+                    <div className="flex items-center gap-3">
+                        <Button
+                            variant="outline"
+                            size="md"
+                            icon={RefreshCw}
+                            onClick={loadTree}
+                            loading={loading}
+                        />
+                        <Button
+                            variant="primary"
+                            icon={Plus}
+                            onClick={handleCreate}
+                        >
+                            Add Equipment
+                        </Button>
                     </div>
+                </div>
 
-                    <div className="p-4 overflow-y-auto max-h-[700px]">
+                {/* Main Layout - Split Panel */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Left Panel - Tree View (5 Cols) */}
+                    <div className="lg:col-span-5">
+                        <Card noPadding className="min-h-[600px] flex flex-col">
+                            <div className="p-4 border-b bg-gray-50/50 flex items-center justify-between">
+                                <h2 className="text-lg font-black text-gray-900 uppercase italic">Vessel Systems</h2>
+                                <div className="relative w-48">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                    <input
+                                        type="text"
+                                        placeholder="Filter..."
+                                        className="w-full pl-10 pr-4 py-2 bg-white border rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="p-4 overflow-y-auto max-h-[700px]">
                                 {loading && treeData.length === 0 ? (
                                     <div className="h-full flex items-center justify-center p-20"><Loading /></div>
                                 ) : treeData.length === 0 ? (
@@ -331,13 +363,13 @@ const EquipmentTree = () => {
                                     </div>
                                 )}
                             </div>
-                </div>
-            </div>
+                        </Card>
+                    </div>
 
-            {/* Right Panel - Detail View (7 Cols) */}
-            <div className="lg:col-span-7">
-                {currentNode ? (
-                    <div className="h-full overflow-hidden flex flex-col rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+                    {/* Right Panel - Detail View (7 Cols) */}
+                    <div className="lg:col-span-7">
+                        {currentNode ? (
+                            <Card noPadding className="h-full overflow-hidden flex flex-col">
                                 <div className="p-6 border-b bg-gray-50/50 flex justify-between items-start">
                                     <div>
                                         <h2 className="text-2xl font-black text-gray-900 uppercase italic leading-none">{currentNode.name}</h2>
@@ -407,57 +439,18 @@ const EquipmentTree = () => {
                                         </div>
                                     )}
                                 </div>
-                    </div>
-                ) : (
-                    <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] p-12">
-                        <div className="rounded-full bg-slate-100 p-6 mb-6">
-                            <Info className="h-14 w-14 text-slate-400" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-600 uppercase tracking-wide">Select Equipment</h3>
-                        <p className="text-sm text-slate-500 mt-2 max-w-xs">Pick an item from the tree to view details</p>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-
-    if (userType === 'vessel') {
-        return (
-            <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
-                <div className="max-w-[1200px] mx-auto space-y-8">
-                    <div className="premium-vessel-header mb-8">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-                            <div className="header-title-section">
-                                <div className="flex items-center gap-3 mb-2">
-                                    <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
-                                        <GanttChart className="h-7 w-7 text-sky-400" />
-                                    </div>
-                                    <h1 className="text-white">EQUIPMENT TREE</h1>
-                                </div>
-                                <p className="text-slate-400 font-medium">Manage vessel machinery & systems</p>
+                            </Card>
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-center opacity-40">
+                                <Info className="h-16 w-16 text-gray-300 mb-4" />
+                                <h3 className="text-xl font-black text-gray-400 uppercase italic">Select Equipment</h3>
+                                <p className="text-sm font-bold text-gray-300 uppercase tracking-widest mt-2">Pick an item from the tree to view details</p>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={loadTree}
-                                    disabled={loading}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-500/60 text-slate-200 text-sm font-semibold hover:bg-white/10 transition-colors disabled:opacity-60"
-                                >
-                                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                                    Refresh
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleCreate}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-600 shadow-lg transition-colors"
-                                >
-                                    <Plus className="h-4 w-4" /> Add Equipment
-                                </button>
-                            </div>
-                        </div>
+                        )}
                     </div>
-                    {mainContent}
                 </div>
+
+                {/* Modal */}
                 <Modal
                     isOpen={showModal}
                     onClose={() => setShowModal(false)}
@@ -554,73 +547,6 @@ const EquipmentTree = () => {
                             />
                         </div>
 
-                        <div className="flex gap-4 pt-4">
-                            <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
-                            <Button type="submit" className="flex-1">{isEditing ? 'Save Changes' : 'Register Unit'}</Button>
-                        </div>
-                    </form>
-                </Modal>
-            </div>
-        );
-    }
-
-    return (
-        <MaintenanceLayout
-            header={
-                <div className="flex items-center py-3">
-                    <GanttChart className="h-8 w-8 mr-3 text-blue-600" />
-                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
-                        Equipment Tree
-                    </h1>
-                </div>
-            }
-        >
-            <div className="space-y-8">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Manage Vessel Machinery & Systems</p>
-                    <div className="flex items-center gap-3">
-                        <Button variant="outline" size="md" icon={RefreshCw} onClick={loadTree} loading={loading} />
-                        <Button variant="primary" icon={Plus} onClick={handleCreate}>Add Equipment</Button>
-                    </div>
-                </div>
-                {mainContent}
-                <Modal
-                    isOpen={showModal}
-                    onClose={() => setShowModal(false)}
-                    title={isEditing ? 'Update Equipment Details' : 'Register New Equipment'}
-                    size="lg"
-                >
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <Input label="Equipment Name" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
-                        <div className="grid grid-cols-2 gap-4">
-                            <Input label="Manufacturer" required value={formData.manufacturer} onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })} />
-                            <Input label="Model" required value={formData.model} onChange={(e) => setFormData({ ...formData, model: e.target.value })} />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <Input label="Serial Number" required value={formData.serialNumber} onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })} />
-                            <Input label="Installation Date" type="date" required value={formData.installationDate} onChange={(e) => setFormData({ ...formData, installationDate: e.target.value })} />
-                        </div>
-                        <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100 space-y-4">
-                            <h4 className="font-black text-blue-800 uppercase italic text-xs">Service Interval Configuration</h4>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Interval Type</label>
-                                    <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium" value={formData.serviceIntervalType} onChange={(e) => setFormData({ ...formData, serviceIntervalType: e.target.value })}>
-                                        <option value="Days">Days</option>
-                                        <option value="Hours">Hours</option>
-                                    </select>
-                                </div>
-                                <Input label={`Interval (${formData.serviceIntervalType})`} type="number" required value={formData.serviceIntervalValue} onChange={(e) => setFormData({ ...formData, serviceIntervalValue: parseInt(e.target.value) })} />
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <Input label="Last Service Date" type="date" value={formData.lastServiceDate} onChange={(e) => setFormData({ ...formData, lastServiceDate: e.target.value })} />
-                            {formData.serviceIntervalType === 'Hours' && <Input label="Last Service Hours" type="number" value={formData.lastServiceHours} onChange={(e) => setFormData({ ...formData, lastServiceHours: parseInt(e.target.value) })} />}
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Technical Notes</label>
-                            <textarea className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium min-h-[80px]" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} placeholder="Add any specific requirements..." />
-                        </div>
                         <div className="flex gap-4 pt-4">
                             <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
                             <Button type="submit" className="flex-1">{isEditing ? 'Save Changes' : 'Register Unit'}</Button>

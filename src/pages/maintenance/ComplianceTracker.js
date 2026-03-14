@@ -174,8 +174,6 @@ const ComplianceTracker = () => {
         }
     ];
 
-    if (loading && certs.length === 0) return <div className="p-20"><Loading /></div>;
-
     const isVessel = userType === 'vessel';
 
     const mainContent = (
@@ -359,7 +357,7 @@ const ComplianceTracker = () => {
 
     if (userType === 'vessel') {
         return (
-            <div className="daily-crew-list-container compliance-page max-w-[1280px] mx-auto px-3 sm:px-4 py-6 bg-slate-50/50 min-h-screen">
+            <div className="daily-crew-list-container compliance-page w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 bg-slate-50/50 min-h-screen">
                 <header className="compliance-hero-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
                     <div>
                         <h1>COMPLIANCE TRACKER</h1>
