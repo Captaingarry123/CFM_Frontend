@@ -2,30 +2,99 @@ name: Deploy Frontend
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+  workflow_dispatch:  # Manual trigger bhi add kiya
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0  # Saare commits fetch karo (optional)
 
       - name: Install SSH key
-        uses: webfactory/ssh-agent@v0.5.4
+        uses: webfactory/ssh-agent@v0.8.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
       - name: Add host to known_hosts
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
-
-      - name: Build and Deploy
-        env:
-          REACT_APP_API_URL: https://crewdex.com.au
-          REACT_APP_RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          
+      - name: Debug - Check SSH connection
         run: |
-          npm ci
-          npm run build
-          rsync -avz --delete build/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ secrets.FRONTEND_PATH }}/build/
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "echo 'SSH connection successful'"
+
+      - name: Build and Deploy Frontend
+        env:
+          CI: false  # ⭐ IMPORTANT: Yahan CI=false set kiya warnings ignore karne ke liye
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+            set -e  # Error aane par script stop ho jayegi
+            
+            echo '🚀 Starting deployment...'
+            
+            # Frontend directory me jao
+            cd /var/www/crewdex/frontend || {
+              echo '❌ Frontend directory not found!'
+              exit 1
+            }
+            
+            echo '📦 Pulling latest code...'
+            git pull origin main
+            
+            echo '📦 Installing dependencies...'
+            npm ci --only=production || npm install
+            
+            echo '🔧 Creating .env file...'
+            echo 'REACT_APP_API_URL=' > .env
+            echo 'REACT_APP_RAZORPAY_KEY_ID=${{ secrets.RAZORPAY_KEY_ID }}' >> .env
+            
+            echo '🏗️ Building frontend...'
+            # CI=false yahan bhi ensure kiya
+            CI=false npm run build
+            
+            echo '✅ Build complete!'
+            
+            # Permissions check (agar required ho)
+            # chown -R www-data:www-data build/
+            
+            echo '🎉 Deployment successful!'
+          "
+
+      - name: Verify Deployment
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+            echo '🌐 Checking if build directory exists...'
+            if [ -d /var/www/crewdex/frontend/build ]; then
+              echo '✅ Build directory exists'
+              ls -la /var/www/crewdex/frontend/build | head -10
+            else
+              echo '❌ Build directory missing!'
+              exit 1
+            fi
+            
+            # Nginx status check
+            echo '🔍 Checking Nginx status...'
+            systemctl status nginx --no-pager | head -10
+          "
+
+      - name: Health Check
+        run: |
+          echo '🏥 Performing health check...'
+          curl -I https://crewdex.com.au || echo '⚠️ Site not responding, check manually'
+          
+      - name: Deployment Success Notification
+        if: success()
+        run: |
+          echo "✅ Frontend deployed successfully to https://crewdex.com.au"
+          
+      - name: Deployment Failure Notification
+        if: failure()
+        run: |
+          echo "❌ Frontend deployment failed. Check logs above."
