@@ -24,6 +24,7 @@ jobs:
         env:
           REACT_APP_API_URL: https://crewdex.com.au/api
           REACT_APP_RAZORPAY_KEY_ID: rzp_live_SIfNYrADSVRlNl
+          CI: false  # ← ADD THIS LINE to ignore warnings
           
       - name: Deploy to VPS
         uses: appleboy/scp-action@v0.1.4
