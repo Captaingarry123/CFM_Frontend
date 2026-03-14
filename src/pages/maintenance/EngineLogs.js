@@ -19,6 +19,7 @@ import {
     LayoutDashboard
 } from 'lucide-react';
 import { Card, Button, Input, Loading, Badge } from '../../components/common';
+import '../vessel/DailyCrewList.css';
 import {
     LineChart,
     Line,
@@ -32,7 +33,7 @@ import {
 } from 'recharts';
 
 const EngineLogs = () => {
-    const { user, logout } = useAuth();
+    const { user, logout, userType } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [loading, setLoading] = useState(false);
@@ -156,55 +157,36 @@ const EngineLogs = () => {
 
     if (loading && !existingLog) return <div className="p-20"><Loading /></div>;
 
-    return (
-        <MaintenanceLayout
-            header={
-                <div className="flex items-center py-3">
-                    <Activity className="h-8 w-8 mr-3 text-blue-600" />
-                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
-                        Engine & Deck Logs
-                    </h1>
-                </div>
-            }
-        >
-            <div className="space-y-8">
-                {/* Secondary Header / Controls */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Daily Performance Tracking</p>
-                    <div className="flex items-center gap-4">
-                        <Button variant="outline" icon={Download} onClick={handleDownloadReport}>
-                            Export Logs
-                        </Button>
-                        <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
-                            <Calendar className="h-4 w-4 text-blue-600" />
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(e) => setSelectedDate(e.target.value)}
-                                className="border-none focus:ring-0 text-sm font-black text-gray-700 outline-none uppercase italic"
-                            />
-                        </div>
-                    </div>
-                </div>
+    const formFields = [
+        { label: 'Running Hours', field: 'runningHours', unit: 'HRS', icon: Clock },
+        { label: 'Oil Pressure', field: 'oilPressure', unit: 'BAR', icon: LayoutDashboard },
+        { label: 'Exhaust Temp', field: 'exhaustTemp', unit: '°C', icon: Activity },
+        { label: 'Cooling Water', field: 'coolingWaterTemp', unit: '°C', icon: Settings },
+        { label: 'Fuel Consumption', field: 'fuelConsumption', unit: 'LITERS', icon: ArrowDown },
+        { label: 'Lube Oil Cons.', field: 'lubeOilConsumption', unit: 'LITERS', icon: ArrowUp },
+        { label: 'Main Engine RPM', field: 'rpm', unit: 'RPM', icon: Settings },
+    ];
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Entry Form */}
-                    <div className="lg:col-span-2">
-                        <Card title="Main Parameters" subtitle="12:00 Local Time Readings" noPadding>
-                            <form onSubmit={handleSave}>
-                                <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    {[
-                                        { label: 'Running Hours', field: 'runningHours', unit: 'Hrs', icon: Clock },
-                                        { label: 'Oil Pressure', field: 'oilPressure', unit: 'Bar', icon: LayoutDashboard },
-                                        { label: 'Exhaust Temp', field: 'exhaustTemp', unit: '°C', icon: Activity },
-                                        { label: 'Cooling Water', field: 'coolingWaterTemp', unit: '°C', icon: Settings },
-                                        { label: 'Fuel Consumption', field: 'fuelConsumption', unit: 'Liters', icon: ArrowDown },
-                                        { label: 'Lube Oil Cons.', field: 'lubeOilConsumption', unit: 'Liters', icon: ArrowUp },
-                                        { label: 'Main Engine RPM', field: 'rpm', unit: 'RPM', icon: Settings },
-                                    ].map((item) => (
-                                        <Input
-                                            key={item.field}
-                                            label={item.label}
+    const mainContent = (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                    <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+                        <h2 className="text-base font-bold text-slate-900">Main Parameters</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">12:00 Local Time Readings</p>
+                    </div>
+                    <form onSubmit={handleSave}>
+                        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                            {formFields.map((item) => (
+                                <div key={item.field}>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        {item.label} <span className="text-rose-500">*</span>
+                                    </label>
+                                    <div className="relative flex items-center">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none text-slate-400 w-5 flex-shrink-0">
+                                            {React.createElement(item.icon, { className: 'h-4 w-4', strokeWidth: 2 })}
+                                        </span>
+                                        <input
                                             type="number"
                                             step="0.01"
                                             required
@@ -212,134 +194,189 @@ const EngineLogs = () => {
                                             value={formData[item.field]}
                                             onChange={(e) => setFormData({ ...formData, [item.field]: e.target.value })}
                                             disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
-                                            error={getFieldStatus(item.field, formData[item.field]) === 'error' ? 'Abnormal Value Detected' : ''}
-                                            rightIcon={<span className="text-[10px] font-black text-gray-400 uppercase">{item.unit}</span>}
-                                            icon={React.createElement(item.icon, { size: 14 })}
+                                            className="premium-input w-full py-2.5 pr-14"
+                                            style={{ paddingLeft: '2.75rem' }}
                                         />
-                                    ))}
-
-                                    <div className="md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Observations & Notes</label>
-                                        <textarea
-                                            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium min-h-[100px] transition-all"
-                                            value={formData.notes}
-                                            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                            placeholder="Engine performance, anomalies, or repairs conducted..."
-                                        />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-500 uppercase pointer-events-none">{item.unit}</span>
                                     </div>
+                                    {getFieldStatus(item.field, formData[item.field]) === 'error' && (
+                                        <p className="text-xs text-rose-600 mt-1 font-medium">Abnormal value detected</p>
+                                    )}
                                 </div>
+                            ))}
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Observations & Notes</label>
+                                <textarea
+                                    className="premium-input w-full min-h-[100px] resize-y"
+                                    value={formData.notes}
+                                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                    placeholder="Engine performance, anomalies, or repairs conducted..."
+                                    disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                />
+                            </div>
+                        </div>
+                        <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between flex-wrap gap-3">
+                            <div className="flex items-center gap-2 text-slate-500">
+                                <Info className="h-4 w-4" />
+                                <span className="text-xs font-medium">Locked after submission</span>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${existingLog ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-sky-600 text-white hover:bg-sky-700 shadow-lg'}`}
+                            >
+                                {existingLog ? <CheckCircle className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+                                {existingLog ? 'Log Saved' : 'Save Daily Log'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
 
-                                <div className="p-6 bg-gray-50 flex items-center justify-between border-t rounded-b-lg">
-                                    <div className="flex items-center gap-2 text-gray-500">
-                                        <Info className="h-4 w-4" />
-                                        <span className="text-[10px] font-bold uppercase italic">Locked after submission</span>
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
-                                        variant={existingLog ? 'outline' : 'primary'}
-                                        icon={existingLog ? CheckCircle : Save}
-                                    >
-                                        {existingLog ? 'Log Saved' : 'Save Daily Log'}
-                                    </Button>
-                                </div>
-                            </form>
-                        </Card>
+            <div className="space-y-6">
+                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80">
+                        <h3 className="text-sm font-bold text-slate-900">Fuel Consumption (7D)</h3>
                     </div>
-
-                    {/* Alerts & Charts Section */}
-                    <div className="space-y-6">
-                        <Card title="Fuel Consumption (7D)" noPadding>
-                            <div className="h-48 w-full p-4">
-                                {history.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={history}>
-                                            <defs>
-                                                <linearGradient id="colorCons" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                                            <XAxis
-                                                dataKey="date"
-                                                axisLine={false}
-                                                tickLine={false}
-                                                tick={{ fontSize: 9, fontWeight: 900, fill: '#9ca3af' }}
-                                            />
-                                            <YAxis
-                                                axisLine={false}
-                                                tickLine={false}
-                                                tick={{ fontSize: 9, fontWeight: 900, fill: '#9ca3af' }}
-                                            />
-                                            <Tooltip
-                                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', fontWeight: 900, fontSize: '10px' }}
-                                            />
-                                            <Area type="monotone" dataKey="consumption" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorCons)" />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="h-full flex items-center justify-center text-gray-300 text-[10px] font-black uppercase italic">
-                                        No consumption data logged
-                                    </div>
-                                )}
+                    <div className="h-48 w-full p-4">
+                        {history.length > 0 ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={history}>
+                                    <defs>
+                                        <linearGradient id="colorCons" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3} />
+                                            <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748b' }} />
+                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748b' }} />
+                                    <Tooltip contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgba(15,23,42,0.08)', fontSize: 11 }} />
+                                    <Area type="monotone" dataKey="consumption" stroke="#0ea5e9" strokeWidth={2} fillOpacity={1} fill="url(#colorCons)" />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-slate-400 text-sm font-medium">
+                                No consumption data logged
                             </div>
-                        </Card>
-
-                        <Card title="System Alerts" header={<div className="flex items-center gap-2"><AlertCircle className="text-red-500" /> <span className="font-black italic uppercase">Active Alerts</span></div>}>
-                            {existingLog?.alerts?.length > 0 ? (
-                                <div className="space-y-3">
-                                    {existingLog.alerts.map((alert, i) => (
-                                        <div key={i} className={`p-4 rounded-xl border-l-4 ${alert.level === 'Critical' ? 'bg-red-50 border-red-500' : 'bg-orange-50 border-orange-500'}`}>
-                                            <Badge variant={alert.level === 'Critical' ? 'danger' : 'warning'} size="sm" className="mb-2">
-                                                {alert.level}
-                                            </Badge>
-                                            <p className="text-xs font-black text-gray-800 uppercase italic">
-                                                {alert.field.replace(/([A-Z])/g, ' $1')} Abnormal: {alert.value}
-                                            </p>
-                                            <p className="text-[10px] text-gray-500 font-bold mt-1">Threshold: {alert.threshold}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-10">
-                                    <CheckCircle className="h-12 w-12 text-green-100 mx-auto mb-3" />
-                                    <p className="text-sm font-black text-gray-400 uppercase italic">All Systems Optimal</p>
-                                    <p className="text-[10px] text-gray-300 font-bold uppercase tracking-widest mt-1">No anomalies detected</p>
-                                </div>
-                            )}
-                        </Card>
-
-                        <Card className="bg-gradient-to-br from-blue-600 to-blue-800 text-white border-none shadow-blue-soft">
-                            <div className="space-y-4">
-                                <h4 className="font-black uppercase italic tracking-wider flex items-center gap-2">
-                                    <Activity size={18} />
-                                    Log Summary
-                                </h4>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <p className="text-[8px] font-black uppercase opacity-60">Entered By</p>
-                                        <p className="text-lg font-black italic truncate">
-                                            {existingLog?.enteredBy ?
-                                                (typeof existingLog.enteredBy === 'object' ?
-                                                    `${existingLog.enteredBy.rank || ''} ${existingLog.enteredBy.lastName || ''}`.trim() :
-                                                    existingLog.enteredBy) :
-                                                'N/A'}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[8px] font-black uppercase opacity-60">Status</p>
-                                        <p className="text-lg font-black italic">{existingLog ? 'SUBMITTED' : 'PENDING'}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[8px] font-black uppercase opacity-60">Vessel</p>
-                                        <p className="text-lg font-black italic truncate">{user?.vessel?.name || 'Vessel'}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </Card>
+                        )}
                     </div>
                 </div>
+
+                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 text-rose-500" />
+                        <h3 className="text-sm font-bold text-slate-900">Active Alerts</h3>
+                    </div>
+                    <div className="p-5">
+                        {existingLog?.alerts?.length > 0 ? (
+                            <div className="space-y-3">
+                                {existingLog.alerts.map((alert, i) => (
+                                    <div key={i} className={`p-4 rounded-xl border-l-4 ${alert.level === 'Critical' ? 'bg-rose-50 border-rose-500' : 'bg-amber-50 border-amber-500'}`}>
+                                        <Badge variant={alert.level === 'Critical' ? 'danger' : 'warning'} size="sm" className="mb-2">{alert.level}</Badge>
+                                        <p className="text-sm font-semibold text-slate-800">{alert.field.replace(/([A-Z])/g, ' $1')} abnormal: {alert.value}</p>
+                                        <p className="text-xs text-slate-500 mt-1">Threshold: {alert.threshold}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8">
+                                <CheckCircle className="h-12 w-12 text-emerald-400 mx-auto mb-3" />
+                                <p className="text-sm font-semibold text-emerald-600">All systems optimal</p>
+                                <p className="text-xs text-slate-500 mt-1">No anomalies detected</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="bg-gradient-to-br from-sky-600 to-sky-800 rounded-3xl shadow-[0_18px_45px_rgba(14,165,233,0.25)] border border-sky-500/20 p-5 text-white">
+                    <h4 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2 mb-4">
+                        <Activity size={18} />
+                        Log Summary
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Entered By</p>
+                            <p className="text-sm font-bold truncate">
+                                {existingLog?.enteredBy ? (typeof existingLog.enteredBy === 'object' ? `${existingLog.enteredBy.rank || ''} ${existingLog.enteredBy.lastName || ''}`.trim() : existingLog.enteredBy) : 'N/A'}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Status</p>
+                            <p className="text-sm font-bold">{existingLog ? 'Submitted' : 'Pending'}</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Vessel</p>
+                            <p className="text-sm font-bold truncate">{user?.vessel?.name || 'Vessel'}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    if (userType === 'vessel') {
+        return (
+            <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+                <div className="max-w-[1200px] mx-auto space-y-8">
+                    <div className="premium-vessel-header mb-8">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+                            <div className="header-title-section">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                                        <Activity className="h-7 w-7 text-sky-400" />
+                                    </div>
+                                    <h1 className="text-white">ENGINE & DECK LOGS</h1>
+                                </div>
+                                <p className="text-slate-400 font-medium">Daily performance tracking</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadReport}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-500/60 text-slate-200 text-sm font-semibold hover:bg-white/10 transition-colors"
+                                >
+                                    <Download className="h-4 w-4" /> Export Logs
+                                </button>
+                                <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-2 rounded-xl border border-slate-700/60">
+                                    <Calendar className="h-4 w-4 text-sky-400" />
+                                    <input
+                                        type="date"
+                                        value={selectedDate}
+                                        onChange={(e) => setSelectedDate(e.target.value)}
+                                        className="bg-transparent text-white text-sm font-medium border-none focus:ring-0 outline-none [color-scheme:dark]"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {mainContent}
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <MaintenanceLayout
+            header={
+                <div className="flex items-center py-3">
+                    <Activity className="h-8 w-8 mr-3 text-blue-600" />
+                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">Engine & Deck Logs</h1>
+                </div>
+            }
+        >
+            <div className="space-y-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Daily Performance Tracking</p>
+                    <div className="flex items-center gap-4">
+                        <Button variant="outline" icon={Download} onClick={handleDownloadReport}>Export Logs</Button>
+                        <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
+                            <Calendar className="h-4 w-4 text-blue-600" />
+                            <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="border-none focus:ring-0 text-sm font-black text-gray-700 outline-none uppercase italic" />
+                        </div>
+                    </div>
+                </div>
+                {mainContent}
             </div>
         </MaintenanceLayout>
     );

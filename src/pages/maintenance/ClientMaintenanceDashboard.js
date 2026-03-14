@@ -254,7 +254,7 @@ const ClientMaintenanceDashboard = () => {
                                         <button
                                             type="button"
                                             className="maint-portal-btn flex items-center gap-1.5"
-                                            onClick={() => navigate(`/client/maintenance/work-orders?vesselId=${row._id}`)}
+                                            onClick={() => navigate(`/client/maintenance/work-orders?vesselId=${row._id}`, { state: { vesselName: row.name } })}
                                         >
                                             Portal
                                             <ChevronRight className="h-4 w-4" />

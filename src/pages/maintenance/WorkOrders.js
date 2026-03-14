@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMaintenanceRole, MAINT_ROLES } from '../../utils/maintenanceRoles';
@@ -18,17 +18,24 @@ import {
     FileSpreadsheet
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
+import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
+import '../vessel/DailyCrewList.css';
 
 const WorkOrders = () => {
     const { user, userType } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     // Ensure we always get a string ID (backend may return vessel as object; avoid [object Object] in URLs)
     const userVesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
     const userVesselName = typeof user?.vessel === 'object' ? user?.vessel?.name : undefined;
+    const urlVesselId = searchParams.get('vesselId') || '';
 
     const [vessels, setVessels] = useState([]);
-    const [selectedVesselId, setSelectedVesselId] = useState(typeof userVesselId === 'string' ? userVesselId : '');
+    const [selectedVesselId, setSelectedVesselId] = useState(() => {
+        if (urlVesselId) return urlVesselId;
+        return typeof userVesselId === 'string' ? userVesselId : '';
+    });
     const [workOrders, setWorkOrders] = useState([]);
     const [equipmentList, setEquipmentList] = useState([]);
     const [crewList, setCrewList] = useState([]);
@@ -60,14 +67,23 @@ const WorkOrders = () => {
         const v = selectedVesselId || userVesselId;
         return typeof v === 'string' ? v : (v?._id || v?.id || '');
     })();
-    const vesselName = selectedVesselId ? (vessels.find(v => v._id === selectedVesselId)?.name || userVesselName) : userVesselName;
+    const vesselName = location.state?.vesselName || (selectedVesselId ? (vessels.find(v => v._id === selectedVesselId)?.name || userVesselName) : userVesselName);
     const activeOrderCount = workOrders.filter(o => ['Open', 'In Progress', 'Overdue'].includes(o.status)).length;
 
+    // Client: use vesselId from URL only; redirect if missing
     useEffect(() => {
-        if (!userVesselId) {
+        if (userType === 'client') {
+            const vid = searchParams.get('vesselId') || '';
+            if (vid) setSelectedVesselId(vid);
+            else navigate('/client/maintenance/dashboard', { replace: true });
+        }
+    }, [userType, searchParams, navigate]);
+
+    useEffect(() => {
+        if (!userVesselId && userType !== 'client') {
             api.get('/maintenance/vessels').then(r => setVessels(r.data || [])).catch(() => {});
         }
-    }, [userVesselId]);
+    }, [userVesselId, userType]);
 
     useEffect(() => {
         if (vesselId) {
@@ -350,157 +366,190 @@ const WorkOrders = () => {
         }
     ];
 
-    return (
-        <div className="p-8 max-w-7xl mx-auto space-y-8">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-4xl font-black text-gray-900 flex items-center uppercase italic tracking-tighter">
-                        <ClipboardList className="h-10 w-10 mr-4 text-blue-600" />
-                        Maintenance Work Orders
-                    </h1>
-                    <p className="text-gray-500 mt-1 font-bold text-sm uppercase tracking-widest opacity-60">Job scheduling and execution</p>
-                    {vesselId && (
-                        <p className="text-sm font-bold text-blue-600 mt-2">
-                            {vesselName || 'Vessel'} — {activeOrderCount} Active Orders
-                        </p>
-                    )}
+    const pageContent = (
+        <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+            <div className="max-w-[1200px] mx-auto space-y-8">
+                {/* Premium Header */}
+                <div className="premium-vessel-header mb-8">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+                        <div className="header-title-section">
+                            <div className="flex items-center gap-3 mb-2">
+                                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                                    <ClipboardList className="h-7 w-7 text-sky-400" />
+                                </div>
+                                <h1 className="text-white">MAINTENANCE WORK ORDERS</h1>
+                            </div>
+                            <p className="text-slate-400 font-medium">Job scheduling and execution</p>
+                            {vesselId && (
+                                <p className="text-sm font-semibold text-sky-300 mt-2">
+                                    {vesselName || 'Vessel'} — {activeOrderCount} active orders
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                            {!userVesselId && userType !== 'client' && (
+                                <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-2 rounded-xl border border-slate-700/60">
+                                    <label className="text-xs font-semibold text-slate-400 uppercase">Vessel</label>
+                                    <select
+                                        className="bg-transparent text-white text-sm border-none focus:ring-0 cursor-pointer min-w-[160px]"
+                                        value={selectedVesselId}
+                                        onChange={(e) => setSelectedVesselId(e.target.value)}
+                                    >
+                                        <option value="">Select vessel</option>
+                                        {vessels.map(v => (
+                                            <option key={v._id} value={v._id} className="text-slate-900">{v.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                            {getMaintenanceRole(user, userType) !== MAINT_ROLES.CLIENT && vesselId && (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <button
+                                        type="button"
+                                        onClick={exportPdf}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-500/60 text-slate-200 text-sm font-semibold hover:bg-white/10 transition-colors"
+                                    >
+                                        <FileDown className="h-4 w-4" /> Export PDF
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={exportExcel}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-500/60 text-slate-200 text-sm font-semibold hover:bg-white/10 transition-colors"
+                                    >
+                                        <FileSpreadsheet className="h-4 w-4" /> Export Excel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowModal(true)}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-600 shadow-lg transition-colors"
+                                    >
+                                        <Plus className="h-4 w-4" /> New Work Order
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
-                {!userVesselId && (
-                    <div className="flex items-center gap-2">
-                        <label className="text-xs font-bold text-gray-500 uppercase">Vessel</label>
-                        <select
-                            className="border rounded-lg px-3 py-2 text-sm font-medium min-w-[180px]"
-                            value={selectedVesselId}
-                            onChange={(e) => setSelectedVesselId(e.target.value)}
+
+                {/* Stats Summary */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {[
+                        { label: 'Open', count: workOrders.filter(o => o.status === 'Open').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
+                        { label: 'In Progress', count: workOrders.filter(o => o.status === 'In Progress').length, icon: Wrench, color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100' },
+                        { label: 'Overdue', count: workOrders.filter(o => o.status === 'Overdue').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
+                        {
+                            label: 'Completed This Month',
+                            count: workOrders.filter(o => {
+                                if (o.status !== 'Completed' || !o.completionDate) return false;
+                                const d = new Date(o.completionDate);
+                                const now = new Date();
+                                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                            }).length,
+                            icon: CheckCircle,
+                            color: 'text-emerald-600',
+                            bg: 'bg-emerald-50',
+                            border: 'border-emerald-100'
+                        }
+                    ].map((stat, i) => (
+                        <div
+                            key={i}
+                            className={`${stat.bg} ${stat.border} border rounded-2xl p-5 shadow-[0_4px_14px_rgba(15,23,42,0.06)]`}
                         >
-                            <option value="">Select vessel</option>
-                            {vessels.map(v => (
-                                <option key={v._id} value={v._id}>{v.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                )}
-                {getMaintenanceRole(user, userType) !== MAINT_ROLES.CLIENT && vesselId && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <Button variant="outline" size="sm" icon={FileDown} onClick={exportPdf}>Export PDF</Button>
-                        <Button variant="outline" size="sm" icon={FileSpreadsheet} onClick={exportExcel}>Export Excel</Button>
-                        <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>
-                            New Work Order
-                        </Button>
-                    </div>
-                )}
-            </div>
-
-            {/* Stats Summary */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {[
-                    {
-                        label: 'Open',
-                        count: workOrders.filter(o => o.status === 'Open').length,
-                        icon: Clock,
-                        color: 'text-orange-600',
-                        bg: 'bg-orange-50'
-                    },
-                    {
-                        label: 'In Progress',
-                        count: workOrders.filter(o => o.status === 'In Progress').length,
-                        icon: Wrench,
-                        color: 'text-blue-600',
-                        bg: 'bg-blue-50'
-                    },
-                    {
-                        label: 'Overdue',
-                        count: workOrders.filter(o => o.status === 'Overdue').length,
-                        icon: AlertTriangle,
-                        color: 'text-red-600',
-                        bg: 'bg-red-50'
-                    },
-                    {
-                        label: 'Completed This Month',
-                        count: workOrders.filter(o => {
-                            if (o.status !== 'Completed' || !o.completionDate) return false;
-                            const d = new Date(o.completionDate);
-                            const now = new Date();
-                            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-                        }).length,
-                        icon: CheckCircle,
-                        color: 'text-green-600',
-                        bg: 'bg-green-50'
-                    }
-                ].map((stat, i) => (
-                    <Card key={i} className={`${stat.bg} border-none`}>
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">{stat.label}</p>
-                                <p className={`text-3xl font-black italic ${stat.color}`}>{stat.count}</p>
-                            </div>
-                            <div className="p-3 bg-white rounded-2xl shadow-sm">
-                                <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{stat.label}</p>
+                                    <p className={`text-2xl font-extrabold ${stat.color}`}>{stat.count}</p>
+                                </div>
+                                <div className="p-2.5 bg-white rounded-xl shadow-sm">
+                                    <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                                </div>
                             </div>
                         </div>
-                    </Card>
-                ))}
-            </div>
+                    ))}
+                </div>
 
-            {/* Main Content */}
-            <Card noPadding>
-                <div className="p-4 border-b flex flex-col gap-4 bg-gray-50/50">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex bg-white border rounded-xl p-1 overflow-x-auto">
-                            {['All', 'Open', 'In Progress', 'Overdue', 'Completed'].map(tab => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setActiveTab(tab)}
-                                    className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:bg-gray-50'}`}
-                                >
-                                    {tab}
-                                </button>
-                            ))}
+                {/* Main Content Card */}
+                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                    <div className="p-4 border-b border-slate-100 bg-slate-50/80">
+                        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+                            <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                                {['All', 'Open', 'In Progress', 'Overdue', 'Completed'].map(tab => (
+                                    <button
+                                        key={tab}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab)}
+                                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide transition-all whitespace-nowrap ${activeTab === tab ? 'bg-sky-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}
+                                    >
+                                        {tab}
+                                    </button>
+                                ))}
+                            </div>
+                            <select
+                                className="work-orders-select flex-shrink-0"
+                                value={filterStatus}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    setFilterStatus(val);
+                                    setActiveTab(val || 'All');
+                                }}
+                            >
+                                <option value="">All Status</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Overdue">Overdue</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                            <select
+                                className="work-orders-select flex-shrink-0"
+                                value={filterPriority}
+                                onChange={(e) => setFilterPriority(e.target.value)}
+                            >
+                                <option value="">All Priority</option>
+                                <option value="Critical">Critical</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                            <select
+                                className="work-orders-select flex-shrink-0"
+                                value={filterEquipment}
+                                onChange={(e) => setFilterEquipment(e.target.value)}
+                            >
+                                <option value="">All Equipment</option>
+                                {equipmentList.map(e => (
+                                    <option key={e._id} value={e._id}>{e.name}</option>
+                                ))}
+                            </select>
+                            <div className="relative flex-1 min-w-[140px] flex-shrink-0">
+                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    placeholder="Filter by ID or Job Title..."
+                                    className="work-orders-search w-full pl-9 pr-3 py-2 text-sm"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
                         </div>
-                        <select className="border rounded-lg px-2 py-1.5 text-xs font-medium bg-white" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-                            <option value="">All Status</option>
-                            <option value="Open">Open</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Overdue">Overdue</option>
-                            <option value="Completed">Completed</option>
-                        </select>
-                        <select className="border rounded-lg px-2 py-1.5 text-xs font-medium bg-white" value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)}>
-                            <option value="">All Priority</option>
-                            <option value="Critical">Critical</option>
-                            <option value="High">High</option>
-                            <option value="Medium">Medium</option>
-                            <option value="Low">Low</option>
-                        </select>
-                        <select className="border rounded-lg px-2 py-1.5 text-xs font-medium bg-white min-w-[140px]" value={filterEquipment} onChange={(e) => setFilterEquipment(e.target.value)}>
-                            <option value="">All Equipment</option>
-                            {equipmentList.map(e => (
-                                <option key={e._id} value={e._id}>{e.name}</option>
-                            ))}
-                        </select>
-                        <div className="relative flex-1 min-w-[160px]">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                            <input
-                                type="text"
-                                placeholder="Filter by ID or Job Title..."
-                                className="w-full pl-10 pr-4 py-2 bg-white border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                    </div>
+
+                    {loading ? (
+                        <div className="py-20 flex flex-col items-center justify-center">
+                            <Loading />
+                            <p className="mt-4 text-slate-500 font-medium">Loading work orders...</p>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <Table
+                                columns={columns}
+                                data={filteredOrders}
+                                emptyMessage="No work orders match the current criteria."
+                                variant="vessel"
                             />
                         </div>
-                    </div>
+                    )}
                 </div>
-
-                {loading ? (
-                    <div className="py-20"><Loading /></div>
-                ) : (
-                    <Table
-                        columns={columns}
-                        data={filteredOrders}
-                        emptyMessage="No work orders match the current criteria."
-                    />
-                )}
-            </Card>
+            </div>
 
             {/* Create Modal */}
             <Modal
@@ -665,6 +714,29 @@ const WorkOrders = () => {
             </Modal>
         </div>
     );
+
+    if (userType === 'client') {
+        const clientHeader = (
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                        <ClipboardList className="h-8 w-8 text-sky-600" />
+                        Maintenance Work Orders
+                    </h1>
+                    <p className="text-gray-500 text-sm mt-1">
+                        {vesselName || 'Vessel'} — {activeOrderCount} active orders
+                    </p>
+                </div>
+            </div>
+        );
+        return (
+            <MaintenanceLayout header={clientHeader}>
+                {pageContent}
+            </MaintenanceLayout>
+        );
+    }
+
+    return pageContent;
 };
 
 export default WorkOrders;

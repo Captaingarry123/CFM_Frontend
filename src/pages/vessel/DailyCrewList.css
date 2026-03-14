@@ -136,6 +136,55 @@
     color: #0f172a;
 }
 
+/* Work Orders filter: dropdown and search (one-line bar) */
+.work-orders-select {
+    min-width: 110px;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #1e293b;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.work-orders-select:hover {
+    border-color: #cbd5e1;
+}
+.work-orders-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.work-orders-select option {
+    padding: 0.5rem;
+    background: #fff;
+    color: #0f172a;
+    font-weight: 500;
+}
+.work-orders-search {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    font-weight: 500;
+    color: #1e293b;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.work-orders-search::placeholder {
+    color: #94a3b8;
+}
+.work-orders-search:focus {
+    outline: none;
+    background: #fff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
 /* Radio Buttons Redesign */
 .form-type-group {
     display: flex;
@@ -284,4 +333,289 @@
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid #f1f5f9;
+}
+
+/* ========== Compliance Tracker – Premium Page ========== */
+.compliance-page .compliance-hero-header {
+    background: linear-gradient(135deg, #0c4a6e 0%, #0f172a 50%, #0f172a 100%);
+    border-radius: 24px;
+    padding: 2rem 2.5rem;
+    color: white;
+    margin-bottom: 2rem;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255,255,255,0.05) inset;
+    position: relative;
+    overflow: hidden;
+}
+
+.compliance-page .compliance-hero-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #06b6d4, #10b981, #06b6d4);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.compliance-page .compliance-hero-header::after {
+    content: '';
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.compliance-page .compliance-hero-header h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #f8fafc;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.compliance-page .compliance-hero-header .compliance-subtitle {
+    color: rgba(248, 250, 252, 0.75);
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-top: 0.35rem;
+}
+
+.compliance-page .compliance-hero-header .btn-export {
+    background: rgba(255,255,255,0.12);
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.2);
+    font-weight: 600;
+    padding: 0.6rem 1.25rem;
+    border-radius: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 1;
+}
+
+.compliance-page .compliance-hero-header .btn-export:hover {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.3);
+}
+
+.compliance-page .compliance-hero-header .btn-export:disabled {
+    opacity: 1;
+    cursor: pointer;
+}
+
+.compliance-page .compliance-hero-header .btn-register {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 0.6rem 1.35rem;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    transition: all 0.2s;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 1;
+}
+
+.compliance-page .compliance-hero-header .btn-register:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+}
+
+.compliance-page .compliance-hero-header .btn-register:disabled {
+    opacity: 1;
+    cursor: pointer;
+}
+
+/* Compliance score card – hero style (compact) */
+.compliance-page .compliance-score-card {
+    border-radius: 20px;
+    padding: 1.25rem;
+    background: linear-gradient(160deg, #064e3b 0%, #0f172a 100%);
+    color: white;
+    box-shadow: 0 25px 50px -12px rgba(6, 78, 59, 0.25), 0 0 0 1px rgba(255,255,255,0.06) inset;
+    position: relative;
+    overflow: hidden;
+}
+
+.compliance-page .compliance-score-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #34d399, #6ee7b7);
+}
+
+.compliance-page .compliance-score-card .score-ring-wrap {
+    width: 118px;
+    height: 118px;
+    margin: 0 auto 0.75rem;
+    position: relative;
+    filter: drop-shadow(0 6px 16px rgba(16, 185, 129, 0.3));
+}
+
+.compliance-page .compliance-score-card .score-value {
+    font-size: 1.875rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #f0fdf4;
+}
+
+.compliance-page .compliance-score-card .score-label {
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(240, 253, 244, 0.7);
+}
+
+.compliance-page .compliance-score-card .compliant-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    background: rgba(52, 211, 153, 0.2);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #6ee7b7;
+}
+
+/* Compliance stat cards (Valid / Expiring) – compact */
+.compliance-page .compliance-stat-card {
+    border-radius: 16px;
+    padding: 1.15rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04), 0 10px 25px -5px rgba(0,0,0,0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.compliance-page .compliance-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px -8px rgba(0,0,0,0.08);
+}
+
+.compliance-page .compliance-stat-card.valid-card {
+    border-left: 4px solid #10b981;
+}
+
+.compliance-page .compliance-stat-card.valid-card .stat-icon-wrap {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #059669;
+}
+
+.compliance-page .compliance-stat-card.expiring-card {
+    border-left: 4px solid #f59e0b;
+}
+
+.compliance-page .compliance-stat-card.expiring-card .stat-icon-wrap {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #d97706;
+}
+
+.compliance-page .compliance-stat-card .stat-icon-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+}
+
+.compliance-page .compliance-stat-card .stat-icon-wrap svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.compliance-page .compliance-stat-card .stat-number {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #1e293b;
+}
+
+.compliance-page .compliance-stat-card .stat-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    margin-bottom: 0.5rem;
+}
+
+/* Compliance table section */
+.compliance-page .compliance-registry-card {
+    border-radius: 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04), 0 10px 25px -5px rgba(0,0,0,0.06);
+    overflow: hidden;
+}
+
+.compliance-page .compliance-registry-card .registry-toolbar {
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.compliance-page .compliance-registry-card .registry-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.02em;
+}
+
+.compliance-page .compliance-registry-card .registry-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+    max-width: 320px;
+}
+
+.compliance-page .compliance-registry-card .registry-search-wrap input {
+    width: 100%;
+    padding: 0.6rem 1rem 0.6rem 2.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #1e293b;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.compliance-page .compliance-registry-card .registry-search-wrap input::placeholder {
+    color: #94a3b8;
+}
+
+.compliance-page .compliance-registry-card .registry-search-wrap input:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+.compliance-page .compliance-registry-card .registry-search-wrap svg {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
 }

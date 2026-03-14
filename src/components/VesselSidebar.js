@@ -89,6 +89,11 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     navigate(path);
   };
 
+  const handleProfileClick = () => {
+    if (isMobile || window.innerWidth < 1024) setSidebarOpen(false);
+    navigate('/vessel/dashboard/profile');
+  };
+
   return (
     <>
       {/* Mobile overlay */}
@@ -383,15 +388,31 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         {/* Sidebar Footer */}
         <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
-            <div className="flex-shrink-0">
-              <div className="h-8 w-8 bg-blue-600 rounded-full flex items-center justify-center">
-                <User className="h-5 w-5 text-white" />
+            <button
+              type="button"
+              onClick={handleProfileClick}
+              className="flex-shrink-0 rounded-full overflow-hidden border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-white/50"
+              title="Open profile"
+            >
+              <div className="h-8 w-8 rounded-full flex items-center justify-center bg-blue-600 overflow-hidden">
+                {user?.profileImageUrl ? (
+                  <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="h-5 w-5 text-white" />
+                )}
               </div>
-            </div>
+            </button>
             {sidebarOpen && (
-              <div className="ml-3 flex-1">
-                <p className="text-sm font-medium" style={{ color: '#ffffff' }}>{user?.fullName || 'Vessel User'}</p>
-                <p className="text-xs" style={{ color: '#94b4d4' }}>{user?.role || 'Vessel Master'}</p>
+              <div className="ml-3 flex-1 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  className="text-left block w-full truncate focus:outline-none hover:bg-transparent active:bg-transparent cursor-pointer"
+                  style={{ background: 'transparent' }}
+                >
+                  <p className="text-sm font-medium truncate" style={{ color: '#ffffff' }}>{user?.fullName || 'Vessel User'}</p>
+                  <p className="text-xs truncate" style={{ color: '#94b4d4' }}>{user?.role || 'Vessel Master'}</p>
+                </button>
               </div>
             )}
             <button

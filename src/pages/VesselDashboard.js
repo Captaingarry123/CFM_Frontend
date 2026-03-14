@@ -15,6 +15,7 @@ import RelieversUpdate from './vessel/RelieversUpdate';
 import RelieverCrewProfile from './vessel/RelieverCrewProfile';
 import OnboardCrewProfile from './vessel/OnboardCrewProfile';
 import VesselPayslips from './vessel/VesselPayslips';
+import VesselProfile from './vessel/VesselProfile';
 
 // Maintenance Placeholders
 // MOMS & PMS Components
@@ -111,6 +112,7 @@ const VesselDashboard = () => {
             <Route path="dashboard/onboard-profile" element={<OnboardCrewProfile />} />
             <Route path="dashboard/onboard-profile/:crewId" element={<OnboardCrewProfile />} />
             <Route path="dashboard/payslips" element={<VesselPayslips />} />
+            <Route path="dashboard/profile" element={<VesselProfile />} />
 
             {/* MOMS Routes */}
             <Route path="moms/work-orders" element={<WorkOrders />} />

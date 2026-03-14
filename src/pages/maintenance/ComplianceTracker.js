@@ -14,13 +14,13 @@ import {
     AlertTriangle,
     Download,
     Calendar,
-    ChevronRight,
-    Filter
+    ChevronRight
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
+import '../vessel/DailyCrewList.css';
 
 const ComplianceTracker = () => {
-    const { user, logout } = useAuth();
+    const { user, userType } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
     const [certs, setCerts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -61,14 +61,17 @@ const ComplianceTracker = () => {
             const response = await api.get(`/maintenance/vessels/${vesselId}/compliance/report`, {
                 responseType: 'blob'
             });
-            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `ComplianceReport_${vesselId}.xlsx`);
+            const dateStr = new Date().toISOString().split('T')[0];
+            link.setAttribute('download', `ComplianceReport_${vesselId}_${dateStr}.xlsx`);
             document.body.appendChild(link);
             link.click();
             link.remove();
-            toast.success('Audit report downloaded successfully');
+            window.URL.revokeObjectURL(url);
+            toast.success('Audit report downloaded as Excel');
         } catch (error) {
             toast.error('Failed to download audit report');
         }
@@ -154,9 +157,10 @@ const ComplianceTracker = () => {
             sortable: true,
             render: (_, row) => {
                 const status = getStatusInfo(row.expiryDate, row.type);
+                const StatusIcon = status.icon;
                 return (
                     <Badge variant={status.variant} size="sm" className="uppercase font-black flex items-center gap-1 w-fit">
-                        <status.icon size={12} />
+                        {StatusIcon ? <StatusIcon size={12} /> : null}
                         {status.label}
                     </Badge>
                 );
@@ -166,131 +170,123 @@ const ComplianceTracker = () => {
             key: 'actions',
             label: '',
             align: 'right',
-            render: () => <Button variant="ghost" size="sm" icon={Download} />
+            render: () => <Button variant="ghost" size="sm"><Download className="h-4 w-4" /></Button>
         }
     ];
 
     if (loading && certs.length === 0) return <div className="p-20"><Loading /></div>;
 
-    return (
-        <MaintenanceLayout
-            header={
-                <div className="flex items-center py-3">
-                    <ShieldCheck className="h-8 w-8 mr-3 text-blue-600" />
-                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
-                        Compliance Tracker
-                    </h1>
-                </div>
-            }
-        >
-            <div className="space-y-8">
-                {/* Secondary Header / Controls */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Statutory Certificates & Surveys</p>
-                    <div className="flex items-center gap-3">
-                        <Button variant="outline" icon={Download} onClick={handleDownloadReport}>
-                            Export Audit
-                        </Button>
-                        <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>
-                            Register Certificate
-                        </Button>
+    const isVessel = userType === 'vessel';
+
+    const mainContent = (
+        <>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {/* Score card */}
+                <div className={isVessel ? 'compliance-score-card' : 'rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-800 to-slate-900 text-white shadow-[0_18px_45px_rgba(15,23,42,0.12)] p-8 overflow-hidden relative'}>
+                    {!isVessel && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-500 via-emerald-500 to-sky-500" />}
+                    <div className={isVessel ? 'score-ring-wrap' : 'relative w-48 h-48 mx-auto'}>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie data={chartData} cx="50%" cy="50%" innerRadius={isVessel ? 38 : 60} outerRadius={isVessel ? 54 : 80} paddingAngle={0} dataKey="value" stroke="none" startAngle={90} endAngle={-270}>
+                                    {chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                                </Pie>
+                            </PieChart>
+                        </ResponsiveContainer>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className={isVessel ? 'score-value' : 'text-4xl font-extrabold'}>{complianceStats.score}%</span>
+                            <span className={isVessel ? 'score-label' : 'text-xs font-semibold uppercase tracking-wide text-slate-400'}>Comp. Score</span>
+                        </div>
                     </div>
+                    {isVessel ? (
+                        <div className="text-center mt-2">
+                            <span className="compliant-badge">
+                                <ShieldCheck className="h-4 w-4" /> Vessel is Class Compliant
+                            </span>
+                        </div>
+                    ) : (
+                        <p className="mt-4 text-center text-sm font-semibold text-emerald-400">Vessel is Class Compliant</p>
+                    )}
                 </div>
-
-                {/* Overview Stats & Chart */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Ring Chart Card */}
-                    <Card className="flex flex-col items-center justify-center p-8 bg-gray-900 border-none shadow-xl text-white overflow-hidden relative">
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-emerald-500 to-blue-500"></div>
-                        <div className="relative w-48 h-48">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={chartData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={80}
-                                        paddingAngle={0}
-                                        dataKey="value"
-                                        stroke="none"
-                                        startAngle={90}
-                                        endAngle={-270}
-                                    >
-                                        {chartData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.color} />
-                                        ))}
-                                    </Pie>
-                                </PieChart>
-                            </ResponsiveContainer>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-4xl font-black italic">{complianceStats.score}%</span>
-                                <span className="text-[8px] font-black uppercase tracking-widest opacity-40">Comp. Score</span>
-                            </div>
-                        </div>
-                        <div className="mt-4 text-center">
-                            <p className="text-xs font-bold text-emerald-400 uppercase italic">Vessel is Class Compliant</p>
-                        </div>
-                    </Card>
-
-                    {/* Counter Cards */}
-                    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Card className="border-none shadow-sm flex flex-col justify-center">
+                <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className={isVessel ? 'compliance-stat-card valid-card' : 'rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] p-6 flex flex-col justify-center'}>
+                        {isVessel ? (
+                            <>
+                                <div className="stat-icon-wrap"><ShieldCheck className="h-5 w-5" /></div>
+                                <p className="stat-label">Valid Documents</p>
+                            </>
+                        ) : (
                             <div className="flex items-center justify-between mb-4">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Valid Documents</p>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Valid Documents</p>
                                 <ShieldCheck className="text-emerald-500 h-4 w-4" />
                             </div>
-                            <p className="text-4xl font-black italic text-gray-900">{complianceStats.valid}</p>
-                            <div className="mt-4 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                                <div className="h-full bg-emerald-500 transition-all duration-1000" style={{ width: `${(complianceStats.valid / (certs.length || 1)) * 100}%` }}></div>
-                            </div>
-                        </Card>
-
-                        <Card className="border-none shadow-sm flex flex-col justify-center">
+                        )}
+                        <p className={isVessel ? 'stat-number' : 'text-4xl font-extrabold text-slate-800'}>{complianceStats.valid}</p>
+                        <div className="mt-4 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 transition-all duration-1000" style={{ width: `${(complianceStats.valid / (certs.length || 1)) * 100}%` }} />
+                        </div>
+                    </div>
+                    <div className={isVessel ? 'compliance-stat-card expiring-card' : 'rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] p-6 flex flex-col justify-center'}>
+                        {isVessel ? (
+                            <>
+                                <div className="stat-icon-wrap"><AlertTriangle className="h-5 w-5" /></div>
+                                <p className="stat-label">Expiring / Overdue</p>
+                            </>
+                        ) : (
                             <div className="flex items-center justify-between mb-4">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Expiring / Overdue</p>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Expiring / Overdue</p>
                                 <AlertTriangle className="text-orange-500 h-4 w-4" />
                             </div>
-                            <p className="text-4xl font-black italic text-orange-500">{complianceStats.expiring + complianceStats.expired}</p>
-                            <div className="mt-4 flex gap-2">
-                                <Badge variant="warning" size="sm" className="font-black italic uppercase">Soon: {complianceStats.expiring}</Badge>
-                                <Badge variant="danger" size="sm" className="font-black italic uppercase">Expired: {complianceStats.expired}</Badge>
-                            </div>
-                        </Card>
+                        )}
+                        <p className={isVessel ? 'stat-number' : 'text-4xl font-extrabold text-orange-500'} style={isVessel ? { color: '#ea580c' } : undefined}>{complianceStats.expiring + complianceStats.expired}</p>
+                        <div className="mt-4 flex gap-2">
+                            <Badge variant="warning" size="sm" className="font-semibold uppercase">Soon: {complianceStats.expiring}</Badge>
+                            <Badge variant="danger" size="sm" className="font-semibold uppercase">Expired: {complianceStats.expired}</Badge>
+                        </div>
                     </div>
                 </div>
+            </div>
 
-                {/* Main Content */}
-                <Card noPadding>
-                    <div className="p-4 border-b flex flex-col md:flex-row gap-4 items-center justify-between bg-gray-50/50">
-                        <h2 className="text-lg font-black text-gray-900 uppercase italic">Statutory Document Registry</h2>
-                        <div className="flex items-center gap-4">
-                            <div className="relative w-full md:w-72">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <div className={isVessel ? 'mt-8 compliance-registry-card' : 'mt-8 rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden'}>
+                <div className={isVessel ? 'registry-toolbar' : 'p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row gap-4 items-center justify-between'}>
+                    <h2 className={isVessel ? 'registry-title' : 'text-lg font-bold text-slate-800'}>Statutory Document Registry</h2>
+                    <div className="flex items-center gap-3 flex-wrap">
+                        {isVessel ? (
+                            <div className="registry-search-wrap">
+                                <Search className="h-4 w-4" />
                                 <input
                                     type="text"
                                     placeholder="Filter results..."
-                                    className="w-full pl-10 pr-4 py-2 bg-white border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                             </div>
-                            <Button variant="outline" size="sm" icon={Filter}>Filter</Button>
-                        </div>
+                        ) : (
+                            <>
+                                <div className="relative w-full md:w-72">
+                                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                                    <input
+                                        type="text"
+                                        placeholder="Filter results..."
+                                        className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                    />
+                                </div>
+                                <Button variant="outline" size="sm"><Search className="h-4 w-4 mr-1.5" /> Filter</Button>
+                            </>
+                        )}
                     </div>
+                </div>
+                {loading ? <div className="py-20"><Loading /></div> : (
+                    <div className="overflow-x-auto">
+                        <Table columns={columns} data={filteredCerts} emptyMessage="No certificates found on record." variant={userType === 'vessel' ? 'vessel' : 'default'} />
+                    </div>
+                )}
+            </div>
+        </>
+    );
 
-                    {loading ? (
-                        <div className="py-20"><Loading /></div>
-                    ) : (
-                        <Table
-                            columns={columns}
-                            data={filteredCerts}
-                            emptyMessage="No certificates found on record."
-                        />
-                    )}
-                </Card>
-
-                {/* Modal */}
+    const modalBlock = (
                 <Modal
                     isOpen={showModal}
                     onClose={() => setShowModal(false)}
@@ -359,6 +355,39 @@ const ComplianceTracker = () => {
                         </div>
                     </form>
                 </Modal>
+    );
+
+    if (userType === 'vessel') {
+        return (
+            <div className="daily-crew-list-container compliance-page max-w-[1280px] mx-auto px-3 sm:px-4 py-6 bg-slate-50/50 min-h-screen">
+                <header className="compliance-hero-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                    <div>
+                        <h1>COMPLIANCE TRACKER</h1>
+                        <p className="compliance-subtitle">Statutory certificates & surveys</p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0 relative z-10">
+                        <Button type="button" className="btn-export" onClick={handleDownloadReport}><Download className="h-4 w-4 mr-2" /> Export Audit</Button>
+                        <Button type="button" className="btn-register" onClick={() => setShowModal(true)}><Plus className="h-4 w-4 mr-2" /> Register Certificate</Button>
+                    </div>
+                </header>
+                <div className="mt-8">{mainContent}</div>
+                {modalBlock}
+            </div>
+        );
+    }
+
+    return (
+        <MaintenanceLayout header={<div className="flex items-center py-3"><ShieldCheck className="h-8 w-8 mr-3 text-blue-600" /><h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">Compliance Tracker</h1></div>}>
+            <div className="space-y-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Statutory Certificates & Surveys</p>
+                    <div className="flex items-center gap-3">
+                        <Button variant="outline" onClick={handleDownloadReport}><Download className="h-4 w-4 mr-2" /> Export Audit</Button>
+                        <Button variant="primary" onClick={() => setShowModal(true)}><Plus className="h-4 w-4 mr-2" /> Register Certificate</Button>
+                    </div>
+                </div>
+                {mainContent}
+                {modalBlock}
             </div>
         </MaintenanceLayout>
     );

@@ -160,14 +160,15 @@ const Table = ({
   // Determine if headerBgColor is a hex color or Tailwind class
   const isHexColor = headerBgColor && headerBgColor.startsWith('#');
   const isClientVariant = variant === 'client';
-  const headerStyle = isHexColor && !isClientVariant ? { backgroundColor: headerBgColor } : {};
-  const headerClassName = `${isHexColor && !isClientVariant ? '' : headerBgColor} ${isClientVariant ? 'client-table-theme-head' : ''}`.trim();
+  const isVesselVariant = variant === 'vessel';
+  const headerStyle = isHexColor && !isClientVariant && !isVesselVariant ? { backgroundColor: headerBgColor } : {};
+  const headerClassName = `${isHexColor && !isClientVariant && !isVesselVariant ? '' : headerBgColor} ${isClientVariant ? 'client-table-theme-head' : ''} ${isVesselVariant ? 'bg-slate-50 border-b border-slate-200' : ''}`.trim();
   const hoverColor = isHexColor ? darkenColor(headerBgColor, 10) : 'hover:bg-blue-700';
   const borderColor = isHexColor ? darkenColor(headerBgColor, 15) : 'border-blue-500';
 
   return (
-    <div className={`overflow-x-auto responsive-table-container ${isClientVariant ? 'client-table-theme' : ''} ${className}`}>
-      <table className={`min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden responsive-table ${isClientVariant ? 'client-table-theme-table' : ''}`}>
+    <div className={`overflow-x-auto responsive-table-container ${isClientVariant ? 'client-table-theme' : ''} ${isVesselVariant ? 'vessel-table-theme' : ''} ${className}`}>
+      <table className={`min-w-full bg-white responsive-table ${isClientVariant ? 'client-table-theme-table' : ''} ${isVesselVariant ? 'min-w-full divide-y divide-slate-100 border-0' : 'border border-gray-200 rounded-lg overflow-hidden'}`}>
         <thead className={headerClassName} style={headerStyle}>
           <tr>
             {columns.map((column, index) => {
@@ -180,53 +181,62 @@ const Table = ({
                   key={column.key || index}
                   onClick={() => handleSort(column)}
                   className={`
-                    px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] font-semibold text-white uppercase tracking-wider relative
+                    relative
                     ${getAlignmentClass(align)}
                     ${column.sortable ? 'cursor-pointer transition-colors select-none' : ''}
-                    ${isHexColor && !isClientVariant ? '' : 'border-b border-blue-500'}
+                    ${isVesselVariant
+                      ? 'px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200'
+                      : `px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] font-semibold text-white uppercase tracking-wider ${isHexColor && !isClientVariant ? '' : 'border-b border-blue-500'}`
+                    }
                   `}
                   style={{
                     whiteSpace: 'nowrap',
                     width: columnWidth !== 'auto' ? `${columnWidth}px` : 'auto',
                     minWidth: columnWidth !== 'auto' ? `${columnWidth}px` : '100px',
-                    ...(isHexColor && !isClientVariant && column.sortable ? {
+                    ...(isHexColor && !isClientVariant && !isVesselVariant && column.sortable ? {
                       '--hover-color': hoverColor
                     } : {}),
-                    ...(isHexColor && !isClientVariant ? {
+                    ...(isHexColor && !isClientVariant && !isVesselVariant ? {
                       borderBottomColor: borderColor
                     } : {})
                   }}
                   onMouseEnter={(e) => {
-                    if (isHexColor && !isClientVariant && column.sortable) {
+                    if (isHexColor && !isClientVariant && !isVesselVariant && column.sortable) {
                       e.currentTarget.style.backgroundColor = hoverColor;
+                    }
+                    if (isVesselVariant && column.sortable) {
+                      e.currentTarget.classList.add('bg-slate-100');
                     }
                   }}
                   onMouseLeave={(e) => {
-                    if (isHexColor && !isClientVariant && column.sortable) {
+                    if (isHexColor && !isClientVariant && !isVesselVariant && column.sortable) {
                       e.currentTarget.style.backgroundColor = headerBgColor;
+                    }
+                    if (isVesselVariant) {
+                      e.currentTarget.classList.remove('bg-slate-100');
                     }
                   }}
                 >
                   <div className="flex items-center gap-1">
-                    <span className="flex-1">{column.label}</span>
+                    <span className={`flex-1 ${isVesselVariant ? 'text-slate-500' : ''}`}>{column.label}</span>
                     {column.sortable && (
                       <div className="flex flex-col items-center justify-center ml-1">
                         <ArrowUp
                           className={`h-3 w-3 transition-opacity ${isSorted && sortConfig.direction === 'asc'
-                              ? 'opacity-100 text-white'
-                              : 'opacity-40 text-white'
+                              ? isVesselVariant ? 'opacity-100 text-slate-600' : 'opacity-100 text-white'
+                              : isVesselVariant ? 'opacity-40 text-slate-400' : 'opacity-40 text-white'
                             }`}
                         />
                         <ArrowDown
                           className={`h-3 w-3 -mt-1 transition-opacity ${isSorted && sortConfig.direction === 'desc'
-                              ? 'opacity-100 text-white'
-                              : 'opacity-40 text-white'
+                              ? isVesselVariant ? 'opacity-100 text-slate-600' : 'opacity-100 text-white'
+                              : isVesselVariant ? 'opacity-40 text-slate-400' : 'opacity-40 text-white'
                             }`}
                         />
                       </div>
                     )}
                   </div>
-                  {resizable && (
+                  {resizable && !isVesselVariant && (
                     <div
                       className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-white hover:bg-opacity-30"
                       onMouseDown={(e) => handleMouseDown(e, column.key)}
@@ -240,10 +250,10 @@ const Table = ({
             })}
           </tr>
         </thead>
-        <tbody className={`bg-white divide-y divide-gray-200 ${isClientVariant ? 'client-table-theme-body' : ''}`}>
+        <tbody className={`bg-white ${isVesselVariant ? 'divide-y divide-slate-100' : `divide-y divide-gray-200 ${isClientVariant ? 'client-table-theme-body' : ''}`}`}>
           {sortedData.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-2 sm:px-4 py-8 text-center text-gray-500">
+              <td colSpan={columns.length} className={`px-6 py-12 text-center ${isVesselVariant ? 'text-slate-500 text-sm' : 'text-gray-500'}`}>
                 {emptyMessage}
               </td>
             </tr>
@@ -252,17 +262,20 @@ const Table = ({
               <tr
                 key={rowIndex}
                 onClick={() => onRowClick && onRowClick(row, rowIndex)}
-                className={onRowClick ? 'cursor-pointer hover:bg-gray-50 transition-colors' : 'hover:bg-gray-50 transition-colors'}
+                className={isVesselVariant
+                  ? `${onRowClick ? 'cursor-pointer ' : ''}hover:bg-slate-50/80 transition-colors`
+                  : (onRowClick ? 'cursor-pointer hover:bg-gray-50 transition-colors' : 'hover:bg-gray-50 transition-colors')
+                }
               >
                 {columns.map((column, colIndex) => {
                   const align = column.align || 'left';
                   return (
                     <td
                       key={column.key || colIndex}
-                      className={`
-                        px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-gray-900 border-b border-gray-100
-                        ${getAlignmentClass(align)}
-                      `}
+                      className={isVesselVariant
+                        ? `px-6 py-4 text-sm text-slate-900 border-b border-slate-100 ${getAlignmentClass(align)}`
+                        : `px-2 sm:px-2 md:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-gray-900 border-b border-gray-100 ${getAlignmentClass(align)}`
+                      }
                       style={{
                         whiteSpace: 'nowrap',
                         width: columnWidths[column.key] ? `${columnWidths[column.key]}px` : column.width || 'auto',

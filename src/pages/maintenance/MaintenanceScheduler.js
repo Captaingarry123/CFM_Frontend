@@ -8,19 +8,16 @@ import {
     CalendarDays,
     Plus,
     Search,
-    Clock,
-    RotateCw,
-    Zap,
     ChevronRight,
     Gauge,
-    Filter,
     AlertTriangle,
     Info
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
+import '../vessel/DailyCrewList.css';
 
 const MaintenanceScheduler = () => {
-    const { user, logout } = useAuth();
+    const { user, userType } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
     const [tasks, setTasks] = useState([]);
     const [equipmentList, setEquipmentList] = useState([]);
@@ -161,107 +158,117 @@ const MaintenanceScheduler = () => {
 
     if (loading && tasks.length === 0) return <div className="p-20"><Loading /></div>;
 
-    return (
-        <MaintenanceLayout
-            header={
-                <div className="flex items-center py-3">
-                    <CalendarDays className="h-8 w-8 mr-3 text-blue-600" />
-                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">
-                        Maintenance Scheduler
-                    </h1>
-                </div>
-            }
-        >
-            <div className="space-y-8">
-                {/* Secondary Header / Controls */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Planned Maintenance System Management</p>
-                    <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>
-                        Schedule Routine
-                    </Button>
-                </div>
-
-                {/* Layout Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                    {/* Stats Sidebar */}
-                    <div className="space-y-6">
-                        <Card title="Maintenance Mix" noPadding>
-                            <div className="divide-y">
-                                <div className="p-4 flex items-center justify-between bg-blue-50/30">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarDays size={14} className="text-blue-600" />
-                                        <span className="text-xs font-bold text-gray-500 uppercase italic">Calendar</span>
-                                    </div>
-                                    <span className="text-xl font-black text-blue-600 italic">
-                                        {tasks.filter(t => t.frequencyType === 'Calendar').length}
-                                    </span>
-                                </div>
-                                <div className="p-4 flex items-center justify-between bg-orange-50/30">
-                                    <div className="flex items-center gap-2">
-                                        <Gauge size={14} className="text-orange-600" />
-                                        <span className="text-xs font-bold text-gray-500 uppercase italic">Hour Based</span>
-                                    </div>
-                                    <span className="text-xl font-black text-orange-600 italic">
-                                        {tasks.filter(t => t.frequencyType === 'Running Hours').length}
-                                    </span>
-                                </div>
-                                <div className="p-4 flex items-center justify-between bg-red-50/30">
-                                    <div className="flex items-center gap-2">
-                                        <AlertTriangle size={14} className="text-red-600" />
-                                        <span className="text-xs font-bold text-red-600 uppercase italic">Overdue</span>
-                                    </div>
-                                    <span className="text-xl font-black text-red-600 italic">
-                                        {tasks.filter(t => new Date(t.nextDueDate) < new Date()).length}
-                                    </span>
-                                </div>
-                            </div>
-                        </Card>
-
-                        <Card className="bg-gradient-to-br from-gray-800 to-black text-white border-none shadow-xl">
-                            <div className="flex items-center gap-2 mb-4">
-                                <Info size={16} className="text-blue-400" />
-                                <h4 className="font-black uppercase italic text-xs tracking-widest">System Logic</h4>
-                            </div>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase leading-relaxed tracking-tighter opacity-80">
-                                Pre-emptive work orders are generated automatically 14 days prior to due date for effective planning.
-                            </p>
-                        </Card>
+    const mainContent = (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div className="space-y-6">
+                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
+                    <div className="p-4 border-b border-slate-100 bg-slate-50/80">
+                        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Maintenance Mix</h3>
                     </div>
-
-                    {/* Main List */}
-                    <div className="lg:col-span-3 space-y-6">
-                        <Card noPadding>
-                            <div className="p-4 border-b flex flex-col md:flex-row gap-4 items-center justify-between bg-gray-50/50">
-                                <h2 className="text-lg font-black text-gray-900 uppercase italic">Upcoming Routines</h2>
-                                <div className="flex items-center gap-4">
-                                    <div className="relative w-full md:w-72">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                        <input
-                                            type="text"
-                                            placeholder="Filter routines..."
-                                            className="w-full pl-10 pr-4 py-2 bg-white border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                        />
-                                    </div>
-                                    <Button variant="outline" size="sm" icon={Filter}>Filter</Button>
-                                </div>
+                    <div className="divide-y divide-slate-100">
+                        <div className="p-4 flex items-center justify-between bg-sky-50/50">
+                            <div className="flex items-center gap-2">
+                                <CalendarDays size={16} className="text-sky-600" />
+                                <span className="text-xs font-semibold text-slate-600 uppercase">Calendar</span>
                             </div>
+                            <span className="text-xl font-extrabold text-sky-600">
+                                {tasks.filter(t => t.frequencyType === 'Calendar').length}
+                            </span>
+                        </div>
+                        <div className="p-4 flex items-center justify-between bg-amber-50/50">
+                            <div className="flex items-center gap-2">
+                                <Gauge size={16} className="text-amber-600" />
+                                <span className="text-xs font-semibold text-slate-600 uppercase">Hour Based</span>
+                            </div>
+                            <span className="text-xl font-extrabold text-amber-600">
+                                {tasks.filter(t => t.frequencyType === 'Running Hours').length}
+                            </span>
+                        </div>
+                        <div className="p-4 flex items-center justify-between bg-rose-50/50">
+                            <div className="flex items-center gap-2">
+                                <AlertTriangle size={16} className="text-rose-600" />
+                                <span className="text-xs font-semibold text-rose-600 uppercase">Overdue</span>
+                            </div>
+                            <span className="text-xl font-extrabold text-rose-600">
+                                {tasks.filter(t => new Date(t.nextDueDate) < new Date()).length}
+                            </span>
+                        </div>
+                    </div>
+                </div>
 
-                            {loading ? (
-                                <div className="py-20"><Loading /></div>
-                            ) : (
-                                <Table
-                                    columns={columns}
-                                    data={filteredTasks}
-                                    emptyMessage="No recurring routines scheduled for this vessel."
+                <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-800 to-slate-900 text-white shadow-[0_18px_45px_rgba(15,23,42,0.12)] overflow-hidden p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                        <Info size={16} className="text-sky-400" />
+                        <h4 className="font-bold uppercase text-xs tracking-wide text-slate-300">System Logic</h4>
+                    </div>
+                    <p className="text-xs font-medium text-slate-400 leading-relaxed">
+                        Pre-emptive work orders are generated automatically 14 days prior to due date for effective planning.
+                    </p>
+                </div>
+            </div>
+
+            <div className="lg:col-span-3">
+                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
+                    <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Upcoming Routines</h2>
+                        <div className="flex items-center gap-2 w-full md:w-auto">
+                            <div className="relative flex-1 md:w-64">
+                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    placeholder="Filter routines..."
+                                    className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
                                 />
-                            )}
-                        </Card>
+                            </div>
+                            <Button variant="outline" size="sm" icon={Search}>Filter</Button>
+                        </div>
                     </div>
-                </div>
 
-                {/* Modal */}
+                    {loading ? (
+                        <div className="py-20 flex flex-col items-center justify-center"><Loading /><p className="mt-4 text-slate-500 font-medium text-sm">Loading routines...</p></div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <Table
+                                columns={columns}
+                                data={filteredTasks}
+                                emptyMessage="No recurring routines scheduled for this vessel."
+                                variant={userType === 'vessel' ? 'vessel' : 'default'}
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+
+    if (userType === 'vessel') {
+        return (
+            <div className="daily-crew-list-container p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50/50">
+                <div className="max-w-[1200px] mx-auto space-y-8">
+                    <div className="premium-vessel-header mb-8">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+                            <div className="header-title-section">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
+                                        <CalendarDays className="h-7 w-7 text-sky-400" />
+                                    </div>
+                                    <h1 className="text-white">MAINTENANCE SCHEDULER</h1>
+                                </div>
+                                <p className="text-slate-400 font-medium">Planned maintenance system management</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowModal(true)}
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-600 shadow-lg transition-colors"
+                            >
+                                <Plus className="h-4 w-4" /> Schedule Routine
+                            </button>
+                        </div>
+                    </div>
+                    {mainContent}
+                </div>
                 <Modal
                     isOpen={showModal}
                     onClose={() => setShowModal(false)}
@@ -327,6 +334,63 @@ const MaintenanceScheduler = () => {
                             />
                         </div>
 
+                        <div className="flex gap-4 pt-4">
+                            <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
+                            <Button type="submit" className="flex-1">Add to PMS Schedule</Button>
+                        </div>
+                    </form>
+                </Modal>
+            </div>
+        );
+    }
+
+    return (
+        <MaintenanceLayout
+            header={
+                <div className="flex items-center py-3">
+                    <CalendarDays className="h-8 w-8 mr-3 text-blue-600" />
+                    <h1 className="text-xl lg:text-2xl font-bold text-gray-900 uppercase italic">Maintenance Scheduler</h1>
+                </div>
+            }
+        >
+            <div className="space-y-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Planned Maintenance System Management</p>
+                    <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>Schedule Routine</Button>
+                </div>
+                {mainContent}
+                <Modal
+                    isOpen={showModal}
+                    onClose={() => setShowModal(false)}
+                    title="Schedule Maintenance Routine"
+                    size="lg"
+                >
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <Input label="Task Description" required placeholder="e.g. Main Engine Injector Overhaul" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Equipment Link</label>
+                                <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium" value={formData.equipment} onChange={e => setFormData({ ...formData, equipment: e.target.value })}>
+                                    <option value="">General Vessel</option>
+                                    {equipmentList.map(e => <option key={e._id} value={e._id}>{e.name}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Trigger Logic</label>
+                                <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium" value={formData.frequencyType} onChange={e => setFormData({ ...formData, frequencyType: e.target.value })}>
+                                    <option>Calendar</option>
+                                    <option>Running Hours</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            {formData.frequencyType === 'Calendar' ? (
+                                <Input label="Interval (Days)" type="number" value={formData.intervalDays} onChange={e => setFormData({ ...formData, intervalDays: parseInt(e.target.value) })} />
+                            ) : (
+                                <Input label="Running Hours Limit" type="number" value={formData.intervalHours} onChange={e => setFormData({ ...formData, intervalHours: parseInt(e.target.value) })} />
+                            )}
+                            <Input label="Initial Due Date" type="date" required value={formData.nextDueDate} onChange={e => setFormData({ ...formData, nextDueDate: e.target.value })} />
+                        </div>
                         <div className="flex gap-4 pt-4">
                             <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
                             <Button type="submit" className="flex-1">Add to PMS Schedule</Button>

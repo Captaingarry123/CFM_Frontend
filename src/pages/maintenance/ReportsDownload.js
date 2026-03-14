@@ -54,23 +54,22 @@ const ReportsDownload = () => {
     return (
         <MaintenanceLayout
             header={
-                <div className="flex items-center py-3">
-                    <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mr-2 shrink-0">
+                <div className="reports-center-header flex items-center gap-3 py-3">
+                    <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="reports-back-btn shrink-0">
                         <ChevronLeft className="h-5 w-5" />
                     </Button>
-                    <FileText className="h-7 w-7 mr-3 text-blue-500 shrink-0" />
-                    <h1 className="reports-page-title">
-                        Fleet Reports Center
-                    </h1>
+                    <FileText className="h-7 w-7 text-blue-500 shrink-0" />
+                    <div>
+                        <h1 className="reports-page-title">Fleet Reports Center</h1>
+                        <p className="reports-page-subtitle-inline">Generate global maintenance & safety reports</p>
+                    </div>
                 </div>
             }
         >
-            <div className="maintenance-hub max-w-4xl space-y-6">
-                <p className="reports-page-subtitle">Generate global maintenance & safety reports</p>
-
+            <div className="maintenance-hub reports-center-page max-w-4xl mx-auto px-4 sm:px-6">
                 <div className="reports-config-card">
                     <h2 className="reports-config-heading">Report Configuration</h2>
-                    <div className="p-6 space-y-6">
+                    <div className="reports-config-body">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label className="reports-form-label">Report Type</label>
@@ -135,11 +134,11 @@ const ReportsDownload = () => {
                                 onClick={() => handleDownload('excel')}
                             >
                                 {generating ? (
-                                    <span className="inline-block h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    <span className="reports-btn-spinner" />
                                 ) : (
                                     <FileSpreadsheet className="h-5 w-5 shrink-0" />
                                 )}
-                                Generate Excel (.xlsx)
+                                <span>Generate Excel (.xlsx)</span>
                             </button>
                             <button
                                 type="button"
@@ -148,11 +147,11 @@ const ReportsDownload = () => {
                                 onClick={() => handleDownload('pdf')}
                             >
                                 {generating ? (
-                                    <span className="inline-block h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    <span className="reports-btn-spinner" />
                                 ) : (
                                     <Download className="h-5 w-5 shrink-0" />
                                 )}
-                                Generate PDF (.pdf)
+                                <span>Generate PDF (.pdf)</span>
                             </button>
                         </div>
                     </div>
