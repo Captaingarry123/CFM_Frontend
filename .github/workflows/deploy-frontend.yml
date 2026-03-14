@@ -3,39 +3,16 @@ name: Deploy Frontend
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:  # Manual trigger bhi add kiya
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
-        with:
-          fetch-depth: 0  # Saare commits fetch karo (optional)
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-          cache: 'npm'  # Dependencies cache karo fast build ke liye
-
-      - name: Install dependencies
-        run: npm ci  # Exact versions install karo package-lock.json se
-
-      - name: Build frontend with CI=false
-        env:
-          CI: false  # ⭐ IMPORTANT: CSS warnings ko errors me convert hone se rokein
-          REACT_APP_API_URL: https://crewdex.com.au
-          REACT_APP_RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
-        run: |
-          echo "📦 Building frontend with CI=false to ignore CSS order warnings..."
-          CI=false npm run build
-          echo "✅ Build complete!"
+        uses: actions/checkout@v4
 
       - name: Install SSH key
-        uses: webfactory/ssh-agent@v0.8.0  # Latest version use karo (v0.5.4 nahi)
+        uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
@@ -43,60 +20,13 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
 
-      - name: Test SSH connection
+      - name: Build and Deploy
+        env:
+          REACT_APP_API_URL: https://crewdex.com.au
+          REACT_APP_RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "echo '✅ SSH connection successful'"
-
-      - name: Create remote directory if not exists
-        run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
-            mkdir -p ${{ secrets.FRONTEND_PATH }}
-          "
-
-      - name: Deploy to VPS via rsync
-        run: |
-          echo "🚀 Deploying build folder to VPS..."
-          rsync -avz --delete \
-            -e "ssh -o StrictHostKeyChecking=no" \
-            --exclude '.env' \
-            --exclude 'node_modules' \
-            build/ \
-            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ secrets.FRONTENT_PATH }}/
-          echo "✅ Deployment complete!"
-
-      - name: Set correct permissions
-        run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
-            sudo chown -R www-data:www-data ${{ secrets.FRONTENT_PATH }} || true
-            sudo chmod -R 755 ${{ secrets.FRONTENT_PATH }} || true
-          "
-
-      - name: Verify deployment
-        run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
-            echo '📂 Build folder contents:'
-            ls -la ${{ secrets.FRONTENT_PATH }} | head -15
-            
-            echo '🔍 Nginx status:'
-            sudo systemctl status nginx --no-pager | head -10
-            
-            echo '🌐 Testing local response:'
-            curl -I http://localhost 2>/dev/null | head -5 || echo 'Nginx not responding'
-          "
-
-      - name: Health check
-        run: |
-          echo '🏥 Performing health check on https://crewdex.com.au...'
-          curl -I https://crewdex.com.au 2>/dev/null | head -5 || echo '⚠️ Site not responding, check manually'
-
-      - name: Deployment Success Notification
-        if: success()
-        run: |
-          echo "✅✅✅ Frontend deployed successfully to https://crewdex.com.au ✅✅✅"
-
-      - name: Deployment Failure Notification
-        if: failure()
-        run: |
-          echo "❌❌❌ Frontend deployment failed. Check logs above. ❌❌❌"
+          npm ci
+          npm run build
+          rsync -avz --delete build/ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ secrets.FRONTEND_PATH }}/build/
+        
