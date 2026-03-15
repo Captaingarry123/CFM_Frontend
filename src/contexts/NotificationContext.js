@@ -100,6 +100,19 @@ export const NotificationProvider = ({ children }) => {
     }
   }, []);
 
+  // Mark all notifications as read (Clear All button) – then refetch so counts are real
+  const markAllAsRead = useCallback(async () => {
+    try {
+      await api.patch('/notifications/mark-all-read');
+      setNotifications(prev => prev.map(notif => ({ ...notif, isRead: true, readAt: notif.readAt || new Date() })));
+      setUnreadCount(0);
+      await fetchNotifications(false);
+    } catch (error) {
+      console.error('Error marking all as read:', error);
+      throw error;
+    }
+  }, [fetchNotifications]);
+
   // Delete notification
   const deleteNotification = useCallback(async (notificationId) => {
     try {
@@ -115,15 +128,16 @@ export const NotificationProvider = ({ children }) => {
     }
   }, [notifications]);
 
-  // Delete all read notifications
+  // Delete all read notifications – refetch so counts stay real
   const deleteAllRead = useCallback(async () => {
     try {
       await api.delete('/notifications/read/all');
-      setNotifications(prev => prev.filter(notif => !notif.isRead));
+      await fetchNotifications(false);
     } catch (error) {
       console.error('Error deleting all read notifications:', error);
+      throw error;
     }
-  }, []);
+  }, [fetchNotifications]);
 
   // Delete all notifications (read + unread)
   const deleteAll = useCallback(async () => {
@@ -175,6 +189,7 @@ export const NotificationProvider = ({ children }) => {
     fetchNotifications,
     fetchUnreadCount,
     markAsRead,
+    markAllAsRead,
     deleteNotification,
     deleteAllRead,
     deleteAll

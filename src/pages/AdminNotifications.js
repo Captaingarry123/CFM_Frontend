@@ -36,6 +36,7 @@ const AdminNotificationsContent = () => {
     loading,
     fetchNotifications,
     markAsRead,
+    markAllAsRead,
     deleteNotification,
     deleteAllRead,
     deleteAll
@@ -69,16 +70,24 @@ const AdminNotificationsContent = () => {
   };
 
   const handleDeleteAllRead = async () => {
-    if (window.confirm('Are you sure you want to delete all read notifications?')) {
-      await deleteAllRead();
-      toast.success('All read notifications deleted');
+    if (window.confirm('Delete all read notifications? This cannot be undone.')) {
+      try {
+        await deleteAllRead();
+        toast.success('All read notifications deleted');
+      } catch (e) {
+        toast.error(e.response?.data?.message || 'Failed to delete');
+      }
     }
   };
 
   const handleClearAll = async () => {
-    if (window.confirm('Are you sure you want to clear all notifications? This will remove unread and read notifications.')) {
-      await deleteAll();
-      toast.success('All notifications cleared');
+    if (window.confirm('Mark all notifications as read?')) {
+      try {
+        await markAllAsRead();
+        toast.success('All notifications marked as read');
+      } catch (e) {
+        toast.error(e.response?.data?.message || 'Failed to mark all as read');
+      }
     }
   };
 
@@ -186,21 +195,21 @@ const AdminNotificationsContent = () => {
             >
               <Filter className="h-4 w-4" />
               <span>All</span>
-              <span>({totalCount || notifications.length})</span>
+              <span>({Math.max(0, totalCount ?? 0)})</span>
             </button>
             <button
               className={`${styles.filterButton} ${filter === 'unread' ? styles.active : ''}`}
               onClick={() => setFilter('unread')}
             >
               <span>Unread</span>
-              <span>({unreadCount})</span>
+              <span>({Math.max(0, unreadCount ?? 0)})</span>
             </button>
             <button
               className={`${styles.filterButton} ${filter === 'read' ? styles.active : ''}`}
               onClick={() => setFilter('read')}
             >
               <span>Read</span>
-              <span>({notifications.length - unreadCount})</span>
+              <span>({Math.max(0, (totalCount ?? 0) - (unreadCount ?? 0))})</span>
             </button>
           </div>
 
