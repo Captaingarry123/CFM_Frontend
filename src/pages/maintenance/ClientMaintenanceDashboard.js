@@ -73,8 +73,13 @@ const ClientMaintenanceDashboard = () => {
             const { data } = await api.get('/maintenance/client-incidents');
             setIncidents(data.incidents || []);
         } catch (e) {
-            toast.error('Failed to load incident log');
             setIncidents([]);
+            const is404 = e.response?.status === 404;
+            if (is404) {
+                toast.error('Incident log endpoint not available. Please ensure the backend is updated.');
+            } else {
+                toast.error('Failed to load incident log');
+            }
         } finally {
             setLoadingIncidents(false);
         }
@@ -103,8 +108,13 @@ const ClientMaintenanceDashboard = () => {
             const { data } = await api.get('/maintenance/client-engine-logs');
             setEngineLogs(data.logs || []);
         } catch (e) {
-            toast.error('Failed to load engine logs');
             setEngineLogs([]);
+            const is404 = e.response?.status === 404;
+            if (is404) {
+                toast.error('Engine logs endpoint not available. Please ensure the backend is updated.');
+            } else {
+                toast.error('Failed to load engine logs');
+            }
         } finally {
             setLoadingEngineLogs(false);
         }
