@@ -41,6 +41,10 @@ const ClientMaintenanceDashboard = () => {
     }, []);
 
     const [stats, setStats] = useState(null);
+    const [incidents, setIncidents] = useState([]);
+    const [loadingIncidents, setLoadingIncidents] = useState(false);
+    const [engineLogs, setEngineLogs] = useState([]);
+    const [loadingEngineLogs, setLoadingEngineLogs] = useState(false);
 
     const loadFleetData = async () => {
         try {
@@ -62,6 +66,49 @@ const ClientMaintenanceDashboard = () => {
     const filteredVessels = useMemo(() => {
         return vessels.filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase()));
     }, [vessels, searchQuery]);
+
+    const loadClientIncidents = async () => {
+        try {
+            setLoadingIncidents(true);
+            const { data } = await api.get('/maintenance/client-incidents');
+            setIncidents(data.incidents || []);
+        } catch (e) {
+            toast.error('Failed to load incident log');
+            setIncidents([]);
+        } finally {
+            setLoadingIncidents(false);
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === 'incidents') {
+            loadClientIncidents();
+        }
+    }, [activeTab]);
+
+    const INCIDENT_POLL_INTERVAL_MS = 30000;
+    useEffect(() => {
+        if (activeTab !== 'incidents') return;
+        const interval = setInterval(loadClientIncidents, INCIDENT_POLL_INTERVAL_MS);
+        return () => clearInterval(interval);
+    }, [activeTab]);
+
+    useEffect(() => {
+        if (activeTab === 'downtime') loadClientEngineLogs();
+    }, [activeTab]);
+
+    const loadClientEngineLogs = async () => {
+        try {
+            setLoadingEngineLogs(true);
+            const { data } = await api.get('/maintenance/client-engine-logs');
+            setEngineLogs(data.logs || []);
+        } catch (e) {
+            toast.error('Failed to load engine logs');
+            setEngineLogs([]);
+        } finally {
+            setLoadingEngineLogs(false);
+        }
+    };
 
     // --- Sub-Views ---
 
@@ -316,52 +363,112 @@ const ClientMaintenanceDashboard = () => {
         </div>
     );
 
-    const incidentData = [
-        { id: 'INC-2024-001', vessel: 'Alpha', severity: 'High', title: 'Main Engine Fuel Leak', date: '2024-03-01', status: 'Investigation' },
-        { id: 'INC-2024-002', vessel: 'Beta', severity: 'Medium', title: 'Hydraulic Pump Failure', date: '2024-03-03', status: 'Pending' }
-    ];
+    const incidentRows = useMemo(() => incidents.map(i => ({
+        id: i.incidentId,
+        vessel: i.vessel,
+        severity: i.severity,
+        title: i.description || i.type || '—',
+        date: i.date ? new Date(i.date).toLocaleDateString() : '—',
+        status: i.status
+    })), [incidents]);
+
+    const activeCount = incidents.filter(i => ['Open', 'Investigating'].includes(i.status)).length;
 
     const renderIncidents = () => (
         <div className="maint-incident-card">
             <div className="maint-incident-header">
                 <div>
                     <h2 className="maint-incident-title">Active Incident Log</h2>
-                    <p className="maint-incident-subtitle">Safety & equipment failure monitoring</p>
+                    <p className="maint-incident-subtitle">Safety & equipment failure monitoring — live status from vessels</p>
                 </div>
-                <span className="maint-incident-active-badge">{incidentData.length.toString().padStart(2, '0')} Active</span>
+                <span className="maint-incident-active-badge">{String(activeCount).padStart(2, '0')} Active</span>
             </div>
-            <div className="p-0 overflow-x-auto">
-                <Table
-                    variant="client"
-                    className="maint-incident-table"
-                    columns={[
-                        { key: 'id', label: 'ID', sortable: true, render: (val) => <span className="maint-incident-id">{val}</span> },
-                        { key: 'vessel', label: 'Vessel', sortable: true, render: (val) => <span className="maint-incident-vessel">{val}</span> },
-                        {
-                            key: 'severity',
-                            label: 'Severity',
-                            sortable: true,
-                            render: (val) => (
-                                <span className={val === 'High' ? 'maint-severity-high' : 'maint-severity-medium'}>
-                                    {val}
-                                </span>
-                            )
-                        },
-                        { key: 'title', label: 'Issue', sortable: true, render: (val) => <span className="maint-incident-issue">{val}</span> },
-                        { key: 'date', label: 'Reported', sortable: true, render: (val) => <span className="maint-incident-date">{val}</span> },
-                        {
-                            key: 'status',
-                            label: 'Status',
-                            render: (val) => (
-                                <span className={`maint-status-badge ${val === 'Investigation' ? 'maint-status-italic' : ''}`}>
-                                    {val === 'Investigation' ? 'Investigation' : val.toUpperCase()}
-                                </span>
-                            )
-                        }
-                    ]}
-                    data={incidentData}
-                    emptyMessage="No active incidents."
-                />
+            {loadingIncidents ? (
+                <div className="p-8 flex justify-center"><Loading /></div>
+            ) : (
+                <div className="p-0 overflow-x-auto">
+                    <Table
+                        variant="client"
+                        className="maint-incident-table"
+                        columns={[
+                            { key: 'id', label: 'ID', sortable: true, render: (val) => <span className="maint-incident-id">{val}</span> },
+                            { key: 'vessel', label: 'Vessel', sortable: true, render: (val) => <span className="maint-incident-vessel">{val}</span> },
+                            {
+                                key: 'severity',
+                                label: 'Severity',
+                                sortable: true,
+                                render: (val) => {
+                                    const isHigh = ['High', 'Critical', 'Serious'].includes(val);
+                                    return (
+                                        <span className={isHigh ? 'maint-severity-high' : 'maint-severity-medium'}>
+                                            {val || '—'}
+                                        </span>
+                                    );
+                                }
+                            },
+                            { key: 'title', label: 'Issue', sortable: true, render: (val) => <span className="maint-incident-issue">{val}</span> },
+                            { key: 'date', label: 'Reported', sortable: true, render: (val) => <span className="maint-incident-date">{val}</span> },
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                render: (val) => (
+                                    <span className={`maint-status-badge ${val === 'Investigating' ? 'maint-status-italic' : ''}`}>
+                                        {val === 'Investigating' ? 'Investigation' : (val || '—').toUpperCase()}
+                                    </span>
+                                )
+                            }
+                        ]}
+                        data={incidentRows}
+                        emptyMessage="No incidents from your vessels."
+                    />
+                </div>
+            )}
+        </div>
+    );
+
+    const engineLogRows = useMemo(() => engineLogs.map(l => ({
+        vessel: l.vessel,
+        logDate: l.logDate ? new Date(l.logDate).toLocaleDateString() : '—',
+        runningHours: l.runningHours ?? '—',
+        oilPressure: l.oilPressure ?? '—',
+        exhaustTemp: l.exhaustTemp ?? '—',
+        coolingWaterTemp: l.coolingWaterTemp ?? '—',
+        fuelConsumption: l.fuelConsumption ?? '—',
+        rpm: l.rpm ?? '—'
+    })), [engineLogs]);
+
+    const renderDowntime = () => (
+        <div className="space-y-8">
+            <div className="maint-incident-card">
+                <div className="maint-incident-header">
+                    <div>
+                        <h2 className="maint-incident-title">Engine & Deck Logs (Fleet)</h2>
+                        <p className="maint-incident-subtitle">Saved daily logs from your vessels</p>
+                    </div>
+                    <span className="maint-incident-active-badge">{String(engineLogs.length).padStart(2, '0')} Logs</span>
+                </div>
+                {loadingEngineLogs ? (
+                    <div className="p-8 flex justify-center"><Loading /></div>
+                ) : (
+                    <div className="p-0 overflow-x-auto">
+                        <Table
+                            variant="client"
+                            className="maint-incident-table"
+                            columns={[
+                                { key: 'vessel', label: 'Vessel', sortable: true, render: (val) => <span className="maint-incident-vessel">{val}</span> },
+                                { key: 'logDate', label: 'Date', sortable: true, render: (val) => <span className="maint-incident-date">{val}</span> },
+                                { key: 'runningHours', label: 'Running Hrs' },
+                                { key: 'oilPressure', label: 'Oil (Bar)' },
+                                { key: 'exhaustTemp', label: 'Exhaust (°C)' },
+                                { key: 'coolingWaterTemp', label: 'Cooling (°C)' },
+                                { key: 'fuelConsumption', label: 'Fuel' },
+                                { key: 'rpm', label: 'RPM' }
+                            ]}
+                            data={engineLogRows}
+                            emptyMessage="No engine logs from your fleet yet."
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -382,7 +489,7 @@ const ClientMaintenanceDashboard = () => {
             case 'compliance': return renderCompliance();
             case 'incidents': return renderIncidents();
             case 'surveys': return renderPlaceholder('Upcoming Surveys', Clock);
-            case 'downtime': return renderPlaceholder('Downtime Reports', Activity);
+            case 'downtime': return renderDowntime();
             case 'safety': return renderPlaceholder('Safety Performance', ShieldCheck);
             default: return renderDashboard();
         }

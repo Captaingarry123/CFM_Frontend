@@ -67,6 +67,11 @@ const DailyCrewList = () => {
     loadSavedDates();
   }, [selectedDate]);
 
+  // When Saved Lists modal opens, always load fresh data so saved changes are visible
+  useEffect(() => {
+    if (showSavedDates) loadSavedDates();
+  }, [showSavedDates]);
+
   const loadSavedDates = async () => {
     try {
       const response = await api.get('/vessel/daily-crew-list-dates');
@@ -1403,63 +1408,84 @@ const DailyCrewList = () => {
                     <History className="h-10 w-10 text-slate-300" />
                   </div>
                   <p className="text-slate-500 font-bold text-lg">No saved records found</p>
-                  <p className="text-slate-400 text-sm mt-1">New lists will appear here after saving</p>
+                  <p className="text-slate-400 text-sm mt-1">Save changes on a date to see it here. All saved data (month-wise) will appear below.</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
-                  {savedDates.map((item, index) => {
-                    const dateStr = new Date(item.date).toISOString().split('T')[0];
-                    const formattedDate = new Date(item.date).toLocaleDateString('en-GB', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric'
-                    });
-                    const isSelected = dateStr === selectedDate;
-                    return (
-                      <div
-                        key={index}
-                        onClick={() => {
-                          if (!item.isLocked) {
-                            setSelectedDate(dateStr);
-                            setShowSavedDates(false);
-                          }
-                        }}
-                        className={`group relative p-5 rounded-2xl border-2 transition-all ${
-                          isSelected
-                            ? 'bg-blue-50 border-blue-500 shadow-md shadow-blue-500/10'
-                            : item.isLocked
-                            ? 'bg-slate-50 border-slate-100 cursor-not-allowed grayscale'
-                            : 'bg-white border-slate-100 hover:border-blue-200 hover:shadow-lg hover:shadow-slate-200/50 cursor-pointer pointer-events-auto'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-xl ${isSelected ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-blue-100 group-hover:text-blue-500 transition-colors'}`}>
-                              <Calendar className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <div className={`font-black text-lg ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>{formattedDate}</div>
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-200/50 text-slate-500 rounded-md uppercase tracking-wider">
-                                  {item.formType}
-                                </span>
-                                {item.isLocked ? (
-                                  <span className="flex items-center gap-1.5 text-[10px] font-bold text-rose-500 uppercase tracking-wider">
-                                    <Lock className="h-3 w-3" /> Locked
-                                  </span>
-                                ) : (
-                                  <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
-                                    <CheckCircle className="h-3 w-3" /> Editable
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                <div className="space-y-6">
+                  {(() => {
+                    const byMonth = savedDates.reduce((acc, item) => {
+                      const d = new Date(item.date);
+                      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                      if (!acc[key]) acc[key] = [];
+                      acc[key].push(item);
+                      return acc;
+                    }, {});
+                    const monthKeys = Object.keys(byMonth).sort((a, b) => b.localeCompare(a));
+                    return monthKeys.map(monthKey => {
+                      const [y, m] = monthKey.split('-');
+                      const monthLabel = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+                      return (
+                        <div key={monthKey}>
+                          <h3 className="text-sm font-black text-slate-500 uppercase tracking-wider mb-3 sticky top-0 bg-white py-1 border-b border-slate-100">{monthLabel}</h3>
+                          <div className="grid gap-4">
+                            {byMonth[monthKey].map((item, index) => {
+                              const dateStr = new Date(item.date).toISOString().split('T')[0];
+                              const formattedDate = new Date(item.date).toLocaleDateString('en-GB', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric'
+                              });
+                              const isSelected = dateStr === selectedDate;
+                              return (
+                                <div
+                                  key={`${monthKey}-${index}`}
+                                  onClick={() => {
+                                    if (!item.isLocked) {
+                                      setSelectedDate(dateStr);
+                                      setShowSavedDates(false);
+                                    }
+                                  }}
+                                  className={`group relative p-5 rounded-2xl border-2 transition-all ${
+                                    isSelected
+                                      ? 'bg-blue-50 border-blue-500 shadow-md shadow-blue-500/10'
+                                      : item.isLocked
+                                      ? 'bg-slate-50 border-slate-100 cursor-not-allowed grayscale'
+                                      : 'bg-white border-slate-100 hover:border-blue-200 hover:shadow-lg hover:shadow-slate-200/50 cursor-pointer pointer-events-auto'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                      <div className={`p-3 rounded-xl ${isSelected ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-blue-100 group-hover:text-blue-500 transition-colors'}`}>
+                                        <Calendar className="h-5 w-5" />
+                                      </div>
+                                      <div>
+                                        <div className={`font-black text-lg ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>{formattedDate}</div>
+                                        <div className="flex items-center gap-2 mt-1">
+                                          <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-200/50 text-slate-500 rounded-md uppercase tracking-wider">
+                                            {item.formType}
+                                          </span>
+                                          {item.isLocked ? (
+                                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-rose-500 uppercase tracking-wider">
+                                              <Lock className="h-3 w-3" /> Locked
+                                            </span>
+                                          ) : (
+                                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
+                                              <CheckCircle className="h-3 w-3" /> Editable
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <ChevronRight className={`h-6 w-6 flex-shrink-0 transition-all ${isSelected ? 'text-blue-500 translate-x-1' : 'text-slate-300 group-hover:text-blue-400 group-hover:translate-x-1'}`} />
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                          <ChevronRight className={`h-6 w-6 transition-all ${isSelected ? 'text-blue-500 translate-x-1' : 'text-slate-300 group-hover:text-blue-400 group-hover:translate-x-1'}`} />
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </div>
               )}
             </div>

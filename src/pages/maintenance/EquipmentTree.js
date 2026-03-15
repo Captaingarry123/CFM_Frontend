@@ -18,7 +18,7 @@ import {
     Info,
     Download
 } from 'lucide-react';
-import { Card, Button, Input, Loading, Modal, Badge } from '../../components/common';
+import { Card, Button, Input, Loading, Modal, Badge, Table } from '../../components/common';
 
 const EquipmentNode = ({ node, level, onAddChild, onEdit, onDelete, onSelect, selectedId }) => {
     const isSelected = selectedId === node._id;
@@ -100,6 +100,17 @@ const EquipmentNode = ({ node, level, onAddChild, onEdit, onDelete, onSelect, se
     );
 };
 
+const findNodeInTree = (nodes, id) => {
+    if (!nodes || id == null) return null;
+    const idStr = String(id);
+    for (const node of nodes) {
+        if (String(node._id) === idStr) return node;
+        const found = findNodeInTree(node.children, id);
+        if (found) return found;
+    }
+    return null;
+};
+
 const filterTreeByQuery = (nodes, q) => {
     if (!q || !q.trim()) return nodes;
     const lower = q.trim().toLowerCase();
@@ -124,8 +135,21 @@ const EquipmentTree = () => {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [showModal, setShowModal] = useState(false);
+    const [showCreateParentModal, setShowCreateParentModal] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [currentNode, setCurrentNode] = useState(null);
+    const [parentFormData, setParentFormData] = useState({
+        name: '',
+        manufacturer: '',
+        model: '',
+        serialNumber: '',
+        installationDate: '',
+        serviceIntervalType: 'Days',
+        serviceIntervalValue: 90,
+        lastServiceDate: '',
+        lastServiceHours: 0,
+        notes: ''
+    });
     const [formData, setFormData] = useState({
         name: '',
         parentEquipment: null,
@@ -155,10 +179,13 @@ const EquipmentTree = () => {
         try {
             setLoading(true);
             const response = await api.get(`/maintenance/vessel/${vesselId}/equipment-tree`);
-            setTreeData(response.data || []);
+            const data = response.data || [];
+            setTreeData(data);
+            return data;
         } catch (error) {
             console.error('Error loading equipment tree:', error);
             toast.error('Failed to load equipment tree');
+            return [];
         } finally {
             setLoading(false);
         }
@@ -241,6 +268,85 @@ const EquipmentTree = () => {
         }
     };
 
+    const handleOpenCreateParent = () => {
+        setParentFormData({
+            name: '',
+            manufacturer: '',
+            model: '',
+            serialNumber: '',
+            installationDate: '',
+            serviceIntervalType: 'Days',
+            serviceIntervalValue: 90,
+            lastServiceDate: '',
+            lastServiceHours: 0,
+            notes: ''
+        });
+        setShowCreateParentModal(true);
+    };
+
+    const handleCreateParentSubmit = async (e) => {
+        e.preventDefault();
+        const vesselIdStr = (typeof vesselId === 'object' && vesselId && (vesselId.id || vesselId._id)) ? (vesselId.id || vesselId._id) : (vesselId || '');
+        if (!vesselIdStr || !currentNode) {
+            toast.error('Vessel or selected equipment not found.');
+            return;
+        }
+        try {
+            const payload = {
+                vessel: vesselIdStr,
+                name: parentFormData.name,
+                manufacturer: parentFormData.manufacturer,
+                model: parentFormData.model,
+                serialNumber: parentFormData.serialNumber,
+                installationDate: parentFormData.installationDate,
+                serviceIntervalType: parentFormData.serviceIntervalType || 'Days',
+                serviceIntervalValue: parentFormData.serviceIntervalValue ?? 90,
+                lastServiceDate: parentFormData.lastServiceDate || undefined,
+                lastServiceHours: parentFormData.lastServiceHours || undefined,
+                notes: parentFormData.notes || '',
+                parentEquipment: null
+            };
+            const { data: newParent } = await api.post('/maintenance/equipment', payload);
+            await api.patch(`/maintenance/equipment/${currentNode._id}`, { parentEquipment: newParent._id });
+            toast.success('Parent created and linked');
+            setShowCreateParentModal(false);
+            const currentId = currentNode._id;
+            const updatedTree = await loadTree();
+            const updatedNode = findNodeInTree(updatedTree, currentId);
+            if (updatedNode) setCurrentNode(updatedNode);
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to create parent');
+        }
+    };
+
+    const parentNode = useMemo(() => {
+        if (!currentNode || !currentNode.parentEquipment) return null;
+        return findNodeInTree(treeData, currentNode.parentEquipment);
+    }, [treeData, currentNode]);
+    const childNodes = useMemo(() => (currentNode && currentNode.children) || [], [currentNode]);
+    const parentChildTableRows = useMemo(() => {
+        const rows = [];
+        if (parentNode) {
+            rows.push({
+                type: 'Parent',
+                name: parentNode.name,
+                model: parentNode.model || '—',
+                serialNumber: parentNode.serialNumber || '—',
+                installationDate: parentNode.installationDate ? new Date(parentNode.installationDate).toLocaleDateString() : '—'
+            });
+        }
+        childNodes.forEach(c => {
+            rows.push({
+                type: 'Child',
+                name: c.name,
+                model: c.model || '—',
+                serialNumber: c.serialNumber || '—',
+                installationDate: c.installationDate ? new Date(c.installationDate).toLocaleDateString() : '—'
+            });
+        });
+        return rows;
+    }, [parentNode, childNodes]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         const vesselIdStr = (typeof vesselId === 'object' && vesselId && (vesselId.id || vesselId._id)) ? (vesselId.id || vesselId._id) : (vesselId || '');
@@ -288,10 +394,18 @@ const EquipmentTree = () => {
                         <Button
                             variant="outline"
                             size="md"
-                            icon={RefreshCw}
-                            onClick={loadTree}
+                            onClick={async () => {
+                                const data = await loadTree();
+                                if (currentNode?._id && data?.length) {
+                                    const updated = findNodeInTree(data, currentNode._id);
+                                    if (updated) setCurrentNode(updated);
+                                }
+                            }}
                             loading={loading}
-                        />
+                            title="Refresh"
+                        >
+                            <RefreshCw className="h-4 w-4" />
+                        </Button>
                         <Button
                             variant="primary"
                             icon={Plus}
@@ -377,8 +491,9 @@ const EquipmentTree = () => {
                                             SN: {currentNode.serialNumber} | MFR: {currentNode.manufacturer}
                                         </p>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 flex-wrap">
                                         <Button variant="outline" size="sm" icon={Edit} onClick={() => handleEdit(currentNode)}>Edit</Button>
+                                        <Button variant="outline" size="sm" onClick={() => handleAddChild(currentNode)}>Create Child</Button>
                                         <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/vessel/moms/work-orders', { state: { createFromEquipmentId: currentNode._id } })}>Create Work Order</Button>
                                     </div>
                                 </div>
@@ -449,6 +564,29 @@ const EquipmentTree = () => {
                         )}
                     </div>
                 </div>
+
+                {/* Full-width separate section: Parent & Child Components table */}
+                <Card noPadding className="mt-6">
+                    <div className="p-4 border-b bg-gray-50/50">
+                        <h2 className="text-lg font-black text-gray-900 uppercase italic">Parent & Child Components</h2>
+                        <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">
+                            {currentNode ? `For: ${currentNode.name}` : 'Select an equipment from the tree to view its parent and child components.'}
+                        </p>
+                    </div>
+                    <div className="p-0 overflow-x-auto">
+                        <Table
+                            columns={[
+                                { key: 'type', label: 'Type', render: (val) => <Badge variant={val === 'Parent' ? 'info' : 'default'} size="sm">{val}</Badge> },
+                                { key: 'name', label: 'Name' },
+                                { key: 'model', label: 'Model' },
+                                { key: 'serialNumber', label: 'Serial' },
+                                { key: 'installationDate', label: 'Installation Date' }
+                            ]}
+                            data={parentChildTableRows}
+                            emptyMessage={currentNode ? 'No parent or child components.' : 'Select equipment to view parent & child components.'}
+                        />
+                    </div>
+                </Card>
 
                 {/* Modal */}
                 <Modal
@@ -550,6 +688,104 @@ const EquipmentTree = () => {
                         <div className="flex gap-4 pt-4">
                             <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
                             <Button type="submit" className="flex-1">{isEditing ? 'Save Changes' : 'Register Unit'}</Button>
+                        </div>
+                    </form>
+                </Modal>
+
+                {/* Create Parent Modal — same form as Add Equipment */}
+                <Modal
+                    isOpen={showCreateParentModal}
+                    onClose={() => setShowCreateParentModal(false)}
+                    title="Create Parent Component"
+                    size="lg"
+                >
+                    <form onSubmit={handleCreateParentSubmit} className="space-y-6">
+                        <Input
+                            label="Equipment Name"
+                            required
+                            value={parentFormData.name}
+                            onChange={(e) => setParentFormData({ ...parentFormData, name: e.target.value })}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <Input
+                                label="Manufacturer"
+                                required
+                                value={parentFormData.manufacturer}
+                                onChange={(e) => setParentFormData({ ...parentFormData, manufacturer: e.target.value })}
+                            />
+                            <Input
+                                label="Model"
+                                required
+                                value={parentFormData.model}
+                                onChange={(e) => setParentFormData({ ...parentFormData, model: e.target.value })}
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <Input
+                                label="Serial Number"
+                                required
+                                value={parentFormData.serialNumber}
+                                onChange={(e) => setParentFormData({ ...parentFormData, serialNumber: e.target.value })}
+                            />
+                            <Input
+                                label="Installation Date"
+                                type="date"
+                                required
+                                value={parentFormData.installationDate}
+                                onChange={(e) => setParentFormData({ ...parentFormData, installationDate: e.target.value })}
+                            />
+                        </div>
+                        <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100 space-y-4">
+                            <h4 className="font-black text-blue-800 uppercase italic text-xs">Service Interval Configuration</h4>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Interval Type</label>
+                                    <select
+                                        className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+                                        value={parentFormData.serviceIntervalType}
+                                        onChange={(e) => setParentFormData({ ...parentFormData, serviceIntervalType: e.target.value })}
+                                    >
+                                        <option value="Days">Days</option>
+                                        <option value="Hours">Hours</option>
+                                    </select>
+                                </div>
+                                <Input
+                                    label={`Interval (${parentFormData.serviceIntervalType})`}
+                                    type="number"
+                                    required
+                                    value={parentFormData.serviceIntervalValue}
+                                    onChange={(e) => setParentFormData({ ...parentFormData, serviceIntervalValue: parseInt(e.target.value) || 0 })}
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <Input
+                                label="Last Service Date"
+                                type="date"
+                                value={parentFormData.lastServiceDate}
+                                onChange={(e) => setParentFormData({ ...parentFormData, lastServiceDate: e.target.value })}
+                            />
+                            {parentFormData.serviceIntervalType === 'Hours' && (
+                                <Input
+                                    label="Last Service Hours"
+                                    type="number"
+                                    value={parentFormData.lastServiceHours}
+                                    onChange={(e) => setParentFormData({ ...parentFormData, lastServiceHours: parseInt(e.target.value) || 0 })}
+                                />
+                            )}
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Technical Notes</label>
+                            <textarea
+                                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium min-h-[80px]"
+                                value={parentFormData.notes}
+                                onChange={(e) => setParentFormData({ ...parentFormData, notes: e.target.value })}
+                                placeholder="Add any specific requirements..."
+                            />
+                        </div>
+                        <div className="flex gap-4 pt-4">
+                            <Button variant="outline" className="flex-1" type="button" onClick={() => setShowCreateParentModal(false)}>Cancel</Button>
+                            <Button type="submit" className="flex-1">Create Parent & Link</Button>
                         </div>
                     </form>
                 </Modal>

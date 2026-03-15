@@ -4,8 +4,11 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
+import toast from 'react-hot-toast';
 import { Activity, ChevronLeft, Download, Filter, AlertTriangle } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading } from '../../components/common';
+
+const SAFETY_POLL_INTERVAL_MS = 15000; // 15 seconds — live Safety Score & indices
 
 const SafetyScoreDetail = () => {
     const { user, logout } = useAuth();
@@ -14,21 +17,28 @@ const SafetyScoreDetail = () => {
     const [safetyData, setSafetyData] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        loadSafetyData();
-    }, []);
-
-    const loadSafetyData = async () => {
+    const loadSafetyData = async (showLoading = true) => {
         try {
-            setLoading(true);
+            if (showLoading) setLoading(true);
             const response = await api.get('/maintenance/fleet-safety-detail');
             setSafetyData(response.data || []);
         } catch (error) {
-            console.error('Failed to load safety details');
+            console.error('Failed to load safety details', error);
+            toast.error('Failed to load safety data');
+            setSafetyData([]);
         } finally {
-            setLoading(false);
+            if (showLoading) setLoading(false);
         }
     };
+
+    useEffect(() => {
+        loadSafetyData(true);
+    }, []);
+
+    useEffect(() => {
+        const interval = setInterval(() => loadSafetyData(false), SAFETY_POLL_INTERVAL_MS);
+        return () => clearInterval(interval);
+    }, []);
 
     const columns = [
         {
@@ -76,8 +86,13 @@ const SafetyScoreDetail = () => {
                 </div>
 
                 <Card noPadding>
-                    <div className="p-4 border-b bg-gray-50/50 flex justify-between items-center">
-                        <h2 className="text-sm font-black text-gray-900 uppercase italic">Safety Indices by Vessel</h2>
+                    <div className="p-4 border-b bg-gray-50/50 flex flex-wrap justify-between items-center gap-2">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-black text-gray-900 uppercase italic">Safety Indices by Vessel</h2>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-xs font-bold uppercase">
+                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Live
+                            </span>
+                        </div>
                         <Button variant="outline" size="sm" icon={Filter}>Filter Fleet</Button>
                     </div>
                     {loading ? <div className="p-20"><Loading /></div> : (

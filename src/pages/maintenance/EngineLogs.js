@@ -18,7 +18,7 @@ import {
     Download,
     LayoutDashboard
 } from 'lucide-react';
-import { Card, Button, Input, Loading, Badge } from '../../components/common';
+import { Card, Button, Input, Loading, Badge, Table } from '../../components/common';
 import '../vessel/DailyCrewList.css';
 import {
     LineChart,
@@ -39,6 +39,7 @@ const EngineLogs = () => {
     const [loading, setLoading] = useState(false);
     const [existingLog, setExistingLog] = useState(null);
     const [history, setHistory] = useState([]);
+    const [savedLogsList, setSavedLogsList] = useState([]);
     const [formData, setFormData] = useState({
         runningHours: '',
         oilPressure: '',
@@ -64,7 +65,8 @@ const EngineLogs = () => {
             setLoading(true);
             const response = await api.get(`/maintenance/vessel/${vesselId}/engine-logs`);
             const logs = Array.isArray(response.data) ? response.data : [];
-            const log = logs.find(l => l.logDate.startsWith(selectedDate));
+            setSavedLogsList(logs);
+            const log = logs.find(l => (l.logDate && (l.logDate.startsWith ? l.logDate.startsWith(selectedDate) : new Date(l.logDate).toISOString().split('T')[0] === selectedDate)));
             if (log) {
                 setExistingLog(log);
                 setFormData({
@@ -308,6 +310,35 @@ const EngineLogs = () => {
                             <p className="text-sm font-bold truncate">{user?.vessel?.name || 'Vessel'}</p>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            {/* Saved logs table - full width at bottom, spans entire row */}
+            <div className="mt-10 w-full lg:col-span-3 bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+                    <h3 className="text-base font-bold text-slate-900">Saved Engine & Deck Logs</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">All saved log entries in table format</p>
+                </div>
+                <div className="p-0 overflow-x-auto w-full">
+                    <Table
+                        columns={[
+                            { key: 'logDate', label: 'Date', sortable: true, render: (val) => val ? new Date(val).toLocaleDateString() : '—' },
+                            { key: 'runningHours', label: 'Running Hrs' },
+                            { key: 'oilPressure', label: 'Oil Pressure (Bar)' },
+                            { key: 'exhaustTemp', label: 'Exhaust Temp (°C)' },
+                            { key: 'coolingWaterTemp', label: 'Cooling Water (°C)' },
+                            { key: 'fuelConsumption', label: 'Fuel' },
+                            { key: 'lubeOilConsumption', label: 'Lube Oil' },
+                            { key: 'rpm', label: 'RPM' },
+                            { key: 'notes', label: 'Notes', render: (v) => (v || '—').toString().slice(0, 40) + ((v || '').length > 40 ? '…' : '') }
+                        ]}
+                        data={savedLogsList.map(l => ({
+                            ...l,
+                            logDate: l.logDate,
+                            notes: l.notes || l.remarks || ''
+                        }))}
+                        emptyMessage="No saved logs yet."
+                    />
                 </div>
             </div>
         </div>
