@@ -1507,6 +1507,13 @@ const ClientCrewRegistration = () => {
                             padding={true}
                           >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="md:col-span-2 flex items-start gap-4">
+                                <div className="w-24 flex-shrink-0">
+                                  <label className="block text-xs font-medium text-gray-700 mb-1">Upload Photo</label>
+                                  {renderDropzone(photoDropzone, 'photo', false, true)}
+                                </div>
+                                <p className="text-xs text-gray-500 pt-5">Shows in View Crew. Optional.</p>
+                              </div>
                               <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
                                 <input
@@ -2567,9 +2574,6 @@ const ClientCrewRegistration = () => {
                             </div>
                             <div>
                               {renderDropzone(cocDropzone, 'coc', false, true)}
-                            </div>
-                            <div>
-                              {renderDropzone(photoDropzone, 'photo', false, true)}
                             </div>
                           </div>
                         </div>

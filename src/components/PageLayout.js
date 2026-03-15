@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Menu } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Menu, User } from 'lucide-react';
 import '../components/PageLayout.css';
 
 /**
@@ -24,6 +25,22 @@ const PageLayout = ({
 }) => {
   const { setSidebarOpen } = sidebarProps;
   const [isMobile, setIsMobile] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const getProfilePath = () => {
+    const path = location.pathname || '';
+    if (path.startsWith('/client')) return '/client/profile';
+    if (path.startsWith('/admin')) return '/admin/profile';
+    if (path.startsWith('/vessel')) return '/vessel/profile';
+    return null;
+  };
+
+  const handleProfileClick = () => {
+    const profilePath = getProfilePath();
+    if (profilePath) navigate(profilePath);
+    if (isMobile && setSidebarOpen) setSidebarOpen(false);
+  };
   
   const handleMenuClick = () => {
     if (setSidebarOpen) {
@@ -71,23 +88,42 @@ const PageLayout = ({
         {header && (
           <div className="bg-white shadow relative z-10">
             <div className="px-3 sm:px-4 lg:px-6">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 {/* Left side - Logo and Title */}
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   {header}
                 </div>
-                {/* Right side - Menu Icon Button (Mobile only) */}
-                {setSidebarOpen && isMobile && (
-                  <button
-                    onClick={handleMenuClick}
-                    className="ml-4 p-2 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center lg:hidden"
-                    title="Toggle Sidebar"
-                    aria-label="Toggle Sidebar"
-                    style={{ color: '#000000' }}
-                  >
-                    <Menu className="h-5 w-5" />
-                  </button>
-                )}
+                {/* Right side - Profile photo + Menu (mobile) */}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {sidebarProps?.user && (
+                    <button
+                      type="button"
+                      onClick={handleProfileClick}
+                      className="flex w-12 h-12 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-200 flex-shrink-0 ring-2 ring-white shadow hover:ring-sky-300 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      title="My Profile"
+                      aria-label="My Profile"
+                    >
+                      {sidebarProps.user.profileImageUrl ? (
+                        <img src={sidebarProps.user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-500">
+                          <User className="h-6 w-6" />
+                        </div>
+                      )}
+                    </button>
+                  )}
+                  {setSidebarOpen && isMobile && (
+                    <button
+                      onClick={handleMenuClick}
+                      className="p-2 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center lg:hidden"
+                      title="Toggle Sidebar"
+                      aria-label="Toggle Sidebar"
+                      style={{ color: '#000000' }}
+                    >
+                      <Menu className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

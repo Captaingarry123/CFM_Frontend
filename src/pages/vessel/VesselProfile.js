@@ -69,7 +69,7 @@ const VesselProfile = () => {
 
         {/* Same card style as other vessel pages */}
         <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-6 p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 p-6 sm:p-8">
             <input
               ref={fileInputRef}
               type="file"
@@ -81,11 +81,11 @@ const VesselProfile = () => {
               type="button"
               onClick={handleAvatarClick}
               disabled={uploading}
-              className="relative flex-shrink-0 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+              className="relative flex-shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
             >
-              <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+              <div className="w-full h-full flex items-center justify-center rounded-full overflow-hidden">
                 {profileImageUrl ? (
-                  <img src={profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                  <img src={profileImageUrl} alt="Profile" className="w-full h-full object-cover rounded-full" />
                 ) : (
                   <User className="h-14 w-14 sm:h-16 sm:w-16 text-slate-400" />
                 )}
@@ -94,7 +94,7 @@ const VesselProfile = () => {
                 <Camera className="h-7 w-7 text-white" />
               </span>
               {uploading && (
-                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/60">
+                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/60 rounded-full">
                   <span className="animate-spin rounded-full h-7 w-7 border-2 border-white border-t-transparent" />
                 </span>
               )}
