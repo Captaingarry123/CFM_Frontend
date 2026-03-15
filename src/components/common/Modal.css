@@ -78,24 +78,45 @@
   max-height: calc(90vh - 200px); /* Account for header and footer */
 }
 
-/* Custom Scrollbar for Modal */
+/* Custom Scrollbar for Modal - small and light */
 .modal-content-wrapper::-webkit-scrollbar {
-  width: 8px;
+  width: 5px;
 }
 
 .modal-content-wrapper::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #f8fafc;
   border-radius: 4px;
 }
 
 .modal-content-wrapper::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #e2e8f0;
   border-radius: 4px;
   transition: background 0.2s;
 }
 
 .modal-content-wrapper::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #cbd5e1;
+}
+
+/* Light, small scrollbar for scrollable areas inside modal (e.g. crew profile content) */
+.modal-container .modal-scroll-light {
+  scrollbar-width: thin;
+  scrollbar-color: #e2e8f0 #f8fafc;
+}
+.modal-container .modal-scroll-light::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.modal-container .modal-scroll-light::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 4px;
+}
+.modal-container .modal-scroll-light::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 4px;
+}
+.modal-container .modal-scroll-light::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
 }
 
 /* Modal Header - Fixed at top, doesn't scroll */

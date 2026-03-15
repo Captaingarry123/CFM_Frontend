@@ -9,7 +9,7 @@ import Modal from './Modal';
  * @param {Function} props.onClose - Close handler
  * @param {string} props.title - Modal title
  * @param {React.ReactNode} props.children - Modal content
- * @param {string} props.size - Modal size: 'sm', 'md', 'lg', 'xl', 'full'
+ * @param {string} props.size - Modal size: 'sm', 'md', 'lg', 'xl', '2xl', 'full'
  * @param {React.ReactNode} props.footer - Footer content (action buttons)
  * @param {string} props.className - Additional CSS classes
  */

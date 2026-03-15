@@ -439,6 +439,7 @@ const VesselCrewList = () => {
   const [showCrewDetailModal, setShowCrewDetailModal] = useState(false);
   const [crewDetailLoading, setCrewDetailLoading] = useState(false);
   const [viewedCrewDetails, setViewedCrewDetails] = useState(null);
+  const [crewDetailSection, setCrewDetailSection] = useState('personal');
   const [relieverName, setRelieverName] = useState('');
   const [relieverJoiningDate, setRelieverJoiningDate] = useState('');
   const [workExtendedDate, setWorkExtendedDate] = useState('');
@@ -1535,10 +1536,14 @@ const VesselCrewList = () => {
       console.log('[RELIEVER SAVE] Backend response:', response.data);
 
       toast.success(`Reliever name "${parsedRelieverName}" saved for ${selectedCrew.crewName}`);
-      setShowRelieverModal(false);
-      setRelieverName('');
-      setRelieverJoiningDate('');
-      setSelectedCrew(null);
+      if (showCrewDetailModal) {
+        closeActionPanel();
+      } else {
+        setShowRelieverModal(false);
+        setRelieverName('');
+        setRelieverJoiningDate('');
+        setSelectedCrew(null);
+      }
 
       // Apply immediate UI update so reliever appears on first save.
       setCrew((prev) => prev.map((member) => {
@@ -1577,9 +1582,13 @@ const VesselCrewList = () => {
       });
 
       toast.success(`Work extended date saved for ${selectedCrew.crewName}`);
-      setShowWorkExtendedModal(false);
-      setWorkExtendedDate('');
-      setSelectedCrew(null);
+      if (showCrewDetailModal) {
+        closeActionPanel();
+      } else {
+        setShowWorkExtendedModal(false);
+        setWorkExtendedDate('');
+        setSelectedCrew(null);
+      }
       await fetchCrewList(); // Refresh the list
       // Payroll profiles will be checked automatically in fetchCrewList
     } catch (error) {
@@ -1617,12 +1626,16 @@ const VesselCrewList = () => {
       console.log('[SIGN OFF SAVE] Backend response:', response.data);
 
       toast.success(`Sign off date saved for ${selectedCrew.crewName}`);
-      setShowSignOffModal(false);
-      setSignOffDate('');
-      setSignOffReason('');
-      setSignOffNote('');
       const savedCrew = selectedCrew;
-      setSelectedCrew(null);
+      if (showCrewDetailModal) {
+        closeActionPanel();
+      } else {
+        setShowSignOffModal(false);
+        setSignOffDate('');
+        setSignOffReason('');
+        setSignOffNote('');
+        setSelectedCrew(null);
+      }
 
       console.log('[SIGN OFF SAVE] Refreshing crew list...');
       await fetchCrewList(); // Refresh the list
@@ -1674,11 +1687,15 @@ const VesselCrewList = () => {
       console.log('[PROMOTION] Promotion saved successfully:', response.data);
 
       toast.success(`Promotion saved for ${selectedCrew.crewName} to ${promotedRank}`);
-      setShowPromotionModal(false);
-      setPromotionDate('');
-      setPromotionExtraSalary('');
-      setPromotedRank('');
-      setSelectedCrew(null);
+      if (showCrewDetailModal) {
+        closeActionPanel();
+      } else {
+        setShowPromotionModal(false);
+        setPromotionDate('');
+        setPromotionExtraSalary('');
+        setPromotedRank('');
+        setSelectedCrew(null);
+      }
       await fetchCrewList(); // Refresh the list
     } catch (error) {
       console.error('[PROMOTION] Error saving promotion:', error);
@@ -1706,6 +1723,7 @@ const VesselCrewList = () => {
     try {
       setCrewDetailLoading(true);
       setViewedCrewDetails(null);
+      setCrewDetailSection('personal');
       setShowCrewDetailModal(true);
 
       // Get crew ID from member
@@ -1729,6 +1747,113 @@ const VesselCrewList = () => {
     }
   };
 
+  // Close View Crew popup and trigger action (used only for viewPayroll which navigates)
+  const handleViewCrewPopupAction = (action) => {
+    setShowCrewDetailModal(false);
+    setViewedCrewDetails(null);
+    if (selectedCrew) handleActionClick(selectedCrew, action);
+  };
+
+  // Open action form in right panel (same as section click – show form on right instead of popup)
+  const openActionInPanel = async (action) => {
+    if (!selectedCrew) return;
+    const member = selectedCrew;
+    if (action === 'relieverName') {
+      setRelieverName(member.relieverName || '');
+      setRelieverJoiningDate('');
+      setCrewDetailSection('relieverName');
+    } else if (action === 'workExtended') {
+      setWorkExtendedDate(member.workExtendedDate ? new Date(member.workExtendedDate).toISOString().split('T')[0] : '');
+      setCrewDetailSection('workExtended');
+    } else if (action === 'signOff') {
+      setSignOffDate(member.signOffDate ? new Date(member.signOffDate).toISOString().split('T')[0] : '');
+      setSignOffReason(member.signOffReason || '');
+      setSignOffNote(member.signOffNote || '');
+      setCrewDetailSection('signOff');
+    } else if (action === 'swap') {
+      const availableVessels = vessels.filter(v => v._id !== vesselId);
+      if (availableVessels.length === 0) {
+        toast.error('No other vessels available for swap');
+        return;
+      }
+      setSwapForm({ newVesselId: '', swapReason: '', effectiveDate: new Date().toISOString().split('T')[0] });
+      setCrewDetailSection('swap');
+    } else if (action === 'promotion') {
+      setPromotionDate(member.promotionDate ? new Date(member.promotionDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+      setPromotionExtraSalary(member.promotionExtraSalary || '');
+      setPromotedRank(member.promotedRank || member.crew?.rank || '');
+      setCrewDetailSection('promotion');
+    } else if (action === 'createPayroll') {
+      if (!hasPayrollManage) {
+        toast.error('You do not have permission to create payroll profiles');
+        return;
+      }
+      const crewId = member.crew?._id || member.crewId || member.crew;
+      if (!crewId) {
+        toast.error('Crew ID not found');
+        return;
+      }
+      if (payrollCountries.length === 0) {
+        const loadingToast = toast.loading('Loading payroll countries...');
+        try {
+          const response = await getPayrollCountries();
+          const countries = response.data || [];
+          setPayrollCountries(countries);
+          const saudiCountry = countries.find(c => c.code === 'SA');
+          setPayrollFormData({
+            crew: crewId,
+            payrollCountry: saudiCountry?._id || '',
+            nationality: member.crew?.nationality === 'Saudi Arabia' ? 'Saudi' : 'Expat',
+            iqamaNumber: '',
+            passportNumber: member.crew?.documents?.passport?.name || '',
+            iban: '',
+            basicSalary: '',
+            joinDate: member.joiningDate ? new Date(member.joiningDate).toISOString().split('T')[0] : '',
+            terminationDate: member.signOffDate ? new Date(member.signOffDate).toISOString().split('T')[0] : '',
+            eosEligible: true,
+            allowances: []
+          });
+          toast.dismiss(loadingToast);
+          setCrewDetailSection('createPayroll');
+        } catch (error) {
+          console.error('Error fetching payroll countries:', error);
+          toast.dismiss(loadingToast);
+          toast.error('Failed to load payroll countries');
+        }
+      } else {
+        const saudiCountry = payrollCountries.find(c => c.code === 'SA');
+        setPayrollFormData({
+          crew: crewId,
+          payrollCountry: saudiCountry?._id || '',
+          nationality: member.crew?.nationality === 'Saudi Arabia' ? 'Saudi' : 'Expat',
+          iqamaNumber: '',
+          passportNumber: member.crew?.documents?.passport?.name || '',
+          iban: '',
+          basicSalary: '',
+          joinDate: member.joiningDate ? new Date(member.joiningDate).toISOString().split('T')[0] : '',
+          terminationDate: member.signOffDate ? new Date(member.signOffDate).toISOString().split('T')[0] : '',
+          eosEligible: true,
+          allowances: []
+        });
+        setCrewDetailSection('createPayroll');
+      }
+    }
+  };
+
+  const closeActionPanel = () => {
+    setRelieverName('');
+    setRelieverJoiningDate('');
+    setWorkExtendedDate('');
+    setSignOffDate('');
+    setSignOffReason('');
+    setSignOffNote('');
+    setSwapForm({ newVesselId: '', swapReason: '', effectiveDate: new Date().toISOString().split('T')[0] });
+    setPromotionDate('');
+    setPromotionExtraSalary('');
+    setPromotedRank('');
+    setCrewDetailSection('personal');
+  };
+
   const handleSaveSwap = async () => {
     if (!swapForm.newVesselId) {
       toast.error('Please select a vessel');
@@ -1749,13 +1874,17 @@ const VesselCrewList = () => {
       });
 
       toast.success(`Crew swapped successfully`);
-      setShowSwapModal(false);
-      setSwapForm({
-        newVesselId: '',
-        swapReason: '',
-        effectiveDate: new Date().toISOString().split('T')[0]
-      });
-      setSelectedCrew(null);
+      if (showCrewDetailModal) {
+        closeActionPanel();
+      } else {
+        setShowSwapModal(false);
+        setSwapForm({
+          newVesselId: '',
+          swapReason: '',
+          effectiveDate: new Date().toISOString().split('T')[0]
+        });
+        setSelectedCrew(null);
+      }
 
       if (response.data.assignment?.vessel?._id && response.data.assignment.vessel._id !== vesselId) {
         navigate(`/client/my-fleet/vessel/${response.data.assignment.vessel._id}`);
@@ -2153,34 +2282,15 @@ const VesselCrewList = () => {
                           label: 'Action',
                           sortable: false,
                           align: 'right',
-                          render: (value, row) => {
-                            const isReturnee = getSyncedStatusLabel(row) === 'Returnee';
-                            const actions = row.signOffDate ? [
-                              { label: 'View Crew', value: 'viewCrew' },
-                              ...(!isReturnee ? [
-                                { label: 'Flight Request', value: 'createFlight', className: 'text-blue-400 font-medium' },
-                                { label: 'Move to Reliever', value: 'moveToReliever' },
-                                { label: 'Move to Returnees', value: 'moveToReturnees' }
-                              ] : [])
-                            ] : [
-                              { label: 'View Crew', value: 'viewCrew' }
-                            ];
-
-                            return (
-                              <Dropdown
-                                options={actions}
-                                value=""
-                                onChange={(val) => {
-                                  if (val === 'createFlight') {
-                                    handleCreateFlightRequest(row);
-                                  } else {
-                                    handleActionClick(row, val);
-                                  }
-                                }}
-                                placeholder="Select Action"
-                              />
-                            );
-                          }
+                          render: (value, row) => (
+                            <button
+                              type="button"
+                              onClick={() => handleActionClick(row, 'viewCrew')}
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
+                            >
+                              View Crew
+                            </button>
+                          )
                         }
                       ] : showRelieverList ? [
                         // Reliever Crew List Columns (same as active crew)
@@ -2270,12 +2380,13 @@ const VesselCrewList = () => {
                           sortable: false,
                           align: 'right',
                           render: (value, row) => (
-                            <Dropdown
-                              options={[{ label: 'View Crew', value: 'viewCrew' }]}
-                              value=""
-                              onChange={(val) => handleActionClick(row, val)}
-                              placeholder="Select Action"
-                            />
+                            <button
+                              type="button"
+                              onClick={() => handleActionClick(row, 'viewCrew')}
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
+                            >
+                              View Crew
+                            </button>
                           )
                         }
                       ] : shouldUseSignedOffColumns ? [
@@ -2752,42 +2863,15 @@ const VesselCrewList = () => {
                             }
                             // Show action dropdown for all crew members except signed-off crew (unless they're reliever entries)
                             // For "Pending Joining" (Waiting to Onboard) status, show all action options
-                            const getActions = () => {
-                              const isReturnee = getSyncedStatusLabel(member) === 'Returnee';
-                              if (member.signOffDate && !member.isRelieverEntry) {
-                                // For signed-off crew: direct Flight Request button is shown above
-                                // This path shouldn't be reached for signed-off, but just in case:
-                                if (!isReturnee) {
-                                  return [{ label: 'View Crew', value: 'viewCrew' }];
-                                }
-                                return [{ label: 'View Crew', value: 'viewCrew' }];
-                              }
-
-                              const actions = [{ label: 'View Crew', value: 'viewCrew' }];
-                              if (!showReturneesList) {
-                                const crewId = member.crew?._id || member.crewId || member.crew;
-                                const hasProfile = crewPayrollProfiles[crewId];
-                                if (hasPayrollView) {
-                                  if (hasProfile) actions.push({ label: 'View Payroll Profile', value: 'viewPayroll' });
-                                  else if (hasPayrollManage) actions.push({ label: 'Create Payroll Profile', value: 'createPayroll' });
-                                }
-                                actions.push({ label: 'Reliever Name', value: 'relieverName' });
-                                actions.push({ label: 'Work Extended', value: 'workExtended' });
-                                actions.push({ label: 'Promotion', value: 'promotion' });
-                                actions.push({ label: 'Swap', value: 'swap' });
-                                actions.push({ label: 'Sign Off', value: 'signOff' });
-                              }
-                              return actions;
-                            };
-
-                            // For signed-off crew: show direct Flight Request button
+                            // Direct View Crew button (no dropdown)
                             const isReturnee = getSyncedStatusLabel(member) === 'Returnee';
                             if (member.signOffDate && !member.isRelieverEntry) {
                               if (isReturnee) {
                                 return (
                                   <button
+                                    type="button"
                                     onClick={() => handleActionClick(member, 'viewCrew')}
-                                    className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200"
+                                    className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200"
                                   >
                                     View Crew
                                   </button>
@@ -2795,6 +2879,7 @@ const VesselCrewList = () => {
                               }
                               return (
                                 <button
+                                  type="button"
                                   onClick={() => handleCreateFlightRequest(member)}
                                   className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
                                 >
@@ -2802,20 +2887,14 @@ const VesselCrewList = () => {
                                 </button>
                               );
                             }
-
                             return (
-                              <Dropdown
-                                options={getActions()}
-                                value=""
-                                onChange={(val) => {
-                                  if (val === 'createFlight') {
-                                    handleCreateFlightRequest(member);
-                                  } else {
-                                    handleActionClick(member, val);
-                                  }
-                                }}
-                                placeholder="Select Action"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => handleActionClick(member, 'viewCrew')}
+                                className="px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors duration-200 whitespace-nowrap"
+                              >
+                                View Crew
+                              </button>
                             );
                           }
                         }
@@ -3308,7 +3387,7 @@ const VesselCrewList = () => {
         </div>
       )}
 
-      {/* Crew Detail Modal */}
+      {/* Crew Detail Modal - larger size, professional layout */}
       <ViewModal
         isOpen={showCrewDetailModal}
         onClose={() => {
@@ -3316,191 +3395,317 @@ const VesselCrewList = () => {
           setViewedCrewDetails(null);
         }}
         title="Crew Profile"
-        size="xl"
+        size="2xl"
       >
-        <div className="px-4">
+        <div className="px-0">
           {crewDetailLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 min-h-[320px] text-center">
-              <svg className="animate-spin h-12 w-12 text-blue-600" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            <div className="flex flex-col items-center justify-center gap-4 py-20 min-h-[360px] text-center">
+              <svg className="animate-spin h-14 w-14 text-blue-600" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              <p className="text-sm font-medium text-blue-700">Loading crew profile...</p>
+              <p className="text-sm font-medium text-gray-600">Loading crew profile...</p>
             </div>
           ) : viewedCrewDetails ? (
-            <div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Personal Information */}
+            <div className="flex min-h-[560px] max-h-[calc(90vh-8rem)] overflow-hidden">
+              {/* Sidebar - fixed; only content area scrolls */}
+              <nav className="w-56 flex-shrink-0 bg-gray-50 border-r border-gray-200 py-5 pl-5 pr-4 space-y-0.5 overflow-y-auto modal-scroll-light">
+                {viewedCrewDetails.fullName && (
+                  <div className="mb-4 pb-4 border-b border-gray-200">
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Crew Member</p>
+                    <p className="text-sm font-semibold text-gray-900 truncate" title={viewedCrewDetails.fullName}>{viewedCrewDetails.fullName}</p>
+                    {viewedCrewDetails.rank && <p className="text-xs text-gray-500 mt-0.5">{viewedCrewDetails.rank}</p>}
+                  </div>
+                )}
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 mt-2">Sections</p>
+                <button type="button" onClick={() => setCrewDetailSection('personal')} className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${crewDetailSection === 'personal' ? 'bg-blue-600 text-white font-medium shadow-sm' : 'text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200'}`}>Personal Information</button>
+                <button type="button" onClick={() => setCrewDetailSection('bankAccount')} className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${crewDetailSection === 'bankAccount' ? 'bg-blue-600 text-white font-medium shadow-sm' : 'text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200'}`}>Bank Account Details</button>
+                <button type="button" onClick={() => setCrewDetailSection('documents')} className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${crewDetailSection === 'documents' ? 'bg-blue-600 text-white font-medium shadow-sm' : 'text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200'}`}>Available Documents</button>
+                <button type="button" onClick={() => setCrewDetailSection('certificates')} className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${crewDetailSection === 'certificates' ? 'bg-blue-600 text-white font-medium shadow-sm' : 'text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200'}`}>Certificates</button>
+                <button type="button" onClick={() => setCrewDetailSection('seaService')} className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${crewDetailSection === 'seaService' ? 'bg-blue-600 text-white font-medium shadow-sm' : 'text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200'}`}>Sea Service Records</button>
+                {selectedCrew && !showReturneesList && !(selectedCrew.signOffDate && !selectedCrew.isRelieverEntry) && (
+                  <>
+                    <div className="my-4 border-t border-gray-200" />
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Actions</p>
+                    <div className="flex flex-col gap-1.5">
+                      {(() => {
+                        const crewId = selectedCrew.crew?._id || selectedCrew.crewId || selectedCrew.crew;
+                        const hasProfile = crewPayrollProfiles[crewId];
+                        if (hasPayrollView) {
+                          if (hasProfile) {
+                            return (
+                              <button type="button" onClick={() => handleViewCrewPopupAction('viewPayroll')} className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100">View Payroll Profile</button>
+                            );
+                          }
+                          if (hasPayrollManage) {
+                            return (
+                              <button type="button" onClick={() => openActionInPanel('createPayroll')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-100 ${crewDetailSection === 'createPayroll' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-gray-700 bg-gray-50'}`}>Create Payroll Profile</button>
+                            );
+                          }
+                        }
+                        return null;
+                      })()}
+                      <button type="button" onClick={() => openActionInPanel('relieverName')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'relieverName' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'}`}>Reliever Name</button>
+                      <button type="button" onClick={() => openActionInPanel('workExtended')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'workExtended' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'}`}>Work Extended</button>
+                      <button type="button" onClick={() => openActionInPanel('promotion')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'promotion' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'}`}>Promotion</button>
+                      <button type="button" onClick={() => openActionInPanel('swap')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'swap' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'}`}>Swap</button>
+                      <button type="button" onClick={() => openActionInPanel('signOff')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'signOff' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'}`}>Sign Off</button>
+                    </div>
+                  </>
+                )}
+              </nav>
+              {/* Main content: show selected section */}
+              <div className="flex-1 overflow-auto min-w-0 bg-white py-6 px-6 modal-scroll-light">
+                {crewDetailSection === 'personal' && (
+                  <div className="max-w-2xl space-y-8">
+                    {/* Personal Information */}
+                    <div>
+                      <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Personal Information</h4>
+                      <div className="mt-4 space-y-3">
+                        <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Name</span><span className="text-gray-900">{viewedCrewDetails.fullName}</span></div>
+                        <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Rank</span><span className="text-gray-900">{viewedCrewDetails.rank}</span></div>
+                        {viewedCrewDetails.employeePosition && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Employee Position</span><span className="text-gray-900">{viewedCrewDetails.employeePosition}</span></div>}
+                        <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Nationality</span><span className="text-gray-900">{viewedCrewDetails.nationality}</span></div>
+                        {viewedCrewDetails.dateOfBirth && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Date of Birth</span><span className="text-gray-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span></div>}
+                        {viewedCrewDetails.bloodType && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Blood Type</span><span className="text-gray-900">{viewedCrewDetails.bloodType}</span></div>}
+                        {viewedCrewDetails.religion && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Religion</span><span className="text-gray-900">{viewedCrewDetails.religion}</span></div>}
+                        <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Joining Date</span><span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span></div>
+                        {viewedCrewDetails.email && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Email</span><span className="text-gray-900">{viewedCrewDetails.email}</span></div>}
+                        {viewedCrewDetails.phone && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Phone</span><span className="text-gray-900">{viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}</span></div>}
+                      </div>
+                    </div>
+                    {/* Professional Information - inside Personal */}
+                    <div>
+                      <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Professional Information</h4>
+                      <div className="mt-4 space-y-3">
+                        <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Vessel Type</span><span className="text-gray-900">{viewedCrewDetails.preferredVesselType || viewedCrewDetails.vesselType || 'Not specified'}</span></div>
+                        <div className="flex py-2 border-b border-gray-50 items-center gap-2"><span className="font-medium text-gray-500 w-40 shrink-0">Status</span>
+                          <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'bg-green-100 text-green-800' : viewedCrewDetails.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}`}>
+                            {viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'Onboard' : viewedCrewDetails.status || 'Pending'}
+                          </span>
+                        </div>
+                        {viewedCrewDetails.clientCreated && <div className="flex py-2 border-b border-gray-50"><span className="font-medium text-gray-500 w-40 shrink-0">Source</span><span className="text-gray-900">Client Created</span></div>}
+                      </div>
+                      {viewedCrewDetails.seaTimeSummary && <div className="mt-5"><h5 className="text-sm font-medium text-gray-500 mb-2">Experience</h5><p className="text-sm text-gray-900 bg-gray-50 p-4 rounded-lg border border-gray-100">{viewedCrewDetails.seaTimeSummary}</p></div>}
+                      {viewedCrewDetails.additionalNotes && <div className="mt-5"><h5 className="text-sm font-medium text-gray-500 mb-2">Additional Notes</h5><p className="text-sm text-gray-900 bg-gray-50 p-4 rounded-lg border border-gray-100">{viewedCrewDetails.additionalNotes}</p></div>}
+                    </div>
+                    {/* Next of Kin Details - inside Personal */}
+                    <div>
+                      <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Next of Kin Details</h4>
+                      {viewedCrewDetails.nextOfKin ? (
+                        <div className="mt-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Full Name</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.fullName || 'N/A'}</span></div>
+                            <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Relationship</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.relationship || 'N/A'}</span></div>
+                            <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Phone</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.phoneCountryCode || ''} {viewedCrewDetails.nextOfKin.phone || 'N/A'}</span></div>
+                            {viewedCrewDetails.nextOfKin.email && <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Email</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.email}</span></div>}
+                            {viewedCrewDetails.nextOfKin.bloodType && <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Blood Type</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.bloodType}</span></div>}
+                            {viewedCrewDetails.nextOfKin.religion && <div className="flex py-2 border-b border-gray-100"><span className="font-medium text-gray-500 w-36 shrink-0">Religion</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.religion}</span></div>}
+                            <div className="flex py-2 md:col-span-2"><span className="font-medium text-gray-500 w-36 shrink-0">Address</span><span className="text-gray-900">{viewedCrewDetails.nextOfKin.address || 'N/A'}</span></div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="mt-4 text-sm text-gray-500">No next of kin details available.</p>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Uniform Details</h4>
+                      {viewedCrewDetails.uniformDetails ? (
+                        <div className="mt-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100"><span className="font-medium text-gray-500 shrink-0">Coverall/Boiler suit - size</span><span className="text-gray-900 text-right">{viewedCrewDetails.uniformDetails.coverallSize || 'N/A'}</span></div>
+                            <div className="flex justify-between items-center py-2 border-b border-gray-100"><span className="font-medium text-gray-500 shrink-0">Shoe size</span><span className="text-gray-900 text-right">{viewedCrewDetails.uniformDetails.shoeSize || 'N/A'}</span></div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="mt-4 text-sm text-gray-500">No uniform details available.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {/* Action forms – right side (no popup) */}
+                {crewDetailSection === 'relieverName' && selectedCrew && (
+                  <div className="max-w-xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Reliever Name</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1"><span className="font-medium">Crew Member:</span> {selectedCrew.crewName}</p>
+                        <p className="text-sm text-gray-600"><span className="font-medium">Rank:</span> {selectedCrew.rank}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Select Reliever Crew *</label>
+                        <select value={relieverName} onChange={(e) => setRelieverName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700" autoFocus>
+                          <option value="">Select a reliever crew member</option>
+                          {relieverCrew.length > 0 && <optgroup label="Reliever Crew">{relieverCrew.filter((r) => isRelieverOptionAvailable(r)).map((reliever) => (<option key={`reliever-${reliever.crewId || reliever._id}`} value={`${getFleetCrewId(reliever)}::${reliever.crewName || reliever.crew?.fullName || 'N/A'}`}>{reliever.crewName || reliever.crew?.fullName || 'N/A'}{reliever.rank && reliever.rank !== 'N/A' ? ` - ${reliever.rank}` : ''}{reliever.nationality && reliever.nationality !== 'N/A' ? ` (${reliever.nationality})` : ''}</option>))}</optgroup>}
+                          {returneesCrew.length > 0 && <optgroup label="Returnees Crew">{returneesCrew.filter((r) => isRelieverOptionAvailable(r)).map((returnee) => (<option key={`returnee-${returnee.crewId || returnee._id}`} value={`${getFleetCrewId(returnee)}::${returnee.crewName || returnee.crew?.fullName || 'N/A'}`}>{returnee.crewName || returnee.crew?.fullName || 'N/A'}{returnee.rank && returnee.rank !== 'N/A' ? ` - ${returnee.rank}` : ''}{returnee.nationality && returnee.nationality !== 'N/A' ? ` (${returnee.nationality})` : ''}</option>))}</optgroup>}
+                          {relieverCrew.length === 0 && returneesCrew.length === 0 && <option value="" disabled>No reliever or returnee crew available</option>}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Joining Date *</label>
+                        <input type="date" value={relieverJoiningDate} onChange={(e) => setRelieverJoiningDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700" required />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-3 mt-6">
+                      <button type="button" onClick={closeActionPanel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                      <button type="button" onClick={handleSaveReliever} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Save</button>
+                    </div>
+                  </div>
+                )}
+                {crewDetailSection === 'workExtended' && selectedCrew && (
+                  <div className="max-w-xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Work Extended</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1"><span className="font-medium">Crew Member:</span> {selectedCrew.crewName}</p>
+                        <p className="text-sm text-gray-600"><span className="font-medium">Rank:</span> {selectedCrew.rank}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Work Extended Date *</label>
+                        <input type="date" value={workExtendedDate} onChange={(e) => setWorkExtendedDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" autoFocus />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-3 mt-6">
+                      <button type="button" onClick={closeActionPanel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                      <button type="button" onClick={handleSaveWorkExtended} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Save</button>
+                    </div>
+                  </div>
+                )}
+                {crewDetailSection === 'signOff' && selectedCrew && (
+                  <div className="max-w-xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Sign Off</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1"><span className="font-medium">Crew Member:</span> {selectedCrew.crewName}</p>
+                        <p className="text-sm text-gray-600"><span className="font-medium">Rank:</span> {selectedCrew.rank}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Sign Off Date *</label>
+                        <input type="date" value={signOffDate} onChange={(e) => setSignOffDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" autoFocus />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Reason of Sign Off *</label>
+                        <select value={signOffReason} onChange={(e) => setSignOffReason(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700">
+                          <option value="">Select reason</option>
+                          <option value="Leave">Leave</option>
+                          <option value="Vacation">Vacation</option>
+                          <option value="Contract Completed">Contract Completed</option>
+                          <option value="Terminated from Work">Terminated from Work</option>
+                          <option value="Medical Leave">Medical Leave</option>
+                          <option value="Others">Others</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
+                        <textarea value={signOffNote} onChange={(e) => setSignOffNote(e.target.value)} rows={3} placeholder="Add any additional notes..." className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none" />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-3 mt-6">
+                      <button type="button" onClick={closeActionPanel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                      <button type="button" onClick={handleSaveSignOff} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Save</button>
+                    </div>
+                  </div>
+                )}
+                {crewDetailSection === 'swap' && selectedCrew && (
+                  <div className="max-w-xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Swap Crew</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1"><span className="font-medium">Crew Member:</span> {selectedCrew.crewName}</p>
+                        <p className="text-sm text-gray-600"><span className="font-medium">Rank:</span> {selectedCrew.rank}</p>
+                        <p className="text-sm text-gray-600"><span className="font-medium">Current Vessel:</span> {vessel?.name || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">New Vessel *</label>
+                        <select value={swapForm.newVesselId} onChange={(e) => setSwapForm({ ...swapForm, newVesselId: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700">
+                          <option value="">Select vessel</option>
+                          {vessels.filter(v => v._id !== vesselId).map(v => (<option key={v._id} value={v._id}>{v.name}{v.vesselId ? ` (${v.vesselId})` : ''}</option>))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Effective Date *</label>
+                        <input type="date" value={swapForm.effectiveDate} onChange={(e) => setSwapForm({ ...swapForm, effectiveDate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Swap Reason (Optional)</label>
+                        <textarea value={swapForm.swapReason} onChange={(e) => setSwapForm({ ...swapForm, swapReason: e.target.value })} placeholder="Enter reason for swap" rows={3} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-3 mt-6">
+                      <button type="button" onClick={closeActionPanel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                      <button type="button" onClick={handleSaveSwap} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Swap</button>
+                    </div>
+                  </div>
+                )}
+                {crewDetailSection === 'promotion' && selectedCrew && (
+                  <div className="max-w-xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Promotion</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Crew Name</label>
+                        <input type="text" value={selectedCrew.crewName || selectedCrew.crew?.fullName || ''} disabled className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Promotion Date *</label>
+                        <input type="date" value={promotionDate} onChange={(e) => setPromotionDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Promoted Rank *</label>
+                        <select value={promotedRank} onChange={(e) => setPromotedRank(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-700">
+                          <option value="">Select rank</option>
+                          <option value="Master (Captain)">Master (Captain)</option>
+                          <option value="Chief Engineer">Chief Engineer</option>
+                          <option value="Chief Officer">Chief Officer</option>
+                          <option value="Second Engineer">Second Engineer</option>
+                          <option value="Second Officer">Second Officer</option>
+                          <option value="Third Engineer">Third Engineer</option>
+                          <option value="Third Officer">Third Officer</option>
+                          <option value="Bosun">Bosun</option>
+                          <option value="AB (Able Seaman)">AB (Able Seaman)</option>
+                          <option value="Oiler">Oiler</option>
+                          <option value="Fitter">Fitter</option>
+                          <option value="Welder">Welder</option>
+                          <option value="Deck Cadet">Deck Cadet</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Extra Salary (Amount) *</label>
+                        <input type="number" value={promotionExtraSalary} onChange={(e) => setPromotionExtraSalary(e.target.value)} placeholder="Enter extra salary amount" min="0" step="0.01" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
+                        <p className="text-xs text-gray-500 mt-1">This amount will be added to the payslip</p>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-3 mt-6">
+                      <button type="button" onClick={closeActionPanel} className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+                      <button type="button" onClick={handleSavePromotion} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">Save Promotion</button>
+                    </div>
+                  </div>
+                )}
+                {crewDetailSection === 'createPayroll' && selectedCrew && payrollFormData.crew && (
+                  <div className="max-w-2xl rounded-xl border border-gray-200 bg-gray-50/50 p-6 shadow-sm">
+                    <h4 className="text-base font-semibold text-gray-900 mb-1 pb-3 border-b border-gray-200">Create Payroll Profile</h4>
+                    <EmployeeProfileForm
+                      profile={payrollFormData}
+                      onSubmit={async (data) => {
+                        try {
+                          if (userType === 'client') await createClientPayrollProfile(data);
+                          else await createPayrollProfile(data);
+                          toast.success('Payroll profile created successfully');
+                          closeActionPanel();
+                          await fetchCrewList();
+                        } catch (error) {
+                          console.error('Error creating payroll profile:', error);
+                          const errorMessage = error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Failed to create payroll profile';
+                          toast.error(errorMessage);
+                        }
+                      }}
+                      onCancel={closeActionPanel}
+                    />
+                  </div>
+                )}
+                {crewDetailSection === 'certificates' && (
                 <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Personal Information</h4>
-                  <div className="space-y-2">
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Name:</span>
-                      <span className="text-gray-900">{viewedCrewDetails.fullName}</span>
-                    </div>
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Rank:</span>
-                      <span className="text-gray-900">{viewedCrewDetails.rank}</span>
-                    </div>
-                    {viewedCrewDetails.employeePosition && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Employee Position:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.employeePosition}</span>
-                      </div>
-                    )}
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Nationality:</span>
-                      <span className="text-gray-900">{viewedCrewDetails.nationality}</span>
-                    </div>
-                    {viewedCrewDetails.dateOfBirth && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Date of Birth:</span>
-                        <span className="text-gray-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span>
-                      </div>
-                    )}
-                    {viewedCrewDetails.bloodType && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Blood Type:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.bloodType}</span>
-                      </div>
-                    )}
-                    {viewedCrewDetails.religion && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Religion:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.religion}</span>
-                      </div>
-                    )}
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Joining Date:</span>
-                      <span className="text-gray-900">{formatDate(viewedCrewDetails.availabilityDate)}</span>
-                    </div>
-                    {viewedCrewDetails.email && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Email:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.email}</span>
-                      </div>
-                    )}
-                    {viewedCrewDetails.phone && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Phone:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Professional Information */}
-                <div>
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Professional Information</h4>
-                  <div className="space-y-2">
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Vessel Type:</span>
-                      <span className="text-gray-900">{viewedCrewDetails.preferredVesselType || viewedCrewDetails.vesselType || 'Not specified'}</span>
-                    </div>
-                    <div className="flex">
-                      <span className="font-medium text-gray-700 w-32">Status:</span>
-                      <span className={`px-2 py-1 text-xs rounded-full ${viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'bg-green-100 text-green-800' :
-                        viewedCrewDetails.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                        {viewedCrewDetails.status === 'approved' || viewedCrewDetails.status === 'onboarded' ? 'Onboard' :
-                          viewedCrewDetails.status || 'Pending'}
-                      </span>
-                    </div>
-                    {viewedCrewDetails.clientCreated && (
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-32">Source:</span>
-                        <span className="text-gray-900">Client Created</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {viewedCrewDetails.seaTimeSummary && (
-                    <div className="mt-4">
-                      <h5 className="font-medium text-gray-700 mb-2">Experience:</h5>
-                      <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.seaTimeSummary}</p>
-                    </div>
-                  )}
-
-                  {viewedCrewDetails.additionalNotes && (
-                    <div className="mt-4">
-                      <h5 className="font-medium text-gray-700 mb-2">Additional Notes:</h5>
-                      <p className="text-sm text-gray-900 bg-gray-50 p-3 rounded">{viewedCrewDetails.additionalNotes}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Next of Kin Details */}
-              {viewedCrewDetails.nextOfKin && (
-                <div className="mt-6 px-5">
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Next of Kin Details</h4>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-40">Full Name:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.fullName || 'N/A'}</span>
-                      </div>
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-40">Relationship:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.relationship || 'N/A'}</span>
-                      </div>
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-40">Phone:</span>
-                        <span className="text-gray-900">
-                          {viewedCrewDetails.nextOfKin.phoneCountryCode || ''} {viewedCrewDetails.nextOfKin.phone || 'N/A'}
-                        </span>
-                      </div>
-                      {viewedCrewDetails.nextOfKin.email && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Email:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.email}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.nextOfKin.bloodType && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Blood Type:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.bloodType}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.nextOfKin.religion && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Religion:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.nextOfKin.religion}</span>
-                        </div>
-                      )}
-                      <div className="flex md:col-span-2">
-                        <span className="font-medium text-gray-700 w-40">Address:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.nextOfKin.address || 'N/A'}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Uniform Details */}
-              {viewedCrewDetails.uniformDetails && (
-                <div className="mt-6 px-5">
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Uniform Details</h4>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-40">Coverall/Boiler suit - size:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.uniformDetails.coverallSize || 'N/A'}</span>
-                      </div>
-                      <div className="flex">
-                        <span className="font-medium text-gray-700 w-40">Shoe size:</span>
-                        <span className="text-gray-900">{viewedCrewDetails.uniformDetails.shoeSize || 'N/A'}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Certifications */}
-              {viewedCrewDetails.certifications && (
-                <div className="mt-6 px-5">
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Certifications</h4>
+                  <h4 className="text-md font-semibold text-gray-900 mb-3">Certificates</h4>
+                  {viewedCrewDetails.certifications && Object.keys(viewedCrewDetails.certifications).length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {Object.entries(viewedCrewDetails.certifications).map(([certType, cert]) => {
                       if (!cert || (!cert.issueDate && !cert.expiryDate)) return null;
@@ -3533,52 +3738,31 @@ const VesselCrewList = () => {
                       );
                     })}
                   </div>
+                  ) : (
+                    <p className="text-sm text-gray-500">No certificates available.</p>
+                  )}
                 </div>
-              )}
-
-              {/* Bank Account Details */}
-              {viewedCrewDetails.bankAccount && (
-                <div className="mt-6 px-5">
-                  <h4 className="text-md font-semibold text-gray-900 mb-3">Bank Account Details</h4>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {viewedCrewDetails.bankAccount.holderName && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Account Holder Name:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span>
+                )}
+                {crewDetailSection === 'bankAccount' && (
+                  <div>
+                    <h4 className="text-md font-semibold text-gray-900 mb-3">Bank Account Details</h4>
+                    {viewedCrewDetails.bankAccount ? (
+                      <div className="bg-gray-50 p-4 rounded-lg">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {viewedCrewDetails.bankAccount.holderName && <div className="flex"><span className="font-medium text-gray-700 w-40">Account Holder Name:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span></div>}
+                          {viewedCrewDetails.bankAccount.accountNumber && <div className="flex"><span className="font-medium text-gray-700 w-40">Account Number:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span></div>}
+                          {viewedCrewDetails.bankAccount.swiftCode && <div className="flex"><span className="font-medium text-gray-700 w-40">Swift Code:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span></div>}
+                          {viewedCrewDetails.bankAccount.bankName && <div className="flex"><span className="font-medium text-gray-700 w-40">Bank Name:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span></div>}
+                          {viewedCrewDetails.bankAccount.bankAddress && <div className="flex md:col-span-2"><span className="font-medium text-gray-700 w-40">Bank Address:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span></div>}
                         </div>
-                      )}
-                      {viewedCrewDetails.bankAccount.accountNumber && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Account Number:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.bankAccount.swiftCode && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Swift Code:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.bankAccount.bankName && (
-                        <div className="flex">
-                          <span className="font-medium text-gray-700 w-40">Bank Name:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span>
-                        </div>
-                      )}
-                      {viewedCrewDetails.bankAccount.bankAddress && (
-                        <div className="flex md:col-span-2">
-                          <span className="font-medium text-gray-700 w-40">Bank Address:</span>
-                          <span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span>
-                        </div>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">No bank account details available.</p>
+                    )}
                   </div>
-                </div>
-              )}
-
-              {/* Documents Section - Always show */}
-              <div className="mt-6 px-5">
+                )}
+                {crewDetailSection === 'documents' && (
+              <div>
                 <h4 className="text-md font-semibold text-gray-900 mb-4">Available Documents</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {viewedCrewDetails.documents && Object.keys(viewedCrewDetails.documents).length > 0 ? (
@@ -3726,9 +3910,10 @@ const VesselCrewList = () => {
                   )}
                 </div>
               </div>
+                )}
 
-              {/* Sea Service Records Section */}
-              <div className="mt-6 px-5">
+                {crewDetailSection === 'seaService' && (
+              <div>
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="text-md font-semibold text-gray-900">Sea Service Records</h4>
                   <button
@@ -3846,9 +4031,10 @@ const VesselCrewList = () => {
                   </div>
                 )}
               </div>
+                )}
 
-              {/* Update Button */}
-              <div className="mt-6 px-5 pb-4 border-t pt-4">
+              {/* Update Button - show in all sections */}
+              <div className="mt-8 pt-6 border-t border-gray-200">
                 <button
                   onClick={async () => {
                     try {
@@ -3871,6 +4057,7 @@ const VesselCrewList = () => {
                   </svg>
                   Update Crew Details
                 </button>
+              </div>
               </div>
             </div>
           ) : (
