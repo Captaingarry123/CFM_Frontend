@@ -120,6 +120,20 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
+/* Dashboard vessel map widget */
+#admin-dashboard-vessel-map {
+    border-radius: 0 0 1rem 1rem;
+}
+#admin-dashboard-vessel-map .leaflet-container {
+    border-radius: 0 0 1rem 1rem;
+    font-family: inherit;
+}
+.vessel-marker-dash {
+    margin: 0;
+    background: transparent !important;
+    border: none !important;
+}
+
 /* Section Header */
 .section-title-premium {
     font-size: 1.125rem;

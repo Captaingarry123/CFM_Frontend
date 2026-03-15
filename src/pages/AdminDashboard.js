@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../utils/api';
@@ -43,7 +43,8 @@ import {
   Mail,
   Phone,
   MapPin,
-  ChevronRight
+  ChevronRight,
+  RefreshCw
 } from 'lucide-react';
 
 const AdminDashboardContent = () => {
@@ -82,6 +83,13 @@ const AdminDashboardContent = () => {
   });
   const [screeningLoading, setScreeningLoading] = useState(false);
 
+  // Vessel live map (dashboard widget)
+  const [vesselLocationsDashboard, setVesselLocationsDashboard] = useState([]);
+  const [mapLoadedDashboard, setMapLoadedDashboard] = useState(false);
+  const [vesselMapLoading, setVesselMapLoading] = useState(false);
+  const dashboardMapRef = useRef(null);
+  const dashboardMarkersRef = useRef([]);
+
   useEffect(() => {
     if (user) {
       console.log('User authenticated:', user);
@@ -98,6 +106,116 @@ const AdminDashboardContent = () => {
       fetchScreeningData();
     }
   }, [activeTab]);
+
+  // Load Leaflet for dashboard vessel map
+  useEffect(() => {
+    if (window.L) {
+      setMapLoadedDashboard(true);
+      return;
+    }
+    const existingScript = document.querySelector('script[src*="leaflet"]');
+    if (existingScript) {
+      const checkInterval = setInterval(() => {
+        if (window.L) {
+          clearInterval(checkInterval);
+          setMapLoadedDashboard(true);
+        }
+      }, 100);
+      return () => clearInterval(checkInterval);
+    }
+    const existingLink = document.querySelector('link[href*="leaflet"]');
+    if (!existingLink) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
+    }
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.async = true;
+    script.onload = () => {
+      setTimeout(() => {
+        if (window.L) setMapLoadedDashboard(true);
+      }, 100);
+    };
+    document.head.appendChild(script);
+  }, []);
+
+  const fetchVesselLocationsDashboard = async () => {
+    try {
+      setVesselMapLoading(true);
+      const response = await api.get('/admin/vessels/locations');
+      setVesselLocationsDashboard(response.data.locations || []);
+    } catch (err) {
+      console.error('Dashboard vessel locations:', err);
+      setVesselLocationsDashboard([]);
+    } finally {
+      setVesselMapLoading(false);
+    }
+  };
+
+  // Fetch vessel locations when on overview
+  useEffect(() => {
+    if (user && activeTab === 'overview') {
+      fetchVesselLocationsDashboard();
+    }
+  }, [user, activeTab]);
+
+  // Live reminders polling when on overview
+  useEffect(() => {
+    if (activeTab !== 'overview' || !user) return;
+    const interval = setInterval(() => {
+      fetchReminders();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [activeTab, user]);
+
+  // Init dashboard vessel map when Leaflet + container ready
+  useEffect(() => {
+    if (activeTab !== 'overview' || !mapLoadedDashboard || !window.L) return;
+    const el = document.getElementById('admin-dashboard-vessel-map');
+    if (!el) return;
+    const timer = setTimeout(() => {
+      const mapContainer = document.getElementById('admin-dashboard-vessel-map');
+      if (!mapContainer) return;
+      if (dashboardMapRef.current) {
+        dashboardMapRef.current.remove();
+        dashboardMapRef.current = null;
+      }
+      dashboardMarkersRef.current.forEach(m => { if (m) m.remove(); });
+      dashboardMarkersRef.current = [];
+      let center = [20, 78];
+      let zoom = 4;
+      if (vesselLocationsDashboard.length > 0) {
+        const avgLat = vesselLocationsDashboard.reduce((s, loc) => s + loc.latitude, 0) / vesselLocationsDashboard.length;
+        const avgLng = vesselLocationsDashboard.reduce((s, loc) => s + loc.longitude, 0) / vesselLocationsDashboard.length;
+        center = [avgLat, avgLng];
+        zoom = vesselLocationsDashboard.length === 1 ? 10 : 5;
+      }
+      const map = window.L.map(mapContainer, { center, zoom });
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+      dashboardMapRef.current = map;
+      vesselLocationsDashboard.forEach((loc) => {
+        const icon = window.L.divIcon({
+          className: 'vessel-marker-dash',
+          html: '<div style="background:#3B82F6;width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        const marker = window.L.marker([loc.latitude, loc.longitude], { icon }).addTo(map);
+        const popup = `<div style="padding:6px;min-width:160px;"><strong>${loc.vesselName || 'Vessel'}</strong><br/><span style="font-size:12px;color:#6b7280">${loc.clientName || ''}</span><br/><span style="font-size:11px">${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}</span></div>`;
+        marker.bindPopup(popup);
+        dashboardMarkersRef.current.push(marker);
+      });
+      if (vesselLocationsDashboard.length > 1) {
+        const bounds = vesselLocationsDashboard.map(l => [l.latitude, l.longitude]);
+        map.fitBounds(bounds, { padding: [20, 20] });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, mapLoadedDashboard, vesselLocationsDashboard]);
 
   // Handle URL parameters for tabs
   useEffect(() => {
@@ -143,10 +261,11 @@ const AdminDashboardContent = () => {
     }
   };
 
+  // Same API as Reminders Management – dashboard stays in sync and live
   const fetchReminders = async () => {
     try {
-      const response = await api.get('/admin/reminders?status=pending');
-      setReminders(response.data);
+      const response = await api.get('/admin/reminders');
+      setReminders(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error('Error fetching reminders:', error);
       if (error.response?.status === 401) {
@@ -356,6 +475,132 @@ const AdminDashboardContent = () => {
                 </button>
               </div>
             </div>
+
+            {/* Two columns: Vessel Live Map | Live Reminders */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              {/* Left: Vessel Live Map */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="section-title-premium text-base flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-blue-600" />
+                    Vessel Live Map
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded">Live</span>
+                    <button
+                      type="button"
+                      onClick={fetchVesselLocationsDashboard}
+                      disabled={vesselMapLoading}
+                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+                      title="Refresh locations"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${vesselMapLoading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/admin/vessel-locations')}
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                    >
+                      Full map →
+                    </button>
+                  </div>
+                </div>
+                <div className="relative" style={{ minHeight: '320px' }}>
+                  <div
+                    id="admin-dashboard-vessel-map"
+                    className="w-full h-[320px] bg-slate-100 rounded-b-2xl"
+                    style={{ minHeight: '320px' }}
+                  />
+                  {vesselMapLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-b-2xl">
+                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-500 border-t-transparent" />
+                    </div>
+                  )}
+                  {!vesselMapLoading && vesselLocationsDashboard.length === 0 && mapLoadedDashboard && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/95 rounded-b-2xl text-slate-500 text-sm">
+                      <Ship className="h-10 w-10 mb-2 opacity-60" />
+                      <p>No vessel locations yet</p>
+                      <p className="text-xs mt-1">Locations appear when vessel users log in</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right: Live Reminders */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="section-title-premium text-base flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-amber-500" />
+                    Live Reminders
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded">Live</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowReminderModal(true)}
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                    >
+                      + Add
+                    </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate('/admin/reminders')}
+                      className="text-xs text-slate-500 hover:text-slate-700"
+                    >
+                      View all →
+                    </button>
+                  </div>
+                </div>
+                <div className="p-4" style={{ minHeight: '320px' }}>
+                  {(reminders.filter(r => r.status === 'pending')).length > 0 ? (
+                    <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-slate-100">
+                      {reminders.filter(r => r.status === 'pending').slice(0, 8).map((reminder) => (
+                        <div
+                          key={reminder._id}
+                          className={`p-3 rounded-xl border text-left ${
+                            reminder.priority === 'urgent' ? 'border-red-200 bg-red-50' :
+                            reminder.priority === 'high' ? 'border-orange-200 bg-orange-50' :
+                            'border-slate-200 bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex justify-between items-start gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-slate-900 text-sm truncate">{reminder.title}</p>
+                              {reminder.description && (
+                                <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{reminder.description}</p>
+                              )}
+                              <p className="text-xs text-slate-500 mt-1">
+                                Due: {new Date(reminder.dueDate).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCompleteReminder(reminder._id)}
+                              className="flex-shrink-0 p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-100"
+                              title="Mark complete"
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-[280px] text-slate-500 text-sm">
+                      <Clock className="h-12 w-12 mb-3 opacity-50" />
+                      <p>No pending reminders</p>
+                      <button
+                        type="button"
+                        onClick={() => setShowReminderModal(true)}
+                        className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+                      >
+                        + Add reminder
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -472,7 +717,7 @@ const AdminDashboardContent = () => {
         {activeTab === 'reminders' && (
           <Card padding={false}>
             <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-medium text-gray-900">Internal Reminders</h3>
+              <h3 className="text-lg font-medium text-gray-900">Internal Reminders (live – same as Reminders Management)</h3>
               <button
                 onClick={() => setShowReminderModal(true)}
                 className="text-primary-600 hover:text-primary-500 text-sm font-medium"
@@ -491,18 +736,29 @@ const AdminDashboardContent = () => {
                     }`}>
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900 text-sm">{reminder.title}</p>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-gray-900 text-sm">{reminder.title}</p>
+                            <span className={`px-2 py-0.5 text-xs rounded-full ${
+                              reminder.status === 'completed' ? 'bg-green-100 text-green-800' :
+                              reminder.status === 'cancelled' ? 'bg-gray-100 text-gray-600' :
+                              'bg-amber-100 text-amber-800'
+                            }`}>
+                              {reminder.status || 'pending'}
+                            </span>
+                          </div>
                           <p className="text-xs text-gray-600 mt-1">{reminder.description}</p>
                           <p className="text-xs text-gray-500 mt-1">
                             Due: {new Date(reminder.dueDate).toLocaleDateString()}
                           </p>
                         </div>
-                        <button
-                          onClick={() => handleCompleteReminder(reminder._id)}
-                          className="ml-2 text-green-600 hover:text-green-800 text-xs"
-                        >
-                          ✓
-                        </button>
+                        {reminder.status === 'pending' && (
+                          <button
+                            onClick={() => handleCompleteReminder(reminder._id)}
+                            className="ml-2 text-green-600 hover:text-green-800 text-xs font-medium"
+                          >
+                            ✓ Complete
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -510,8 +766,8 @@ const AdminDashboardContent = () => {
               ) : (
                 <div className="text-center py-8">
                   <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500 text-lg mb-2">No pending reminders</p>
-                  <p className="text-gray-400 text-sm">Create reminders to track important tasks and deadlines</p>
+                  <p className="text-gray-500 text-lg mb-2">No reminders</p>
+                  <p className="text-gray-400 text-sm">Create reminders in Reminders Management or here – they stay in sync and live on dashboard</p>
                 </div>
               )}
             </div>
@@ -520,7 +776,7 @@ const AdminDashboardContent = () => {
                 onClick={() => navigate('/admin/reminders')}
                 className="text-primary-600 hover:text-primary-500 font-medium"
               >
-                View all reminders →
+                Open Reminders Management →
               </button>
             </div>
           </Card>
