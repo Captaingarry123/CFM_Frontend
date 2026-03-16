@@ -31,6 +31,7 @@ const PageLayout = ({
   const getProfilePath = () => {
     const path = location.pathname || '';
     if (path.startsWith('/client')) return '/client/profile';
+    if (path.startsWith('/operation')) return '/operation/profile';
     if (path.startsWith('/admin')) return '/admin/profile';
     if (path.startsWith('/vessel')) return '/vessel/profile';
     return null;

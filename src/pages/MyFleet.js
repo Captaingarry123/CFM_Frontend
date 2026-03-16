@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import PageLayout from '../components/PageLayout';
@@ -166,7 +167,8 @@ const isActiveInVesselMember = (member = {}) => {
 };
 
 const MyFleet = () => {
-  const { user, logout } = useAuth();
+  const { user, userType, logout } = useAuth();
+  const { basePath = '/client', Sidebar = ClientSidebar } = usePortal();
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const [vessels, setVessels] = useState([]);
@@ -359,26 +361,25 @@ const MyFleet = () => {
   };
 
   const handleViewCrew = (vesselId, filter = null) => {
-    console.log('View Crew clicked for vessel:', vesselId, 'filter:', filter);
     if (!vesselId) {
       toast.error('Vessel ID is missing');
       return;
     }
     const url = filter
-      ? `/client/my-fleet/vessel/${vesselId}?filter=${filter}`
-      : `/client/my-fleet/vessel/${vesselId}`;
+      ? `${basePath}/my-fleet/vessel/${vesselId}?filter=${filter}`
+      : `${basePath}/my-fleet/vessel/${vesselId}`;
     navigate(url);
   };
 
   const handleStatCardClick = (filter) => {
-    navigate(`/client/my-fleet/vessel/all?filter=${filter}`);
+    navigate(`${basePath}/my-fleet/vessel/all?filter=${filter}`);
   };
 
 
 
   return (
     <PageLayout
-      sidebarComponent={ClientSidebar}
+      sidebarComponent={Sidebar}
       sidebarProps={{
         sidebarOpen,
         setSidebarOpen,
@@ -396,16 +397,16 @@ const MyFleet = () => {
             />
             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">My Fleet</h1>
           </div>
-          <button
-            onClick={() => {
-              navigate('/client/crew/register');
-            }}
-            className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
-          >
-            <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span className="hidden sm:inline">Add New Crew</span>
-            <span className="sm:hidden">Add</span>
-          </button>
+          {userType !== 'operation' && (
+            <button
+              onClick={() => navigate(`${basePath}/crew/register`)}
+              className="px-3 sm:px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-1 sm:gap-2 text-sm sm:text-base transition-colors"
+            >
+              <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span className="hidden sm:inline">Add New Crew</span>
+              <span className="sm:hidden">Add</span>
+            </button>
+          )}
         </div>
       }
     >
@@ -415,7 +416,7 @@ const MyFleet = () => {
           {/* Total Crew Card */}
           <button
             onClick={() => {
-              navigate(`/client/my-fleet/vessel/all?filter=all`);
+              navigate(`${basePath}/my-fleet/vessel/all?filter=all`);
             }}
             className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-lg"
           >
@@ -439,7 +440,7 @@ const MyFleet = () => {
           {/* Onboard Crew Card */}
           <button
             onClick={() => {
-              navigate(`/client/my-fleet/vessel/all?filter=onboard`);
+              navigate(`${basePath}/my-fleet/vessel/all?filter=onboard`);
             }}
             className="w-full text-left focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-lg"
           >

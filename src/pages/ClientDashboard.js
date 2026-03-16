@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import { usePortal } from '../contexts/PortalContext';
 import PageLayout from '../components/PageLayout';
 import {
   Ship,
@@ -32,6 +33,7 @@ const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const { basePath = '/client', Sidebar = ClientSidebar } = usePortal();
   const [dashboardData, setDashboardData] = useState({
     availableCrewCount: 0,
     shortlistedCount: 0,
@@ -148,7 +150,7 @@ const ClientDashboardContent = () => {
       iconColor: '#2563eb',
       valueColor: '#1e40af',
       hoverBorder: '#93c5fd',
-      path: '/client/portal'
+      path: `${basePath}/portal`
     },
     {
       label: 'Shortlisted',
@@ -160,7 +162,7 @@ const ClientDashboardContent = () => {
       iconColor: '#db2777',
       valueColor: '#9d174d',
       hoverBorder: '#f9a8d4',
-      path: '/client/portal?tab=shortlisted'
+      path: `${basePath}/portal?tab=shortlisted`
     },
     {
       label: 'Total Requests',
@@ -172,7 +174,7 @@ const ClientDashboardContent = () => {
       iconColor: '#d97706',
       valueColor: '#92400e',
       hoverBorder: '#fcd34d',
-      path: '/client/requests'
+      path: `${basePath}/requests`
     },
     {
       label: 'Approved',
@@ -184,13 +186,13 @@ const ClientDashboardContent = () => {
       iconColor: '#059669',
       valueColor: '#065f46',
       hoverBorder: '#6ee7b7',
-      path: '/client/requests?status=approved'
+      path: `${basePath}/requests?status=approved`
     }
   ];
 
   return (
     <PageLayout
-      sidebarComponent={ClientSidebar}
+      sidebarComponent={Sidebar}
       sidebarProps={{
         sidebarOpen,
         setSidebarOpen,
@@ -385,7 +387,7 @@ const ClientDashboardContent = () => {
             <div className="space-y-3">
               {/* Browse Crew */}
               <button
-                onClick={() => navigate('/client/portal')}
+                onClick={() => navigate(`${basePath}/portal`)}
                 className="w-full"
                 style={{
                   display: 'flex',
@@ -430,7 +432,7 @@ const ClientDashboardContent = () => {
 
               {/* View Shortlisted */}
               <button
-                onClick={() => navigate('/client/portal?tab=shortlisted')}
+                onClick={() => navigate(`${basePath}/portal?tab=shortlisted`)}
                 className="w-full"
                 style={{
                   display: 'flex',
@@ -475,7 +477,7 @@ const ClientDashboardContent = () => {
 
               {/* My Requests */}
               <button
-                onClick={() => navigate('/client/requests')}
+                onClick={() => navigate(`${basePath}/requests`)}
                 className="w-full"
                 style={{
                   display: 'flex',
@@ -520,7 +522,7 @@ const ClientDashboardContent = () => {
 
               {/* My Fleet */}
               <button
-                onClick={() => navigate('/client/my-fleet')}
+                onClick={() => navigate(`${basePath}/my-fleet`)}
                 className="w-full"
                 style={{
                   display: 'flex',
@@ -592,7 +594,7 @@ const ClientDashboardContent = () => {
               <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Recent Requests</h3>
             </div>
             <button
-              onClick={() => navigate('/client/requests')}
+              onClick={() => navigate(`${basePath}/requests`)}
               style={{
                 fontSize: '13px',
                 fontWeight: '500',
@@ -635,7 +637,7 @@ const ClientDashboardContent = () => {
                   return (
                     <div
                       key={request._id || index}
-                      onClick={() => navigate(`/client/requests?requestId=${request._id}`)}
+                      onClick={() => navigate(`${basePath}/requests?requestId=${request._id}`)}
                       style={{
                         display: 'grid',
                         gridTemplateColumns: '2fr 1fr 1fr',
@@ -706,7 +708,7 @@ const ClientDashboardContent = () => {
                   Start browsing crew to make your first request
                 </p>
                 <button
-                  onClick={() => navigate('/client/portal')}
+                  onClick={() => navigate(`${basePath}/portal`)}
                   style={{
                     background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
                     color: '#ffffff',

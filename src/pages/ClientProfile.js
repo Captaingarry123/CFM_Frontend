@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { User, Camera } from 'lucide-react';
 import PageLayout from '../components/PageLayout';
 import ClientSidebar from '../components/ClientSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import './vessel/DailyCrewList.css';
 
 const ClientProfile = () => {
@@ -47,13 +48,15 @@ const ClientProfile = () => {
     }
   };
 
-  if (userType !== 'client') return null;
+  if (userType !== 'client' && userType !== 'operation') return null;
+
+  const { Sidebar = ClientSidebar } = usePortal();
 
   const profileImageUrl = user?.profileImageUrl;
 
   return (
     <PageLayout
-      sidebarComponent={ClientSidebar}
+      sidebarComponent={Sidebar}
       sidebarProps={{ sidebarOpen, setSidebarOpen, user, logout }}
       sidebarOpen={sidebarOpen}
       header={

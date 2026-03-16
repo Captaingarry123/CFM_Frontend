@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { Plane, User, FileText, Calendar, MapPin, CheckCircle, ArrowLeft } from 'lucide-react';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import '../components/PageLayout.css';
 // Common Components
 import { Loading, Card, Button, Input, Modal } from '../components/common';
@@ -23,7 +24,8 @@ const CrewFlightRequest = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const isAdmin = user?.role === 'admin';
-  const SidebarComponent = isAdmin ? FixedSidebar : ClientSidebar;
+  const { basePath = '/client', Sidebar } = usePortal();
+  const SidebarComponent = isAdmin ? FixedSidebar : Sidebar;
 
   // Auto-populate crew name from URL query params
   useEffect(() => {
@@ -49,7 +51,7 @@ const CrewFlightRequest = () => {
       const response = await api.post('/flight-requests', data);
       
       toast.success('Flight request submitted successfully!');
-      navigate(isAdmin ? '/admin/flight-requests' : '/client/requests');
+      navigate(isAdmin ? '/admin/flight-requests' : `${basePath}/requests`);
     } catch (error) {
       console.error('Flight request error:', error);
       toast.error(error.response?.data?.message || 'Failed to submit flight request. Please try again.');
@@ -83,7 +85,7 @@ const CrewFlightRequest = () => {
               />
               <div className="flex items-center space-x-3">
                 <button
-                  onClick={() => navigate(isAdmin ? '/admin/requests' : '/client/requests')}
+                  onClick={() => navigate(isAdmin ? '/admin/requests' : `${basePath}/requests`)}
                   className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
                   title="Go back"
                 >
@@ -266,7 +268,7 @@ const CrewFlightRequest = () => {
                   <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4 pt-4 border-t border-gray-200">
                     <button
                       type="button"
-                      onClick={() => navigate(isAdmin ? '/admin/requests' : '/client/requests')}
+                      onClick={() => navigate(isAdmin ? '/admin/requests' : `${basePath}/requests`)}
                       className="w-full sm:w-auto px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
                     >
                       Cancel

@@ -3,6 +3,7 @@ import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import ClientSidebar from '../components/ClientSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import PageLayout from '../components/PageLayout';
 import toast from 'react-hot-toast';
 import TimelineTable from '../components/planner/TimelineTable';
@@ -17,6 +18,7 @@ import { Calendar } from 'lucide-react';
 const CrewVisualPlanner = () => {
   const { user, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const { Sidebar = ClientSidebar } = usePortal();
   const [loading, setLoading] = useState(true);
   const [vessels, setVessels] = useState([]);
   const [ranks, setRanks] = useState([]);
@@ -508,7 +510,7 @@ const CrewVisualPlanner = () => {
   if (!canView) {
     return (
       <PageLayout
-        sidebarComponent={ClientSidebar}
+        sidebarComponent={Sidebar}
         sidebarProps={{
           sidebarOpen,
           setSidebarOpen,
@@ -541,7 +543,7 @@ const CrewVisualPlanner = () => {
   if (loading) {
     return (
       <PageLayout
-        sidebarComponent={ClientSidebar}
+        sidebarComponent={Sidebar}
         sidebarProps={{
           sidebarOpen,
           setSidebarOpen,
@@ -571,7 +573,7 @@ const CrewVisualPlanner = () => {
 
   return (
     <PageLayout
-      sidebarComponent={ClientSidebar}
+      sidebarComponent={Sidebar}
       sidebarProps={{
         sidebarOpen,
         setSidebarOpen,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
+import { usePortal } from '../../contexts/PortalContext';
 import PageLayout from '../PageLayout';
 import ClientSidebar from '../ClientSidebar';
 
@@ -27,10 +28,11 @@ const MaintenanceLayout = ({ children, header }) => {
         );
     }
 
-    // If in Client/Admin portal, we use the standard PageLayout with ClientSidebar.
+    // If in Client/Operation portal, we use the standard PageLayout with portal Sidebar.
+    const { Sidebar = ClientSidebar } = usePortal();
     return (
         <PageLayout
-            sidebarComponent={ClientSidebar}
+            sidebarComponent={Sidebar}
             sidebarProps={{
                 sidebarOpen,
                 setSidebarOpen,

@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import { usePortal } from '../contexts/PortalContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
 import '../components/common/clientTableTheme.css';
@@ -404,6 +405,8 @@ const VesselCrewList = () => {
   const { vesselId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const { basePath = '/client', Sidebar = ClientSidebar } = usePortal();
+  const isViewOnly = userType === 'operation';
   const [vessel, setVessel] = useState(null);
   const [crew, setCrew] = useState([]);
   const [signedOffCrew, setSignedOffCrew] = useState([]);
@@ -1771,7 +1774,7 @@ const VesselCrewList = () => {
 
     // Store crew data in sessionStorage to pre-fill form
     sessionStorage.setItem('flightRequestCrewData', JSON.stringify(crewData));
-    navigate('/client/flight-requests?action=create');
+    navigate(`${basePath}/flight-requests?action=create`);
   };
 
   const handleViewCrew = async (crewMember) => {
@@ -2037,7 +2040,7 @@ const VesselCrewList = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex page-layout-stable">
-      <ClientSidebar
+      <Sidebar
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
         user={user}
@@ -2052,7 +2055,7 @@ const VesselCrewList = () => {
             <div className="flex items-center justify-between py-3">
               <div className="flex items-center">
                 <button
-                  onClick={() => navigate('/client/my-fleet')}
+                  onClick={() => navigate(`${basePath}/my-fleet`)}
                   className="mr-3 p-1 rounded-lg hover:bg-gray-100 transition-colors"
                   title="Back to My Fleet"
                 >
@@ -2601,7 +2604,7 @@ const VesselCrewList = () => {
                           align: 'right',
                           render: (value, row) => {
                             const isReturnee = getSyncedStatusLabel(row) === 'Returnee';
-                            if (isReturnee) {
+                            if (isReturnee || isViewOnly) {
                               return (
                                 <button
                                   onClick={() => handleActionClick(row, 'viewCrew')}
@@ -2920,7 +2923,7 @@ const VesselCrewList = () => {
                             // For "Pending Joining" (Waiting to Onboard) status, show all action options
                             // Direct View Crew button (no dropdown)
                             const isReturnee = getSyncedStatusLabel(member) === 'Returnee';
-                            if (member.signOffDate && !member.isRelieverEntry) {
+                            if (member.signOffDate && !member.isRelieverEntry && !isViewOnly) {
                               if (isReturnee) {
                                 return (
                                   <button
@@ -3500,11 +3503,15 @@ const VesselCrewList = () => {
                         }
                         return null;
                       })()}
+                      {!isViewOnly && (
+                        <>
                       <button type="button" onClick={() => openActionInPanel('relieverName')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'relieverName' ? 'bg-indigo-600 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>Reliever Name</button>
                       <button type="button" onClick={() => openActionInPanel('workExtended')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'workExtended' ? 'bg-indigo-600 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>Work Extended</button>
                       <button type="button" onClick={() => openActionInPanel('promotion')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'promotion' ? 'bg-indigo-600 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>Promotion</button>
                       <button type="button" onClick={() => openActionInPanel('swap')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'swap' ? 'bg-indigo-600 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>Swap</button>
                       <button type="button" onClick={() => openActionInPanel('signOff')} className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-colors ${crewDetailSection === 'signOff' ? 'bg-indigo-600 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>Sign Off</button>
+                        </>
+                      )}
                     </div>
                   </>
                 )}
@@ -3512,21 +3519,77 @@ const VesselCrewList = () => {
               {/* Main content: show selected section */}
               <div className="flex-1 overflow-auto min-w-0 bg-sky-50 py-6 px-6 modal-scroll-light">
                 {crewDetailSection === 'personal' && (
-                  <div className="max-w-2xl space-y-8">
+                  <div className="max-w-3xl space-y-8">
                     {/* Personal Information */}
                     <div>
-                      <h4 className="text-base font-semibold text-slate-900 mb-1 pb-3 border-b-2 border-slate-200 border-l-4 border-l-indigo-500 pl-3">Personal Information</h4>
-                      <div className="mt-4 space-y-3">
-                        <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Name</span><span className="text-slate-900">{viewedCrewDetails.fullName}</span></div>
-                        <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Rank</span><span className="text-slate-900">{viewedCrewDetails.rank}</span></div>
-                        {viewedCrewDetails.employeePosition && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Employee Position</span><span className="text-slate-900">{viewedCrewDetails.employeePosition}</span></div>}
-                        <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Nationality</span><span className="text-slate-900">{viewedCrewDetails.nationality}</span></div>
-                        {viewedCrewDetails.dateOfBirth && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Date of Birth</span><span className="text-slate-900">{formatDate(viewedCrewDetails.dateOfBirth)}</span></div>}
-                        {viewedCrewDetails.bloodType && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Blood Type</span><span className="text-slate-900">{viewedCrewDetails.bloodType}</span></div>}
-                        {viewedCrewDetails.religion && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Religion</span><span className="text-slate-900">{viewedCrewDetails.religion}</span></div>}
-                        <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Joining Date</span><span className="text-slate-900">{formatDate(viewedCrewDetails.availabilityDate)}</span></div>
-                        {viewedCrewDetails.email && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Email</span><span className="text-slate-900">{viewedCrewDetails.email}</span></div>}
-                        {viewedCrewDetails.phone && <div className="flex py-2 border-b border-slate-100"><span className="font-medium text-slate-500 w-40 shrink-0">Phone</span><span className="text-slate-900">{viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}</span></div>}
+                      <h4 className="text-base font-semibold text-slate-900 mb-1 pb-3 border-b-2 border-slate-200 border-l-4 border-l-indigo-500 pl-3">
+                        Personal Information
+                      </h4>
+                      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <table className="min-w-full text-sm">
+                          <tbody>
+                            <tr className="border-b border-slate-100">
+                              <td className="w-52 px-4 py-2 font-medium text-slate-500">Name</td>
+                              <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.fullName}</td>
+                            </tr>
+                            <tr className="border-b border-slate-100">
+                              <td className="px-4 py-2 font-medium text-slate-500">Rank</td>
+                              <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.rank}</td>
+                            </tr>
+                            {viewedCrewDetails.employeePosition && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Employee Position</td>
+                                <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.employeePosition}</td>
+                              </tr>
+                            )}
+                            <tr className="border-b border-slate-100">
+                              <td className="px-4 py-2 font-medium text-slate-500">Nationality</td>
+                              <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.nationality}</td>
+                            </tr>
+                            {viewedCrewDetails.dateOfBirth && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Date of Birth</td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {formatDate(viewedCrewDetails.dateOfBirth)}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.bloodType && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Blood Type</td>
+                                <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.bloodType}</td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.religion && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Religion</td>
+                                <td className="px-4 py-2 text-slate-900">{viewedCrewDetails.religion}</td>
+                              </tr>
+                            )}
+                            <tr className="border-b border-slate-100">
+                              <td className="px-4 py-2 font-medium text-slate-500">Joining Date</td>
+                              <td className="px-4 py-2 text-slate-900">
+                                {formatDate(viewedCrewDetails.availabilityDate)}
+                              </td>
+                            </tr>
+                            {viewedCrewDetails.email && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Email</td>
+                                <td className="px-4 py-2 text-slate-900 break-all">
+                                  {viewedCrewDetails.email}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.phone && (
+                              <tr>
+                                <td className="px-4 py-2 font-medium text-slate-500">Phone</td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {viewedCrewDetails.phoneCountryCode} {viewedCrewDetails.phone}
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                     {/* Professional Information - inside Personal */}
@@ -3799,17 +3862,62 @@ const VesselCrewList = () => {
                 </div>
                 )}
                 {crewDetailSection === 'bankAccount' && (
-                  <div>
-                    <h4 className="text-md font-semibold text-slate-900 mb-3 border-b-2 border-slate-200 border-l-4 border-l-indigo-500 pl-3 pb-2">Bank Account Details</h4>
+                  <div className="max-w-3xl">
+                    <h4 className="text-md font-semibold text-slate-900 mb-3 border-b-2 border-slate-200 border-l-4 border-l-indigo-500 pl-3 pb-2">
+                      Bank Account Details
+                    </h4>
                     {viewedCrewDetails.bankAccount ? (
-                      <div className="bg-gray-50 p-4 rounded-lg">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {viewedCrewDetails.bankAccount.holderName && <div className="flex"><span className="font-medium text-gray-700 w-40">Account Holder Name:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.holderName}</span></div>}
-                          {viewedCrewDetails.bankAccount.accountNumber && <div className="flex"><span className="font-medium text-gray-700 w-40">Account Number:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.accountNumber}</span></div>}
-                          {viewedCrewDetails.bankAccount.swiftCode && <div className="flex"><span className="font-medium text-gray-700 w-40">Swift Code:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.swiftCode}</span></div>}
-                          {viewedCrewDetails.bankAccount.bankName && <div className="flex"><span className="font-medium text-gray-700 w-40">Bank Name:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.bankName}</span></div>}
-                          {viewedCrewDetails.bankAccount.bankAddress && <div className="flex md:col-span-2"><span className="font-medium text-gray-700 w-40">Bank Address:</span><span className="text-gray-900">{viewedCrewDetails.bankAccount.bankAddress}</span></div>}
-                        </div>
+                      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <table className="min-w-full text-sm">
+                          <tbody>
+                            {viewedCrewDetails.bankAccount.holderName && (
+                              <tr className="border-b border-slate-100">
+                                <td className="w-56 px-4 py-2 font-medium text-slate-500">
+                                  Account Holder Name
+                                </td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {viewedCrewDetails.bankAccount.holderName}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.bankAccount.accountNumber && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">
+                                  Account Number
+                                </td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {viewedCrewDetails.bankAccount.accountNumber}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.bankAccount.swiftCode && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Swift Code</td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {viewedCrewDetails.bankAccount.swiftCode}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.bankAccount.bankName && (
+                              <tr className="border-b border-slate-100">
+                                <td className="px-4 py-2 font-medium text-slate-500">Bank Name</td>
+                                <td className="px-4 py-2 text-slate-900">
+                                  {viewedCrewDetails.bankAccount.bankName}
+                                </td>
+                              </tr>
+                            )}
+                            {viewedCrewDetails.bankAccount.bankAddress && (
+                              <tr>
+                                <td className="px-4 py-2 font-medium text-slate-500 align-top">
+                                  Bank Address
+                                </td>
+                                <td className="px-4 py-2 text-slate-900 whitespace-pre-line">
+                                  {viewedCrewDetails.bankAccount.bankAddress}
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">No bank account details available.</p>
@@ -3971,6 +4079,7 @@ const VesselCrewList = () => {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="text-md font-semibold text-slate-900 border-b-2 border-slate-200 border-l-4 border-l-indigo-500 pl-3 pb-2">Sea Service Records</h4>
+                  {!isViewOnly && (
                   <button
                     onClick={() => {
                       setEditingSeaServiceIndex(null);
@@ -3981,6 +4090,7 @@ const VesselCrewList = () => {
                     <Plus className="h-3 w-3" />
                     Add Record
                   </button>
+                  )}
                 </div>
                 {seaServiceRecords && seaServiceRecords.length > 0 ? (
                   <div className="border border-gray-200 rounded-lg overflow-hidden">
@@ -4033,6 +4143,7 @@ const VesselCrewList = () => {
                               <td className="px-2 py-2 text-xs text-gray-900">{record.dpClass || '-'}</td>
                               <td className="px-2 py-2 text-xs text-gray-900">{record.status || '-'}</td>
                               <td className="px-2 py-2 text-xs">
+                                {!isViewOnly && (
                                 <div className="flex gap-1">
                                   <button
                                     onClick={() => {
@@ -4049,19 +4160,16 @@ const VesselCrewList = () => {
                                       if (window.confirm('Are you sure you want to delete this record?')) {
                                         const updatedRecords = seaServiceRecords.filter((_, i) => i !== index);
                                         setSeaServiceRecords(updatedRecords);
-                                        // Update in database
                                         try {
                                           await api.put(`/crew/${viewedCrewDetails._id}`, {
                                             seaServiceRecords: updatedRecords
                                           });
                                           toast.success('Sea Service Record deleted successfully');
-                                          // Refresh crew details
                                           const response = await api.get(`/client/crew/${viewedCrewDetails._id}`);
                                           setViewedCrewDetails(response.data);
                                         } catch (error) {
                                           console.error('Error deleting sea service record:', error);
                                           toast.error('Failed to delete sea service record');
-                                          // Revert state
                                           setSeaServiceRecords(seaServiceRecords);
                                         }
                                       }
@@ -4072,6 +4180,7 @@ const VesselCrewList = () => {
                                     <Trash2 className="h-4 w-4" />
                                   </button>
                                 </div>
+                                )}
                               </td>
                             </tr>
                           ))}

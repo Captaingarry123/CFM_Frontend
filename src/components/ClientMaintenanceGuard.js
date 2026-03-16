@@ -11,7 +11,9 @@ const ClientMaintenanceGuard = ({ children, requireDownloadReports = false }) =>
   const { user, userType } = useAuth();
   const location = useLocation();
 
-  if (userType !== 'client') return children;
+  if (userType !== 'client' && userType !== 'operation') return children;
+
+  const basePath = userType === 'operation' ? '/operation' : '/client';
 
   const hasDashboard = user?.permissions?.maintenanceDashboardView !== undefined
     ? user.permissions.maintenanceDashboardView
@@ -21,10 +23,10 @@ const ClientMaintenanceGuard = ({ children, requireDownloadReports = false }) =>
     : true;
 
   if (!hasDashboard) {
-    return <Navigate to="/client/dashboard" replace state={{ from: location.pathname }} />;
+    return <Navigate to={`${basePath}/dashboard`} replace state={{ from: location.pathname }} />;
   }
   if (requireDownloadReports && !hasDownloadReports) {
-    return <Navigate to="/client/maintenance/dashboard" replace state={{ from: location.pathname }} />;
+    return <Navigate to={`${basePath}/maintenance/dashboard`} replace state={{ from: location.pathname }} />;
   }
 
   return children;

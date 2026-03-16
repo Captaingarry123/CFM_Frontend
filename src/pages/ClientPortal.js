@@ -27,6 +27,7 @@ import { useEffect, useState, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ClientSidebar from '../components/ClientSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
@@ -92,6 +93,7 @@ const ClientPortal = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
+    const { Sidebar = ClientSidebar } = usePortal();
     const [searchParams, setSearchParams] = useSearchParams();
     const [crews, setCrews] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1845,7 +1847,7 @@ const ClientPortal = () => {
 
     return (
         <PageLayout
-            sidebarComponent={ClientSidebar}
+            sidebarComponent={Sidebar}
             sidebarProps={{
                 sidebarOpen,
                 setSidebarOpen,

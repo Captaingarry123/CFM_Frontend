@@ -185,6 +185,10 @@ const Navbar = ({ transparent = false }) => {
                                             <span className="material-symbols-outlined text-xl opacity-70">sailing</span>
                                             Vessel Login
                                         </Link>
+                                        <Link to="/operation/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
+                                            <span className="material-symbols-outlined text-xl opacity-70">precision_manufacturing</span>
+                                            Operation Login
+                                        </Link>
                                     </div>
                                 </div>
 
@@ -255,6 +259,10 @@ const Navbar = ({ transparent = false }) => {
                                 <Link to="/vessel/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
                                     <span className="material-symbols-outlined text-xl opacity-70">sailing</span>
                                     Vessel Login
+                                </Link>
+                                <Link to="/operation/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
+                                    <span className="material-symbols-outlined text-xl opacity-70">precision_manufacturing</span>
+                                    Operation Login
                                 </Link>
                             </div>
                         </div>

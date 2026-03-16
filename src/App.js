@@ -7,6 +7,8 @@ import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import ScrollToTop from './components/common/ScrollToTop';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
+import { PortalProvider } from './contexts/PortalContext';
+import OperationSidebar from './components/OperationSidebar';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -26,6 +28,7 @@ const LandingCrewManagement = lazy(() => import('./landing_page/pages/CrewManage
 const LandingLayout = lazy(() => import('./landing_page/components/LandingLayout'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
+const OperationLogin = lazy(() => import('./pages/OperationLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
@@ -188,6 +191,37 @@ const ClientRoutes = () => {
   );
 };
 
+// Operation Routes (limited: Dashboard, Vessel Location, Browse Crew, My Fleet view-only, My Request, Flight Request, Maintenance all tabs)
+const OperationRoutes = () => (
+  <Routes>
+    <Route path="dashboard" element={<ClientDashboard />} />
+    <Route path="vessel-locations" element={<VesselLocations />} />
+    <Route path="portal" element={<ClientPortal />} />
+    <Route path="my-fleet" element={<MyFleet />} />
+    <Route path="my-fleet/planner" element={<CrewVisualPlanner />} />
+    <Route path="my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
+    <Route path="crew/schedule" element={<CrewSchedule />} />
+    <Route path="requests" element={<ClientRequests />} />
+    <Route path="flight-requests" element={<FlightRequestsList />} />
+    <Route path="flight-request" element={<CrewFlightRequest />} />
+    <Route path="maintenance" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/dashboard" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/work-orders" element={<ClientMaintenanceGuard><WorkOrders /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/engine-logs" element={<ClientMaintenanceGuard><EngineLogs /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/incidents" element={<ClientMaintenanceGuard><IncidentReports /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/equipment" element={<ClientMaintenanceGuard><EquipmentTree /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/scheduler" element={<ClientMaintenanceGuard><MaintenanceScheduler /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/inventory" element={<ClientMaintenanceGuard><SpareParts /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/compliance" element={<ClientMaintenanceGuard><ComplianceTracker /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/compliance-detail" element={<ClientMaintenanceGuard><ComplianceScoreDetail /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
+    <Route path="profile" element={<ClientProfile />} />
+    <Route path="*" element={<Navigate to="/operation/dashboard" replace />} />
+  </Routes>
+);
+
 // Protected Route Component
 const ProtectedRoute = ({ children, userType }) => {
   const { user, userType: currentUserType, loading } = useAuth();
@@ -206,13 +240,9 @@ const ProtectedRoute = ({ children, userType }) => {
   }
 
   if (!user) {
-    // Redirect to appropriate login based on userType
-    if (userType === 'client') {
-      return <Navigate to="/client/login" />;
-    }
-    if (userType === 'vessel') {
-      return <Navigate to="/vessel/login" />;
-    }
+    if (userType === 'client') return <Navigate to="/client/login" />;
+    if (userType === 'vessel') return <Navigate to="/vessel/login" />;
+    if (userType === 'operation') return <Navigate to="/operation/login" />;
     return <Navigate to="/admin/login" />;
   }
 
@@ -300,6 +330,7 @@ function App() {
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/client/login" element={<ClientLogin />} />
               <Route path="/vessel/login" element={<VesselLogin />} />
+              <Route path="/operation/login" element={<OperationLogin />} />
 
               {/* Admin Routes */}
               <Route
@@ -339,6 +370,22 @@ function App() {
                     <SidebarProvider type="vessel">
                       <VesselDashboard />
                     </SidebarProvider>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Operation Routes - same client APIs, limited sidebar (view-only My Fleet, all Maintenance) */}
+              <Route
+                path="/operation/*"
+                element={
+                  <ProtectedRoute userType="operation">
+                    <PortalProvider basePath="/operation" Sidebar={OperationSidebar}>
+                      <NotificationProvider>
+                        <SidebarProvider type="client">
+                          <OperationRoutes />
+                        </SidebarProvider>
+                      </NotificationProvider>
+                    </PortalProvider>
                   </ProtectedRoute>
                 }
               />

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { MapPin, RefreshCw, Ship, Trash2 } from 'lucide-react';
 import PageLayout from '../components/PageLayout';
 import { useSidebar } from '../contexts/SidebarContext';
+import { usePortal } from '../contexts/PortalContext';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 
@@ -391,7 +392,8 @@ const VesselLocations = () => {
   };
 
   // Determine which sidebar to use based on userType
-  const SidebarComponent = userType === 'client' ? ClientSidebar : FixedSidebar;
+  const { Sidebar } = usePortal();
+  const SidebarComponent = (userType === 'client' || userType === 'operation') ? Sidebar : FixedSidebar;
 
   return (
     <PageLayout

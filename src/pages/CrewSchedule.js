@@ -4,6 +4,7 @@ import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import ClientSidebar from '../components/ClientSidebar';
+import { usePortal } from '../contexts/PortalContext';
 import PageLayout from '../components/PageLayout';
 import toast from 'react-hot-toast';
 import { Card } from '../components/common';
@@ -14,6 +15,7 @@ const CrewSchedule = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const { basePath = '/client', Sidebar = ClientSidebar } = usePortal();
   const [loading, setLoading] = useState(true);
   const [rotations, setRotations] = useState([]);
   const [crewInfo, setCrewInfo] = useState(null);
@@ -108,7 +110,7 @@ const CrewSchedule = () => {
   if (loading) {
     return (
       <PageLayout
-        sidebarComponent={ClientSidebar}
+        sidebarComponent={Sidebar}
         sidebarProps={{
           sidebarOpen,
           setSidebarOpen,
@@ -120,7 +122,7 @@ const CrewSchedule = () => {
           <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigate('/client/my-fleet/planner')}
+                onClick={() => navigate(`${basePath}/my-fleet/planner`)}
                 className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition-colors"
                 title="Back to Crew Visual Planner"
               >
@@ -144,7 +146,7 @@ const CrewSchedule = () => {
   if (!crewId) {
     return (
       <PageLayout
-        sidebarComponent={ClientSidebar}
+        sidebarComponent={Sidebar}
         sidebarProps={{
           sidebarOpen,
           setSidebarOpen,
@@ -156,7 +158,7 @@ const CrewSchedule = () => {
           <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigate('/client/my-fleet/planner')}
+                onClick={() => navigate(`${basePath}/my-fleet/planner`)}
                 className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition-colors"
                 title="Back to Crew Visual Planner"
               >
@@ -215,7 +217,7 @@ const CrewSchedule = () => {
 
   return (
     <PageLayout
-      sidebarComponent={ClientSidebar}
+      sidebarComponent={Sidebar}
       sidebarProps={{
         sidebarOpen,
         setSidebarOpen,
@@ -227,7 +229,7 @@ const CrewSchedule = () => {
         <div className="flex items-center justify-between py-3">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate('/client/my-fleet/planner')}
+              onClick={() => navigate(`${basePath}/my-fleet/planner`)}
               className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition-colors"
               title="Back to Crew Visual Planner"
             >

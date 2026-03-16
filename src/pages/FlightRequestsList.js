@@ -6,6 +6,7 @@ import { api, getFullApiUrl } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
+import { usePortal } from '../contexts/PortalContext';
 import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import './FlightRequests.css';
@@ -91,7 +92,8 @@ const FlightRequestsList = () => {
   
   // Check if user is admin (including super_admin and moderator)
   const isAdmin = userType === 'admin' || user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
-  const SidebarComponent = isAdmin ? FixedSidebar : ClientSidebar;
+  const { basePath = '/client', Sidebar } = usePortal();
+  const SidebarComponent = isAdmin ? FixedSidebar : Sidebar;
 
   const STATUS_OPTIONS = [
     { value: 'pending', label: 'Pending', color: 'amber' },
@@ -195,7 +197,7 @@ const FlightRequestsList = () => {
         if (isAdmin) {
           navigate('/admin/dashboard');
         } else {
-          navigate('/client/dashboard');
+          navigate(`${basePath}/dashboard`);
         }
       } else {
         toast.error('Failed to load flight requests');
