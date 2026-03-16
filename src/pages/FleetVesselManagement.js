@@ -58,7 +58,13 @@ const FleetVesselManagementContent = () => {
     fleetId: '',
     vesselId: '',
     imo: '',
-    status: 'Active'
+    status: 'Active',
+    logConfig: {
+      hasGenerator3: false,
+      vlsfoEnabled: false,
+      cylinderOilEnabled: false,
+      sludgeTankCapacityM3: ''
+    }
   });
   
   // Filters
@@ -196,7 +202,19 @@ const FleetVesselManagementContent = () => {
       await api.post('/admin/vessels', vesselForm);
       toast.success('Vessel created successfully!');
       setShowVesselModal(false);
-      setVesselForm({ name: '', fleetId: '', vesselId: '', imo: '', status: 'Active' });
+      setVesselForm({
+        name: '',
+        fleetId: '',
+        vesselId: '',
+        imo: '',
+        status: 'Active',
+        logConfig: {
+          hasGenerator3: false,
+          vlsfoEnabled: false,
+          cylinderOilEnabled: false,
+          sludgeTankCapacityM3: ''
+        }
+      });
       fetchVessels();
     } catch (error) {
       console.error('Error creating vessel:', error);
@@ -238,7 +256,19 @@ const FleetVesselManagementContent = () => {
       toast.success('Vessel updated successfully!');
       setShowEditVesselModal(false);
       setSelectedVessel(null);
-      setVesselForm({ name: '', fleetId: '', vesselId: '', imo: '', status: 'Active' });
+      setVesselForm({
+        name: '',
+        fleetId: '',
+        vesselId: '',
+        imo: '',
+        status: 'Active',
+        logConfig: {
+          hasGenerator3: false,
+          vlsfoEnabled: false,
+          cylinderOilEnabled: false,
+          sludgeTankCapacityM3: ''
+        }
+      });
       fetchVessels();
     } catch (error) {
       console.error('Error updating vessel:', error);
@@ -307,7 +337,13 @@ const FleetVesselManagementContent = () => {
       fleetId: vessel.fleet._id,
       vesselId: vessel.vesselId || '',
       imo: vessel.imo || '',
-      status: vessel.status
+      status: vessel.status,
+      logConfig: {
+        hasGenerator3: !!vessel.logConfig?.hasGenerator3,
+        vlsfoEnabled: !!vessel.logConfig?.vlsfoEnabled,
+        cylinderOilEnabled: !!vessel.logConfig?.cylinderOilEnabled,
+        sludgeTankCapacityM3: vessel.logConfig?.sludgeTankCapacityM3 ?? ''
+      }
     });
     setShowEditVesselModal(true);
   };
@@ -770,6 +806,57 @@ const FleetVesselManagementContent = () => {
                   <option value="Archived">Archived</option>
                 </select>
               </div>
+              <div className="rounded-lg border border-gray-200 p-3">
+                <p className="text-sm font-semibold text-gray-800 mb-2">Engine & Deck Log Config</p>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.hasGenerator3}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, hasGenerator3: e.target.checked }
+                    })}
+                  />
+                  Has Generator 3
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.vlsfoEnabled}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, vlsfoEnabled: e.target.checked }
+                    })}
+                  />
+                  Enable VLSFO
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.cylinderOilEnabled}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, cylinderOilEnabled: e.target.checked }
+                    })}
+                  />
+                  Enable Cylinder Oil
+                </label>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Sludge Tank Capacity (m³)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={vesselForm.logConfig?.sludgeTankCapacityM3}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, sludgeTankCapacityM3: e.target.value }
+                    })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    placeholder="0.0"
+                  />
+                </div>
+              </div>
               <div className="flex gap-2">
                 <button
                   onClick={handleCreateVessel}
@@ -877,6 +964,57 @@ const FleetVesselManagementContent = () => {
                   <option value="In Maintenance">In Maintenance</option>
                   <option value="Archived">Archived</option>
                 </select>
+              </div>
+              <div className="rounded-lg border border-gray-200 p-3">
+                <p className="text-sm font-semibold text-gray-800 mb-2">Engine & Deck Log Config</p>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.hasGenerator3}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, hasGenerator3: e.target.checked }
+                    })}
+                  />
+                  Has Generator 3
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.vlsfoEnabled}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, vlsfoEnabled: e.target.checked }
+                    })}
+                  />
+                  Enable VLSFO
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                  <input
+                    type="checkbox"
+                    checked={!!vesselForm.logConfig?.cylinderOilEnabled}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, cylinderOilEnabled: e.target.checked }
+                    })}
+                  />
+                  Enable Cylinder Oil
+                </label>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Sludge Tank Capacity (m³)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={vesselForm.logConfig?.sludgeTankCapacityM3}
+                    onChange={(e) => setVesselForm({
+                      ...vesselForm,
+                      logConfig: { ...vesselForm.logConfig, sludgeTankCapacityM3: e.target.value }
+                    })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    placeholder="0.0"
+                  />
+                </div>
               </div>
               <div className="flex gap-2">
                 <button
