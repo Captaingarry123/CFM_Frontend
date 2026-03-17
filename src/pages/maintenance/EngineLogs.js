@@ -2163,13 +2163,6 @@ const EngineLogs = () => {
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={handleAutoFillForTesting}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold hover:bg-amber-100 transition-colors"
-                                >
-                                    <Activity className="h-4 w-4" /> Auto fill (testing)
-                                </button>
-                                <button
-                                    type="button"
                                     onClick={handleDownloadReport}
                                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
                                 >
@@ -2290,7 +2283,6 @@ const EngineLogs = () => {
                     <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Daily Performance Tracking</p>
                     <div className="flex items-center gap-4">
                         <Button variant="primary" onClick={handleNewEntry} className="bg-sky-600 text-white hover:bg-sky-700">New Entry</Button>
-                        <Button variant="outline" onClick={handleAutoFillForTesting} className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100">Auto fill (testing)</Button>
                         <Button variant="outline" icon={Download} onClick={handleDownloadReport}>Export Logs</Button>
                         <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
                             <Calendar className="h-4 w-4 text-blue-600" />
