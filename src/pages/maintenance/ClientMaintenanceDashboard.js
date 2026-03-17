@@ -13,7 +13,10 @@ import {
     Search,
     Activity,
     ChevronRight,
-    Filter
+    Filter,
+    Pencil,
+    X,
+    Eye
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
@@ -45,6 +48,11 @@ const ClientMaintenanceDashboard = () => {
     const [loadingIncidents, setLoadingIncidents] = useState(false);
     const [engineLogs, setEngineLogs] = useState([]);
     const [loadingEngineLogs, setLoadingEngineLogs] = useState(false);
+    const [editLogId, setEditLogId] = useState(null);
+    const [editLog, setEditLog] = useState(null);
+    const [savingEditLog, setSavingEditLog] = useState(false);
+    const [viewLogId, setViewLogId] = useState(null);
+    const [viewLogDetail, setViewLogDetail] = useState(null);
 
     const loadFleetData = async () => {
         try {
@@ -117,6 +125,70 @@ const ClientMaintenanceDashboard = () => {
             }
         } finally {
             setLoadingEngineLogs(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!viewLogId) { setViewLogDetail(null); return; }
+        let cancelled = false;
+        api.get(`/maintenance/engine-logs/${viewLogId}`)
+            .then(({ data }) => { if (!cancelled) setViewLogDetail(data); })
+            .catch(() => { if (!cancelled) setViewLogDetail(null); });
+        return () => { cancelled = true; };
+    }, [viewLogId]);
+
+    const openEditLog = async (logId) => {
+        try {
+            setEditLogId(logId);
+            const { data } = await api.get(`/maintenance/engine-logs/${logId}`);
+            setEditLog(data);
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Failed to load log');
+            setEditLogId(null);
+            setEditLog(null);
+        }
+    };
+
+    const closeEditLog = () => {
+        setEditLogId(null);
+        setEditLog(null);
+    };
+
+    const saveEditLog = async () => {
+        if (!editLog || !editLog._id) return;
+        try {
+            setSavingEditLog(true);
+            const payload = {
+                tab1MainEngine: editLog.tab1MainEngine,
+                tab2: editLog.tab2,
+                tab3FuelOil: editLog.tab3FuelOil,
+                tab4LubeOil: editLog.tab4LubeOil,
+                tab5FreshWater: editLog.tab5FreshWater,
+                tab6Waste: editLog.tab6Waste,
+                tab7Remarks: editLog.tab7Remarks,
+                tab8VoyageLog: editLog.tab8VoyageLog,
+                tab9ActivityPlan: editLog.tab9ActivityPlan,
+                tab10DrillRecords: editLog.tab10DrillRecords,
+                tab11PositionReports: editLog.tab11PositionReports,
+                notes: editLog.notes,
+                remarks: editLog.remarks,
+                runningHours: editLog.runningHours,
+                meTotalRunningHours: editLog.meTotalRunningHours,
+                oilPressure: editLog.oilPressure,
+                exhaustTemp: editLog.exhaustTemp,
+                coolingWaterTemp: editLog.coolingWaterTemp,
+                engineRpm: editLog.engineRpm,
+                rpm: editLog.rpm,
+                fuelConsumption: editLog.fuelConsumption
+            };
+            await api.put(`/maintenance/engine-logs/${editLog._id}`, payload);
+            toast.success('Log updated. Edit request cleared.');
+            closeEditLog();
+            loadClientEngineLogs();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Failed to save');
+        } finally {
+            setSavingEditLog(false);
         }
     };
 
@@ -437,6 +509,7 @@ const ClientMaintenanceDashboard = () => {
     );
 
     const engineLogRows = useMemo(() => engineLogs.map(l => ({
+        _id: l._id,
         vessel: l.vessel,
         logDate: l.logDate ? new Date(l.logDate).toLocaleDateString() : '—',
         runningHours: l.runningHours ?? '—',
@@ -444,7 +517,8 @@ const ClientMaintenanceDashboard = () => {
         exhaustTemp: l.exhaustTemp ?? '—',
         coolingWaterTemp: l.coolingWaterTemp ?? '—',
         fuelConsumption: l.fuelConsumption ?? '—',
-        rpm: l.rpm ?? '—'
+        rpm: l.rpm ?? '—',
+        editRequested: l.editRequested
     })), [engineLogs]);
 
     const renderDowntime = () => (
@@ -453,7 +527,7 @@ const ClientMaintenanceDashboard = () => {
                 <div className="maint-incident-header">
                     <div>
                         <h2 className="maint-incident-title">Engine & Deck Logs (Fleet)</h2>
-                        <p className="maint-incident-subtitle">Saved daily logs from your vessels</p>
+                        <p className="maint-incident-subtitle">Saved daily logs from your vessels. Edit requested logs from vessel here.</p>
                     </div>
                     <span className="maint-incident-active-badge">{String(engineLogs.length).padStart(2, '0')} Logs</span>
                 </div>
@@ -472,7 +546,18 @@ const ClientMaintenanceDashboard = () => {
                                 { key: 'exhaustTemp', label: 'Exhaust (°C)' },
                                 { key: 'coolingWaterTemp', label: 'Cooling (°C)' },
                                 { key: 'fuelConsumption', label: 'Fuel' },
-                                { key: 'rpm', label: 'RPM' }
+                                { key: 'rpm', label: 'RPM' },
+                                { key: 'editRequested', label: 'Status', render: (val) => val ? <Badge variant="warning" size="sm">Edit requested</Badge> : <span className="text-gray-500">—</span> },
+                                { key: 'actions', label: 'Actions', render: (_, row) => (
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <button type="button" onClick={() => setViewLogId(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 text-gray-700 bg-white hover:bg-gray-50">
+                                            <Eye className="h-3.5 w-3.5" /> View
+                                        </button>
+                                        <button type="button" onClick={() => openEditLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">
+                                            <Pencil className="h-3.5 w-3.5" /> Edit
+                                        </button>
+                                    </div>
+                                ) }
                             ]}
                             data={engineLogRows}
                             emptyMessage="No engine logs from your fleet yet."
@@ -480,6 +565,125 @@ const ClientMaintenanceDashboard = () => {
                     </div>
                 )}
             </div>
+            {viewLogId && (() => {
+                const viewLog = viewLogDetail || engineLogs.find(l => l._id === viewLogId);
+                if (!viewLog) return (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
+                        <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md" onClick={e => e.stopPropagation()}>
+                            <Loading /> <p className="text-sm text-gray-600 mt-2">Loading log…</p>
+                        </div>
+                    </div>
+                );
+                const t8 = viewLog.tab8VoyageLog || {};
+                const t9 = viewLog.tab9ActivityPlan || {};
+                const t10 = viewLog.tab10DrillRecords || {};
+                const t11 = viewLog.tab11PositionReports || {};
+                const watches = Array.isArray(t8.watchEntries) ? t8.watchEntries : [];
+                const activities = Array.isArray(t9.activityPlanItems) ? t9.activityPlanItems : [];
+                const drills = Array.isArray(t10.drillRecordsList) ? t10.drillRecordsList : [];
+                const reports = Array.isArray(t11.recentPositionReports) ? t11.recentPositionReports : [];
+                const watchSlots = ['00:00–04:00', '04:00–08:00', '08:00–12:00', '12:00–16:00', '16:00–20:00', '20:00–00:00'];
+                return (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
+                        <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                                <h3 className="text-lg font-bold text-gray-900">View Log — {viewLog.logDate ? new Date(viewLog.logDate).toLocaleDateString() : '—'}</h3>
+                                <button type="button" onClick={() => setViewLogId(null)} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600">×</button>
+                            </div>
+                            <div className="p-6 overflow-y-auto flex-1 text-sm space-y-6">
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tabs 1–7 (Engine)</h4>
+                                    <p><span className="font-semibold text-gray-700">Running Hrs:</span> {viewLog.runningHours ?? '—'} | <span className="font-semibold text-gray-700">Oil (Bar):</span> {viewLog.oilPressure ?? '—'} | <span className="font-semibold text-gray-700">Exhaust (°C):</span> {viewLog.exhaustTemp ?? '—'}</p>
+                                    <p><span className="font-semibold text-gray-700">Fuel Total (MT):</span> {viewLog.fuelConsumption ?? '—'} | <span className="font-semibold text-gray-700">RPM:</span> {viewLog.rpm ?? viewLog.engineRpm ?? '—'}</p>
+                                    <p><span className="font-semibold text-gray-700">Notes:</span> {(viewLog.notes || viewLog.remarks || '—').toString().slice(0, 300)}{(viewLog.notes || viewLog.remarks || '').length > 300 ? '…' : ''}</p>
+                                </div>
+                                {watches.length > 0 && (
+                                    <div>
+                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 8 — Voyage Log ({watches.filter(w => w.signedOff).length}/6 watches)</h4>
+                                        <div className="space-y-2 rounded-xl border border-gray-200 p-3 bg-gray-50">
+                                            {watches.map((w, i) => (
+                                                <div key={i} className="text-xs border-b border-gray-100 pb-2 last:border-0">
+                                                    <span className="font-semibold">{watchSlots[i] || `Watch ${i + 1}`}</span> OOW: {w.oow || '—'} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {(t9.activityPlanStatus || activities.length > 0) && (
+                                    <div>
+                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 9 — Activity Plan</h4>
+                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-2">
+                                            {t9.activityPlanStatus && <p>Status: {t9.activityPlanStatus.vesselStatus || '—'} | Next port: {t9.activityPlanStatus.nextPort || '—'} | ETA: {t9.activityPlanStatus.etaNextPort || t9.activityPlanStatus.eta || '—'}</p>}
+                                            {activities.length > 0 && <p>Activities: {activities.map(a => a.activityTitle || a.title).filter(Boolean).join(', ') || '—'}</p>}
+                                            <p>Master approved: {t9.activityPlanMasterApproved ? 'Yes' : 'No'}</p>
+                                        </div>
+                                    </div>
+                                )}
+                                {drills.length > 0 && (
+                                    <div>
+                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 10 — Drill Records</h4>
+                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-1">
+                                            {drills.slice(0, 10).map((d, i) => (
+                                                <p key={i} className="text-xs">{d.drillType || '—'} | {d.drillDate || '—'} | Outcome: {d.outcome || d.drillOutcome || '—'}</p>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {(t11.noonReportForm || reports.length > 0) && (
+                                    <div>
+                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 11 — Position Reports</h4>
+                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-2">
+                                            {t11.noonReportForm && (t11.noonReportForm.lat || t11.noonReportForm.lon) && <p>Noon: {t11.noonReportForm.lat || '—'} {t11.noonReportForm.lon || '—'} | Course: {t11.noonReportForm.course || '—'}° Speed: {t11.noonReportForm.speed || '—'} kt</p>}
+                                            {reports.length > 0 && <p>Reports: {reports.map(r => `${r.type || 'Report'} (${r.date || '—'})`).join(', ')}</p>}
+                                        </div>
+                                    </div>
+                                )}
+                                {viewLog.editRequested && <p className="text-amber-700 font-semibold">Edit requested — you can edit this log below.</p>}
+                            </div>
+                            <div className="px-6 py-3 border-t border-gray-200">
+                                <button type="button" onClick={() => setViewLogId(null)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
+            {editLogId && editLog && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={closeEditLog}>
+                    <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                            <h3 className="text-lg font-bold text-gray-900">Edit Engine & Deck Log — {editLog.logDate ? new Date(editLog.logDate).toLocaleDateString() : ''}</h3>
+                            <button type="button" onClick={closeEditLog} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600"><X className="h-5 w-5" /></button>
+                        </div>
+                        <div className="p-6 overflow-y-auto flex-1 space-y-6 text-sm">
+                            <p className="text-gray-600">Edit the log below and click Save. This clears the vessel&apos;s edit request. All engine and deck data can be edited.</p>
+                            <div>
+                                <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Engine (Tabs 1–7)</h4>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Running Hrs</label><input type="number" step="0.01" value={editLog.runningHours ?? ''} onChange={e => setEditLog(prev => ({ ...prev, runningHours: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Oil Pressure (Bar)</label><input type="number" step="0.01" value={editLog.oilPressure ?? ''} onChange={e => setEditLog(prev => ({ ...prev, oilPressure: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Exhaust Temp (°C)</label><input type="number" step="0.01" value={editLog.exhaustTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, exhaustTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Cooling Water (°C)</label><input type="number" step="0.01" value={editLog.coolingWaterTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, coolingWaterTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                    <div className="col-span-2"><label className="block text-xs font-semibold text-gray-600 mb-1">Notes / Remarks</label><textarea value={editLog.notes || editLog.remarks || ''} onChange={e => setEditLog(prev => ({ ...prev, notes: e.target.value, remarks: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 min-h-[80px]" /></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Deck Logs (Tabs 8–11) — Voyage, Activity Plan, Drills, Position Reports</h4>
+                                <p className="text-xs text-gray-500 mb-2">Edit deck data below. Data is stored as entered by vessel. Change only if you need to correct.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 8 Voyage Log (watch entries)</label><textarea value={typeof editLog.tab8VoyageLog === 'object' ? JSON.stringify(editLog.tab8VoyageLog, null, 2) : (editLog.tab8VoyageLog || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab8VoyageLog: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 9 Activity Plan</label><textarea value={typeof editLog.tab9ActivityPlan === 'object' ? JSON.stringify(editLog.tab9ActivityPlan, null, 2) : (editLog.tab9ActivityPlan || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab9ActivityPlan: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 10 Drill Records</label><textarea value={typeof editLog.tab10DrillRecords === 'object' ? JSON.stringify(editLog.tab10DrillRecords, null, 2) : (editLog.tab10DrillRecords || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab10DrillRecords: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
+                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 11 Position Reports</label><textarea value={typeof editLog.tab11PositionReports === 'object' ? JSON.stringify(editLog.tab11PositionReports, null, 2) : (editLog.tab11PositionReports || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab11PositionReports: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="px-6 py-3 border-t border-gray-200 flex justify-end gap-2">
+                            <Button variant="outline" onClick={closeEditLog}>Cancel</Button>
+                            <Button onClick={saveEditLog} disabled={savingEditLog}>{savingEditLog ? 'Saving…' : 'Save'}</Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 

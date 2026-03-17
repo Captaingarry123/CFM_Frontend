@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
@@ -16,7 +16,21 @@ import {
     Clock,
     CheckCircle,
     Download,
-    LayoutDashboard
+    LayoutDashboard,
+    Compass,
+    ClipboardList,
+    ShieldCheck,
+    MapPin,
+    Wind,
+    Cloud,
+    ThermometerSun,
+    Gauge,
+    FileText,
+    CircleDot,
+    Eye,
+    Pencil,
+    Send,
+    Trash2
 } from 'lucide-react';
 import { Card, Button, Input, Loading, Badge, Table } from '../../components/common';
 import '../vessel/DailyCrewList.css';
@@ -39,9 +53,85 @@ const LOG_TABS = [
     { id: 'tab4', label: '4 Lube Oil' },
     { id: 'tab5', label: '5 Fresh Water & Boiler' },
     { id: 'tab6', label: '6 Waste & Environmental' },
-    { id: 'tab7', label: '7 Remarks & Sign-off' }
+    { id: 'tab7', label: '7 Remarks & Sign-off' },
+    { id: 'tab8', label: 'Voyage Log', number: 8, isDeckLog: true, isNew: true, icon: Compass },
+    { id: 'tab9', label: 'Activity Plan', number: 9, isDeckLog: true, isNew: true, icon: ClipboardList },
+    { id: 'tab10', label: 'Drill Records', number: 10, isDeckLog: true, isNew: true, icon: ShieldCheck },
+    { id: 'tab11', label: 'Position Reports', number: 11, isDeckLog: true, isNew: true, icon: MapPin }
 ];
 const LOG_TAB_IDS = LOG_TABS.map((tab) => tab.id);
+
+const DEFAULT_VOYAGE_WATCH_FORM = {
+    lat: '', lon: '', cog: '', sog: '', distanceThisWatch: '',
+    engineStatus: '', draughtFwd: '', draughtAft: '',
+    wind: '', visibility: '', pressure: '', airTemp: '', remarks: ''
+};
+const DEFAULT_ACTIVITY_PLAN_STATUS = { vesselStatus: '', nextPort: '', eta: '', etaNextPort: '', draughtFwd: '', draughtAft: '', distanceToGo: '', distanceToNextPort: '', currentPort: '', currentPositionLat: '', currentPositionLon: '', cargoStatus: '', planDate: '' };
+const DEFAULT_ACTIVITY_PLAN_ITEMS = [];
+const DEFAULT_NOON_REPORT_FORM = {
+    reportDate: '', reportTime: '12:00', lat: '', lon: '', course: '', speed: '',
+    distanceLast24h: '', distanceToGo: '', etaNextPort: '', nextPort: '',
+    hfoConsumed: '', mdoConsumed: '', hfoRob: '', mdoRob: '', freshWaterRob: '',
+    wind: '', seaState: '', visibility: '', barometricPressure: '', remarks: ''
+};
+const DEFAULT_RECENT_POSITION_REPORTS = [];
+
+const VOYAGE_WATCH_SLOTS = [
+    { start: '00:00', end: '04:00', label: 'Third Officer Watch' },
+    { start: '04:00', end: '08:00', label: 'Second Officer Watch' },
+    { start: '08:00', end: '12:00', label: 'Chief Officer Watch' },
+    { start: '12:00', end: '16:00', label: 'Third Officer Watch' },
+    { start: '16:00', end: '20:00', label: 'Second Officer Watch' },
+    { start: '20:00', end: '00:00', label: 'Chief Officer Watch' }
+];
+
+// Tab 8 — Voyage Log: dropdown options per spec
+const ENGINE_STATUS_OPTIONS = ['Full Away', 'Manoeuvring', 'Stopped', 'Standby', 'Dead Slow', 'Slow', 'Half', 'Full'];
+const WIND_DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'NNE', 'ENE', 'ESE', 'SSE', 'SSW', 'WSW', 'WNW', 'NNW'];
+const BEAUFORT_SCALE = Array.from({ length: 13 }, (_, i) => ({ value: i, label: `Force ${i}` }));
+const SEA_STATE_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ value: i, label: `Sea State ${i}` }));
+const VISIBILITY_OPTIONS = ['Clear', 'Good (>5NM)', 'Moderate (2–5NM)', 'Poor (0.5–2NM)', 'Fog (<0.5NM)'];
+
+const emptyVoyageWatchEntry = () => ({
+    oow: '',
+    positionLat: '',
+    positionLon: '',
+    cog: '',
+    sog: '',
+    distanceRunThisWatch: '',
+    distanceRunTotal: '',
+    engineStatus: '',
+    draughtFwd: '',
+    draughtAft: '',
+    windDirection: '',
+    windForce: '',
+    seaState: '',
+    swellDirection: '',
+    swellHeight: '',
+    visibility: '',
+    barometricPressure: '',
+    airTemp: '',
+    seaTemp: '',
+    watchRemarks: '',
+    signedOff: false,
+    signedOffAt: null,
+    signedOffBy: ''
+});
+
+// Tab 9 — Activity Plan: dropdown options
+const VESSEL_STATUS_OPTIONS = ['At Sea', 'In Port', 'Anchorage', 'Dry Dock', 'Canal Transit', 'River Transit'];
+const ACTIVITY_TYPE_OPTIONS = ['Navigation', 'Cargo Operation', 'Maintenance', 'Safety Drill', 'Bunkering', 'Port Operation', 'Crew Activity', 'Other'];
+const PRIORITY_OPTIONS = ['Routine', 'Important', 'Critical'];
+const ACTIVITY_STATUS_OPTIONS = ['Planned', 'In Progress', 'Completed', 'Cancelled'];
+
+// Tab 10 — Drill Records: SOLAS drill types
+const DRILL_TYPE_OPTIONS = ['Abandon Ship', 'Fire Fighting', 'Man Overboard (MOB)', 'Lifeboat Lowering', 'Rescue Boat', 'GMDSS / Radio', 'Medical Emergency', 'Security (ISPS)', 'Other'];
+const DRILL_OUTCOME_OPTIONS = ['Satisfactory', 'Needs Improvement', 'Unsatisfactory'];
+const EQUIPMENT_CONDITION_OPTIONS = ['Satisfactory', 'Minor Defect (noted)', 'Major Defect (raised work order)'];
+
+// Tab 11 — Position report types
+const POSITION_REPORT_TYPES = ['Noon Report', 'Arrival Report', 'Departure Report', 'Deviation Report', 'ETA Update', 'Special Situation Report'];
+const PURPOSE_OF_CALL_OPTIONS = ['Cargo', 'Bunkering', 'Crew Change', 'Dry Dock', 'Provisioning', 'Repair', 'Survey', 'Other'];
 
 const TAB_PANEL_META = {
     tab1: { title: 'Tab 1 - Main Engine Operations', subtitle: 'Single-value fields (as per client vessel document). Odometer totals auto-carry from previous log when available.' },
@@ -50,7 +140,11 @@ const TAB_PANEL_META = {
     tab4: { title: 'Tab 4 - Lube Oil', subtitle: 'Three-value model with Added (Top-Up) fields.' },
     tab5: { title: 'Tab 5 - Fresh Water & Boiler', subtitle: 'Three-value model with Produced field for Domestic Fresh Water.' },
     tab6: { title: 'Tab 6 - Waste & Environmental', subtitle: 'Reverse balance model: Opening + Generated - Discharged = Closing.' },
-    tab7: { title: 'Tab 7 - Remarks & Sign-off', subtitle: 'Single-field remarks and sign-off details.' }
+    tab7: { title: 'Tab 7 - Remarks & Sign-off', subtitle: 'Single-field remarks and sign-off details.' },
+    tab8: { title: '8 Voyage Log', subtitle: 'Officer of the Watch (OOW) fills one entry per 4-hour watch. 6 entries per day.' },
+    tab9: { title: '9 Activity Plan', subtitle: 'Prepared by Chief Officer - CBDO daily. Master approval required.' },
+    tab10: { title: '10 Drill Records', subtitle: 'Record and track safety and lifesaving drills. Schedule and compliance.' },
+    tab11: { title: '11 Position Reports', subtitle: 'Noon Report daily at 1200 UTC. Arrival & Departure on port calls.' }
 };
 
 const defaultTriplet = () => ({ opening: '', consumed: '', rob: '' });
@@ -164,12 +258,39 @@ const EngineLogs = () => {
         sludgeTankCapacityM3: 0
     });
     const [formData, setFormData] = useState(getDefaultFormData());
+    const [voyageActiveWatchIndex, setVoyageActiveWatchIndex] = useState(0);
+    const [voyageWatchForm, setVoyageWatchForm] = useState({ ...DEFAULT_VOYAGE_WATCH_FORM });
+    const [voyageWatchEntries, setVoyageWatchEntries] = useState(() => VOYAGE_WATCH_SLOTS.map(() => emptyVoyageWatchEntry()));
+    const [voyageExpandedIndex, setVoyageExpandedIndex] = useState(null);
+    const [activityPlanStatus, setActivityPlanStatus] = useState({ ...DEFAULT_ACTIVITY_PLAN_STATUS });
+    const [activityPlanItems, setActivityPlanItems] = useState([...DEFAULT_ACTIVITY_PLAN_ITEMS]);
+    const [activityPlanSectionC, setActivityPlanSectionC] = useState({ navigationWarnings: '', standingOrdersBridge: '', specialInstructions: '' });
+    const [activityPlanMasterApproved, setActivityPlanMasterApproved] = useState(false);
+    const [noonReportForm, setNoonReportForm] = useState({ ...DEFAULT_NOON_REPORT_FORM });
+    const [recentPositionReports, setRecentPositionReports] = useState([...DEFAULT_RECENT_POSITION_REPORTS]);
+    const [positionReportType, setPositionReportType] = useState('Noon Report');
+    const [arrivalReportForm, setArrivalReportForm] = useState({ portName: '', arrivalDateTime: '', arrivalLat: '', arrivalLon: '', berthAnchorage: '', lastPort: '', seaPassageDistance: '', seaPassageDuration: '', draughtFwd: '', draughtAft: '', agentName: '', purposeOfCall: '', remarks: '' });
+    const [departureReportForm, setDepartureReportForm] = useState({ portDeparted: '', departureDateTime: '', nextPort: '', etaNextPort: '', draughtFwd: '', draughtAft: '', hfoRob: '', mdoRob: '', freshWaterRob: '', crewOnboard: '', cargoDetails: '', servicesReceived: [] });
+    const [viewLogId, setViewLogId] = useState(null);
+    const [viewLogDetail, setViewLogDetail] = useState(null);
+    const [drillRecordsList, setDrillRecordsList] = useState([]);
+    const [showRecordDrillForm, setShowRecordDrillForm] = useState(false);
+    const [newDrillForm, setNewDrillForm] = useState({ drillDate: '', drillStartTime: '', drillEndTime: '', drillType: '', drillLocation: '', musterStation: '', totalCrewOnboard: '', crewParticipated: '', crewExcused: '', reasonExcused: '', equipmentCondition: 'Satisfactory', deficiencyNotes: '', drillOutcome: '', drillNarrative: '', correctiveActions: '', signedOffBy: '' });
+    const [deckAlerts, setDeckAlerts] = useState([]);
+    const forceNewEntryRef = useRef(false);
 
     const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
     const isLocked = existingLog && !user?.isStaff && user?.role !== 'super_admin';
     const activeTabIndex = LOG_TAB_IDS.indexOf(activeLogTab);
     const isFirstTab = activeTabIndex <= 0;
     const isLastTab = activeTabIndex === LOG_TAB_IDS.length - 1;
+    const isLastEngineTab = activeLogTab === 'tab7';
+
+    const currentPositionDisplay = (() => {
+        if (userType !== 'vessel' || !voyageWatchEntries?.length) return '—';
+        const last = [...voyageWatchEntries].reverse().find(e => e.signedOff && (e.positionLat || e.positionLon));
+        return last && last.positionLat && last.positionLon ? `${last.positionLat} ${last.positionLon}` : '—';
+    })();
 
     const openTab = (tabId) => setActiveLogTab(tabId);
     const goToNextTab = () => {
@@ -203,6 +324,25 @@ const EngineLogs = () => {
         }));
     }, [logConfig.vlsfoEnabled, logConfig.cylinderOilEnabled]);
 
+    useEffect(() => {
+        if (!viewLogId) { setViewLogDetail(null); return; }
+        let cancelled = false;
+        api.get(`/maintenance/engine-logs/${viewLogId}`)
+            .then(({ data }) => { if (!cancelled) setViewLogDetail(data); })
+            .catch(() => { if (!cancelled) setViewLogDetail(null); });
+        return () => { cancelled = true; };
+    }, [viewLogId]);
+
+    useEffect(() => {
+        if (activeLogTab !== 'tab9' || !voyageWatchEntries?.length) return;
+        const last = [...voyageWatchEntries].reverse().find(e => e.signedOff && (e.positionLat || e.positionLon));
+        if (!last || !last.positionLat || !last.positionLon) return;
+        setActivityPlanStatus(prev => {
+            if (prev.currentPositionLat || prev.currentPositionLon) return prev;
+            return { ...prev, currentPositionLat: last.positionLat, currentPositionLon: last.positionLon };
+        });
+    }, [activeLogTab, voyageWatchEntries]);
+
     const loadConfig = async () => {
         try {
             const response = await api.get(`/maintenance/vessel/${vesselId}/engine-log-config`);
@@ -219,6 +359,26 @@ const EngineLogs = () => {
         }
     };
 
+    const resetFormToBlank = (planDateOverride) => {
+        const dateToUse = planDateOverride || selectedDate;
+        setFormData(getDefaultFormData());
+        setExistingLog(null);
+        setVoyageActiveWatchIndex(0);
+        setVoyageWatchForm({ ...DEFAULT_VOYAGE_WATCH_FORM });
+        setVoyageWatchEntries(VOYAGE_WATCH_SLOTS.map(() => emptyVoyageWatchEntry()));
+        setVoyageExpandedIndex(null);
+        setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, planDate: dateToUse });
+        setActivityPlanItems([...DEFAULT_ACTIVITY_PLAN_ITEMS]);
+        setActivityPlanSectionC({ navigationWarnings: '', standingOrdersBridge: '', specialInstructions: '' });
+        setActivityPlanMasterApproved(false);
+        setNoonReportForm({ ...DEFAULT_NOON_REPORT_FORM });
+        setRecentPositionReports([...DEFAULT_RECENT_POSITION_REPORTS]);
+        setDrillRecordsList([]);
+        setPositionReportType('Noon Report');
+        setArrivalReportForm({ portName: '', arrivalDateTime: '', arrivalLat: '', arrivalLon: '', berthAnchorage: '', lastPort: '', seaPassageDistance: '', seaPassageDuration: '', draughtFwd: '', draughtAft: '', agentName: '', purposeOfCall: '', remarks: '' });
+        setDepartureReportForm({ portDeparted: '', departureDateTime: '', nextPort: '', etaNextPort: '', draughtFwd: '', draughtAft: '', hfoRob: '', mdoRob: '', freshWaterRob: '', crewOnboard: '', cargoDetails: '', servicesReceived: [] });
+    };
+
     const loadLog = async () => {
         try {
             setLoading(true);
@@ -226,8 +386,26 @@ const EngineLogs = () => {
             const logs = Array.isArray(response.data) ? response.data : [];
             setSavedLogsList(logs);
             const log = logs.find(l => (l.logDate && (l.logDate.startsWith ? l.logDate.startsWith(selectedDate) : new Date(l.logDate).toISOString().split('T')[0] === selectedDate)));
-            if (log) {
+            const skipLoadBecauseNewEntry = forceNewEntryRef.current;
+            if (forceNewEntryRef.current) forceNewEntryRef.current = false;
+            if (log && !skipLoadBecauseNewEntry) {
                 setExistingLog(log);
+                if (log.tab8VoyageLog && typeof log.tab8VoyageLog === 'object') {
+                    if (Array.isArray(log.tab8VoyageLog.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => ({ ...emptyVoyageWatchEntry(), ...e })));
+                    if (log.tab8VoyageLog.voyageWatchForm) setVoyageWatchForm(prev => ({ ...prev, ...log.tab8VoyageLog.voyageWatchForm }));
+                    if (log.tab8VoyageLog.voyageActiveWatchIndex != null) setVoyageActiveWatchIndex(log.tab8VoyageLog.voyageActiveWatchIndex);
+                }
+                if (log.tab9ActivityPlan && typeof log.tab9ActivityPlan === 'object') {
+                    if (log.tab9ActivityPlan.activityPlanStatus) setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, ...log.tab9ActivityPlan.activityPlanStatus });
+                    if (Array.isArray(log.tab9ActivityPlan.activityPlanItems)) setActivityPlanItems(log.tab9ActivityPlan.activityPlanItems);
+                    if (log.tab9ActivityPlan.activityPlanSectionC) setActivityPlanSectionC(prev => ({ ...prev, ...log.tab9ActivityPlan.activityPlanSectionC }));
+                    if (log.tab9ActivityPlan.activityPlanMasterApproved != null) setActivityPlanMasterApproved(!!log.tab9ActivityPlan.activityPlanMasterApproved);
+                }
+                if (log.tab10DrillRecords && typeof log.tab10DrillRecords === 'object' && Array.isArray(log.tab10DrillRecords.drillRecordsList)) setDrillRecordsList(log.tab10DrillRecords.drillRecordsList);
+                if (log.tab11PositionReports && typeof log.tab11PositionReports === 'object') {
+                    if (log.tab11PositionReports.noonReportForm) setNoonReportForm({ ...DEFAULT_NOON_REPORT_FORM, ...log.tab11PositionReports.noonReportForm });
+                    if (Array.isArray(log.tab11PositionReports.recentPositionReports)) setRecentPositionReports(log.tab11PositionReports.recentPositionReports);
+                }
                 setFormData({
                     runningHours: log.runningHours,
                     meTotalRunningHours: log.meTotalRunningHours || '',
@@ -340,6 +518,16 @@ const EngineLogs = () => {
                 setExistingLog(null);
                 const previousLog = getPreviousLogForDate(logs, selectedDate);
                 setFormData(getPrefilledFormFromPreviousLog(previousLog));
+                setVoyageWatchForm({ ...DEFAULT_VOYAGE_WATCH_FORM });
+                setVoyageWatchEntries(VOYAGE_WATCH_SLOTS.map(() => emptyVoyageWatchEntry()));
+                setVoyageExpandedIndex(null);
+                setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, planDate: selectedDate });
+                setActivityPlanItems([...DEFAULT_ACTIVITY_PLAN_ITEMS]);
+                setActivityPlanSectionC({ navigationWarnings: '', standingOrdersBridge: '', specialInstructions: '' });
+                setActivityPlanMasterApproved(false);
+                setNoonReportForm({ ...DEFAULT_NOON_REPORT_FORM });
+                setRecentPositionReports([...DEFAULT_RECENT_POSITION_REPORTS]);
+                setDrillRecordsList([]);
             }
         } catch (error) {
             console.error('Error loading logs:', error);
@@ -365,6 +553,52 @@ const EngineLogs = () => {
         }
     };
 
+    const handleRequestEdit = async (logId) => {
+        try {
+            await api.patch(`/maintenance/engine-logs/${logId}/request-edit`, { note: 'Edit requested by vessel' });
+            toast.success('Edit request sent to client. They can edit from Maintenance: Downtime.');
+            loadLog();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to send edit request');
+        }
+    };
+
+    const handleDeleteLog = async (logId) => {
+        if (!window.confirm('Delete this log entry? This cannot be undone.')) return;
+        try {
+            await api.delete(`/maintenance/engine-logs/${logId}`);
+            toast.success('Log deleted.');
+            setViewLogId(null);
+            loadLog();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to delete log');
+        }
+    };
+
+    const handleEditLog = async (logId) => {
+        try {
+            const { data: log } = await api.get(`/maintenance/engine-logs/${logId}`);
+            const logDateStr = log.logDate ? (log.logDate.startsWith ? log.logDate : new Date(log.logDate).toISOString().split('T')[0]) : selectedDate;
+            setSelectedDate(logDateStr);
+            setExistingLog(log);
+            if (Array.isArray(log.tab8VoyageLog?.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => ({ ...emptyVoyageWatchEntry(), ...e })));
+            if (log.tab8VoyageLog?.voyageWatchForm) setVoyageWatchForm(prev => ({ ...prev, ...log.tab8VoyageLog.voyageWatchForm }));
+            if (log.tab8VoyageLog?.voyageActiveWatchIndex != null) setVoyageActiveWatchIndex(log.tab8VoyageLog.voyageActiveWatchIndex);
+            if (log.tab9ActivityPlan?.activityPlanStatus) setActivityPlanStatus(prev => ({ ...prev, ...log.tab9ActivityPlan.activityPlanStatus }));
+            if (Array.isArray(log.tab9ActivityPlan?.activityPlanItems)) setActivityPlanItems(log.tab9ActivityPlan.activityPlanItems);
+            if (log.tab9ActivityPlan?.activityPlanSectionC) setActivityPlanSectionC(prev => ({ ...prev, ...log.tab9ActivityPlan.activityPlanSectionC }));
+            if (log.tab9ActivityPlan?.activityPlanMasterApproved != null) setActivityPlanMasterApproved(!!log.tab9ActivityPlan.activityPlanMasterApproved);
+                    if (log.tab9ActivityPlan?.activityPlanSectionC) setActivityPlanSectionC(prev => ({ ...prev, ...log.tab9ActivityPlan.activityPlanSectionC }));
+                    if (log.tab9ActivityPlan?.activityPlanMasterApproved != null) setActivityPlanMasterApproved(!!log.tab9ActivityPlan.activityPlanMasterApproved);
+            if (log.tab11PositionReports?.noonReportForm) setNoonReportForm(prev => ({ ...prev, ...log.tab11PositionReports.noonReportForm }));
+            if (Array.isArray(log.tab11PositionReports?.recentPositionReports)) setRecentPositionReports(log.tab11PositionReports.recentPositionReports);
+            setViewLogId(null);
+            toast.success('Log loaded for editing.');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to load log');
+        }
+    };
+
     const handleDownloadReport = async () => {
         try {
             const response = await api.get(`/maintenance/vessel/${vesselId}/engine-logs/report`, {
@@ -383,10 +617,129 @@ const EngineLogs = () => {
         }
     };
 
+    const handleNewEntry = () => {
+        const today = new Date().toISOString().split('T')[0];
+        forceNewEntryRef.current = true;
+        setSelectedDate(today);
+        resetFormToBlank(today);
+        toast.success('New entry form ready. Fill tabs 1–11 and save to add to table.');
+    };
+
+    const handleAutoFillForTesting = () => {
+        const rnd = (min, max, decimals = 0) => { const v = min + Math.random() * (max - min); return decimals ? v.toFixed(decimals) : String(Math.round(v)); };
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const lat = () => `${rnd(10, 22, 1)}° ${rnd(10, 59, 1)}' N`;
+        const lon = () => `${rnd(70, 95, 0)}° ${rnd(10, 59, 1)}' E`;
+        const ports = ['Mundra Port, India', 'Singapore', 'Dubai', 'Rotterdam', 'Houston', 'Shanghai', 'Hamburg', 'Tokyo', 'Busan', 'Jebel Ali'];
+        const activities = ['Morning Safety Inspection', 'Cargo Loading', 'Fire Drill', 'Bunkering', 'Anchor Watch', 'Bridge Equipment Check', 'Lifeboat Drill', 'NAVTEX Review', 'Engine Room Round', 'GMDSS Test'];
+        const actTypes = ['Maintenance', 'Cargo Operation', 'Safety Drill', 'Bunkering', 'Navigation', 'Crew Activity', 'Port Operation'];
+        const locations = ['Boat Deck', 'Bridge', 'Engine Room', 'Muster Station A', 'Cargo Hold', 'Forecastle'];
+        const narratives = ['Drill completed as per SMS. All crew mustered on time.', 'Monthly drill. Minor delay in boat lowering. Noted for next time.', 'Full crew participation. Equipment checked satisfactory.'];
+        const rh = rnd(3, 6, 1);
+        const meTotal = rnd(8000, 18000, 0);
+        const hfoOpen = rnd(300, 500, 0);
+        const hfoCons = rnd(1.5, 3.5, 1);
+        setFormData({
+            ...getDefaultFormData(),
+            runningHours: rh,
+            meTotalRunningHours: String(meTotal),
+            oilPressure: rnd(4, 5.5, 1),
+            exhaustTemp: rnd(300, 350, 0),
+            coolingWaterTemp: rnd(68, 78, 0),
+            engineRpm: rnd(70, 85, 0),
+            turbochargerRpm: rnd(16000, 19000, 0),
+            scavengeAirPressure: rnd(1.5, 2.2, 1),
+            tab2: {
+                generator1: { runningHoursToday: rnd(2, 6, 0), totalRunningHours: rnd(7000, 10000, 0) },
+                generator2: { runningHoursToday: rnd(2, 6, 0), totalRunningHours: rnd(6500, 9500, 0) },
+                generator3: { runningHoursToday: rnd(0, 2, 0), totalRunningHours: rnd(2000, 4000, 0) },
+                boiler: { runningHoursToday: rnd(1, 4, 0), steamPressure: rnd(5, 8, 1), feedWaterTemperature: rnd(90, 98, 0) }
+            },
+            tab3FuelOil: {
+                hfo: { opening: String(hfoOpen), consumed: String(hfoCons), rob: String(Number(hfoOpen) - Number(hfoCons)) },
+                mdo: { opening: rnd(35, 55, 0), consumed: rnd(8, 14, 1), rob: rnd(28, 42, 1) },
+                vlsfoEnabled: false,
+                vlsfo: { opening: '', consumed: '', rob: '' }
+            },
+            tab4LubeOil: {
+                meSump: { opening: rnd(1150, 1250, 0), consumed: rnd(1, 3, 0), added: '0', rob: rnd(1145, 1245, 0) },
+                generatorLubeOil: { opening: rnd(360, 400, 0), consumed: rnd(0.3, 0.8, 1), added: '0', rob: rnd(358, 398, 1) },
+                cylinderOilEnabled: false,
+                cylinderOil: { opening: '', consumed: '', added: '', rob: '' }
+            },
+            tab5FreshWater: {
+                domestic: { opening: rnd(18, 26, 0), produced: rnd(1, 3, 0), consumed: rnd(1, 2, 1), rob: rnd(18, 27, 1) },
+                technical: { opening: rnd(15, 22, 0), consumed: rnd(0.3, 0.8, 1), rob: rnd(14, 21, 1) },
+                boilerFeed: { opening: rnd(10, 14, 0), consumed: rnd(0.2, 0.5, 1), rob: rnd(9.5, 13.5, 1) }
+            },
+            tab6Waste: {
+                sludge: { opening: rnd(7, 9, 1), generated: rnd(0.2, 0.6, 1), discharged: '0', closing: rnd(7.5, 9.5, 1) },
+                bilge: { opening: rnd(0.3, 0.7, 1), accumulated: rnd(0.05, 0.15, 2), discharged: '0', closing: rnd(0.4, 0.8, 1), owsUsedToday: false }
+            },
+            tab7Remarks: { generalRemarks: `Test – ${pick(['All normal.', 'Moderate seas.', 'Routine operations.'])}`, weatherSeaState: pick(['Moderate', 'Calm', 'Slight']), portName: '', inPortToday: false, countersignedBy: pick(['Master', 'C/O']) },
+            notes: 'Auto-fill test data.'
+        });
+        const lat1 = lat();
+        const lon1 = lon();
+        const cog = rnd(0, 360, 0).padStart(3, '0');
+        const sog = rnd(10, 14, 1);
+        const dist = rnd(40, 55, 1);
+        setVoyageWatchForm({
+            lat: lat1, lon: lon1, cog, sog, distanceThisWatch: dist,
+            engineStatus: pick(ENGINE_STATUS_OPTIONS), draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1),
+            wind: `${pick(WIND_DIRECTIONS)} ${rnd(3, 6, 0)}`, visibility: pick(VISIBILITY_OPTIONS), pressure: rnd(1008, 1018, 0), airTemp: rnd(28, 42, 0), remarks: ''
+        });
+        const baseWatch = () => ({ ...emptyVoyageWatchEntry(), positionLat: lat(), positionLon: lon(), cog: rnd(0, 360, 0).padStart(3, '0'), sog: rnd(10, 14, 1), distanceRunThisWatch: rnd(38, 52, 1), engineStatus: pick(ENGINE_STATUS_OPTIONS), draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), windDirection: pick(WIND_DIRECTIONS), windForce: String(Math.floor(Math.random() * 7)), visibility: pick(VISIBILITY_OPTIONS), barometricPressure: rnd(1008, 1018, 0), airTemp: rnd(28, 42, 0), signedOff: true, signedOffBy: 'OOW' });
+        setVoyageWatchEntries([
+            { ...baseWatch(), oow: '3/O' },
+            { ...baseWatch(), oow: '2/O' },
+            { ...baseWatch(), oow: 'C/O', signedOff: false },
+            emptyVoyageWatchEntry(),
+            emptyVoyageWatchEntry(),
+            emptyVoyageWatchEntry()
+        ]);
+        setVoyageActiveWatchIndex(2);
+        const nextP = pick(ports);
+        setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, vesselStatus: pick(VESSEL_STATUS_OPTIONS), nextPort: nextP, eta: `${rnd(18, 25, 0)} Mar ${rnd(8, 20, 0)}:${rnd(0, 59, 0)} UTC`, draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), distanceToGo: rnd(250, 400, 0), planDate: selectedDate });
+        setActivityPlanItems([
+            { activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(5, 7, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(7, 9, 0).padStart(2, '0')}:00`, responsibleOfficer: pick(['C/O', '2/O', '3/O']), activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(5, 9, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'green' },
+            { activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(8, 10, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(10, 12, 0).padStart(2, '0')}:30`, responsibleOfficer: 'C/O', activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(8, 10, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'orange' }
+        ]);
+        setActivityPlanSectionC({ navigationWarnings: pick(['Nil', 'NAVTEX warning active.', '—']), standingOrdersBridge: pick(['Standard OOW', 'Master on bridge until 1200.']), specialInstructions: '' });
+        setActivityPlanMasterApproved(Math.random() > 0.5);
+        const drillType = pick(DRILL_TYPE_OPTIONS);
+        const dDate = new Date();
+        dDate.setDate(dDate.getDate() - Math.floor(Math.random() * 14));
+        setDrillRecordsList([
+            { drillType, drillDate: dDate.toISOString().split('T')[0], startTime: '10:00', endTime: '10:45', location: pick(locations), totalCrew: rnd(18, 25, 0), crewParticipated: rnd(18, 24, 0), outcome: pick(DRILL_OUTCOME_OPTIONS), narrative: pick(narratives) }
+        ]);
+        setNoonReportForm({
+            reportDate: selectedDate, reportTime: '12:00', lat: lat(), lon: lon(), course: rnd(0, 360, 0).padStart(3, '0'), speed: rnd(10, 14, 1),
+            distanceLast24h: rnd(200, 280, 0), distanceToGo: rnd(280, 350, 0), etaNextPort: `${rnd(18, 22, 0)} Mar 1200 UTC`, nextPort: nextP.split(',')[0],
+            hfoConsumed: rnd(1.5, 3, 1), mdoConsumed: rnd(8, 12, 1), hfoRob: rnd(400, 480, 1), mdoRob: rnd(30, 45, 1), freshWaterRob: rnd(20, 28, 1),
+            wind: `${pick(WIND_DIRECTIONS)} Force ${rnd(3, 5, 0)}`, seaState: `Sea State ${rnd(2, 5, 0)}`, visibility: pick(VISIBILITY_OPTIONS), barometricPressure: rnd(1008, 1016, 0), remarks: ''
+        });
+        setRecentPositionReports([{ type: pick(['Noon Report', 'Noon Report']), date: selectedDate, status: 'Submitted' }]);
+        toast.success('Form auto-filled with random test data. Save to add to table.');
+    };
+
     const handleSave = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/maintenance/engine-logs', {
+            const deckPayload = {
+                tab8VoyageLog: {
+                    watchEntries: voyageWatchEntries,
+                    voyageActiveWatchIndex,
+                    watchesComplete: `${voyageWatchEntries.filter(e => e.signedOff).length}/6`,
+                    distanceToday: voyageWatchEntries.reduce((s, e) => s + (Number(e.distanceRunThisWatch) || 0), 0),
+                    currentSpeed: voyageWatchEntries[voyageActiveWatchIndex]?.sog,
+                    etaNextPort: '—'
+                },
+                tab9ActivityPlan: { activityPlanStatus, activityPlanItems, activityPlanSectionC, activityPlanMasterApproved },
+                tab10DrillRecords: { drillRecordsList, drillsThisMonth: drillRecordsList.length, dueThisMonth: 2, overdue: 1, completionScore: 82 },
+                tab11PositionReports: { noonReportForm, recentPositionReports }
+            };
+            const basePayload = {
                 ...formData,
                 tab1MainEngine: {
                     runningHours: formData.runningHours,
@@ -408,9 +761,17 @@ const EngineLogs = () => {
                 },
                 notes: formData.tab7Remarks.generalRemarks || formData.notes || '',
                 vessel: vesselId,
-                logDate: selectedDate
-            });
-            toast.success('Engine log saved successfully');
+                logDate: selectedDate,
+                ...deckPayload
+            };
+            if (existingLog?._id) {
+                await api.put(`/maintenance/engine-logs/${existingLog._id}`, basePayload);
+                toast.success('Log updated successfully');
+            } else {
+                await api.post('/maintenance/engine-logs', basePayload);
+                toast.success('All 11 forms submitted. New blank form ready.');
+            }
+            resetFormToBlank();
             loadLog();
         } catch (error) {
             const apiMessage = error.response?.data?.message;
@@ -608,20 +969,42 @@ const EngineLogs = () => {
                     <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80">
                         <div className="mb-3 overflow-x-auto">
                             <div className="flex items-center min-w-max border-b border-slate-200">
-                            {LOG_TABS.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    onClick={() => openTab(tab.id)}
-                                    className={`text-[11px] font-semibold px-3 py-2 border-b-2 -mb-px whitespace-nowrap transition-colors ${
-                                        activeLogTab === tab.id
-                                            ? 'text-teal-700 border-teal-600'
-                                            : 'text-slate-500 border-transparent hover:text-slate-700'
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
+                            {LOG_TABS.map((tab) => {
+                                const isDeck = tab.isDeckLog;
+                                const isActive = activeLogTab === tab.id;
+                                const Icon = tab.icon;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => openTab(tab.id)}
+                                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-2 border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                                            isDeck
+                                                ? isActive
+                                                    ? 'text-sky-700 border-sky-600 bg-sky-50/80'
+                                                    : 'text-slate-600 border-transparent hover:text-slate-800 hover:bg-slate-50/60'
+                                                : isActive
+                                                    ? 'text-teal-700 border-teal-600'
+                                                    : 'text-slate-500 border-transparent hover:text-slate-700'
+                                        }`}
+                                    >
+                                        {isDeck && Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
+                                        {isDeck && tab.number != null ? (
+                                            <>
+                                                <span>{tab.number}</span>
+                                                <span>{tab.label}</span>
+                                                {tab.isNew && (
+                                                    <span className="ml-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700 uppercase">
+                                                        NEW
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            tab.label
+                                        )}
+                                    </button>
+                                );
+                            })}
                             </div>
                         </div>
                         <h2 className="text-base font-bold text-slate-900">{TAB_PANEL_META[activeLogTab]?.title}</h2>
@@ -1083,7 +1466,363 @@ const EngineLogs = () => {
                             </div>
                             </>
                             )}
+                            {activeLogTab === 'tab8' && (
+                            <div className="md:col-span-2 space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                    <p className="text-xs text-slate-600">One voyage log per vessel per day. OOW fills one entry at end of each 4-hour watch.</p>
+                                    <div className="flex items-center gap-2">
+                                        <button type="button" onClick={() => toast.success('Export PDF started.')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"><FileText className="h-3.5 w-3.5" /> Export PDF</button>
+                                        <button type="button" onClick={() => toast.success('Export Excel started.')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"><Download className="h-3.5 w-3.5" /> Export Excel</button>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-sky-700 uppercase">Watches Complete</p>
+                                        <p className="text-lg font-bold text-slate-900">{voyageWatchEntries.filter(e => e.signedOff).length}/6</p>
+                                        <p className="text-xs text-slate-500">{6 - voyageWatchEntries.filter(e => e.signedOff).length} pending</p>
+                                    </div>
+                                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-slate-700 uppercase">Distance Today</p>
+                                        <p className="text-lg font-bold text-slate-900">{voyageWatchEntries.reduce((s, e) => s + (Number(e.distanceRunThisWatch) || 0), 0).toFixed(0)}</p>
+                                        <p className="text-xs text-slate-500">NM covered</p>
+                                    </div>
+                                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-slate-700 uppercase">Current Speed</p>
+                                        <p className="text-lg font-bold text-slate-900">{voyageWatchEntries[voyageActiveWatchIndex]?.sog || '—'}</p>
+                                        <p className="text-xs text-slate-500">knots SOG</p>
+                                    </div>
+                                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-slate-700 uppercase">ETA Next Port</p>
+                                        <p className="text-lg font-bold text-slate-900">—</p>
+                                        <p className="text-xs text-slate-500">UTC</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    {VOYAGE_WATCH_SLOTS.map((slot, idx) => {
+                                        const entry = voyageWatchEntries[idx] || emptyVoyageWatchEntry();
+                                        const isExpanded = voyageExpandedIndex === idx;
+                                        const isSignedOff = !!entry.signedOff;
+                                        const isActive = !isSignedOff && (voyageWatchEntries.findIndex(e => e.signedOff) === -1 ? idx === 0 : voyageWatchEntries.findIndex(e => !e.signedOff) === idx);
+                                        const status = isSignedOff ? 'Completed' : isActive ? 'In Progress' : 'Pending';
+                                        const updateEntry = (field, value) => {
+                                            setVoyageWatchEntries(prev => {
+                                                const next = [...prev];
+                                                next[idx] = { ...(next[idx] || emptyVoyageWatchEntry()), [field]: value };
+                                                return next;
+                                            });
+                                        };
+                                        return (
+                                            <div key={idx} className={`rounded-xl border overflow-hidden ${isExpanded ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200 bg-white'}`}>
+                                                <button type="button" onClick={() => setVoyageExpandedIndex(isExpanded ? null : idx)} className="w-full px-4 py-3 flex items-center justify-between text-left">
+                                                    <div className="flex items-center gap-3">
+                                                        <Clock className="h-4 w-4 text-slate-500" />
+                                                        <span className="text-sm font-semibold text-slate-800">{slot.start} – {slot.end} {slot.label}</span>
+                                                        <span className="text-[10px] text-slate-500">Watch start: {slot.start} UTC · End: {slot.end} UTC</span>
+                                                        {isActive && <span className="text-[10px] font-bold text-sky-600 bg-sky-100 px-2 py-0.5 rounded">ACTIVE NOW</span>}
+                                                    </div>
+                                                    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${isSignedOff ? 'text-emerald-600' : isActive ? 'text-amber-600' : 'text-slate-400'}`}>
+                                                        {isSignedOff && <CheckCircle className="h-3.5 w-3.5" />}
+                                                        {isActive && !isSignedOff && <CircleDot className="h-3.5 w-3.5" />}
+                                                        {status}
+                                                    </span>
+                                                </button>
+                                                {isExpanded && (
+                                                    <div className="px-4 pb-4 pt-0 border-t border-slate-200 space-y-4 bg-white">
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Officer of the Watch <span className="text-rose-500">*</span></label>
+                                                                <select value={entry.oow} onChange={(e) => updateEntry('oow', e.target.value)} className="premium-input w-full py-2 text-sm" required><option value="">Select OOW</option>{crewSigners.map(c => <option key={c._id} value={c.label}>{c.label}</option>)}</select></div>
+                                                            <div className="md:col-span-2 grid grid-cols-2 gap-3">
+                                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Latitude (°N/S) <span className="text-rose-500">*</span></label><input type="text" value={entry.positionLat} onChange={(e) => updateEntry('positionLat', e.target.value)} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
+                                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Longitude (°E/W) <span className="text-rose-500">*</span></label><input type="text" value={entry.positionLon} onChange={(e) => updateEntry('positionLon', e.target.value)} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
+                                                            </div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Course Over Ground (COG) °T <span className="text-rose-500">*</span></label><input type="number" min={0} max={360} value={entry.cog} onChange={(e) => updateEntry('cog', e.target.value)} placeholder="045" className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Speed Over Ground (SOG) knots <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={entry.sog} onChange={(e) => updateEntry('sog', e.target.value)} placeholder="12.5" className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance Run This Watch (NM) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={entry.distanceRunThisWatch} onChange={(e) => updateEntry('distanceRunThisWatch', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance Run Total (Voyage) NM</label><input type="number" step={0.1} value={entry.distanceRunTotal} onChange={(e) => updateEntry('distanceRunTotal', e.target.value)} placeholder={`Auto: ${(voyageWatchEntries.slice(0, idx + 1).reduce((s, e) => s + (Number(e.distanceRunThisWatch) || 0), 0) || 0)} NM`} className="premium-input w-full py-2 text-sm" /><p className="text-[10px] text-slate-500 mt-0.5">Auto = sum of watches 1–{idx + 1}. Leave blank to use auto.</p></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Engine Status <span className="text-rose-500">*</span></label>
+                                                                <select value={entry.engineStatus} onChange={(e) => updateEntry('engineStatus', e.target.value)} className="premium-input w-full py-2 text-sm">{ENGINE_STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Forward (m)</label><input type="number" step={0.1} value={entry.draughtFwd} onChange={(e) => updateEntry('draughtFwd', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Aft (m)</label><input type="number" step={0.1} value={entry.draughtAft} onChange={(e) => updateEntry('draughtAft', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Wind Direction <span className="text-rose-500">*</span></label><select value={entry.windDirection} onChange={(e) => updateEntry('windDirection', e.target.value)} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{WIND_DIRECTIONS.map(d => <option key={d} value={d}>{d}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Wind Force (BF) <span className="text-rose-500">*</span></label><select value={entry.windForce} onChange={(e) => updateEntry('windForce', e.target.value)} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{BEAUFORT_SCALE.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sea State (0–9) <span className="text-rose-500">*</span></label><select value={entry.seaState} onChange={(e) => updateEntry('seaState', e.target.value)} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{SEA_STATE_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Swell Direction</label><select value={entry.swellDirection} onChange={(e) => updateEntry('swellDirection', e.target.value)} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{WIND_DIRECTIONS.map(d => <option key={d} value={d}>{d}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Swell Height (m)</label><input type="number" step={0.1} value={entry.swellHeight} onChange={(e) => updateEntry('swellHeight', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Visibility <span className="text-rose-500">*</span></label><select value={entry.visibility} onChange={(e) => updateEntry('visibility', e.target.value)} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{VISIBILITY_OPTIONS.map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Barometric Pressure (hPa)</label><input type="number" step={0.1} value={entry.barometricPressure} onChange={(e) => updateEntry('barometricPressure', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Air Temperature (°C)</label><input type="number" step={0.1} value={entry.airTemp} onChange={(e) => updateEntry('airTemp', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sea Temperature (°C)</label><input type="number" step={0.1} value={entry.seaTemp} onChange={(e) => updateEntry('seaTemp', e.target.value)} className="premium-input w-full py-2 text-sm" /></div>
+                                                        </div>
+                                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Watch Remarks (max 500 chars)</label><textarea value={entry.watchRemarks} onChange={(e) => updateEntry('watchRemarks', e.target.value.slice(0, 500))} maxLength={500} className="premium-input w-full py-2 min-h-[80px]" placeholder="Events, observations, or notable occurrences during this watch." /></div>
+                                                        {!isSignedOff ? (
+                                                            <button type="button" onClick={() => { setVoyageWatchEntries(prev => { const next = [...prev]; next[idx] = { ...(next[idx] || emptyVoyageWatchEntry()), signedOff: true, signedOffAt: new Date().toISOString(), signedOffBy: user?.name || user?.email || 'OOW' }; return next; }); setVoyageExpandedIndex(null); const nextIdx = voyageWatchEntries.findIndex((e, i) => i !== idx && !e.signedOff); setVoyageActiveWatchIndex(nextIdx >= 0 ? nextIdx : idx); toast.success('Watch signed off. Entry locked. Only Master can unlock.'); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> OOW Sign-off — Confirm</button>
+                                                        ) : (
+                                                            <p className="text-xs text-slate-600">Signed off{entry.signedOffBy ? ` by ${entry.signedOffBy}` : ''}{entry.signedOffAt ? ` at ${new Date(entry.signedOffAt).toLocaleString()}` : ''}. Only Master can unlock.</p>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                            )}
+                            {activeLogTab === 'tab9' && (
+                            <div className="md:col-span-2 space-y-4">
+                                <p className="text-xs text-slate-600">Chief Officer fills once daily (e.g. 0800). Plans the next 24 hours. Master must approve.</p>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
+                                        <h3 className="text-sm font-bold text-slate-900">Section A — Vessel Status & Voyage Details</h3>
+                                    </div>
+                                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Plan Date <span className="text-rose-500">*</span></label><input type="date" value={activityPlanStatus.planDate || selectedDate} onChange={(e) => setActivityPlanStatus(s => ({ ...s, planDate: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Vessel Status <span className="text-rose-500">*</span></label><select value={activityPlanStatus.vesselStatus || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, vesselStatus: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select status</option>{VESSEL_STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Position — Lat</label><input type="text" value={activityPlanStatus.currentPositionLat || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPositionLat: e.target.value }))} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Position — Lon</label><input type="text" value={activityPlanStatus.currentPositionLon || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPositionLon: e.target.value }))} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Port / Location</label><input type="text" value={activityPlanStatus.currentPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Next Port of Call <span className="text-rose-500">*</span></label><input type="text" value={activityPlanStatus.nextPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, nextPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">ETA Next Port <span className="text-rose-500">*</span></label><input type="datetime-local" value={activityPlanStatus.etaNextPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, etaNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance to Next Port (NM)</label><input type="number" step={0.1} value={activityPlanStatus.distanceToNextPort ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, distanceToNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Draught Forward (m)</label><input type="number" step={0.1} value={activityPlanStatus.draughtFwd ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, draughtFwd: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Draught Aft (m)</label><input type="number" step={0.1} value={activityPlanStatus.draughtAft ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, draughtAft: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Cargo Status</label><input type="text" value={activityPlanStatus.cargoStatus || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, cargoStatus: e.target.value }))} maxLength={200} placeholder="e.g. Loaded — 28,400 MT bulk cargo" className="premium-input w-full py-2 text-sm" /></div>
+                                    </div>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                        <h3 className="text-sm font-bold text-slate-900">Section B — Planned Operations (Next 24 Hours)</h3>
+                                        <button type="button" onClick={() => setActivityPlanItems(prev => [...prev, { activityTitle: '', activityType: 'Navigation', plannedStartTime: '', plannedEndTime: '', responsibleOfficer: '', activityNotes: '', priority: 'Routine', status: 'Planned', crewRequired: [] }])} className="text-xs font-semibold text-sky-600 hover:underline">+ Add Activity</button>
+                                    </div>
+                                    <div className="divide-y divide-slate-100">
+                                        {activityPlanItems.map((item, idx) => (
+                                            <div key={idx} className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                <div className="md:col-span-2 flex justify-between items-center"><span className="text-xs font-mono text-slate-500">Activity {idx + 1}</span><button type="button" onClick={() => setActivityPlanItems(prev => prev.filter((_, i) => i !== idx))} className="text-xs text-rose-600 hover:underline">Remove</button></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Activity Title <span className="text-rose-500">*</span></label><input type="text" value={item.activityTitle || item.title || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityTitle: e.target.value, title: e.target.value }; return n; })} maxLength={100} placeholder="e.g. Anchor Watch, Fire Drill" className="premium-input w-full py-2 text-sm" /></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Activity Type <span className="text-rose-500">*</span></label><select value={item.activityType || 'Navigation'} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityType: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm">{ACTIVITY_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Planned Start Time</label><input type="time" value={item.plannedStartTime || item.time || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], plannedStartTime: e.target.value, time: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm" /></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Planned End Time</label><input type="time" value={item.plannedEndTime || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], plannedEndTime: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm" /></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Responsible Officer</label><select value={item.responsibleOfficer || item.responsible || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], responsibleOfficer: e.target.value, responsible: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{crewSigners.map(c => <option key={c._id} value={c.label}>{c.label}</option>)}</select></div>
+                                                <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Crew Required (optional)</label><select multiple value={item.crewRequired || []} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], crewRequired: Array.from(e.target.selectedOptions, o => o.value) }; return n; })} className="premium-input w-full py-2 text-sm min-h-[72px]">{crewSigners.map(c => <option key={c._id} value={c.label}>{c.label}</option>)}</select><span className="text-[10px] text-slate-500">Hold Ctrl/Cmd to select multiple</span></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Priority <span className="text-rose-500">*</span></label><select value={item.priority || 'Routine'} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], priority: e.target.value, type: e.target.value === 'Critical' ? 'red' : e.target.value === 'Important' ? 'orange' : 'green' }; return n; })} className="premium-input w-full py-2 text-sm">{PRIORITY_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Status</label><select value={item.status || 'Planned'} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], status: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm">{ACTIVITY_STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                                <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Activity Notes</label><textarea value={item.activityNotes || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityNotes: e.target.value }; return n; })} maxLength={300} className="premium-input w-full py-2 text-sm min-h-[60px]" /></div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200"><h3 className="text-sm font-bold text-slate-900">Section C — Safety & Standing Orders</h3></div>
+                                    <div className="p-4 space-y-3">
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Navigation Warnings</label><textarea value={activityPlanSectionC.navigationWarnings} onChange={(e) => setActivityPlanSectionC(s => ({ ...s, navigationWarnings: e.target.value.slice(0, 500) }))} maxLength={500} placeholder="NAVTEX, ice reports, piracy advisories" className="premium-input w-full py-2 text-sm min-h-[70px]" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Standing Orders — Bridge</label><textarea value={activityPlanSectionC.standingOrdersBridge} onChange={(e) => setActivityPlanSectionC(s => ({ ...s, standingOrdersBridge: e.target.value.slice(0, 500) }))} maxLength={500} placeholder="When to call Master, minimum safe speed" className="premium-input w-full py-2 text-sm min-h-[70px]" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Special Instructions</label><textarea value={activityPlanSectionC.specialInstructions} onChange={(e) => setActivityPlanSectionC(s => ({ ...s, specialInstructions: e.target.value.slice(0, 500) }))} maxLength={500} className="premium-input w-full py-2 text-sm min-h-[70px]" /></div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                                    <CheckCircle className="h-5 w-5 text-emerald-600" />
+                                    <span className="text-sm font-semibold text-emerald-800">Master Approval Required — Plan locks after approval</span>
+                                    {activityPlanMasterApproved ? <span className="ml-auto text-emerald-700 font-semibold text-sm">Approved</span> : <button type="button" onClick={() => { setActivityPlanMasterApproved(true); toast.success('Activity plan approved. Plan locked.'); }} className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700"><CheckCircle className="h-4 w-4" /> Approve Plan</button>}
+                                </div>
+                            </div>
+                            )}
+                            {activeLogTab === 'tab10' && (
+                            <div className="md:col-span-2 space-y-4">
+                                <p className="text-xs text-slate-600">Master / Captain fills each drill record. SOLAS requirement — drills recorded within 24 hours.</p>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-semibold text-slate-700">Drill Records — most recent first</span>
+                                    <div className="flex items-center gap-2">
+                                        <button type="button" onClick={() => toast.success('Export PDF started.')} className="text-xs font-semibold text-sky-600 hover:underline flex items-center gap-1"><Download className="h-3.5 w-3.5" /> Export PDF</button>
+                                        <button type="button" onClick={() => setShowRecordDrillForm(!showRecordDrillForm)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><Activity className="h-4 w-4" /> Record New Drill</button>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-slate-600 uppercase">Drills This Month</p>
+                                        <p className="text-xl font-bold text-slate-900">{drillRecordsList.length}</p>
+                                        <p className="text-xs text-slate-500">completed</p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-slate-600 uppercase">Due This Month</p>
+                                        <p className="text-xl font-bold text-slate-900">2</p>
+                                        <p className="text-xs text-slate-500">unscheduled</p>
+                                    </div>
+                                    <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-rose-700 uppercase">Overdue</p>
+                                        <p className="text-xl font-bold text-rose-700">1</p>
+                                        <p className="text-xs text-rose-600">lifesaving</p>
+                                    </div>
+                                    <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-center">
+                                        <p className="text-[10px] font-bold text-sky-700 uppercase">Completion Score</p>
+                                        <p className="text-xl font-bold text-sky-700">82%</p>
+                                    </div>
+                                </div>
+                                {showRecordDrillForm && (
+                                <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/30 overflow-hidden">
+                                    <div className="px-4 py-3 bg-sky-100 border-b border-sky-200"><h3 className="text-sm font-bold text-slate-900">Record New Drill — SOLAS</h3></div>
+                                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Date <span className="text-rose-500">*</span></label><input type="date" value={newDrillForm.drillDate} onChange={(e) => setNewDrillForm(f => ({ ...f, drillDate: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Type <span className="text-rose-500">*</span></label><select value={newDrillForm.drillType} onChange={(e) => setNewDrillForm(f => ({ ...f, drillType: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{DRILL_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Start Time</label><input type="time" value={newDrillForm.drillStartTime} onChange={(e) => setNewDrillForm(f => ({ ...f, drillStartTime: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill End Time</label><input type="time" value={newDrillForm.drillEndTime} onChange={(e) => setNewDrillForm(f => ({ ...f, drillEndTime: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Location / Station <span className="text-rose-500">*</span></label><input type="text" value={newDrillForm.drillLocation} onChange={(e) => setNewDrillForm(f => ({ ...f, drillLocation: e.target.value }))} placeholder="e.g. Boat Deck, Engine Room" maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Muster Station Used</label><input type="text" value={newDrillForm.musterStation} onChange={(e) => setNewDrillForm(f => ({ ...f, musterStation: e.target.value.slice(0, 50) }))} placeholder="e.g. Muster Station A" maxLength={50} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Duration (auto)</label><p className="premium-input w-full py-2 text-sm bg-slate-50 text-slate-600">{newDrillForm.drillStartTime && newDrillForm.drillEndTime ? (() => { const [sh, sm] = newDrillForm.drillStartTime.split(':').map(Number); const [eh, em] = newDrillForm.drillEndTime.split(':').map(Number); let m = (eh * 60 + em) - (sh * 60 + sm); if (m < 0) m += 24 * 60; return `${Math.floor(m / 60)}h ${m % 60} min`; })() : '—'}</p></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Total Crew Onboard <span className="text-rose-500">*</span></label><input type="number" value={newDrillForm.totalCrewOnboard} onChange={(e) => setNewDrillForm(f => ({ ...f, totalCrewOnboard: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Crew Participated <span className="text-rose-500">*</span></label><input type="number" value={newDrillForm.crewParticipated} onChange={(e) => setNewDrillForm(f => ({ ...f, crewParticipated: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Crew Excused</label><input type="number" value={newDrillForm.crewExcused} onChange={(e) => setNewDrillForm(f => ({ ...f, crewExcused: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Reason for Excused Crew</label><textarea value={newDrillForm.reasonExcused} onChange={(e) => setNewDrillForm(f => ({ ...f, reasonExcused: e.target.value.slice(0, 200) }))} maxLength={200} className="premium-input w-full py-2 text-sm min-h-[50px]" placeholder="Required if Crew Excused &gt; 0" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipment Condition</label><select value={newDrillForm.equipmentCondition} onChange={(e) => setNewDrillForm(f => ({ ...f, equipmentCondition: e.target.value }))} className="premium-input w-full py-2 text-sm">{EQUIPMENT_CONDITION_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Outcome <span className="text-rose-500">*</span></label><select value={newDrillForm.drillOutcome} onChange={(e) => setNewDrillForm(f => ({ ...f, drillOutcome: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{DRILL_OUTCOME_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                        {newDrillForm.equipmentCondition && newDrillForm.equipmentCondition !== 'Satisfactory' && (<div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Deficiency Notes <span className="text-rose-500">*</span></label><textarea value={newDrillForm.deficiencyNotes} onChange={(e) => setNewDrillForm(f => ({ ...f, deficiencyNotes: e.target.value.slice(0, 300) }))} maxLength={300} className="premium-input w-full py-2 text-sm min-h-[60px]" placeholder="Describe the deficiency. Required if Equipment Condition is not Satisfactory." /></div>)}
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Drill Narrative <span className="text-rose-500">*</span> (min 50 chars)</label><textarea value={newDrillForm.drillNarrative} onChange={(e) => setNewDrillForm(f => ({ ...f, drillNarrative: e.target.value.slice(0, 1000) }))} minLength={50} maxLength={1000} className="premium-input w-full py-2 min-h-[80px]" placeholder="Description of drill, issues, actions taken." /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Corrective Actions</label><textarea value={newDrillForm.correctiveActions} onChange={(e) => setNewDrillForm(f => ({ ...f, correctiveActions: e.target.value.slice(0, 500) }))} maxLength={500} className="premium-input w-full py-2 min-h-[60px]" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Signed Off By <span className="text-rose-500">*</span></label><select value={newDrillForm.signedOffBy} onChange={(e) => setNewDrillForm(f => ({ ...f, signedOffBy: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select Master / Officer</option>{crewSigners.map(c => <option key={c._id} value={c.label}>{c.label}</option>)}</select></div>
+                                    </div>
+                                    <div className="px-4 pb-4 flex gap-2">
+                                        <button type="button" onClick={() => { setDrillRecordsList(prev => [{ drillType: newDrillForm.drillType, drillDate: newDrillForm.drillDate, startTime: newDrillForm.drillStartTime, endTime: newDrillForm.drillEndTime, location: newDrillForm.drillLocation, musterStation: newDrillForm.musterStation, totalCrew: newDrillForm.totalCrewOnboard, crewParticipated: newDrillForm.crewParticipated, crewExcused: newDrillForm.crewExcused, reasonExcused: newDrillForm.reasonExcused, equipmentCondition: newDrillForm.equipmentCondition, deficiencyNotes: newDrillForm.deficiencyNotes, outcome: newDrillForm.drillOutcome, narrative: newDrillForm.drillNarrative, correctiveActions: newDrillForm.correctiveActions, signedOffBy: newDrillForm.signedOffBy }, ...prev]); setNewDrillForm({ drillDate: '', drillStartTime: '', drillEndTime: '', drillType: '', drillLocation: '', musterStation: '', totalCrewOnboard: '', crewParticipated: '', crewExcused: '', reasonExcused: '', equipmentCondition: 'Satisfactory', deficiencyNotes: '', drillOutcome: '', drillNarrative: '', correctiveActions: '', signedOffBy: '' }); setShowRecordDrillForm(false); toast.success('Drill record saved. Record is permanent.'); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700">Submit Drill Record</button>
+                                        <button type="button" onClick={() => setShowRecordDrillForm(false)} className="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+                                    </div>
+                                </div>
+                                )}
+                                <div className="rounded-xl border-2 border-rose-200 bg-rose-50 p-4 flex items-center justify-between flex-wrap gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <AlertCircle className="h-5 w-5 text-rose-600" />
+                                        <span className="text-sm font-semibold text-rose-800">Lifesaving/Lowering Drill — OVERDUE</span>
+                                    </div>
+                                    <button type="button" onClick={() => setShowRecordDrillForm(true)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700">Schedule Now</button>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200"><h3 className="text-sm font-bold text-slate-900">Drill History — Sea Hercules</h3></div>
+                                    <div className="divide-y divide-slate-100">
+                                        {drillRecordsList.map((d, i) => (
+                                            <div key={i} className="px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+                                                <div className="flex items-center gap-2">
+                                                    <ShieldCheck className="h-4 w-4 text-slate-500" />
+                                                    <span className="text-sm font-semibold text-slate-800">{d.drillType}</span>
+                                                    <span className="text-xs text-slate-500">{d.drillDate} {d.startTime && `– ${d.startTime}`}{d.endTime ? ` to ${d.endTime}` : ''}</span>
+                                                </div>
+                                                <span className={`text-xs font-semibold ${(d.outcome || d.drillOutcome) === 'Satisfactory' ? 'text-emerald-600' : (d.outcome || d.drillOutcome) === 'Unsatisfactory' ? 'text-rose-600' : 'text-amber-600'}`}>{d.outcome || d.drillOutcome || '—'}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200"><h3 className="text-sm font-bold text-slate-900">Upcoming Drill Schedule (SOLAS)</h3></div>
+                                    <div className="divide-y divide-slate-100">
+                                        {[{ type: 'GMDSS / Radio Equipment Drill', due: '22 Mar 2026' }, { type: 'Fire & Boat Drill', due: '28 Mar 2026' }].map((d, i) => (
+                                            <div key={i} className="px-4 py-3 flex items-center justify-between">
+                                                <span className="text-sm font-semibold text-slate-800">{d.type}</span>
+                                                <span className="text-xs text-slate-600">{d.due}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            )}
+                            {activeLogTab === 'tab11' && (
+                            <div className="md:col-span-2 space-y-4">
+                                <div className="rounded-xl border-2 border-sky-200 bg-sky-50 p-4 flex items-center gap-3">
+                                    <Clock className="h-5 w-5 text-sky-600" />
+                                    <div>
+                                        <p className="text-sm font-bold text-sky-900">Noon Report Due</p>
+                                        <p className="text-xs text-sky-700">{selectedDate || new Date().toISOString().split('T')[0]} at 1200 UTC</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <label className="text-sm font-semibold text-slate-700">New Report:</label>
+                                    <select value={positionReportType} onChange={(e) => setPositionReportType(e.target.value)} className="premium-input py-2 text-sm font-medium">
+                                        {['Noon Report', 'Arrival Report', 'Departure Report'].map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+                                {positionReportType === 'Noon Report' && (
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between"><h3 className="text-sm font-bold text-slate-900">Noon Report — daily 1200 UTC</h3><span className="text-[10px] font-semibold text-slate-500">Report Type: Noon Report</span></div>
+                                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Report Date <span className="text-rose-500">*</span></label><input type="date" value={noonReportForm.reportDate || selectedDate} onChange={(e) => setNoonReportForm(f => ({ ...f, reportDate: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Report Time (UTC)</label><input type="time" value={noonReportForm.reportTime || '12:00'} onChange={(e) => setNoonReportForm(f => ({ ...f, reportTime: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Latitude °N/S <span className="text-rose-500">*</span></label><input type="text" value={noonReportForm.lat} onChange={(e) => setNoonReportForm(f => ({ ...f, lat: e.target.value }))} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Longitude °E/W <span className="text-rose-500">*</span></label><input type="text" value={noonReportForm.lon} onChange={(e) => setNoonReportForm(f => ({ ...f, lon: e.target.value }))} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Course Over Ground °T</label><input type="text" value={noonReportForm.course} onChange={(e) => setNoonReportForm(f => ({ ...f, course: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Speed Over Ground knots</label><input type="text" value={noonReportForm.speed} onChange={(e) => setNoonReportForm(f => ({ ...f, speed: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance Last 24 Hours (NM)</label><input type="number" step={0.1} value={noonReportForm.distanceLast24h} onChange={(e) => setNoonReportForm(f => ({ ...f, distanceLast24h: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance to Go (NM)</label><input type="number" step={0.1} value={noonReportForm.distanceToGo} onChange={(e) => setNoonReportForm(f => ({ ...f, distanceToGo: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">ETA Next Port</label><input type="text" value={noonReportForm.etaNextPort} onChange={(e) => setNoonReportForm(f => ({ ...f, etaNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Next Port</label><input type="text" value={noonReportForm.nextPort} onChange={(e) => setNoonReportForm(f => ({ ...f, nextPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">HFO Consumed 24hr (MT)</label><input type="number" step={0.01} value={noonReportForm.hfoConsumed} onChange={(e) => setNoonReportForm(f => ({ ...f, hfoConsumed: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">MDO Consumed 24hr (MT)</label><input type="number" step={0.01} value={noonReportForm.mdoConsumed} onChange={(e) => setNoonReportForm(f => ({ ...f, mdoConsumed: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">HFO ROB (MT)</label><input type="number" step={0.01} value={noonReportForm.hfoRob ?? noonReportForm.fuelRob} onChange={(e) => setNoonReportForm(f => ({ ...f, hfoRob: e.target.value, fuelRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">MDO ROB (MT)</label><input type="number" step={0.01} value={noonReportForm.mdoRob} onChange={(e) => setNoonReportForm(f => ({ ...f, mdoRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fresh Water ROB (Tonnes)</label><input type="number" step={0.1} value={noonReportForm.freshWaterRob} onChange={(e) => setNoonReportForm(f => ({ ...f, freshWaterRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Wind <span className="text-rose-500">*</span></label><input type="text" value={noonReportForm.wind} onChange={(e) => setNoonReportForm(f => ({ ...f, wind: e.target.value }))} placeholder="e.g. NE Force 4" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sea State (0–9)</label><select value={noonReportForm.seaState} onChange={(e) => setNoonReportForm(f => ({ ...f, seaState: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{SEA_STATE_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Visibility</label><select value={noonReportForm.visibility} onChange={(e) => setNoonReportForm(f => ({ ...f, visibility: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{VISIBILITY_OPTIONS.map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Barometric Pressure (hPa)</label><input type="number" step={0.1} value={noonReportForm.barometricPressure} onChange={(e) => setNoonReportForm(f => ({ ...f, barometricPressure: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Remarks (max 500 chars)</label><textarea value={noonReportForm.remarks} onChange={(e) => setNoonReportForm(f => ({ ...f, remarks: e.target.value.slice(0, 500) }))} maxLength={500} className="premium-input w-full py-2 min-h-[80px]" placeholder="Events, incidents, or notable information." /></div>
+                                    </div>
+                                    <div className="px-4 pb-4"><button type="button" onClick={() => { setRecentPositionReports(r => [{ type: 'Noon Report', date: selectedDate, status: 'Submitted', ...noonReportForm }, ...r]); toast.success('Noon report submitted.'); }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> Submit Noon Report</button></div>
+                                </div>
+                                )}
+                                {positionReportType === 'Arrival Report' && (
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between"><h3 className="text-sm font-bold text-slate-900">Arrival Report</h3><span className="text-[10px] font-semibold text-slate-500">Report Type: Arrival Report</span></div>
+                                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Port / Anchorage Name <span className="text-rose-500">*</span></label><input type="text" value={arrivalReportForm.portName} onChange={(e) => setArrivalReportForm(f => ({ ...f, portName: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Arrival Date &amp; Time (Local) <span className="text-rose-500">*</span></label><input type="datetime-local" value={arrivalReportForm.arrivalDateTime} onChange={(e) => setArrivalReportForm(f => ({ ...f, arrivalDateTime: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Berth / Anchorage Number</label><input type="text" value={arrivalReportForm.berthAnchorage} onChange={(e) => setArrivalReportForm(f => ({ ...f, berthAnchorage: e.target.value.slice(0, 50) }))} maxLength={50} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Arrival Position — Lat °N/S <span className="text-rose-500">*</span></label><input type="text" value={arrivalReportForm.arrivalLat} onChange={(e) => setArrivalReportForm(f => ({ ...f, arrivalLat: e.target.value }))} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Arrival Position — Lon °E/W <span className="text-rose-500">*</span></label><input type="text" value={arrivalReportForm.arrivalLon} onChange={(e) => setArrivalReportForm(f => ({ ...f, arrivalLon: e.target.value }))} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Last Port <span className="text-rose-500">*</span></label><input type="text" value={arrivalReportForm.lastPort} onChange={(e) => setArrivalReportForm(f => ({ ...f, lastPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sea Passage Distance (NM) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={arrivalReportForm.seaPassageDistance} onChange={(e) => setArrivalReportForm(f => ({ ...f, seaPassageDistance: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sea Passage Duration (hours) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={arrivalReportForm.seaPassageDuration} onChange={(e) => setArrivalReportForm(f => ({ ...f, seaPassageDuration: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Forward on Arrival (m) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={arrivalReportForm.draughtFwd} onChange={(e) => setArrivalReportForm(f => ({ ...f, draughtFwd: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Aft on Arrival (m) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={arrivalReportForm.draughtAft} onChange={(e) => setArrivalReportForm(f => ({ ...f, draughtAft: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Agent Name</label><input type="text" value={arrivalReportForm.agentName} onChange={(e) => setArrivalReportForm(f => ({ ...f, agentName: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Purpose of Call <span className="text-rose-500">*</span></label><select value={arrivalReportForm.purposeOfCall} onChange={(e) => setArrivalReportForm(f => ({ ...f, purposeOfCall: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select</option>{PURPOSE_OF_CALL_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Remarks</label><textarea value={arrivalReportForm.remarks} onChange={(e) => setArrivalReportForm(f => ({ ...f, remarks: e.target.value.slice(0, 300) }))} maxLength={300} className="premium-input w-full py-2 text-sm min-h-[60px]" /></div>
+                                    </div>
+                                    <div className="px-4 pb-4"><button type="button" onClick={() => { setRecentPositionReports(r => [{ type: 'Arrival Report', date: arrivalReportForm.arrivalDateTime || selectedDate, status: 'Submitted', ...arrivalReportForm }, ...r]); setArrivalReportForm({ portName: '', arrivalDateTime: '', arrivalLat: '', arrivalLon: '', berthAnchorage: '', lastPort: '', seaPassageDistance: '', seaPassageDuration: '', draughtFwd: '', draughtAft: '', agentName: '', purposeOfCall: '', remarks: '' }); toast.success('Arrival report submitted.'); }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> Submit Arrival Report</button></div>
+                                </div>
+                                )}
+                                {positionReportType === 'Departure Report' && (
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between"><h3 className="text-sm font-bold text-slate-900">Departure Report</h3><span className="text-[10px] font-semibold text-slate-500">Report Type: Departure Report</span></div>
+                                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Port Departed <span className="text-rose-500">*</span></label><input type="text" value={departureReportForm.portDeparted} onChange={(e) => setDepartureReportForm(f => ({ ...f, portDeparted: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Departure Date &amp; Time (Local) <span className="text-rose-500">*</span></label><input type="datetime-local" value={departureReportForm.departureDateTime} onChange={(e) => setDepartureReportForm(f => ({ ...f, departureDateTime: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Next Port of Call <span className="text-rose-500">*</span></label><input type="text" value={departureReportForm.nextPort} onChange={(e) => setDepartureReportForm(f => ({ ...f, nextPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">ETA Next Port (UTC) <span className="text-rose-500">*</span></label><input type="datetime-local" value={departureReportForm.etaNextPort} onChange={(e) => setDepartureReportForm(f => ({ ...f, etaNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Forward on Departure (m) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={departureReportForm.draughtFwd} onChange={(e) => setDepartureReportForm(f => ({ ...f, draughtFwd: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Draught Aft on Departure (m) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={departureReportForm.draughtAft} onChange={(e) => setDepartureReportForm(f => ({ ...f, draughtAft: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">HFO ROB at Departure (MT) <span className="text-rose-500">*</span></label><input type="number" step={0.01} value={departureReportForm.hfoRob} onChange={(e) => setDepartureReportForm(f => ({ ...f, hfoRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">MDO ROB at Departure (MT) <span className="text-rose-500">*</span></label><input type="number" step={0.01} value={departureReportForm.mdoRob} onChange={(e) => setDepartureReportForm(f => ({ ...f, mdoRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fresh Water ROB at Departure (T) <span className="text-rose-500">*</span></label><input type="number" step={0.1} value={departureReportForm.freshWaterRob} onChange={(e) => setDepartureReportForm(f => ({ ...f, freshWaterRob: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Crew Onboard at Departure <span className="text-rose-500">*</span></label><input type="number" value={departureReportForm.crewOnboard} onChange={(e) => setDepartureReportForm(f => ({ ...f, crewOnboard: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Cargo Details</label><textarea value={departureReportForm.cargoDetails} onChange={(e) => setDepartureReportForm(f => ({ ...f, cargoDetails: e.target.value.slice(0, 300) }))} maxLength={300} className="premium-input w-full py-2 text-sm min-h-[60px]" /></div>
+                                    </div>
+                                    <div className="px-4 pb-4"><button type="button" onClick={() => { setRecentPositionReports(r => [{ type: 'Departure Report', date: departureReportForm.departureDateTime || selectedDate, status: 'Submitted', ...departureReportForm }, ...r]); setDepartureReportForm({ portDeparted: '', departureDateTime: '', nextPort: '', etaNextPort: '', draughtFwd: '', draughtAft: '', hfoRob: '', mdoRob: '', freshWaterRob: '', crewOnboard: '', cargoDetails: '', servicesReceived: [] }); toast.success('Departure report submitted.'); }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> Submit Departure Report</button></div>
+                                </div>
+                                )}
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200"><h3 className="text-sm font-bold text-slate-900">Recent Reports</h3></div>
+                                    <div className="divide-y divide-slate-100">
+                                        {recentPositionReports.map((r, i) => (
+                                            <div key={i} className="px-4 py-3 flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <FileText className="h-4 w-4 text-slate-500" />
+                                                    <span className="text-sm font-semibold text-slate-800">{r.type}</span>
+                                                    <span className="text-xs text-slate-500">— {r.date}</span>
+                                                </div>
+                                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600"><CheckCircle className="h-3.5 w-3.5" /> {r.status}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            )}
                         </div>
+                        {!['tab8', 'tab9', 'tab10', 'tab11'].includes(activeLogTab) && (
                         <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between flex-wrap gap-3">
                             <div className="flex items-center gap-2 text-slate-500">
                                 <Info className="h-4 w-4" />
@@ -1106,7 +1845,7 @@ const EngineLogs = () => {
                                         Previous
                                     </button>
                                 )}
-                                {!isLastTab ? (
+                                {!isLastEngineTab ? (
                                     <button
                                         type="button"
                                         onClick={goToNextTab}
@@ -1127,11 +1866,82 @@ const EngineLogs = () => {
                                 )}
                             </div>
                         </div>
+                        )}
                     </form>
                 </div>
             </div>
 
             <div className="space-y-6">
+                {userType === 'vessel' && ['tab8', 'tab9', 'tab10', 'tab11'].includes(activeLogTab) ? (
+                <>
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+                            <h3 className="text-sm font-bold text-slate-900">Current Position</h3>
+                        </div>
+                        <div className="p-4">
+                            <div className="w-full h-24 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mb-3">
+                                <MapPin className="h-8 w-8 text-sky-500" />
+                            </div>
+                            <p className="text-sm font-semibold text-slate-800">
+                                {currentPositionDisplay}
+                            </p>
+                            <div className="flex gap-3 mt-2">
+                                <span className="text-xs font-semibold text-slate-600">{voyageWatchEntries[voyageActiveWatchIndex]?.cog ? `COG ${voyageWatchEntries[voyageActiveWatchIndex].cog}°T` : 'COG —'}</span>
+                                <span className="text-xs font-semibold text-slate-600">{voyageWatchEntries[voyageActiveWatchIndex]?.sog ? `${voyageWatchEntries[voyageActiveWatchIndex].sog} kt` : 'SOG —'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+                            <h3 className="text-sm font-bold text-slate-900">Today&apos;s Progress</h3>
+                        </div>
+                                    <div className="p-4 space-y-3">
+                            <div>
+                                <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Voyage Log Watches</span><span>{userType === 'vessel' && voyageWatchEntries ? voyageWatchEntries.filter(e => e.signedOff).length : 0}/6</span></div>
+                                <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-sky-500" style={{ width: `${userType === 'vessel' && voyageWatchEntries?.length ? (voyageWatchEntries.filter(e => e.signedOff).length / 6) * 100 : 0}%` }} /></div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Activity Plan</span><span className={activityPlanMasterApproved ? 'text-emerald-600' : 'text-amber-600'}>{activityPlanMasterApproved ? 'Approved' : 'Draft'}</span></div>
+                                <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-amber-500" style={{ width: activityPlanMasterApproved ? '100%' : '25%' }} /></div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Noon Report</span><span className="text-slate-500">{recentPositionReports.some(r => r.type === 'Noon Report' && r.date === selectedDate) ? 'Submitted' : 'Pending'}</span></div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Drill Compliance</span><span>{drillRecordsList.length ? Math.min(100, Math.round((drillRecordsList.length / 6) * 100)) : 0}%</span></div>
+                                <div className="h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${drillRecordsList.length ? Math.min(100, (drillRecordsList.length / 6) * 100) : 0}%` }} /></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 text-amber-500" />
+                            <h3 className="text-sm font-bold text-slate-900">Alerts</h3>
+                        </div>
+                        <div className="p-4 space-y-2">
+                            {deckAlerts.length ? deckAlerts.map((a, i) => (
+                                <div key={i} className="flex items-start gap-2 text-xs">
+                                    <span className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${a.severity === 'critical' ? 'bg-rose-500' : a.severity === 'warning' ? 'bg-amber-500' : 'bg-sky-500'}`} />
+                                    <span className="text-slate-700">{a.message}</span>
+                                </div>
+                            )) : <p className="text-xs text-slate-500">No alerts</p>}
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+                            <h3 className="text-sm font-bold text-slate-900">Voyage Summary</h3>
+                        </div>
+                        <div className="p-4 space-y-2 text-sm">
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Status:</span> Active Voyage</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">From:</span> Karachi Port</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">To:</span> Mundra Port</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">ETA:</span> 19 Mar 14:30 UTC</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Distance to Go:</span> — NM</p>
+                        </div>
+                    </div>
+                </>
+                ) : (
+                <>
                 <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
                     <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80">
                         <h3 className="text-sm font-bold text-slate-900">Fuel Consumption (7D)</h3>
@@ -1190,6 +2000,8 @@ const EngineLogs = () => {
                         )}
                     </div>
                 </div>
+            </>
+                )}
             </div>
 
             <div className="lg:col-span-3 grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -1294,7 +2106,15 @@ const EngineLogs = () => {
                             { key: 'mismatchCount', label: 'Mismatch Count' },
                             { key: 'hasBalanceMismatch', label: 'Balance', render: (v) => v ? 'Mismatch' : 'Balanced' },
                             { key: 'auditTrailCount', label: 'Edited', render: (v) => (v || 0) > 0 ? `${v}x` : 'No' },
-                            { key: 'notes', label: 'Notes', render: (v) => (v || '—').toString().slice(0, 40) + ((v || '').length > 40 ? '…' : '') }
+                            { key: 'notes', label: 'Notes', render: (v) => (v || '—').toString().slice(0, 40) + ((v || '').length > 40 ? '…' : '') },
+                            { key: 'actions', label: 'Actions', render: (_, row) => (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <button type="button" onClick={() => setViewLogId(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50" title="View"><Eye className="h-3.5 w-3.5" /> View</button>
+                                    <button type="button" onClick={() => handleEditLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 text-sky-700 bg-sky-50 hover:bg-sky-100" title="Edit"><Pencil className="h-3.5 w-3.5" /> Edit</button>
+                                    <button type="button" onClick={() => handleRequestEdit(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100" title="Request edit (sends to client)"><Send className="h-3.5 w-3.5" /> Request</button>
+                                    <button type="button" onClick={() => handleDeleteLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100" title="Delete entry"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                                </div>
+                            ) }
                         ]}
                         data={savedLogsList.map(l => ({
                             ...l,
@@ -1322,38 +2142,135 @@ const EngineLogs = () => {
         return (
             <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
                 <div className="space-y-8">
-                    <div className="premium-vessel-header mb-8">
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm mb-8 px-6 py-5">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-                            <div className="header-title-section">
+                            <div>
                                 <div className="flex items-center gap-3 mb-2">
-                                    <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
-                                        <Activity className="h-7 w-7 text-sky-400" />
+                                    <div className="p-2.5 bg-sky-100 rounded-xl">
+                                        <Activity className="h-7 w-7 text-sky-600" />
                                     </div>
-                                    <h1 className="text-white">ENGINE & DECK LOGS</h1>
+                                    <h1 className="text-slate-900 font-bold text-xl">ENGINE & DECK LOGS</h1>
                                 </div>
-                                <p className="text-slate-400 font-medium">Daily performance tracking</p>
+                                <p className="text-slate-600 font-medium text-sm">Daily performance tracking</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
+                                    onClick={handleNewEntry}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors shadow-sm"
+                                >
+                                    <FileText className="h-4 w-4" /> New Entry
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleAutoFillForTesting}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-sm font-semibold hover:bg-amber-100 transition-colors"
+                                >
+                                    <Activity className="h-4 w-4" /> Auto fill (testing)
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={handleDownloadReport}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-500/60 text-slate-200 text-sm font-semibold hover:bg-white/10 transition-colors"
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
                                 >
                                     <Download className="h-4 w-4" /> Export Logs
                                 </button>
-                                <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-2 rounded-xl border border-slate-700/60">
-                                    <Calendar className="h-4 w-4 text-sky-400" />
+                                <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                                    <Calendar className="h-4 w-4 text-sky-600" />
                                     <input
                                         type="date"
                                         value={selectedDate}
                                         onChange={(e) => setSelectedDate(e.target.value)}
-                                        className="bg-transparent text-white text-sm font-medium border-none focus:ring-0 outline-none [color-scheme:dark]"
+                                        className="bg-transparent text-slate-800 text-sm font-medium border-none focus:ring-0 outline-none"
                                     />
                                 </div>
                             </div>
                         </div>
                     </div>
                     {loading ? <div className="py-12 flex justify-center"><Loading /></div> : mainContent}
+                    {viewLogId && (() => {
+                        const viewLog = viewLogDetail || savedLogsList.find(l => l._id === viewLogId);
+                        if (!viewLog) return (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
+                                <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md" onClick={e => e.stopPropagation()}>
+                                    <Loading /> <p className="text-sm text-slate-600 mt-2">Loading log…</p>
+                                </div>
+                            </div>
+                        );
+                        const t8 = viewLog.tab8VoyageLog || {};
+                        const t9 = viewLog.tab9ActivityPlan || {};
+                        const t10 = viewLog.tab10DrillRecords || {};
+                        const t11 = viewLog.tab11PositionReports || {};
+                        const watches = Array.isArray(t8.watchEntries) ? t8.watchEntries : [];
+                        const activities = Array.isArray(t9.activityPlanItems) ? t9.activityPlanItems : [];
+                        const drills = Array.isArray(t10.drillRecordsList) ? t10.drillRecordsList : [];
+                        const reports = Array.isArray(t11.recentPositionReports) ? t11.recentPositionReports : [];
+                        return (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
+                                <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                                    <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+                                        <h3 className="text-lg font-bold text-slate-900">View Log — {viewLog.logDate ? new Date(viewLog.logDate).toLocaleDateString() : '—'}</h3>
+                                        <button type="button" onClick={() => setViewLogId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600">×</button>
+                                    </div>
+                                    <div className="p-6 overflow-y-auto flex-1 text-sm space-y-6">
+                                        <div>
+                                            <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tabs 1–7 (Engine)</h4>
+                                            <p><span className="font-semibold text-slate-700">Running Hrs:</span> {viewLog.runningHours ?? '—'} | <span className="font-semibold text-slate-700">Oil (Bar):</span> {viewLog.oilPressure ?? '—'} | <span className="font-semibold text-slate-700">Exhaust (°C):</span> {viewLog.exhaustTemp ?? '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Fuel Total (MT):</span> {viewLog.fuelConsumption ?? '—'} | <span className="font-semibold text-slate-700">RPM:</span> {viewLog.rpm ?? viewLog.engineRpm ?? '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Notes:</span> {(viewLog.notes || viewLog.remarks || '—').toString().slice(0, 300)}{(viewLog.notes || viewLog.remarks || '').length > 300 ? '…' : ''}</p>
+                                        </div>
+                                        {watches.length > 0 && (
+                                            <div>
+                                                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tab 8 — Voyage Log ({watches.filter(w => w.signedOff).length}/6 watches)</h4>
+                                                <div className="space-y-2 rounded-xl border border-slate-200 p-3 bg-slate-50/50">
+                                                    {watches.map((w, i) => (
+                                                        <div key={i} className="text-xs border-b border-slate-100 pb-2 last:border-0">
+                                                            <span className="font-semibold">{VOYAGE_WATCH_SLOTS[i]?.start}–{VOYAGE_WATCH_SLOTS[i]?.end}</span> OOW: {w.oow || '—'} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {(t9.activityPlanStatus || activities.length > 0) && (
+                                            <div>
+                                                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tab 9 — Activity Plan</h4>
+                                                <div className="rounded-xl border border-slate-200 p-3 bg-slate-50/50 space-y-2">
+                                                    {t9.activityPlanStatus && <p>Status: {t9.activityPlanStatus.vesselStatus || '—'} | Next port: {t9.activityPlanStatus.nextPort || '—'} | ETA: {t9.activityPlanStatus.etaNextPort || t9.activityPlanStatus.eta || '—'}</p>}
+                                                    {t9.activityPlanSectionC && (t9.activityPlanSectionC.navigationWarnings || t9.activityPlanSectionC.standingOrdersBridge || t9.activityPlanSectionC.specialInstructions) && <p className="text-xs">Section C: {[t9.activityPlanSectionC.navigationWarnings, t9.activityPlanSectionC.standingOrdersBridge, t9.activityPlanSectionC.specialInstructions].filter(Boolean).join(' | ').slice(0, 200)}…</p>}
+                                                    {activities.length > 0 && <p>Activities: {activities.map(a => a.activityTitle || a.title).filter(Boolean).join(', ') || '—'}</p>}
+                                                    <p>Master approved: {t9.activityPlanMasterApproved ? 'Yes' : 'No'}</p>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {drills.length > 0 && (
+                                            <div>
+                                                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tab 10 — Drill Records</h4>
+                                                <div className="rounded-xl border border-slate-200 p-3 bg-slate-50/50 space-y-1">
+                                                    {drills.slice(0, 10).map((d, i) => (
+                                                        <p key={i} className="text-xs">{d.drillType || '—'} | {d.drillDate || '—'} | Outcome: {d.outcome || d.drillOutcome || '—'}</p>
+                                                    ))}
+                                                    {drills.length > 10 && <p className="text-xs text-slate-500">+{drills.length - 10} more</p>}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {(t11.noonReportForm || reports.length > 0) && (
+                                            <div>
+                                                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tab 11 — Position Reports</h4>
+                                                <div className="rounded-xl border border-slate-200 p-3 bg-slate-50/50 space-y-2">
+                                                    {t11.noonReportForm && (t11.noonReportForm.lat || t11.noonReportForm.lon) && <p>Noon: {t11.noonReportForm.lat || '—'} {t11.noonReportForm.lon || '—'} | Course: {t11.noonReportForm.course || '—'}° Speed: {t11.noonReportForm.speed || '—'} kt</p>}
+                                                    {reports.length > 0 && <p>Reports: {reports.map(r => `${r.type || 'Report'} (${r.date || '—'})`).join(', ')}</p>}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {viewLog.editRequested && <p className="text-amber-700 font-semibold">Edit requested — client can edit from Maintenance: Downtime</p>}
+                                    </div>
+                                    <div className="px-6 py-3 border-t border-slate-200 flex-shrink-0">
+                                        <button type="button" onClick={() => setViewLogId(null)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-200 text-slate-800 hover:bg-slate-300">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </div>
             </div>
         );
@@ -1372,6 +2289,8 @@ const EngineLogs = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Daily Performance Tracking</p>
                     <div className="flex items-center gap-4">
+                        <Button variant="primary" onClick={handleNewEntry} className="bg-sky-600 text-white hover:bg-sky-700">New Entry</Button>
+                        <Button variant="outline" onClick={handleAutoFillForTesting} className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100">Auto fill (testing)</Button>
                         <Button variant="outline" icon={Download} onClick={handleDownloadReport}>Export Logs</Button>
                         <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
                             <Calendar className="h-4 w-4 text-blue-600" />
