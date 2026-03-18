@@ -47,6 +47,7 @@ import {
     AreaChart,
     Area
 } from 'recharts';
+import ViewLogsModal from './ViewLogsModal';
 
 const LOG_TABS = [
     { id: 'tab1', label: '1 Engine Operations' },
@@ -323,10 +324,11 @@ const EngineLogs = () => {
     const [existingLog, setExistingLog] = useState(null);
     const [history, setHistory] = useState([]);
     const [savedLogsList, setSavedLogsList] = useState([]);
-    const [showSavedHistoryModal, setShowSavedHistoryModal] = useState(false);
+    const [showViewLogsModal, setShowViewLogsModal] = useState(false);
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [requestLogId, setRequestLogId] = useState(null);
-    const [requestNote, setRequestNote] = useState('');
+    const [activeME, setActiveME] = useState('ME1');
+    const [isMELoading, setIsMELoading] = useState(false);
     const [crewSigners, setCrewSigners] = useState([]);
     const [dailyCrewMembers, setDailyCrewMembers] = useState([]);
     const [activeLogTab, setActiveLogTab] = useState('tab1');
@@ -571,6 +573,12 @@ const EngineLogs = () => {
                     engineRpm: log.engineRpm || log.rpm || '',
                     turbochargerRpm: log.turbochargerRpm || '',
                     scavengeAirPressure: log.scavengeAirPressure || '',
+                    tab1MainEngines: {
+                        ME1: log.tab1MainEngine?.engines?.ME1 || { runningHours: log.runningHours || '', meTotalRunningHours: log.meTotalRunningHours || '', oilPressure: log.oilPressure || '', exhaustTemp: log.exhaustTemp || '', coolingWaterTemp: log.coolingWaterTemp || '', engineRpm: log.engineRpm || log.rpm || '', turbochargerRpm: log.turbochargerRpm || '', scavengeAirPressure: log.scavengeAirPressure || '' },
+                        ME2: log.tab1MainEngine?.engines?.ME2 || {},
+                        ME3: log.tab1MainEngine?.engines?.ME3 || {},
+                        ME4: log.tab1MainEngine?.engines?.ME4 || {}
+                    },
                     tab3FuelOil: {
                         hfo: {
                             opening: log.tab3FuelOil?.hfo?.opening ?? '',
@@ -842,6 +850,10 @@ const EngineLogs = () => {
             engineRpm: rnd(70, 85, 0),
             turbochargerRpm: rnd(16000, 19000, 0),
             scavengeAirPressure: rnd(1.5, 2.2, 1),
+            tab1MainEngines: {
+                ME1: { runningHours: String(rh), meTotalRunningHours: String(meTotal), oilPressure: String(rnd(4, 5.5, 1)), exhaustTemp: String(rnd(300, 350, 0)), coolingWaterTemp: String(rnd(68, 78, 0)), engineRpm: String(rnd(70, 85, 0)), turbochargerRpm: String(rnd(16000, 19000, 0)), scavengeAirPressure: String(rnd(1.5, 2.2, 1)) },
+                ME2: {}, ME3: {}, ME4: {}
+            },
             tab2: {
                 generator1: { runningHoursToday: rnd(2, 6, 0), totalRunningHours: rnd(7000, 10000, 0) },
                 generator2: { runningHoursToday: rnd(2, 6, 0), totalRunningHours: rnd(6500, 9500, 0) },
@@ -939,14 +951,27 @@ const EngineLogs = () => {
             const basePayload = {
                 ...formData,
                 tab1MainEngine: {
-                    runningHours: formData.runningHours,
-                    meTotalRunningHours: formData.meTotalRunningHours,
-                    oilPressure: formData.oilPressure,
-                    exhaustTemp: formData.exhaustTemp,
-                    coolingWaterTemp: formData.coolingWaterTemp,
-                    engineRpm: formData.engineRpm,
-                    turbochargerRpm: formData.turbochargerRpm,
-                    scavengeAirPressure: formData.scavengeAirPressure
+                    runningHours: formData.tab1MainEngines?.ME1?.runningHours || formData.runningHours || 0,
+                    meTotalRunningHours: formData.tab1MainEngines?.ME1?.meTotalRunningHours || formData.meTotalRunningHours || 0,
+                    oilPressure: formData.tab1MainEngines?.ME1?.oilPressure || formData.oilPressure || 0,
+                    exhaustTemp: formData.tab1MainEngines?.ME1?.exhaustTemp || formData.exhaustTemp || 0,
+                    coolingWaterTemp: formData.tab1MainEngines?.ME1?.coolingWaterTemp || formData.coolingWaterTemp || 0,
+                    engineRpm: formData.tab1MainEngines?.ME1?.engineRpm || formData.engineRpm || 0,
+                    turbochargerRpm: formData.tab1MainEngines?.ME1?.turbochargerRpm || formData.turbochargerRpm || 0,
+                    scavengeAirPressure: formData.tab1MainEngines?.ME1?.scavengeAirPressure || formData.scavengeAirPressure || 0,
+                    engines: {
+                        ...formData.tab1MainEngines,
+                        ME1: {
+                            runningHours: formData.tab1MainEngines?.ME1?.runningHours || formData.runningHours || 0,
+                            meTotalRunningHours: formData.tab1MainEngines?.ME1?.meTotalRunningHours || formData.meTotalRunningHours || 0,
+                            oilPressure: formData.tab1MainEngines?.ME1?.oilPressure || formData.oilPressure || 0,
+                            exhaustTemp: formData.tab1MainEngines?.ME1?.exhaustTemp || formData.exhaustTemp || 0,
+                            coolingWaterTemp: formData.tab1MainEngines?.ME1?.coolingWaterTemp || formData.coolingWaterTemp || 0,
+                            engineRpm: formData.tab1MainEngines?.ME1?.engineRpm || formData.engineRpm || 0,
+                            turbochargerRpm: formData.tab1MainEngines?.ME1?.turbochargerRpm || formData.turbochargerRpm || 0,
+                            scavengeAirPressure: formData.tab1MainEngines?.ME1?.scavengeAirPressure || formData.scavengeAirPressure || 0
+                        }
+                    }
                 },
                 fuelConsumption:
                     (Number(formData.tab3FuelOil.hfo.consumed) || 0) +
@@ -961,14 +986,32 @@ const EngineLogs = () => {
                 logDate: selectedDate,
                 ...deckPayload
             };
+
+            const sanitizeValues = (obj) => {
+                if (!obj) return obj;
+                const out = { ...obj };
+                for (const key in out) {
+                    if (typeof out[key] === 'object') {
+                        out[key] = sanitizeValues(out[key]);
+                    } else if (out[key] === '') {
+                        out[key] = 0;
+                    }
+                }
+                return out;
+            };
+
+            basePayload.tab3FuelOil = sanitizeValues(basePayload.tab3FuelOil);
+            basePayload.tab4LubeOil = sanitizeValues(basePayload.tab4LubeOil);
+            basePayload.tab5FreshWater = sanitizeValues(basePayload.tab5FreshWater);
+            basePayload.tab6Waste = sanitizeValues(basePayload.tab6Waste);
+
             if (existingLog?._id) {
                 await api.put(`/maintenance/engine-logs/${existingLog._id}`, basePayload);
                 toast.success('Log updated successfully');
             } else {
                 await api.post('/maintenance/engine-logs', basePayload);
-                toast.success('All 11 forms submitted. New blank form ready.');
+                toast.success('Log saved successfully');
             }
-            resetFormToBlank();
             loadLog();
         } catch (error) {
             const apiMessage = error.response?.data?.message;
@@ -1204,7 +1247,11 @@ const EngineLogs = () => {
                             })}
                             </div>
                         </div>
-                        <h2 className="text-base font-bold text-slate-900">{TAB_PANEL_META[activeLogTab]?.title}</h2>
+                        <h2 className="text-base font-bold text-slate-900">
+                            {activeLogTab === 'tab1' 
+                                ? `Tab 1 - ${activeME === 'ME1' ? 'Main Engine 1' : activeME === 'ME2' ? 'Main Engine 2' : activeME === 'ME3' ? 'Main Engine 3' : 'Main Engine 4'} Operations` 
+                                : TAB_PANEL_META[activeLogTab]?.title}
+                        </h2>
                         <p className="text-xs text-slate-500 mt-0.5">{TAB_PANEL_META[activeLogTab]?.subtitle}</p>
                     </div>
                     {isSequenceLocked && (
@@ -1214,33 +1261,69 @@ const EngineLogs = () => {
                     )}
                     <form onSubmit={handleSave} className={isSequenceLocked ? 'pointer-events-none opacity-60' : ''}>
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-                            {activeLogTab === 'tab1' && formFields.map((item) => (
-                                <div key={item.field}>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        {item.label} {item.required && <span className="text-rose-500">*</span>}
-                                    </label>
-                                    <div className="relative flex items-center">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none text-slate-400 w-5 flex-shrink-0">
-                                            {React.createElement(item.icon, { className: 'h-4 w-4', strokeWidth: 2 })}
-                                        </span>
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            required={!!item.required}
-                                            placeholder="0.00"
-                                            value={formData[item.field]}
-                                            onChange={(e) => setFormData({ ...formData, [item.field]: e.target.value })}
-                                            disabled={isLocked}
-                                            className="premium-input w-full py-2.5 pr-14"
-                                            style={{ paddingLeft: '2.75rem' }}
-                                        />
-                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-500 uppercase pointer-events-none">{item.unit}</span>
+                            {activeLogTab === 'tab1' && (
+                                <div className="md:col-span-2">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <label className="text-sm font-bold text-slate-800">Select Engine:</label>
+                                        <select
+                                            value={activeME}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setIsMELoading(true);
+                                                setActiveME(val);
+                                                setTimeout(() => setIsMELoading(false), 400);
+                                            }}
+                                            className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:border-sky-500 transition-colors"
+                                        >
+                                            <option value="ME1">Main Engine 1</option>
+                                            <option value="ME2">Main Engine 2</option>
+                                            <option value="ME3">Main Engine 3</option>
+                                            <option value="ME4">Main Engine 4</option>
+                                        </select>
                                     </div>
-                                    {getFieldStatus(item.field, formData[item.field]) === 'error' && (
-                                        <p className="text-xs text-rose-600 mt-1 font-medium">Abnormal value detected</p>
+                                    {isMELoading ? (
+                                        <div className="py-12 flex justify-center"><Loading /></div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 animate-in fade-in duration-300">
+                                            {formFields.map((item) => (
+                                            <div key={item.field}>
+                                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                                                    {item.label} {item.required && <span className="text-rose-500">*</span>}
+                                                </label>
+                                                <div className="relative flex items-center">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none text-slate-400 w-5 flex-shrink-0">
+                                                        {React.createElement(item.icon, { className: 'h-4 w-4', strokeWidth: 2 })}
+                                                    </span>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        required={item.required && activeME === 'ME1'}
+                                                        placeholder="0.00"
+                                                        value={formData.tab1MainEngines?.[activeME]?.[item.field] ?? ''}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value;
+                                                            setFormData(f => {
+                                                                const updatedTab1Str = { ...f.tab1MainEngines };
+                                                                updatedTab1Str[activeME] = { ...(updatedTab1Str[activeME] || {}), [item.field]: val };
+                                                                const flatUpdates = activeME === 'ME1' ? { [item.field]: val } : {};
+                                                                return { ...f, tab1MainEngines: updatedTab1Str, ...flatUpdates };
+                                                            });
+                                                        }}
+                                                        disabled={isLocked}
+                                                        className="premium-input w-full py-2.5 pr-14"
+                                                        style={{ paddingLeft: '2.75rem' }}
+                                                    />
+                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-500 uppercase pointer-events-none">{item.unit}</span>
+                                                </div>
+                                                {getFieldStatus(item.field, formData.tab1MainEngines?.[activeME]?.[item.field]) === 'error' && (
+                                                    <p className="text-xs text-rose-600 mt-1 font-medium">Abnormal value detected</p>
+                                                )}
+                                            </div>
+                                        ))}
+                                        </div>
                                     )}
                                 </div>
-                            ))}
+                            )}
                             {activeLogTab === 'tab3' && (
                             <div className="md:col-span-2 pt-1">
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden">
@@ -2121,11 +2204,32 @@ const EngineLogs = () => {
                                 {!isLastEngineTab ? (
                                     <button
                                         type="button"
-                                        onClick={goToNextTab}
-                                        disabled={isFormBlocked}
-                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 shadow-lg disabled:opacity-50"
+                                        onClick={async (e) => {
+                                            await handleSave(e);
+                                            if (activeLogTab === 'tab1') {
+                                                if (activeME === 'ME1') {
+                                                    setIsMELoading(true);
+                                                    setActiveME('ME2');
+                                                    setTimeout(() => setIsMELoading(false), 400);
+                                                } else if (activeME === 'ME2') {
+                                                    setIsMELoading(true);
+                                                    setActiveME('ME3');
+                                                    setTimeout(() => setIsMELoading(false), 400);
+                                                } else if (activeME === 'ME3') {
+                                                    setIsMELoading(true);
+                                                    setActiveME('ME4');
+                                                    setTimeout(() => setIsMELoading(false), 400);
+                                                } else {
+                                                    goToNextTab();
+                                                }
+                                            } else {
+                                                goToNextTab();
+                                            }
+                                        }}
+                                        disabled={isFormBlocked || loading}
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg disabled:opacity-50"
                                     >
-                                        Next
+                                        <Save className="h-4 w-4" /> Save
                                     </button>
                                 ) : (
                                     <button
@@ -2389,10 +2493,10 @@ const EngineLogs = () => {
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setShowSavedHistoryModal(true)}
+                                    onClick={() => setShowViewLogsModal(true)}
                                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-300 text-sky-700 bg-sky-50 text-sm font-semibold hover:bg-sky-100 transition-colors"
                                 >
-                                    <List className="h-4 w-4" /> Saved ({savedLogsList.length})
+                                    <List className="h-4 w-4" /> View Logs
                                 </button>
                                 <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                                     <Calendar className="h-4 w-4 text-sky-600" />
@@ -2538,77 +2642,12 @@ const EngineLogs = () => {
                             </div>
                         </div>
                     )}
-                    {showSavedHistoryModal && typeof document !== 'undefined' && ReactDOM.createPortal(
-                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[2147483000] p-4">
-                            <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-[98vw] lg:max-w-6xl xl:max-w-7xl max-h-[90vh] overflow-hidden border border-white/20 animate-in fade-in zoom-in duration-300">
-                                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-                                    <div>
-                                        <h2 className="text-2xl font-black text-slate-900">Saved Day History</h2>
-                                        <p className="text-sm text-slate-500">Day 1 se latest day tak sab log history yahan available hai.</p>
-                                    </div>
-                                    <button type="button" onClick={() => setShowSavedHistoryModal(false)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600">×</button>
-                                </div>
-                                <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(90vh-88px)]">
-                                    <Table
-                                        columns={[
-                                            { key: 'day', label: 'Day' },
-                                            { key: 'logDate', label: 'Date', sortable: true, render: (val) => val ? new Date(val).toLocaleDateString() : '—' },
-                                            { key: 'runningHours', label: 'Running Hrs' },
-                                            { key: 'fuelConsumption', label: 'Fuel Total (MT)' },
-                                            { key: 'rpm', label: 'RPM' },
-                                            { key: 'mismatchCount', label: 'Mismatch' },
-                                            { key: 'status', label: 'Lock', render: (_, row) => row.isLocked !== false ? 'Locked' : 'Unlocked' },
-                                            { key: 'actions', label: 'Actions', render: (_, row) => (
-                                                <div className="flex items-center gap-1 whitespace-nowrap">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setSelectedDate(toDateOnly(row.logDate));
-                                                            setShowSavedHistoryModal(false);
-                                                        }}
-                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
-                                                    >
-                                                        Open Day
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setViewLogId(row._id);
-                                                            setShowSavedHistoryModal(false);
-                                                        }}
-                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-sky-300 text-sky-700 bg-sky-50 hover:bg-sky-100"
-                                                    >
-                                                        <Eye className="h-3.5 w-3.5" /> View
-                                                    </button>
-                                                    {userType === 'vessel' && row.isLocked !== false && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                openRequestEditModal(row._id);
-                                                                setShowSavedHistoryModal(false);
-                                                            }}
-                                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
-                                                        >
-                                                            <Send className="h-3.5 w-3.5" /> Unlock
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-                                        ]}
-                                        data={savedLogsHistory.map((l, index) => ({
-                                            ...l,
-                                            day: index + 1,
-                                            runningHours: l.runningHours != null && l.runningHours !== '' ? Number(l.runningHours).toFixed(1) : '—',
-                                            fuelConsumption: l.fuelConsumption != null && l.fuelConsumption !== '' ? Number(l.fuelConsumption).toFixed(2) : '—',
-                                            mismatchCount: (l.balanceChecks || []).filter((b) => b.mismatch).length,
-                                            rpm: l.rpm ?? l.engineRpm ?? '—'
-                                        }))}
-                                        emptyMessage="No saved day history yet."
-                                    />
-                                </div>
-                            </div>
-                        </div>,
-                        document.body
+                    {showViewLogsModal && (
+                        <ViewLogsModal 
+                            onClose={() => setShowViewLogsModal(false)}
+                            savedLogsList={savedLogsList}
+                            initialDate={selectedDate}
+                        />
                     )}
                 </div>
             </div>
