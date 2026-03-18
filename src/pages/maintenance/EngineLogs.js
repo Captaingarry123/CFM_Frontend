@@ -361,7 +361,13 @@ const EngineLogs = () => {
     const [deckAlerts, setDeckAlerts] = useState([]);
     const forceNewEntryRef = useRef(false);
 
-    const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
+    const vesselId = (() => {
+        const vessel = user?.vessel;
+        if (typeof vessel === 'object' && vessel) {
+            return vessel._id || vessel.id || '';
+        }
+        return vessel || user?.vesselId || user?.vessel_id || '';
+    })();
     const isLocked = !!existingLog && existingLog.isLocked !== false && !user?.isStaff && user?.role !== 'super_admin';
     const savedDateSet = new Set(
         (savedLogsList || [])
@@ -931,6 +937,10 @@ const EngineLogs = () => {
 
     const handleSave = async (e) => {
         e.preventDefault();
+        if (!vesselId) {
+            toast.error('Vessel ID is missing. Please re-login and try again.');
+            return;
+        }
         if (isSequenceLocked) {
             toast.error(`You can only create the next day log: ${nextAllowedDate}`);
             return;
