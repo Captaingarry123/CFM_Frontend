@@ -371,6 +371,7 @@ const EngineLogs = () => {
     const isLocked = !!existingLog && existingLog.isLocked !== false && !user?.isStaff && user?.role !== 'super_admin';
     const savedDateSet = new Set(
         (savedLogsList || [])
+            .filter((log) => log?.isLocked !== false)
             .map((log) => toDateOnly(log.logDate))
             .filter(Boolean)
     );
@@ -946,7 +947,7 @@ const EngineLogs = () => {
             return;
         }
         try {
-            const shouldLockAfterSave = activeLogTab === LOG_TAB_IDS[LOG_TAB_IDS.length - 1];
+            const shouldLockAfterSave = activeLogTab === 'tab7';
             const deckPayload = {
                 tab8VoyageLog: {
                     watchEntries: voyageWatchEntries,
