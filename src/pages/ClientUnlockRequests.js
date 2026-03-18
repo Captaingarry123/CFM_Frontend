@@ -32,6 +32,9 @@ const ClientUnlockRequests = () => {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showEngineLogModal, setShowEngineLogModal] = useState(false);
+  const [engineLogLoading, setEngineLogLoading] = useState(false);
+  const [engineLogDetail, setEngineLogDetail] = useState(null);
   const [reviewForm, setReviewForm] = useState({
     status: 'Approved',
     reviewComments: ''
@@ -139,6 +142,24 @@ const ClientUnlockRequests = () => {
       toast.error(error.response?.data?.message || 'Failed to approve request');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleViewEngineLog = async (request) => {
+    if (!request?.documentId || request?.documentType !== 'EngineLog') {
+      return;
+    }
+    try {
+      setEngineLogLoading(true);
+      setShowEngineLogModal(true);
+      const { data } = await api.get(`/maintenance/engine-logs/${request.documentId}`);
+      setEngineLogDetail(data);
+    } catch (error) {
+      setShowEngineLogModal(false);
+      setEngineLogDetail(null);
+      toast.error(error.response?.data?.message || 'Failed to load requested engine log');
+    } finally {
+      setEngineLogLoading(false);
     }
   };
 
@@ -325,6 +346,15 @@ const ClientUnlockRequests = () => {
                                 Approve
                               </button>
                             )}
+                            {request.documentType === 'EngineLog' && (
+                              <button
+                                onClick={() => handleViewEngineLog(request)}
+                                className="text-indigo-600 hover:text-indigo-900 flex items-center"
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                View Log
+                              </button>
+                            )}
                             {request.status === 'ClientApproved' && (
                               <span className="text-sm text-blue-600">Sent to Admin</span>
                             )}
@@ -454,6 +484,16 @@ const ClientUnlockRequests = () => {
                 <p className="text-sm font-medium text-gray-700">Requested At</p>
                 <p className="text-sm text-gray-900">{formatDate(selectedRequest.createdAt)}</p>
               </div>
+              {selectedRequest.documentType === 'EngineLog' && (
+                <div>
+                  <button
+                    onClick={() => handleViewEngineLog(selectedRequest)}
+                    className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                  >
+                    View Requested Log
+                  </button>
+                </div>
+              )}
               {selectedRequest.reviewedBy && (
                 <>
                   <div>
@@ -490,6 +530,53 @@ const ClientUnlockRequests = () => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showEngineLogModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold">Engine & Deck Log Preview</h2>
+              <button
+                onClick={() => {
+                  setShowEngineLogModal(false);
+                  setEngineLogDetail(null);
+                }}
+                className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
+              >
+                Close
+              </button>
+            </div>
+            {engineLogLoading ? (
+              <p className="text-sm text-gray-600">Loading requested log...</p>
+            ) : !engineLogDetail ? (
+              <p className="text-sm text-gray-600">No log data found.</p>
+            ) : (
+              <div className="space-y-4 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <p><span className="font-semibold">Date:</span> {engineLogDetail.logDate ? new Date(engineLogDetail.logDate).toLocaleDateString() : '—'}</p>
+                  <p><span className="font-semibold">Running Hours:</span> {engineLogDetail.runningHours ?? '—'}</p>
+                  <p><span className="font-semibold">Oil Pressure:</span> {engineLogDetail.oilPressure ?? '—'}</p>
+                  <p><span className="font-semibold">Exhaust Temp:</span> {engineLogDetail.exhaustTemp ?? '—'}</p>
+                  <p><span className="font-semibold">Cooling Temp:</span> {engineLogDetail.coolingWaterTemp ?? '—'}</p>
+                  <p><span className="font-semibold">Fuel Consumption:</span> {engineLogDetail.fuelConsumption ?? '—'}</p>
+                </div>
+                <div className="rounded-lg border border-gray-200 p-3">
+                  <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Remarks / Notes</p>
+                  <p>{engineLogDetail.notes || engineLogDetail.remarks || engineLogDetail.tab7Remarks?.generalRemarks || '—'}</p>
+                </div>
+                <div className="rounded-lg border border-gray-200 p-3">
+                  <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Tab 8 Voyage Watches</p>
+                  <p>{Array.isArray(engineLogDetail.tab8VoyageLog?.watchEntries) ? `${engineLogDetail.tab8VoyageLog.watchEntries.length} entries` : '—'}</p>
+                </div>
+                <div className="rounded-lg border border-gray-200 p-3">
+                  <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Tab 9 Activity Plan</p>
+                  <p>{engineLogDetail.tab9ActivityPlan?.activityPlanStatus?.vesselStatus || '—'}</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
-import { Calendar, List } from 'lucide-react';
+import { Calendar, List, Send } from 'lucide-react';
 
 const VOYAGE_WATCH_SLOTS = [
     { start: '00:00', end: '04:00', label: 'Third Officer Watch' },
@@ -25,12 +25,20 @@ export const LOG_TABS = [
     { id: 'tab11', label: 'Position Reports' }
 ];
 
-const ViewLogsModal = ({ onClose, savedLogsList, initialDate }) => {
+const toDateOnly = (value) => {
+    if (!value) return '';
+    if (typeof value === 'string' && value.includes('T')) return value.split('T')[0];
+    if (typeof value === 'string') return value;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString().split('T')[0];
+};
+
+const ViewLogsModal = ({ onClose, savedLogsList, initialDate, userType, onRequestEdit }) => {
     const [viewLogsDate, setViewLogsDate] = useState(initialDate || new Date().toISOString().split('T')[0]);
     const [viewLogsTab, setViewLogsTab] = useState('tab1');
     const [activeME, setActiveME] = useState('ME1');
 
-    const log = savedLogsList.find(l => (l.logDate && (l.logDate.startsWith ? l.logDate.startsWith(viewLogsDate) : new Date(l.logDate).toISOString().split('T')[0] === viewLogsDate)));
+    const log = savedLogsList.find((l) => toDateOnly(l.logDate) === viewLogsDate);
 
     const renderTabContent = () => {
         if (!log) {
@@ -333,6 +341,19 @@ const ViewLogsModal = ({ onClose, savedLogsList, initialDate }) => {
                                 className="bg-transparent text-slate-800 text-base font-bold border-none focus:ring-0 outline-none cursor-pointer"
                             />
                         </div>
+                        {userType === 'vessel' && !!log?._id && log.isLocked !== false && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (!log?._id) return;
+                                    onRequestEdit?.(log._id);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors text-xs font-bold tracking-wide"
+                            >
+                                <Send className="h-3.5 w-3.5" />
+                                Request to Edit
+                            </button>
+                        )}
                         {/* Close Button */}
                         <button 
                             type="button" 

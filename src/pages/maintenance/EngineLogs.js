@@ -327,6 +327,7 @@ const EngineLogs = () => {
     const [showViewLogsModal, setShowViewLogsModal] = useState(false);
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [requestLogId, setRequestLogId] = useState(null);
+    const [requestNote, setRequestNote] = useState('');
     const [activeME, setActiveME] = useState('ME1');
     const [isMELoading, setIsMELoading] = useState(false);
     const [crewSigners, setCrewSigners] = useState([]);
@@ -543,7 +544,7 @@ const EngineLogs = () => {
             const response = await api.get(`/maintenance/vessel/${vesselId}/engine-logs`);
             const logs = Array.isArray(response.data) ? response.data : [];
             setSavedLogsList(logs);
-            const log = logs.find(l => (l.logDate && (l.logDate.startsWith ? l.logDate.startsWith(selectedDate) : new Date(l.logDate).toISOString().split('T')[0] === selectedDate)));
+            const log = logs.find((l) => toDateOnly(l.logDate) === selectedDate);
             const skipLoadBecauseNewEntry = forceNewEntryRef.current;
             if (forceNewEntryRef.current) forceNewEntryRef.current = false;
             if (log && !skipLoadBecauseNewEntry) {
@@ -935,6 +936,7 @@ const EngineLogs = () => {
             return;
         }
         try {
+            const shouldLockAfterSave = activeLogTab === LOG_TAB_IDS[LOG_TAB_IDS.length - 1];
             const deckPayload = {
                 tab8VoyageLog: {
                     watchEntries: voyageWatchEntries,
@@ -984,6 +986,7 @@ const EngineLogs = () => {
                 notes: formData.tab7Remarks.generalRemarks || formData.notes || '',
                 vessel: vesselId,
                 logDate: selectedDate,
+                lockAfterSave: shouldLockAfterSave,
                 ...deckPayload
             };
 
@@ -2544,10 +2547,11 @@ const EngineLogs = () => {
                                             >
                                                 <List className="h-3.5 w-3.5" /> Day-wise History
                                             </button>
-                                            {userType === 'vessel' && viewLog?.isLocked !== false && (
+                                            {userType === 'vessel' && !!viewLog?._id && viewLog.isLocked !== false && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
+                                                        if (!viewLog?._id) return;
                                                         openRequestEditModal(viewLog._id);
                                                         setViewLogId(null);
                                                     }}
@@ -2671,6 +2675,12 @@ const EngineLogs = () => {
                             onClose={() => setShowViewLogsModal(false)}
                             savedLogsList={savedLogsList}
                             initialDate={selectedDate}
+                            userType={userType}
+                            onRequestEdit={(logId) => {
+                                if (!logId) return;
+                                setShowViewLogsModal(false);
+                                openRequestEditModal(logId);
+                            }}
                         />
                     )}
                 </div>
