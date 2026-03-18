@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import ReactDOM from 'react-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
@@ -30,7 +31,8 @@ import {
     Eye,
     Pencil,
     Send,
-    Trash2
+    Trash2,
+    List
 } from 'lucide-react';
 import { Card, Button, Input, Loading, Badge, Table } from '../../components/common';
 import '../vessel/DailyCrewList.css';
@@ -91,9 +93,30 @@ const WIND_DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'NNE', 'ENE
 const BEAUFORT_SCALE = Array.from({ length: 13 }, (_, i) => ({ value: i, label: `Force ${i}` }));
 const SEA_STATE_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ value: i, label: `Sea State ${i}` }));
 const VISIBILITY_OPTIONS = ['Clear', 'Good (>5NM)', 'Moderate (2–5NM)', 'Poor (0.5–2NM)', 'Fog (<0.5NM)'];
+const OOW_ROLE_OPTIONS = [
+    'Third Officer',
+    'Third Engineer',
+    'Second Officer',
+    'Second Engineer',
+    'Chief Officer',
+    'Chief Engineer',
+    'Master'
+];
+const OOW_ROLE_ALIASES = {
+    'Third Officer': ['third officer', '3/o', '3rd officer', 'third mate', '3rd off', '3rd officer of the watch', 'third off'],
+    'Third Engineer': ['third engineer', '3/e', '3rd engineer', 'third eng', '3rd eng'],
+    'Second Officer': ['second officer', '2/o', '2nd officer', 'second mate', '2nd off', 'second off'],
+    'Second Engineer': ['second engineer', '2/e', '2nd engineer', 'second eng', '2nd eng'],
+    'Chief Officer': ['chief officer', 'c/o', 'chief mate', 'chief off', 'ch officer'],
+    'Chief Engineer': ['chief engineer', 'c/e', 'ch engineer', 'chief eng'],
+    'Master': ['master', 'captain', 'master mariner']
+};
 
 const emptyVoyageWatchEntry = () => ({
     oow: '',
+    oowRank: '',
+    oowName: '',
+    workDate: '',
     positionLat: '',
     positionLon: '',
     cog: '',
@@ -148,6 +171,57 @@ const TAB_PANEL_META = {
 };
 
 const defaultTriplet = () => ({ opening: '', consumed: '', rob: '' });
+
+const toDateOnly = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toISOString().split('T')[0];
+};
+
+const addDays = (dateStr, days) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+};
+
+const normalizeText = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+const detectOowRoleFromRank = (rankValue) => {
+    const normalizedRank = normalizeText(rankValue);
+    if (!normalizedRank) return '';
+    const matched = Object.entries(OOW_ROLE_ALIASES).find(([, aliases]) =>
+        aliases.some((alias) => normalizedRank === alias || normalizedRank.includes(alias))
+    );
+    return matched ? matched[0] : '';
+};
+
+const normalizeWatchEntryOow = (entry) => {
+    const current = { ...emptyVoyageWatchEntry(), ...(entry || {}) };
+    const rawOow = String(current.oow || '').trim();
+    if (!current.oowRank) {
+        if (rawOow.includes('(') && rawOow.includes(')')) {
+            const namePart = rawOow.slice(0, rawOow.lastIndexOf('(')).trim();
+            const rankPart = rawOow.slice(rawOow.lastIndexOf('(') + 1, rawOow.lastIndexOf(')')).trim();
+            current.oowName = current.oowName || namePart;
+            current.oowRank = detectOowRoleFromRank(rankPart) || rankPart;
+        } else if (rawOow) {
+            const roleFromRaw = detectOowRoleFromRank(rawOow);
+            if (roleFromRaw) current.oowRank = roleFromRaw;
+            else current.oowName = current.oowName || rawOow;
+        }
+    }
+    if (!current.oowName && rawOow && current.oowRank) {
+        const roleFromRaw = detectOowRoleFromRank(rawOow);
+        if (!roleFromRaw) current.oowName = rawOow;
+    }
+    if (!current.oow && (current.oowName || current.oowRank)) {
+        current.oow = current.oowName && current.oowRank ? `${current.oowName} (${current.oowRank})` : (current.oowName || current.oowRank);
+    }
+    return current;
+};
 
 const getDefaultFormData = () => ({
     runningHours: '',
@@ -249,7 +323,12 @@ const EngineLogs = () => {
     const [existingLog, setExistingLog] = useState(null);
     const [history, setHistory] = useState([]);
     const [savedLogsList, setSavedLogsList] = useState([]);
+    const [showSavedHistoryModal, setShowSavedHistoryModal] = useState(false);
+    const [showRequestModal, setShowRequestModal] = useState(false);
+    const [requestLogId, setRequestLogId] = useState(null);
+    const [requestNote, setRequestNote] = useState('');
     const [crewSigners, setCrewSigners] = useState([]);
+    const [dailyCrewMembers, setDailyCrewMembers] = useState([]);
     const [activeLogTab, setActiveLogTab] = useState('tab1');
     const [logConfig, setLogConfig] = useState({
         hasGenerator3: false,
@@ -280,7 +359,62 @@ const EngineLogs = () => {
     const forceNewEntryRef = useRef(false);
 
     const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
-    const isLocked = existingLog && !user?.isStaff && user?.role !== 'super_admin';
+    const isLocked = !!existingLog && existingLog.isLocked !== false && !user?.isStaff && user?.role !== 'super_admin';
+    const savedDateSet = new Set(
+        (savedLogsList || [])
+            .map((log) => toDateOnly(log.logDate))
+            .filter(Boolean)
+    );
+    const sortedSavedDates = Array.from(savedDateSet).sort();
+    const latestSavedDate = sortedSavedDates.length ? sortedSavedDates[sortedSavedDates.length - 1] : '';
+    const nextAllowedDate = latestSavedDate ? addDays(latestSavedDate, 1) : selectedDate;
+    const hasSavedForSelectedDate = savedDateSet.has(selectedDate);
+    const isSequenceLocked = !hasSavedForSelectedDate && !!latestSavedDate && selectedDate !== nextAllowedDate;
+    const isFormBlocked = isLocked || isSequenceLocked;
+    const savedLogsHistory = [...savedLogsList].sort((a, b) => new Date(a.logDate) - new Date(b.logDate));
+    const oowCrewPool = useMemo(() => {
+        const combinedCrew = [...(dailyCrewMembers || []), ...(crewSigners || [])];
+        return combinedCrew.map((crew) => {
+            const parsedFromLabel = (() => {
+                const match = String(crew?.label || '').match(/^(.*?)(?:\s*\((.*?)\))?$/);
+                return {
+                    name: (match?.[1] || '').trim(),
+                    rank: (match?.[2] || '').trim()
+                };
+            })();
+            const name = (crew?.fullName || parsedFromLabel.name || '').trim();
+            const rank = (crew?.rank || parsedFromLabel.rank || '').trim();
+            return {
+                _id: crew?._id || `${name}-${rank}`,
+                name,
+                rank,
+                role: detectOowRoleFromRank(rank),
+                label: name && rank ? `${name} (${rank})` : (name || crew?.label || '')
+            };
+        }).filter((crew) => crew.name)
+            .filter((crew, index, arr) => arr.findIndex((x) => normalizeText(x.name) === normalizeText(crew.name) && normalizeText(x.rank) === normalizeText(crew.rank)) === index);
+    }, [crewSigners, dailyCrewMembers]);
+
+    useEffect(() => {
+        if (!oowCrewPool.length) return;
+        setVoyageWatchEntries((prev) => {
+            let changed = false;
+            const next = prev.map((entry) => {
+                const current = { ...(entry || emptyVoyageWatchEntry()) };
+                if (!current.oowRank || current.oowName) return current;
+                const officersForRole = oowCrewPool.filter((crew) => crew.role === current.oowRank);
+                if (!officersForRole.length) return current;
+                changed = true;
+                const autoName = officersForRole[0].name;
+                return {
+                    ...current,
+                    oowName: autoName,
+                    oow: `${autoName} (${current.oowRank})`
+                };
+            });
+            return changed ? next : prev;
+        });
+    }, [oowCrewPool]);
     const activeTabIndex = LOG_TAB_IDS.indexOf(activeLogTab);
     const isFirstTab = activeTabIndex <= 0;
     const isLastTab = activeTabIndex === LOG_TAB_IDS.length - 1;
@@ -307,6 +441,7 @@ const EngineLogs = () => {
             loadConfig();
             loadLog();
             loadHistory();
+            loadDailyCrewMembers();
         }
     }, [vesselId, selectedDate]);
 
@@ -359,6 +494,27 @@ const EngineLogs = () => {
         }
     };
 
+    const loadDailyCrewMembers = async () => {
+        try {
+            const response = await api.get(`/vessel/daily-crew-list/${selectedDate}`);
+            const crewList = Array.isArray(response.data?.crewList) ? response.data.crewList : [];
+            const mapped = crewList.map((member, index) => {
+                const fallbackName = [member?.givenNames, member?.familyName].filter(Boolean).join(' ').trim();
+                const name = member?.crew?.fullName || fallbackName || '';
+                const rank = member?.rankOrRating || member?.crew?.rank || '';
+                return {
+                    _id: member?.crew?._id || member?._id || `${name}-${rank}-${index}`,
+                    fullName: name,
+                    rank,
+                    label: name && rank ? `${name} (${rank})` : name
+                };
+            }).filter((member) => member.fullName);
+            setDailyCrewMembers(mapped);
+        } catch (error) {
+            setDailyCrewMembers([]);
+        }
+    };
+
     const resetFormToBlank = (planDateOverride) => {
         const dateToUse = planDateOverride || selectedDate;
         setFormData(getDefaultFormData());
@@ -391,7 +547,7 @@ const EngineLogs = () => {
             if (log && !skipLoadBecauseNewEntry) {
                 setExistingLog(log);
                 if (log.tab8VoyageLog && typeof log.tab8VoyageLog === 'object') {
-                    if (Array.isArray(log.tab8VoyageLog.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => ({ ...emptyVoyageWatchEntry(), ...e })));
+                    if (Array.isArray(log.tab8VoyageLog.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => normalizeWatchEntryOow(e)));
                     if (log.tab8VoyageLog.voyageWatchForm) setVoyageWatchForm(prev => ({ ...prev, ...log.tab8VoyageLog.voyageWatchForm }));
                     if (log.tab8VoyageLog.voyageActiveWatchIndex != null) setVoyageActiveWatchIndex(log.tab8VoyageLog.voyageActiveWatchIndex);
                 }
@@ -553,10 +709,34 @@ const EngineLogs = () => {
         }
     };
 
-    const handleRequestEdit = async (logId) => {
+    const openRequestEditModal = (logId) => {
+        setRequestLogId(logId);
+        setRequestNote('');
+        setShowRequestModal(true);
+    };
+
+    const closeRequestEditModal = () => {
+        setShowRequestModal(false);
+        setRequestLogId(null);
+        setRequestNote('');
+    };
+
+    const handleRequestEdit = async () => {
+        if (!requestLogId) return;
+        const note = requestNote.trim();
+        if (!note) {
+            toast.error('Please enter update instructions for client.');
+            return;
+        }
+
         try {
-            await api.patch(`/maintenance/engine-logs/${logId}/request-edit`, { note: 'Edit requested by vessel' });
-            toast.success('Edit request sent to client. They can edit from Maintenance: Downtime.');
+            await api.post('/vessel/unlock-request', {
+                documentType: 'EngineLog',
+                documentId: requestLogId,
+                reason: note
+            });
+            toast.success('Request sent to client. After client and admin approval, this log will unlock for edit.');
+            closeRequestEditModal();
             loadLog();
         } catch (err) {
             toast.error(err.response?.data?.message || 'Failed to send edit request');
@@ -581,7 +761,7 @@ const EngineLogs = () => {
             const logDateStr = log.logDate ? (log.logDate.startsWith ? log.logDate : new Date(log.logDate).toISOString().split('T')[0]) : selectedDate;
             setSelectedDate(logDateStr);
             setExistingLog(log);
-            if (Array.isArray(log.tab8VoyageLog?.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => ({ ...emptyVoyageWatchEntry(), ...e })));
+            if (Array.isArray(log.tab8VoyageLog?.watchEntries) && log.tab8VoyageLog.watchEntries.length) setVoyageWatchEntries(log.tab8VoyageLog.watchEntries.map(e => normalizeWatchEntryOow(e)));
             if (log.tab8VoyageLog?.voyageWatchForm) setVoyageWatchForm(prev => ({ ...prev, ...log.tab8VoyageLog.voyageWatchForm }));
             if (log.tab8VoyageLog?.voyageActiveWatchIndex != null) setVoyageActiveWatchIndex(log.tab8VoyageLog.voyageActiveWatchIndex);
             if (log.tab9ActivityPlan?.activityPlanStatus) setActivityPlanStatus(prev => ({ ...prev, ...log.tab9ActivityPlan.activityPlanStatus }));
@@ -618,11 +798,24 @@ const EngineLogs = () => {
     };
 
     const handleNewEntry = () => {
-        const today = new Date().toISOString().split('T')[0];
+        const targetDate = nextAllowedDate || new Date().toISOString().split('T')[0];
         forceNewEntryRef.current = true;
-        setSelectedDate(today);
-        resetFormToBlank(today);
-        toast.success('New entry form ready. Fill tabs 1–11 and save to add to table.');
+        setSelectedDate(targetDate);
+        resetFormToBlank(targetDate);
+        toast.success(`New entry form ready for ${targetDate}. Fill tabs 1–11 and save.`);
+    };
+
+    const handleDateChange = (dateStr) => {
+        if (!dateStr) return;
+        if (!latestSavedDate) {
+            setSelectedDate(dateStr);
+            return;
+        }
+        if (savedDateSet.has(dateStr) || dateStr === nextAllowedDate) {
+            setSelectedDate(dateStr);
+            return;
+        }
+        toast.error(`Day-wise flow active. First complete ${nextAllowedDate} (tabs 1–11).`);
     };
 
     const handleAutoFillForTesting = () => {
@@ -689,11 +882,11 @@ const EngineLogs = () => {
             engineStatus: pick(ENGINE_STATUS_OPTIONS), draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1),
             wind: `${pick(WIND_DIRECTIONS)} ${rnd(3, 6, 0)}`, visibility: pick(VISIBILITY_OPTIONS), pressure: rnd(1008, 1018, 0), airTemp: rnd(28, 42, 0), remarks: ''
         });
-        const baseWatch = () => ({ ...emptyVoyageWatchEntry(), positionLat: lat(), positionLon: lon(), cog: rnd(0, 360, 0).padStart(3, '0'), sog: rnd(10, 14, 1), distanceRunThisWatch: rnd(38, 52, 1), engineStatus: pick(ENGINE_STATUS_OPTIONS), draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), windDirection: pick(WIND_DIRECTIONS), windForce: String(Math.floor(Math.random() * 7)), visibility: pick(VISIBILITY_OPTIONS), barometricPressure: rnd(1008, 1018, 0), airTemp: rnd(28, 42, 0), signedOff: true, signedOffBy: 'OOW' });
+        const baseWatch = () => ({ ...emptyVoyageWatchEntry(), positionLat: lat(), positionLon: lon(), cog: rnd(0, 360, 0).padStart(3, '0'), sog: rnd(10, 14, 1), distanceRunThisWatch: rnd(38, 52, 1), engineStatus: pick(ENGINE_STATUS_OPTIONS), draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), windDirection: pick(WIND_DIRECTIONS), windForce: String(Math.floor(Math.random() * 7)), visibility: pick(VISIBILITY_OPTIONS), barometricPressure: rnd(1008, 1018, 0), airTemp: rnd(28, 42, 0), signedOff: true, signedOffBy: 'OOW', signedOffAt: new Date().toISOString(), workDate: selectedDate });
         setVoyageWatchEntries([
-            { ...baseWatch(), oow: '3/O' },
-            { ...baseWatch(), oow: '2/O' },
-            { ...baseWatch(), oow: 'C/O', signedOff: false },
+            { ...baseWatch(), oowRank: 'Third Officer', oowName: 'Auto Officer 1', oow: 'Auto Officer 1 (Third Officer)' },
+            { ...baseWatch(), oowRank: 'Second Officer', oowName: 'Auto Officer 2', oow: 'Auto Officer 2 (Second Officer)' },
+            { ...baseWatch(), oowRank: 'Chief Officer', oowName: 'Auto Officer 3', oow: 'Auto Officer 3 (Chief Officer)', signedOff: false, signedOffAt: null },
             emptyVoyageWatchEntry(),
             emptyVoyageWatchEntry(),
             emptyVoyageWatchEntry()
@@ -725,6 +918,10 @@ const EngineLogs = () => {
 
     const handleSave = async (e) => {
         e.preventDefault();
+        if (isSequenceLocked) {
+            toast.error(`You can only create the next day log: ${nextAllowedDate}`);
+            return;
+        }
         try {
             const deckPayload = {
                 tab8VoyageLog: {
@@ -1010,7 +1207,12 @@ const EngineLogs = () => {
                         <h2 className="text-base font-bold text-slate-900">{TAB_PANEL_META[activeLogTab]?.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">{TAB_PANEL_META[activeLogTab]?.subtitle}</p>
                     </div>
-                    <form onSubmit={handleSave}>
+                    {isSequenceLocked && (
+                        <div className="mx-6 mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                            Day-wise lock active: first complete <span className="font-bold">{nextAllowedDate}</span> (tabs 1–11). Then only next day form will be active.
+                        </div>
+                    )}
+                    <form onSubmit={handleSave} className={isSequenceLocked ? 'pointer-events-none opacity-60' : ''}>
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                             {activeLogTab === 'tab1' && formFields.map((item) => (
                                 <div key={item.field}>
@@ -1028,7 +1230,7 @@ const EngineLogs = () => {
                                             placeholder="0.00"
                                             value={formData[item.field]}
                                             onChange={(e) => setFormData({ ...formData, [item.field]: e.target.value })}
-                                            disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                            disabled={isLocked}
                                             className="premium-input w-full py-2.5 pr-14"
                                             style={{ paddingLeft: '2.75rem' }}
                                         />
@@ -1082,7 +1284,7 @@ const EngineLogs = () => {
                                                             required
                                                             value={formData.tab3FuelOil[item.key].opening}
                                                             onChange={(e) => updateFuelField(item.key, 'opening', e.target.value)}
-                                                            disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                                            disabled={isLocked}
                                                             className="premium-input w-full py-2"
                                                             placeholder={`Enter ${item.unit} - Metric Tonnes`}
                                                         />
@@ -1095,7 +1297,7 @@ const EngineLogs = () => {
                                                             required
                                                             value={formData.tab3FuelOil[item.key].consumed}
                                                             onChange={(e) => updateFuelField(item.key, 'consumed', e.target.value)}
-                                                            disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                                            disabled={isLocked}
                                                             className="premium-input w-full py-2"
                                                             placeholder={`Enter ${item.unit} - Metric Tonnes`}
                                                         />
@@ -1108,7 +1310,7 @@ const EngineLogs = () => {
                                                             required
                                                             value={formData.tab3FuelOil[item.key].rob}
                                                             onChange={(e) => updateFuelField(item.key, 'rob', e.target.value)}
-                                                            disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                                            disabled={isLocked}
                                                             className="premium-input w-full py-2"
                                                             placeholder={`Enter ${item.unit} - Metric Tonnes`}
                                                         />
@@ -1461,7 +1663,7 @@ const EngineLogs = () => {
                                         tab7Remarks: { ...formData.tab7Remarks, generalRemarks: e.target.value }
                                     })}
                                     placeholder="Engine performance, anomalies, or repairs conducted..."
-                                    disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
+                                    disabled={isLocked}
                                 />
                             </div>
                             </>
@@ -1511,6 +1713,58 @@ const EngineLogs = () => {
                                                 return next;
                                             });
                                         };
+                                        const officersForRole = oowCrewPool.filter((crew) => crew.role === (entry.oowRank || ''));
+                                        const handleOowRoleChange = (role) => {
+                                            const roleOfficers = oowCrewPool.filter((crew) => crew.role === role);
+                                            // Auto-detect immediately when role is selected.
+                                            const autoName = roleOfficers.length > 0 ? roleOfficers[0].name : '';
+                                            setVoyageWatchEntries(prev => {
+                                                const next = [...prev];
+                                                const current = { ...(next[idx] || emptyVoyageWatchEntry()) };
+                                                next[idx] = {
+                                                    ...current,
+                                                    oowRank: role,
+                                                    oowName: autoName,
+                                                    oow: autoName ? `${autoName} (${role})` : (role || '')
+                                                };
+                                                return next;
+                                            });
+                                        };
+                                        const handleOowNameChange = (name) => {
+                                            const rank = entry.oowRank || '';
+                                            setVoyageWatchEntries(prev => {
+                                                const next = [...prev];
+                                                const current = { ...(next[idx] || emptyVoyageWatchEntry()) };
+                                                next[idx] = {
+                                                    ...current,
+                                                    oowName: name,
+                                                    oow: name && rank ? `${name} (${rank})` : (name || rank || '')
+                                                };
+                                                return next;
+                                            });
+                                        };
+                                        const signOffCurrentWatch = () => {
+                                            if (!entry.oowRank || !entry.oowName) {
+                                                toast.error('Please select OOW role and officer name before sign-off.');
+                                                return;
+                                            }
+                                            setVoyageWatchEntries(prev => {
+                                                const next = [...prev];
+                                                next[idx] = {
+                                                    ...(next[idx] || emptyVoyageWatchEntry()),
+                                                    signedOff: true,
+                                                    signedOffAt: new Date().toISOString(),
+                                                    signedOffBy: entry.oowName || user?.name || user?.email || 'OOW',
+                                                    workDate: selectedDate,
+                                                    oow: (entry.oowName && entry.oowRank) ? `${entry.oowName} (${entry.oowRank})` : (entry.oowName || entry.oowRank || entry.oow || '')
+                                                };
+                                                return next;
+                                            });
+                                            setVoyageExpandedIndex(null);
+                                            const nextIdx = voyageWatchEntries.findIndex((e, i) => i !== idx && !e.signedOff);
+                                            setVoyageActiveWatchIndex(nextIdx >= 0 ? nextIdx : idx);
+                                            toast.success('Watch signed off. Entry locked. Only Master can unlock.');
+                                        };
                                         return (
                                             <div key={idx} className={`rounded-xl border overflow-hidden ${isExpanded ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200 bg-white'}`}>
                                                 <button type="button" onClick={() => setVoyageExpandedIndex(isExpanded ? null : idx)} className="w-full px-4 py-3 flex items-center justify-between text-left">
@@ -1529,8 +1783,27 @@ const EngineLogs = () => {
                                                 {isExpanded && (
                                                     <div className="px-4 pb-4 pt-0 border-t border-slate-200 space-y-4 bg-white">
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
-                                                            <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Officer of the Watch <span className="text-rose-500">*</span></label>
-                                                                <select value={entry.oow} onChange={(e) => updateEntry('oow', e.target.value)} className="premium-input w-full py-2 text-sm" required><option value="">Select OOW</option>{crewSigners.map(c => <option key={c._id} value={c.label}>{c.label}</option>)}</select></div>
+                                                            <div>
+                                                                <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Officer of the Watch Role <span className="text-rose-500">*</span></label>
+                                                                <select value={entry.oowRank || ''} onChange={(e) => handleOowRoleChange(e.target.value)} className="premium-input w-full py-2 text-sm" required>
+                                                                    <option value="">Select role</option>
+                                                                    {OOW_ROLE_OPTIONS.map((role) => <option key={role} value={role}>{role}</option>)}
+                                                                </select>
+                                                            </div>
+                                                            <div>
+                                                                <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Officer Name <span className="text-rose-500">*</span></label>
+                                                                <select value={entry.oowName || ''} onChange={(e) => handleOowNameChange(e.target.value)} className="premium-input w-full py-2 text-sm" required disabled={!entry.oowRank}>
+                                                                    <option value="">{entry.oowRank ? 'Select officer name' : 'Select role first'}</option>
+                                                                    {officersForRole.map((crew) => <option key={`${crew._id}-${crew.name}`} value={crew.name}>{crew.name}</option>)}
+                                                                </select>
+                                                            </div>
+                                                            {(entry.oowName || entry.signedOffAt) && (
+                                                                <div className="md:col-span-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+                                                                    <span className="font-semibold">Officer Work Log:</span>{' '}
+                                                                    {entry.oowName || '—'}{entry.oowRank ? ` (${entry.oowRank})` : ''} | Date: {entry.workDate || selectedDate}
+                                                                    {entry.signedOffAt ? ` | Signed at: ${new Date(entry.signedOffAt).toLocaleString()}` : ' | Sign-off pending'}
+                                                                </div>
+                                                            )}
                                                             <div className="md:col-span-2 grid grid-cols-2 gap-3">
                                                                 <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Latitude (°N/S) <span className="text-rose-500">*</span></label><input type="text" value={entry.positionLat} onChange={(e) => updateEntry('positionLat', e.target.value)} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
                                                                 <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Position — Longitude (°E/W) <span className="text-rose-500">*</span></label><input type="text" value={entry.positionLon} onChange={(e) => updateEntry('positionLon', e.target.value)} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
@@ -1557,7 +1830,7 @@ const EngineLogs = () => {
                                                         </div>
                                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Watch Remarks (max 500 chars)</label><textarea value={entry.watchRemarks} onChange={(e) => updateEntry('watchRemarks', e.target.value.slice(0, 500))} maxLength={500} className="premium-input w-full py-2 min-h-[80px]" placeholder="Events, observations, or notable occurrences during this watch." /></div>
                                                         {!isSignedOff ? (
-                                                            <button type="button" onClick={() => { setVoyageWatchEntries(prev => { const next = [...prev]; next[idx] = { ...(next[idx] || emptyVoyageWatchEntry()), signedOff: true, signedOffAt: new Date().toISOString(), signedOffBy: user?.name || user?.email || 'OOW' }; return next; }); setVoyageExpandedIndex(null); const nextIdx = voyageWatchEntries.findIndex((e, i) => i !== idx && !e.signedOff); setVoyageActiveWatchIndex(nextIdx >= 0 ? nextIdx : idx); toast.success('Watch signed off. Entry locked. Only Master can unlock.'); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> OOW Sign-off — Confirm</button>
+                                                            <button type="button" onClick={signOffCurrentWatch} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700"><CheckCircle className="h-4 w-4" /> OOW Sign-off — Confirm</button>
                                                         ) : (
                                                             <p className="text-xs text-slate-600">Signed off{entry.signedOffBy ? ` by ${entry.signedOffBy}` : ''}{entry.signedOffAt ? ` at ${new Date(entry.signedOffAt).toLocaleString()}` : ''}. Only Master can unlock.</p>
                                                         )}
@@ -1839,7 +2112,7 @@ const EngineLogs = () => {
                                     <button
                                         type="button"
                                         onClick={goToPrevTab}
-                                        disabled={isLocked}
+                                        disabled={isFormBlocked}
                                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 disabled:opacity-50"
                                     >
                                         Previous
@@ -1849,7 +2122,7 @@ const EngineLogs = () => {
                                     <button
                                         type="button"
                                         onClick={goToNextTab}
-                                        disabled={isLocked}
+                                        disabled={isFormBlocked}
                                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 shadow-lg disabled:opacity-50"
                                     >
                                         Next
@@ -1857,11 +2130,11 @@ const EngineLogs = () => {
                                 ) : (
                                     <button
                                         type="submit"
-                                        disabled={existingLog && !user?.isStaff && user?.role !== 'super_admin'}
-                                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${existingLog ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-sky-600 text-white hover:bg-sky-700 shadow-lg'}`}
+                                        disabled={isFormBlocked}
+                                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${isFormBlocked ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-sky-600 text-white hover:bg-sky-700 shadow-lg'}`}
                                     >
-                                        {existingLog ? <CheckCircle className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-                                        {existingLog ? 'Log Saved' : 'Save Daily Log'}
+                                        {isFormBlocked ? <CheckCircle className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+                                        {isLocked ? 'Log Locked' : (isSequenceLocked ? `Complete ${nextAllowedDate} First` : (existingLog ? 'Save Changes' : 'Save Daily Log'))}
                                     </button>
                                 )}
                             </div>
@@ -1918,13 +2191,15 @@ const EngineLogs = () => {
                             <AlertCircle className="h-4 w-4 text-amber-500" />
                             <h3 className="text-sm font-bold text-slate-900">Alerts</h3>
                         </div>
-                        <div className="p-4 space-y-2">
-                            {deckAlerts.length ? deckAlerts.map((a, i) => (
-                                <div key={i} className="flex items-start gap-2 text-xs">
-                                    <span className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${a.severity === 'critical' ? 'bg-rose-500' : a.severity === 'warning' ? 'bg-amber-500' : 'bg-sky-500'}`} />
-                                    <span className="text-slate-700">{a.message}</span>
-                                </div>
-                            )) : <p className="text-xs text-slate-500">No alerts</p>}
+                        <div className="p-4 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div className="space-y-2">
+                                {deckAlerts.length ? deckAlerts.map((a, i) => (
+                                    <div key={i} className="flex items-start gap-2 text-xs">
+                                        <span className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${a.severity === 'critical' ? 'bg-rose-500' : a.severity === 'warning' ? 'bg-amber-500' : 'bg-sky-500'}`} />
+                                        <span className="text-slate-700">{a.message}</span>
+                                    </div>
+                                )) : <p className="text-xs text-slate-500">No alerts</p>}
+                            </div>
                         </div>
                     </div>
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1976,7 +2251,7 @@ const EngineLogs = () => {
                         <AlertCircle className="h-4 w-4 text-rose-500" />
                         <h3 className="text-sm font-bold text-slate-900">Active Alerts</h3>
                     </div>
-                    <div className="p-5">
+                    <div className="p-5 max-h-[360px] overflow-y-auto custom-scrollbar">
                         {existingLog?.alerts?.length > 0 ? (
                             <div className="space-y-3">
                                 {existingLog.alerts.map((alert, i) => (
@@ -2079,62 +2354,6 @@ const EngineLogs = () => {
                 </div>
             </div>
 
-            {/* Saved logs table - full width at bottom, spans entire row */}
-            <div className="mt-10 w-full lg:col-span-3 bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80">
-                    <h3 className="text-base font-bold text-slate-900">Saved Engine & Deck Logs</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">All saved log entries in table format</p>
-                </div>
-                <div className="p-0 overflow-x-auto w-full">
-                    <Table
-                        columns={[
-                            { key: 'logDate', label: 'Date', sortable: true, render: (val) => val ? new Date(val).toLocaleDateString() : '—' },
-                            { key: 'runningHours', label: 'Running Hrs' },
-                            { key: 'meTotalRunningHours', label: 'ME Total Hrs' },
-                            { key: 'oilPressure', label: 'Oil Pressure (Bar)' },
-                            { key: 'exhaustTemp', label: 'Exhaust Temp (°C)' },
-                            { key: 'coolingWaterTemp', label: 'Cooling Water (°C)' },
-                            { key: 'hfoConsumed', label: 'HFO Cons. (MT)' },
-                            { key: 'mdoConsumed', label: 'MDO Cons. (MT)' },
-                            { key: 'vlsfoConsumed', label: 'VLSFO Cons. (MT)' },
-                            { key: 'meLubeRob', label: 'ME Lube ROB (L)' },
-                            { key: 'domesticFwRob', label: 'FW ROB (T)' },
-                            { key: 'sludgeClosing', label: 'Sludge Close (m3)' },
-                            { key: 'bilgeClosing', label: 'Bilge Close (m3)' },
-                            { key: 'fuelConsumption', label: 'Fuel Total (MT)' },
-                            { key: 'rpm', label: 'RPM' },
-                            { key: 'mismatchCount', label: 'Mismatch Count' },
-                            { key: 'hasBalanceMismatch', label: 'Balance', render: (v) => v ? 'Mismatch' : 'Balanced' },
-                            { key: 'auditTrailCount', label: 'Edited', render: (v) => (v || 0) > 0 ? `${v}x` : 'No' },
-                            { key: 'notes', label: 'Notes', render: (v) => (v || '—').toString().slice(0, 40) + ((v || '').length > 40 ? '…' : '') },
-                            { key: 'actions', label: 'Actions', render: (_, row) => (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <button type="button" onClick={() => setViewLogId(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50" title="View"><Eye className="h-3.5 w-3.5" /> View</button>
-                                    <button type="button" onClick={() => handleEditLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 text-sky-700 bg-sky-50 hover:bg-sky-100" title="Edit"><Pencil className="h-3.5 w-3.5" /> Edit</button>
-                                    <button type="button" onClick={() => handleRequestEdit(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100" title="Request edit (sends to client)"><Send className="h-3.5 w-3.5" /> Request</button>
-                                    <button type="button" onClick={() => handleDeleteLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100" title="Delete entry"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
-                                </div>
-                            ) }
-                        ]}
-                        data={savedLogsList.map(l => ({
-                            ...l,
-                            logDate: l.logDate,
-                            hfoConsumed: l.tab3FuelOil?.hfo?.consumed ?? '—',
-                            mdoConsumed: l.tab3FuelOil?.mdo?.consumed ?? '—',
-                            vlsfoConsumed: l.tab3FuelOil?.vlsfoEnabled ? (l.tab3FuelOil?.vlsfo?.consumed ?? '—') : '—',
-                            meLubeRob: l.tab4LubeOil?.meSump?.rob ?? '—',
-                            domesticFwRob: l.tab5FreshWater?.domestic?.rob ?? '—',
-                            sludgeClosing: l.tab6Waste?.sludge?.closing ?? '—',
-                            bilgeClosing: l.tab6Waste?.bilge?.closing ?? '—',
-                            mismatchCount: (l.balanceChecks || []).filter(b => b.mismatch).length,
-                            auditTrailCount: Array.isArray(l.auditTrail) ? l.auditTrail.length : 0,
-                            rpm: l.rpm ?? l.engineRpm ?? '—',
-                            notes: l.notes || l.remarks || ''
-                        }))}
-                        emptyMessage="No saved logs yet."
-                    />
-                </div>
-            </div>
         </div>
     );
 
@@ -2168,12 +2387,19 @@ const EngineLogs = () => {
                                 >
                                     <Download className="h-4 w-4" /> Export Logs
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSavedHistoryModal(true)}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-300 text-sky-700 bg-sky-50 text-sm font-semibold hover:bg-sky-100 transition-colors"
+                                >
+                                    <List className="h-4 w-4" /> Saved ({savedLogsList.length})
+                                </button>
                                 <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                                     <Calendar className="h-4 w-4 text-sky-600" />
                                     <input
                                         type="date"
                                         value={selectedDate}
-                                        onChange={(e) => setSelectedDate(e.target.value)}
+                                        onChange={(e) => handleDateChange(e.target.value)}
                                         className="bg-transparent text-slate-800 text-sm font-medium border-none focus:ring-0 outline-none"
                                     />
                                 </div>
@@ -2218,7 +2444,7 @@ const EngineLogs = () => {
                                                 <div className="space-y-2 rounded-xl border border-slate-200 p-3 bg-slate-50/50">
                                                     {watches.map((w, i) => (
                                                         <div key={i} className="text-xs border-b border-slate-100 pb-2 last:border-0">
-                                                            <span className="font-semibold">{VOYAGE_WATCH_SLOTS[i]?.start}–{VOYAGE_WATCH_SLOTS[i]?.end}</span> OOW: {w.oow || '—'} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
+                                                            <span className="font-semibold">{VOYAGE_WATCH_SLOTS[i]?.start}–{VOYAGE_WATCH_SLOTS[i]?.end}</span> OOW: {w.oowName ? `${w.oowName}${w.oowRank ? ` (${w.oowRank})` : ''}` : (w.oow || '—')} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -2255,7 +2481,14 @@ const EngineLogs = () => {
                                                 </div>
                                             </div>
                                         )}
-                                        {viewLog.editRequested && <p className="text-amber-700 font-semibold">Edit requested — client can edit from Maintenance: Downtime</p>}
+                                        {viewLog.editRequested && (
+                                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                                                <p className="text-amber-700 font-semibold">Edit requested — client can edit from Maintenance: Downtime</p>
+                                                {viewLog.editRequestNote && (
+                                                    <p className="text-amber-800 text-xs mt-1"><span className="font-semibold">Request note:</span> {viewLog.editRequestNote}</p>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="px-6 py-3 border-t border-slate-200 flex-shrink-0">
                                         <button type="button" onClick={() => setViewLogId(null)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-200 text-slate-800 hover:bg-slate-300">Close</button>
@@ -2264,6 +2497,119 @@ const EngineLogs = () => {
                             </div>
                         );
                     })()}
+                    {showRequestModal && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
+                            <div className="bg-white rounded-[2rem] shadow-2xl max-w-md w-full overflow-hidden border border-white/20 animate-in fade-in zoom-in duration-300">
+                                <div className="p-8 pb-0 text-center">
+                                    <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-xl shadow-amber-500/10">
+                                        <Send className="h-10 w-10 text-amber-500" />
+                                    </div>
+                                    <h2 className="text-2xl font-black text-slate-900 mb-2">Request Unlock</h2>
+                                    <p className="text-sm text-slate-500 font-medium">Write what needs to be corrected. Client approves first, then admin gives final approval.</p>
+                                </div>
+                                <div className="p-8">
+                                    <div className="info-input-group !mb-0">
+                                        <label className="!text-xs">Unlock Reason / Update Note *</label>
+                                        <textarea
+                                            value={requestNote}
+                                            onChange={(e) => setRequestNote(e.target.value)}
+                                            className="premium-input !min-h-[120px] resize-none"
+                                            placeholder="Example: Tab 3 fuel values and Tab 8 watch entry need correction."
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div className="p-8 pt-0 flex gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={closeRequestEditModal}
+                                        className="flex-1 py-3.5 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition-all active:scale-95"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleRequestEdit}
+                                        disabled={!requestNote.trim()}
+                                        className="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-amber-500/20 active:scale-95 disabled:opacity-50"
+                                    >
+                                        Send for Approval
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {showSavedHistoryModal && typeof document !== 'undefined' && ReactDOM.createPortal(
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[2147483000] p-4">
+                            <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-[98vw] lg:max-w-6xl xl:max-w-7xl max-h-[90vh] overflow-hidden border border-white/20 animate-in fade-in zoom-in duration-300">
+                                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                                    <div>
+                                        <h2 className="text-2xl font-black text-slate-900">Saved Day History</h2>
+                                        <p className="text-sm text-slate-500">Day 1 se latest day tak sab log history yahan available hai.</p>
+                                    </div>
+                                    <button type="button" onClick={() => setShowSavedHistoryModal(false)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600">×</button>
+                                </div>
+                                <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(90vh-88px)]">
+                                    <Table
+                                        columns={[
+                                            { key: 'day', label: 'Day' },
+                                            { key: 'logDate', label: 'Date', sortable: true, render: (val) => val ? new Date(val).toLocaleDateString() : '—' },
+                                            { key: 'runningHours', label: 'Running Hrs' },
+                                            { key: 'fuelConsumption', label: 'Fuel Total (MT)' },
+                                            { key: 'rpm', label: 'RPM' },
+                                            { key: 'mismatchCount', label: 'Mismatch' },
+                                            { key: 'status', label: 'Lock', render: (_, row) => row.isLocked !== false ? 'Locked' : 'Unlocked' },
+                                            { key: 'actions', label: 'Actions', render: (_, row) => (
+                                                <div className="flex items-center gap-1 whitespace-nowrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setSelectedDate(toDateOnly(row.logDate));
+                                                            setShowSavedHistoryModal(false);
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
+                                                    >
+                                                        Open Day
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setViewLogId(row._id);
+                                                            setShowSavedHistoryModal(false);
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-sky-300 text-sky-700 bg-sky-50 hover:bg-sky-100"
+                                                    >
+                                                        <Eye className="h-3.5 w-3.5" /> View
+                                                    </button>
+                                                    {userType === 'vessel' && row.isLocked !== false && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                openRequestEditModal(row._id);
+                                                                setShowSavedHistoryModal(false);
+                                                            }}
+                                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
+                                                        >
+                                                            <Send className="h-3.5 w-3.5" /> Unlock
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+                                        ]}
+                                        data={savedLogsHistory.map((l, index) => ({
+                                            ...l,
+                                            day: index + 1,
+                                            runningHours: l.runningHours != null && l.runningHours !== '' ? Number(l.runningHours).toFixed(1) : '—',
+                                            fuelConsumption: l.fuelConsumption != null && l.fuelConsumption !== '' ? Number(l.fuelConsumption).toFixed(2) : '—',
+                                            mismatchCount: (l.balanceChecks || []).filter((b) => b.mismatch).length,
+                                            rpm: l.rpm ?? l.engineRpm ?? '—'
+                                        }))}
+                                        emptyMessage="No saved day history yet."
+                                    />
+                                </div>
+                            </div>
+                        </div>,
+                        document.body
+                    )}
                 </div>
             </div>
         );
@@ -2286,7 +2632,7 @@ const EngineLogs = () => {
                         <Button variant="outline" icon={Download} onClick={handleDownloadReport}>Export Logs</Button>
                         <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
                             <Calendar className="h-4 w-4 text-blue-600" />
-                            <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="border-none focus:ring-0 text-sm font-black text-gray-700 outline-none uppercase italic" />
+                            <input type="date" value={selectedDate} onChange={(e) => handleDateChange(e.target.value)} className="border-none focus:ring-0 text-sm font-black text-gray-700 outline-none uppercase italic" />
                         </div>
                     </div>
                 </div>

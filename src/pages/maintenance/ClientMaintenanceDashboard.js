@@ -518,7 +518,8 @@ const ClientMaintenanceDashboard = () => {
         coolingWaterTemp: l.coolingWaterTemp ?? '—',
         fuelConsumption: l.fuelConsumption ?? '—',
         rpm: l.rpm ?? '—',
-        editRequested: l.editRequested
+        editRequested: l.editRequested,
+        editRequestNote: l.editRequestNote || ''
     })), [engineLogs]);
 
     const renderDowntime = () => (
@@ -548,12 +549,13 @@ const ClientMaintenanceDashboard = () => {
                                 { key: 'fuelConsumption', label: 'Fuel' },
                                 { key: 'rpm', label: 'RPM' },
                                 { key: 'editRequested', label: 'Status', render: (val) => val ? <Badge variant="warning" size="sm">Edit requested</Badge> : <span className="text-gray-500">—</span> },
+                                { key: 'editRequestNote', label: 'Request Note', render: (val) => val ? <span className="text-xs text-gray-700">{String(val).slice(0, 80)}{String(val).length > 80 ? '…' : ''}</span> : <span className="text-gray-400">—</span> },
                                 { key: 'actions', label: 'Actions', render: (_, row) => (
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <button type="button" onClick={() => setViewLogId(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 text-gray-700 bg-white hover:bg-gray-50">
                                             <Eye className="h-3.5 w-3.5" /> View
                                         </button>
-                                        <button type="button" onClick={() => openEditLog(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">
+                                        <button type="button" onClick={() => openEditLog(row._id)} disabled={!row.editRequested} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
                                             <Pencil className="h-3.5 w-3.5" /> Edit
                                         </button>
                                     </div>
@@ -603,7 +605,7 @@ const ClientMaintenanceDashboard = () => {
                                         <div className="space-y-2 rounded-xl border border-gray-200 p-3 bg-gray-50">
                                             {watches.map((w, i) => (
                                                 <div key={i} className="text-xs border-b border-gray-100 pb-2 last:border-0">
-                                                    <span className="font-semibold">{watchSlots[i] || `Watch ${i + 1}`}</span> OOW: {w.oow || '—'} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
+                                                    <span className="font-semibold">{watchSlots[i] || `Watch ${i + 1}`}</span> OOW: {w.oowName ? `${w.oowName}${w.oowRank ? ` (${w.oowRank})` : ''}` : (w.oow || '—')} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
                                                 </div>
                                             ))}
                                         </div>
@@ -638,7 +640,14 @@ const ClientMaintenanceDashboard = () => {
                                         </div>
                                     </div>
                                 )}
-                                {viewLog.editRequested && <p className="text-amber-700 font-semibold">Edit requested — you can edit this log below.</p>}
+                                {viewLog.editRequested && (
+                                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                                        <p className="text-amber-700 font-semibold">Edit requested — you can edit this log below.</p>
+                                        {viewLog.editRequestNote && (
+                                            <p className="text-amber-800 text-xs mt-1"><span className="font-semibold">Vessel note:</span> {viewLog.editRequestNote}</p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <div className="px-6 py-3 border-t border-gray-200">
                                 <button type="button" onClick={() => setViewLogId(null)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300">Close</button>

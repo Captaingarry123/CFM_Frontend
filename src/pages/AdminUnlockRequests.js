@@ -113,6 +113,8 @@ const AdminUnlockRequests = () => {
         return <FileText className="h-4 w-4" />;
       case 'ProvisionsList':
         return <Package className="h-4 w-4" />;
+      case 'EngineLog':
+        return <FileText className="h-4 w-4" />;
       default:
         return <FileText className="h-4 w-4" />;
     }
