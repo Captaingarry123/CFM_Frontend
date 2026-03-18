@@ -2532,7 +2532,31 @@ const EngineLogs = () => {
                             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
                                 <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
                                     <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
-                                        <h3 className="text-lg font-bold text-slate-900">View Log — {viewLog.logDate ? new Date(viewLog.logDate).toLocaleDateString() : '—'}</h3>
+                                        <div className="flex items-center gap-4">
+                                            <h3 className="text-lg font-bold text-slate-900">View Log — {viewLog.logDate ? new Date(viewLog.logDate).toLocaleDateString() : '—'}</h3>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowSavedHistoryModal(true);
+                                                    setViewLogId(null);
+                                                }}
+                                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
+                                            >
+                                                <List className="h-3.5 w-3.5" /> Day-wise History
+                                            </button>
+                                            {userType === 'vessel' && viewLog?.isLocked !== false && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        openRequestEditModal(viewLog._id);
+                                                        setViewLogId(null);
+                                                    }}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100"
+                                                >
+                                                    <Send className="h-3.5 w-3.5" /> Request to Edit
+                                                </button>
+                                            )}
+                                        </div>
                                         <button type="button" onClick={() => setViewLogId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600">×</button>
                                     </div>
                                     <div className="p-6 overflow-y-auto flex-1 text-sm space-y-6">
@@ -2608,12 +2632,12 @@ const EngineLogs = () => {
                                     <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-xl shadow-amber-500/10">
                                         <Send className="h-10 w-10 text-amber-500" />
                                     </div>
-                                    <h2 className="text-2xl font-black text-slate-900 mb-2">Request Unlock</h2>
+                                    <h2 className="text-2xl font-black text-slate-900 mb-2">Request to Edit</h2>
                                     <p className="text-sm text-slate-500 font-medium">Write what needs to be corrected. Client approves first, then admin gives final approval.</p>
                                 </div>
                                 <div className="p-8">
                                     <div className="info-input-group !mb-0">
-                                        <label className="!text-xs">Unlock Reason / Update Note *</label>
+                                        <label className="!text-xs">Edit Request Note *</label>
                                         <textarea
                                             value={requestNote}
                                             onChange={(e) => setRequestNote(e.target.value)}
