@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
@@ -14,7 +14,8 @@ import {
     AlertTriangle,
     Download,
     Calendar,
-    ChevronRight
+    ChevronRight,
+    Upload
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
 import '../vessel/DailyCrewList.css';
@@ -33,8 +34,12 @@ const ComplianceTracker = () => {
         issuingAuthority: '',
         issueDate: '',
         expiryDate: '',
-        type: 'Certificate'
+        type: 'Certificate',
+        documentUrl: ''
     });
+    const [uploadingDocument, setUploadingDocument] = useState(false);
+    const [uploadedFileName, setUploadedFileName] = useState('');
+    const fileInputRef = useRef(null);
 
     const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
 
@@ -83,9 +88,40 @@ const ComplianceTracker = () => {
             await api.post('/maintenance/compliance-certs', { ...formData, vessel: vesselId });
             toast.success('Certificate added successfully');
             setShowModal(false);
+            setFormData({
+                name: '',
+                certificateNumber: '',
+                issuingAuthority: '',
+                issueDate: '',
+                expiryDate: '',
+                type: 'Certificate',
+                documentUrl: ''
+            });
+            setUploadedFileName('');
             loadCerts();
         } catch (error) {
             toast.error('Failed to save certificate');
+        }
+    };
+
+    const handleUploadDocument = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            setUploadingDocument(true);
+            const payload = new FormData();
+            payload.append('file', file);
+            const { data } = await api.post('/maintenance/compliance-certs/upload', payload, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setFormData((prev) => ({ ...prev, documentUrl: data?.url || '' }));
+            setUploadedFileName(file.name);
+            toast.success('Document uploaded successfully');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to upload document');
+        } finally {
+            setUploadingDocument(false);
+            if (e.target) e.target.value = '';
         }
     };
 
@@ -349,8 +385,30 @@ const ComplianceTracker = () => {
 
                         <div className="flex gap-4 pt-4">
                             <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>Cancel</Button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                className="hidden"
+                                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                                onChange={handleUploadDocument}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={uploadingDocument}
+                            >
+                                <Upload className="h-4 w-4 mr-2" />
+                                {uploadingDocument ? 'Uploading...' : 'Upload Document'}
+                            </Button>
                             <Button type="submit" className="flex-1">Register Document</Button>
                         </div>
+                        {uploadedFileName && (
+                            <p className="text-xs text-emerald-700 font-medium pt-1">
+                                Uploaded: {uploadedFileName}
+                            </p>
+                        )}
                     </form>
                 </Modal>
     );
