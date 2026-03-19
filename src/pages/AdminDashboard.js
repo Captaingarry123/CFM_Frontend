@@ -87,6 +87,7 @@ const AdminDashboardContent = () => {
   const [vesselLocationsDashboard, setVesselLocationsDashboard] = useState([]);
   const [mapLoadedDashboard, setMapLoadedDashboard] = useState(false);
   const [vesselMapLoading, setVesselMapLoading] = useState(false);
+  const [locationNamesDashboard, setLocationNamesDashboard] = useState({});
   const dashboardMapRef = useRef(null);
   const dashboardMarkersRef = useRef([]);
 
@@ -141,14 +142,56 @@ const AdminDashboardContent = () => {
     document.head.appendChild(script);
   }, []);
 
+  const getLocationNameDashboard = async (latitude, longitude) => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+        {
+          headers: {
+            'User-Agent': 'CFM-Admin-Dashboard-Map'
+          }
+        }
+      );
+      if (!response.ok) return 'Unknown Location';
+      const data = await response.json();
+      if (!data?.address) return data?.display_name?.split(',')?.[0]?.trim() || 'Unknown Location';
+      const address = data.address;
+      return (
+        address.subdistrict
+        || address.county
+        || address.city
+        || address.town
+        || address.village
+        || address.municipality
+        || data?.display_name?.split(',')?.[0]?.trim()
+        || 'Unknown Location'
+      );
+    } catch (error) {
+      return 'Unknown Location';
+    }
+  };
+
   const fetchVesselLocationsDashboard = async () => {
     try {
       setVesselMapLoading(true);
       const response = await api.get('/admin/vessels/locations');
-      setVesselLocationsDashboard(response.data.locations || []);
+      const fetchedLocations = response.data.locations || [];
+      setVesselLocationsDashboard(fetchedLocations);
+
+      const names = {};
+      for (let i = 0; i < fetchedLocations.length; i += 1) {
+        const loc = fetchedLocations[i];
+        const locationKey = `${loc.latitude},${loc.longitude}`;
+        names[locationKey] = await getLocationNameDashboard(loc.latitude, loc.longitude);
+        if (i < fetchedLocations.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+      }
+      setLocationNamesDashboard(names);
     } catch (err) {
       console.error('Dashboard vessel locations:', err);
       setVesselLocationsDashboard([]);
+      setLocationNamesDashboard({});
     } finally {
       setVesselMapLoading(false);
     }
@@ -166,6 +209,15 @@ const AdminDashboardContent = () => {
     if (activeTab !== 'overview' || !user) return;
     const interval = setInterval(() => {
       fetchReminders();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [activeTab, user]);
+
+  // Keep vessel map data live on dashboard.
+  useEffect(() => {
+    if (activeTab !== 'overview' || !user) return undefined;
+    const interval = setInterval(() => {
+      fetchVesselLocationsDashboard();
     }, 30000);
     return () => clearInterval(interval);
   }, [activeTab, user]);
@@ -200,12 +252,38 @@ const AdminDashboardContent = () => {
       vesselLocationsDashboard.forEach((loc) => {
         const icon = window.L.divIcon({
           className: 'vessel-marker-dash',
-          html: '<div style="background:#3B82F6;width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>',
-          iconSize: [28, 28],
-          iconAnchor: [14, 14]
+          html: `
+            <div style="
+              background-color:#3B82F6;
+              width:34px;
+              height:34px;
+              border-radius:50%;
+              border:2px solid #fff;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              box-shadow:0 2px 8px rgba(0,0,0,0.28);
+            ">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="white">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+              </svg>
+            </div>
+          `,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
         });
         const marker = window.L.marker([loc.latitude, loc.longitude], { icon }).addTo(map);
-        const popup = `<div style="padding:6px;min-width:160px;"><strong>${loc.vesselName || 'Vessel'}</strong><br/><span style="font-size:12px;color:#6b7280">${loc.clientName || ''}</span><br/><span style="font-size:11px">${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}</span></div>`;
+        const locationKey = `${loc.latitude},${loc.longitude}`;
+        const locationName = locationNamesDashboard[locationKey] || 'Loading...';
+        const popup = `
+          <div style="padding:8px;min-width:200px;">
+            <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:700;color:#111827;">${loc.vesselName || 'Vessel'}</h3>
+            <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Location:</strong> ${locationName}</p>
+            <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Client:</strong> ${loc.clientName || 'N/A'}</p>
+            <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Coordinates:</strong> ${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}</p>
+            <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Last Updated:</strong> ${loc.lastUpdated ? new Date(loc.lastUpdated).toLocaleString() : 'N/A'}</p>
+          </div>
+        `;
         marker.bindPopup(popup);
         dashboardMarkersRef.current.push(marker);
       });
@@ -215,7 +293,7 @@ const AdminDashboardContent = () => {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [activeTab, mapLoadedDashboard, vesselLocationsDashboard]);
+  }, [activeTab, mapLoadedDashboard, vesselLocationsDashboard, locationNamesDashboard]);
 
   // Handle URL parameters for tabs
   useEffect(() => {

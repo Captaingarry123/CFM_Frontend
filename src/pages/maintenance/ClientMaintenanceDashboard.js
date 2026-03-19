@@ -51,6 +51,7 @@ const ClientMaintenanceDashboard = () => {
     const [loadingEngineLogs, setLoadingEngineLogs] = useState(false);
     const [editLogId, setEditLogId] = useState(null);
     const [editLog, setEditLog] = useState(null);
+    const [editViewTab, setEditViewTab] = useState('engine');
     const [savingEditLog, setSavingEditLog] = useState(false);
     const [viewLogId, setViewLogId] = useState(null);
     const [viewLogDetail, setViewLogDetail] = useState(null);
@@ -153,6 +154,7 @@ const ClientMaintenanceDashboard = () => {
     const closeEditLog = () => {
         setEditLogId(null);
         setEditLog(null);
+        setEditViewTab('engine');
     };
 
     const saveEditLog = async () => {
@@ -191,6 +193,73 @@ const ClientMaintenanceDashboard = () => {
         } finally {
             setSavingEditLog(false);
         }
+    };
+
+    const updateTab9StatusField = (field, value) => {
+        setEditLog((prev) => {
+            const currentTab9 = (prev?.tab9ActivityPlan && typeof prev.tab9ActivityPlan === 'object') ? prev.tab9ActivityPlan : {};
+            const currentStatus = (currentTab9.activityPlanStatus && typeof currentTab9.activityPlanStatus === 'object') ? currentTab9.activityPlanStatus : {};
+            return {
+                ...prev,
+                tab9ActivityPlan: {
+                    ...currentTab9,
+                    activityPlanStatus: {
+                        ...currentStatus,
+                        [field]: value
+                    }
+                }
+            };
+        });
+    };
+
+    const updateLatestWatchField = (field, value) => {
+        setEditLog((prev) => {
+            const currentTab8 = (prev?.tab8VoyageLog && typeof prev.tab8VoyageLog === 'object') ? prev.tab8VoyageLog : {};
+            const entries = Array.isArray(currentTab8.watchEntries) ? [...currentTab8.watchEntries] : [];
+            const idx = entries.length > 0 ? entries.length - 1 : 0;
+            const currentEntry = entries[idx] && typeof entries[idx] === 'object' ? entries[idx] : {};
+            entries[idx] = { ...currentEntry, [field]: value };
+            return {
+                ...prev,
+                tab8VoyageLog: {
+                    ...currentTab8,
+                    watchEntries: entries
+                }
+            };
+        });
+    };
+
+    const updateFirstDrillField = (field, value) => {
+        setEditLog((prev) => {
+            const currentTab10 = (prev?.tab10DrillRecords && typeof prev.tab10DrillRecords === 'object') ? prev.tab10DrillRecords : {};
+            const drills = Array.isArray(currentTab10.drillRecordsList) ? [...currentTab10.drillRecordsList] : [];
+            const current = drills[0] && typeof drills[0] === 'object' ? drills[0] : {};
+            drills[0] = { ...current, [field]: value };
+            return {
+                ...prev,
+                tab10DrillRecords: {
+                    ...currentTab10,
+                    drillRecordsList: drills
+                }
+            };
+        });
+    };
+
+    const updateNoonReportField = (field, value) => {
+        setEditLog((prev) => {
+            const currentTab11 = (prev?.tab11PositionReports && typeof prev.tab11PositionReports === 'object') ? prev.tab11PositionReports : {};
+            const noonReportForm = (currentTab11.noonReportForm && typeof currentTab11.noonReportForm === 'object') ? currentTab11.noonReportForm : {};
+            return {
+                ...prev,
+                tab11PositionReports: {
+                    ...currentTab11,
+                    noonReportForm: {
+                        ...noonReportForm,
+                        [field]: value
+                    }
+                }
+            };
+        });
     };
 
     // --- Sub-Views ---
@@ -607,27 +676,112 @@ const ClientMaintenanceDashboard = () => {
                             <button type="button" onClick={closeEditLog} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600"><X className="h-5 w-5" /></button>
                         </div>
                         <div className="p-6 overflow-y-auto flex-1 space-y-6 text-sm">
-                            <p className="text-gray-600">Edit the log below and click Save. This clears the vessel&apos;s edit request. All engine and deck data can be edited.</p>
-                            <div>
-                                <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Engine (Tabs 1–7)</h4>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Running Hrs</label><input type="number" step="0.01" value={editLog.runningHours ?? ''} onChange={e => setEditLog(prev => ({ ...prev, runningHours: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Oil Pressure (Bar)</label><input type="number" step="0.01" value={editLog.oilPressure ?? ''} onChange={e => setEditLog(prev => ({ ...prev, oilPressure: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Exhaust Temp (°C)</label><input type="number" step="0.01" value={editLog.exhaustTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, exhaustTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Cooling Water (°C)</label><input type="number" step="0.01" value={editLog.coolingWaterTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, coolingWaterTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
-                                    <div className="col-span-2"><label className="block text-xs font-semibold text-gray-600 mb-1">Notes / Remarks</label><textarea value={editLog.notes || editLog.remarks || ''} onChange={e => setEditLog(prev => ({ ...prev, notes: e.target.value, remarks: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 min-h-[80px]" /></div>
-                                </div>
+                            <p className="text-gray-600">View-style edit mode: select tab below, review data like View screen, then edit and Save.</p>
+                            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                                {[
+                                    { id: 'engine', label: 'Engine (1-7)' },
+                                    { id: 'tab8', label: 'Tab 8 Voyage' },
+                                    { id: 'tab9', label: 'Tab 9 Activity' },
+                                    { id: 'tab10', label: 'Tab 10 Drill' },
+                                    { id: 'tab11', label: 'Tab 11 Position' }
+                                ].map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setEditViewTab(tab.id)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                            editViewTab === tab.id
+                                                ? 'bg-blue-600 text-white border-blue-600'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
                             </div>
-                            <div>
-                                <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Deck Logs (Tabs 8–11) — Voyage, Activity Plan, Drills, Position Reports</h4>
-                                <p className="text-xs text-gray-500 mb-2">Edit deck data below. Data is stored as entered by vessel. Change only if you need to correct.</p>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 8 Voyage Log (watch entries)</label><textarea value={typeof editLog.tab8VoyageLog === 'object' ? JSON.stringify(editLog.tab8VoyageLog, null, 2) : (editLog.tab8VoyageLog || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab8VoyageLog: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 9 Activity Plan</label><textarea value={typeof editLog.tab9ActivityPlan === 'object' ? JSON.stringify(editLog.tab9ActivityPlan, null, 2) : (editLog.tab9ActivityPlan || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab9ActivityPlan: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 10 Drill Records</label><textarea value={typeof editLog.tab10DrillRecords === 'object' ? JSON.stringify(editLog.tab10DrillRecords, null, 2) : (editLog.tab10DrillRecords || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab10DrillRecords: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
-                                    <div><label className="block text-xs font-semibold text-gray-600 mb-1">Tab 11 Position Reports</label><textarea value={typeof editLog.tab11PositionReports === 'object' ? JSON.stringify(editLog.tab11PositionReports, null, 2) : (editLog.tab11PositionReports || '{}')} onChange={e => { try { const v = JSON.parse(e.target.value || '{}'); setEditLog(prev => ({ ...prev, tab11PositionReports: v })); } catch (_) {} }} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs min-h-[100px]" spellCheck={false} /></div>
+
+                            {editViewTab === 'engine' && (
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Engine (Tabs 1–7)</h4>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div><label className="block text-xs font-semibold text-gray-600 mb-1">Running Hrs</label><input type="number" step="0.01" value={editLog.runningHours ?? ''} onChange={e => setEditLog(prev => ({ ...prev, runningHours: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                        <div><label className="block text-xs font-semibold text-gray-600 mb-1">Oil Pressure (Bar)</label><input type="number" step="0.01" value={editLog.oilPressure ?? ''} onChange={e => setEditLog(prev => ({ ...prev, oilPressure: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                        <div><label className="block text-xs font-semibold text-gray-600 mb-1">Exhaust Temp (°C)</label><input type="number" step="0.01" value={editLog.exhaustTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, exhaustTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                        <div><label className="block text-xs font-semibold text-gray-600 mb-1">Cooling Water (°C)</label><input type="number" step="0.01" value={editLog.coolingWaterTemp ?? ''} onChange={e => setEditLog(prev => ({ ...prev, coolingWaterTemp: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2" /></div>
+                                        <div className="col-span-2"><label className="block text-xs font-semibold text-gray-600 mb-1">Notes / Remarks</label><textarea value={editLog.notes || editLog.remarks || ''} onChange={e => setEditLog(prev => ({ ...prev, notes: e.target.value, remarks: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 min-h-[80px]" /></div>
+                                    </div>
                                 </div>
-                            </div>
+                            )}
+
+                            {editViewTab === 'tab8' && (
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 8 Voyage Log (latest watch)</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="border border-gray-200 rounded-xl p-3 bg-slate-50">
+                                        <p className="text-xs font-semibold text-gray-700 mb-2">Watch Entry</p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Officer Name</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.oowName || ''} onChange={(e) => updateLatestWatchField('oowName', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Officer Rank</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.oowRank || ''} onChange={(e) => updateLatestWatchField('oowRank', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Position Lat</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.positionLat || ''} onChange={(e) => updateLatestWatchField('positionLat', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Position Lon</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.positionLon || ''} onChange={(e) => updateLatestWatchField('positionLon', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">COG</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.cog || ''} onChange={(e) => updateLatestWatchField('cog', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">SOG</label><input type="text" value={editLog?.tab8VoyageLog?.watchEntries?.[Math.max((editLog?.tab8VoyageLog?.watchEntries?.length || 1) - 1, 0)]?.sog || ''} onChange={(e) => updateLatestWatchField('sog', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {editViewTab === 'tab9' && (
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 9 Activity Plan</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="border border-gray-200 rounded-xl p-3 bg-slate-50">
+                                        <p className="text-xs font-semibold text-gray-700 mb-2">Section A Summary</p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Name</label><input type="text" value={editLog?.tab9ActivityPlan?.activityPlanStatus?.name || ''} onChange={(e) => updateTab9StatusField('name', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Vessel Status</label><input type="text" value={editLog?.tab9ActivityPlan?.activityPlanStatus?.vesselStatus || ''} onChange={(e) => updateTab9StatusField('vesselStatus', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Next Port</label><input type="text" value={editLog?.tab9ActivityPlan?.activityPlanStatus?.nextPort || ''} onChange={(e) => updateTab9StatusField('nextPort', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">ETA</label><input type="text" value={editLog?.tab9ActivityPlan?.activityPlanStatus?.etaNextPort || editLog?.tab9ActivityPlan?.activityPlanStatus?.eta || ''} onChange={(e) => updateTab9StatusField('etaNextPort', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {editViewTab === 'tab10' && (
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 10 Drill Records (latest)</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="border border-gray-200 rounded-xl p-3 bg-slate-50">
+                                        <p className="text-xs font-semibold text-gray-700 mb-2">Drill Entry</p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Drill Type</label><input type="text" value={editLog?.tab10DrillRecords?.drillRecordsList?.[0]?.drillType || ''} onChange={(e) => updateFirstDrillField('drillType', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Drill Date</label><input type="date" value={editLog?.tab10DrillRecords?.drillRecordsList?.[0]?.drillDate || ''} onChange={(e) => updateFirstDrillField('drillDate', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Start Time</label><input type="time" value={editLog?.tab10DrillRecords?.drillRecordsList?.[0]?.startTime || ''} onChange={(e) => updateFirstDrillField('startTime', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">End Time</label><input type="time" value={editLog?.tab10DrillRecords?.drillRecordsList?.[0]?.endTime || ''} onChange={(e) => updateFirstDrillField('endTime', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {editViewTab === 'tab11' && (
+                                <div>
+                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 11 Position Report (Noon)</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="border border-gray-200 rounded-xl p-3 bg-slate-50">
+                                        <p className="text-xs font-semibold text-gray-700 mb-2">Noon Report</p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Report Date</label><input type="date" value={editLog?.tab11PositionReports?.noonReportForm?.reportDate || ''} onChange={(e) => updateNoonReportField('reportDate', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Report Time</label><input type="time" value={editLog?.tab11PositionReports?.noonReportForm?.reportTime || ''} onChange={(e) => updateNoonReportField('reportTime', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Latitude</label><input type="text" value={editLog?.tab11PositionReports?.noonReportForm?.lat || ''} onChange={(e) => updateNoonReportField('lat', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                            <div><label className="block text-[11px] text-gray-600 mb-1">Longitude</label><input type="text" value={editLog?.tab11PositionReports?.noonReportForm?.lon || ''} onChange={(e) => updateNoonReportField('lon', e.target.value)} className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs" /></div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                         <div className="px-6 py-3 border-t border-gray-200 flex justify-end gap-2">
                             <Button variant="outline" onClick={closeEditLog}>Cancel</Button>

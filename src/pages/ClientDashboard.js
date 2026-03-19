@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
@@ -24,7 +24,9 @@ import {
   Search,
   FileText,
   Anchor,
-  ChevronRight
+  ChevronRight,
+  MapPin,
+  RefreshCw
 } from 'lucide-react';
 // Common Components
 import { Loading, Card, Badge, Table, Button } from '../components/common';
@@ -43,9 +45,49 @@ const ClientDashboardContent = () => {
   });
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState([]);
+  const [vesselLocations, setVesselLocations] = useState([]);
+  const [vesselMapLoading, setVesselMapLoading] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const [locationNames, setLocationNames] = useState({});
+  const clientDashboardMapRef = useRef(null);
+  const clientDashboardMarkersRef = useRef([]);
 
   useEffect(() => {
     fetchDashboardData();
+  }, []);
+
+  // Load Leaflet once for client dashboard vessel map
+  useEffect(() => {
+    if (window.L) {
+      setMapLoaded(true);
+      return;
+    }
+    const existingScript = document.querySelector('script[src*="leaflet"]');
+    if (existingScript) {
+      const checkInterval = setInterval(() => {
+        if (window.L) {
+          clearInterval(checkInterval);
+          setMapLoaded(true);
+        }
+      }, 100);
+      return () => clearInterval(checkInterval);
+    }
+    const existingLink = document.querySelector('link[href*="leaflet"]');
+    if (!existingLink) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
+    }
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.async = true;
+    script.onload = () => {
+      setTimeout(() => {
+        if (window.L) setMapLoaded(true);
+      }, 100);
+    };
+    document.head.appendChild(script);
   }, []);
 
   const fetchDashboardData = async () => {
@@ -89,6 +131,151 @@ const ClientDashboardContent = () => {
       setLoading(false);
     }
   };
+
+  const getLocationName = async (latitude, longitude) => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+        {
+          headers: {
+            'User-Agent': 'CFM-Client-Dashboard-Map'
+          }
+        }
+      );
+      if (!response.ok) return 'Unknown Location';
+      const data = await response.json();
+      if (!data?.address) return data?.display_name?.split(',')?.[0]?.trim() || 'Unknown Location';
+      const address = data.address;
+      return (
+        address.subdistrict
+        || address.county
+        || address.city
+        || address.town
+        || address.village
+        || address.municipality
+        || data?.display_name?.split(',')?.[0]?.trim()
+        || 'Unknown Location'
+      );
+    } catch (error) {
+      return 'Unknown Location';
+    }
+  };
+
+  const fetchVesselLocations = async () => {
+    try {
+      setVesselMapLoading(true);
+      const response = await api.get('/client/vessels/locations');
+      const fetchedLocations = response.data.locations || [];
+      setVesselLocations(fetchedLocations);
+
+      const names = {};
+      for (let i = 0; i < fetchedLocations.length; i += 1) {
+        const loc = fetchedLocations[i];
+        const key = `${loc.latitude},${loc.longitude}`;
+        names[key] = await getLocationName(loc.latitude, loc.longitude);
+        if (i < fetchedLocations.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+      }
+      setLocationNames(names);
+    } catch (error) {
+      console.error('[CLIENT DASHBOARD] Error fetching vessel locations:', error);
+      setVesselLocations([]);
+      setLocationNames({});
+    } finally {
+      setVesselMapLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVesselLocations();
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchVesselLocations();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!mapLoaded || !window.L) return;
+    const mapContainer = document.getElementById('client-dashboard-vessel-map');
+    if (!mapContainer) return;
+
+    const timer = setTimeout(() => {
+      if (clientDashboardMapRef.current) {
+        clientDashboardMapRef.current.remove();
+        clientDashboardMapRef.current = null;
+      }
+      clientDashboardMarkersRef.current.forEach((marker) => {
+        if (marker) marker.remove();
+      });
+      clientDashboardMarkersRef.current = [];
+
+      let center = [20, 78];
+      let zoom = 4;
+      if (vesselLocations.length > 0) {
+        const avgLat = vesselLocations.reduce((sum, loc) => sum + loc.latitude, 0) / vesselLocations.length;
+        const avgLng = vesselLocations.reduce((sum, loc) => sum + loc.longitude, 0) / vesselLocations.length;
+        center = [avgLat, avgLng];
+        zoom = vesselLocations.length === 1 ? 10 : 5;
+      }
+
+      const map = window.L.map(mapContainer, { center, zoom });
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+      clientDashboardMapRef.current = map;
+
+      vesselLocations.forEach((loc) => {
+        const icon = window.L.divIcon({
+          className: 'vessel-marker-client-dash',
+          html: `
+            <div style="
+              background-color:#3B82F6;
+              width:34px;
+              height:34px;
+              border-radius:50%;
+              border:2px solid #fff;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              box-shadow:0 2px 8px rgba(0,0,0,0.28);
+            ">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="white">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+              </svg>
+            </div>
+          `,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+
+        const marker = window.L.marker([loc.latitude, loc.longitude], { icon }).addTo(map);
+        const key = `${loc.latitude},${loc.longitude}`;
+        const locationName = locationNames[key] || 'Loading...';
+        const popup = `
+          <div style="padding:8px;min-width:200px;">
+            <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:700;color:#111827;">${loc.vesselName || 'Vessel'}</h3>
+            <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Location:</strong> ${locationName}</p>
+            <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Client:</strong> ${loc.clientName || 'N/A'}</p>
+            <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Coordinates:</strong> ${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}</p>
+            <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Last Updated:</strong> ${loc.lastUpdated ? new Date(loc.lastUpdated).toLocaleString() : 'N/A'}</p>
+          </div>
+        `;
+        marker.bindPopup(popup);
+        clientDashboardMarkersRef.current.push(marker);
+      });
+
+      if (vesselLocations.length > 1) {
+        const bounds = vesselLocations.map((loc) => [loc.latitude, loc.longitude]);
+        map.fitBounds(bounds, { padding: [20, 20] });
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [mapLoaded, vesselLocations, locationNames]);
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-US', {
@@ -357,7 +544,7 @@ const ClientDashboardContent = () => {
         })}
       </div>
 
-      {/* Quick Actions & Recent Requests Row */}
+      {/* Quick Actions | Recent Requests | Vessel Locations */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Quick Actions */}
         <div style={{
@@ -569,7 +756,7 @@ const ClientDashboardContent = () => {
         </div>
 
         {/* Recent Requests */}
-        <div className="lg:col-span-2" style={{
+        <div style={{
           background: '#ffffff',
           borderRadius: '14px',
           border: '1px solid #e2e8f0',
@@ -728,6 +915,68 @@ const ClientDashboardContent = () => {
                 >
                   <Search className="h-3.5 w-3.5" /> Browse Crew
                 </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Vessel Locations */}
+        <div style={{
+          background: '#ffffff',
+          borderRadius: '14px',
+          border: '1px solid #e2e8f0',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          <div style={{
+            padding: '18px 22px',
+            borderBottom: '1px solid #f1f5f9',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between'
+          }}>
+            <div className="flex items-center gap-2">
+              <div style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #10b981, #059669)'
+              }} />
+              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Vessel Location</h3>
+            </div>
+            <div className="flex items-center gap-2">
+              <span style={{ fontSize: '11px', color: '#059669', background: '#ecfdf5', padding: '2px 8px', borderRadius: '999px', fontWeight: '600' }}>Live</span>
+              <button
+                type="button"
+                onClick={fetchVesselLocations}
+                disabled={vesselMapLoading}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', display: 'flex', alignItems: 'center' }}
+                title="Refresh locations"
+              >
+                <RefreshCw className={`h-4 w-4 ${vesselMapLoading ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`${basePath}/vessel-locations`)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#3b82f6', fontSize: '12px', fontWeight: '500' }}
+              >
+                Full map →
+              </button>
+            </div>
+          </div>
+          <div style={{ position: 'relative', minHeight: '320px' }}>
+            <div id="client-dashboard-vessel-map" style={{ width: '100%', height: '320px', background: '#f1f5f9' }} />
+            {vesselMapLoading && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.8)' }}>
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-500 border-t-transparent" />
+              </div>
+            )}
+            {!vesselMapLoading && vesselLocations.length === 0 && mapLoaded && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b', background: 'rgba(248,250,252,0.95)' }}>
+                <Ship className="h-10 w-10 mb-2 opacity-60" />
+                <p style={{ fontSize: '14px', fontWeight: '500' }}>No vessel locations yet</p>
+                <p style={{ fontSize: '12px' }}>Locations appear when vessel users log in</p>
               </div>
             )}
           </div>

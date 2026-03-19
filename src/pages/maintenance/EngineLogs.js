@@ -50,17 +50,17 @@ import {
 import ViewLogsModal from './ViewLogsModal';
 
 const LOG_TABS = [
-    { id: 'tab1', label: '1 Engine Operations' },
-    { id: 'tab2', label: '2 Generators & Boiler' },
-    { id: 'tab3', label: '3 Fuel Oil' },
-    { id: 'tab4', label: '4 Lube Oil' },
-    { id: 'tab5', label: '5 Fresh Water & Boiler' },
-    { id: 'tab6', label: '6 Waste & Environmental' },
-    { id: 'tab7', label: '7 Remarks & Sign-off' },
-    { id: 'tab8', label: 'Voyage Log', number: 8, isDeckLog: true, isNew: true, icon: Compass },
-    { id: 'tab9', label: 'Activity Plan', number: 9, isDeckLog: true, isNew: true, icon: ClipboardList },
-    { id: 'tab10', label: 'Drill Records', number: 10, isDeckLog: true, isNew: true, icon: ShieldCheck },
-    { id: 'tab11', label: 'Position Reports', number: 11, isDeckLog: true, isNew: true, icon: MapPin }
+    { id: 'tab1', label: '1 Engine Operations', icon: Gauge },
+    { id: 'tab2', label: '2 Generators & Boiler', icon: Settings },
+    { id: 'tab3', label: '3 Fuel Oil', icon: Activity },
+    { id: 'tab4', label: '4 Lube Oil', icon: ThermometerSun },
+    { id: 'tab5', label: '5 Fresh Water & Boiler', icon: Cloud },
+    { id: 'tab6', label: '6 Waste & Environmental', icon: Wind },
+    { id: 'tab7', label: '7 Remarks & Sign-off', icon: FileText },
+    { id: 'tab8', label: 'Voyage Log', number: 8, isDeckLog: true, icon: Compass },
+    { id: 'tab9', label: 'Activity Plan', number: 9, isDeckLog: true, icon: ClipboardList },
+    { id: 'tab10', label: 'Drill Records', number: 10, isDeckLog: true, icon: ShieldCheck },
+    { id: 'tab11', label: 'Position Reports', number: 11, isDeckLog: true, icon: MapPin }
 ];
 const LOG_TAB_IDS = LOG_TABS.map((tab) => tab.id);
 
@@ -69,7 +69,7 @@ const DEFAULT_VOYAGE_WATCH_FORM = {
     engineStatus: '', draughtFwd: '', draughtAft: '',
     wind: '', visibility: '', pressure: '', airTemp: '', remarks: ''
 };
-const DEFAULT_ACTIVITY_PLAN_STATUS = { vesselStatus: '', nextPort: '', eta: '', etaNextPort: '', draughtFwd: '', draughtAft: '', distanceToGo: '', distanceToNextPort: '', currentPort: '', currentPositionLat: '', currentPositionLon: '', cargoStatus: '', planDate: '' };
+const DEFAULT_ACTIVITY_PLAN_STATUS = { name: '', vesselStatus: '', nextPort: '', eta: '', etaNextPort: '', etdNextPort: '', draughtFwd: '', draughtAft: '', distanceToGo: '', distanceToNextPort: '', currentPort: '', currentPositionLat: '', currentPositionLon: '', cargoStatus: '', planDate: '' };
 const DEFAULT_ACTIVITY_PLAN_ITEMS = [];
 const DEFAULT_NOON_REPORT_FORM = {
     reportDate: '', reportTime: '12:00', lat: '', lon: '', course: '', speed: '',
@@ -87,6 +87,23 @@ const VOYAGE_WATCH_SLOTS = [
     { start: '16:00', end: '20:00', label: 'Second Officer Watch' },
     { start: '20:00', end: '00:00', label: 'Chief Officer Watch' }
 ];
+
+const parseTimeToMinutes = (timeValue) => {
+    const [hh, mm] = String(timeValue || '00:00').split(':').map((part) => Number(part) || 0);
+    return (hh * 60) + mm;
+};
+
+const getCurrentUtcWatchIndex = (slots, now = new Date()) => {
+    const utcMinutesNow = (now.getUTCHours() * 60) + now.getUTCMinutes();
+    const index = slots.findIndex((slot) => {
+        const start = parseTimeToMinutes(slot.start);
+        let end = parseTimeToMinutes(slot.end);
+        if (end <= start) end += 24 * 60;
+        const current = utcMinutesNow < start ? utcMinutesNow + (24 * 60) : utcMinutesNow;
+        return current >= start && current < end;
+    });
+    return index >= 0 ? index : 0;
+};
 
 // Tab 8 — Voyage Log: dropdown options per spec
 const ENGINE_STATUS_OPTIONS = ['Full Away', 'Manoeuvring', 'Stopped', 'Standby', 'Dead Slow', 'Slow', 'Half', 'Full'];
@@ -186,6 +203,57 @@ const addDays = (dateStr, days) => {
     if (Number.isNaN(d.getTime())) return '';
     d.setDate(d.getDate() + days);
     return d.toISOString().split('T')[0];
+};
+
+const formatLiveCoordinate = (value, type) => {
+    if (value == null || Number.isNaN(Number(value))) return '';
+    const abs = Math.abs(Number(value)).toFixed(5);
+    if (type === 'lat') return `${abs}${Number(value) >= 0 ? 'N' : 'S'}`;
+    return `${abs}${Number(value) >= 0 ? 'E' : 'W'}`;
+};
+
+const parseMarineCoordinate = (value, axis) => {
+    const raw = String(value || '').trim();
+    if (!raw) return null;
+
+    const normalized = raw.toUpperCase().replace(',', '.');
+    const directionMatch = normalized.match(/[NSEW]/);
+    const direction = directionMatch ? directionMatch[0] : '';
+    const numbers = normalized.match(/-?\d+(?:\.\d+)?/g) || [];
+    if (!numbers.length) return null;
+
+    let decimal = 0;
+    if (numbers.length >= 2) {
+        const degrees = parseFloat(numbers[0]);
+        const minutes = parseFloat(numbers[1]);
+        if (!Number.isFinite(degrees) || !Number.isFinite(minutes)) return null;
+        decimal = Math.abs(degrees) + (Math.abs(minutes) / 60);
+        if (degrees < 0) decimal *= -1;
+    } else {
+        decimal = parseFloat(numbers[0]);
+        if (!Number.isFinite(decimal)) return null;
+    }
+
+    if (direction === 'S' || direction === 'W') decimal = -Math.abs(decimal);
+    if (direction === 'N' || direction === 'E') decimal = Math.abs(decimal);
+
+    const maxAbs = axis === 'lat' ? 90 : 180;
+    if (Math.abs(decimal) > maxAbs) return null;
+
+    return decimal;
+};
+
+const buildOpenStreetMapEmbedUrl = (lat, lon) => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
+    const boxHalfSize = 0.25;
+    const minLon = (lon - boxHalfSize).toFixed(6);
+    const minLat = (lat - boxHalfSize).toFixed(6);
+    const maxLon = (lon + boxHalfSize).toFixed(6);
+    const maxLat = (lat + boxHalfSize).toFixed(6);
+    const markerLat = lat.toFixed(6);
+    const markerLon = lon.toFixed(6);
+
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${markerLat}%2C${markerLon}`;
 };
 
 const normalizeText = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -316,6 +384,39 @@ const getPrefilledFormFromPreviousLog = (previousLog) => {
     return next;
 };
 
+const LIVE_POSITION_REFRESH_MS = 30000;
+
+const extractLatestSignedVoyageSnapshot = (logs = []) => {
+    let latest = null;
+
+    logs.forEach((log) => {
+        const watchEntries = Array.isArray(log?.tab8VoyageLog?.watchEntries) ? log.tab8VoyageLog.watchEntries : [];
+        watchEntries.forEach((entry, index) => {
+            if (!entry?.signedOff) return;
+            const hasLivePayload = entry.positionLat || entry.positionLon || entry.cog || entry.sog;
+            if (!hasLivePayload) return;
+
+            const signedAtTs = new Date(entry.signedOffAt || 0).getTime();
+            const fallbackTs = new Date(log?.updatedAt || log?.submittedAt || log?.logDate || 0).getTime();
+            const sortTs = Number.isFinite(signedAtTs) && signedAtTs > 0 ? signedAtTs : fallbackTs;
+            if (!Number.isFinite(sortTs) || sortTs <= 0) return;
+
+            if (!latest || sortTs > latest.sortTs || (sortTs === latest.sortTs && index > latest.watchIndex)) {
+                latest = {
+                    positionLat: entry.positionLat || '',
+                    positionLon: entry.positionLon || '',
+                    cog: entry.cog || '',
+                    sog: entry.sog || '',
+                    sortTs,
+                    watchIndex: index
+                };
+            }
+        });
+    });
+
+    return latest;
+};
+
 const EngineLogs = () => {
     const { user, logout, userType } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
@@ -359,6 +460,9 @@ const EngineLogs = () => {
     const [showRecordDrillForm, setShowRecordDrillForm] = useState(false);
     const [newDrillForm, setNewDrillForm] = useState({ drillDate: '', drillStartTime: '', drillEndTime: '', drillType: '', drillLocation: '', musterStation: '', totalCrewOnboard: '', crewParticipated: '', crewExcused: '', reasonExcused: '', equipmentCondition: 'Satisfactory', deficiencyNotes: '', drillOutcome: '', drillNarrative: '', correctiveActions: '', signedOffBy: '' });
     const [deckAlerts, setDeckAlerts] = useState([]);
+    const [liveVoyageSnapshot, setLiveVoyageSnapshot] = useState(null);
+    const [liveGeoPosition, setLiveGeoPosition] = useState(null);
+    const [utcNow, setUtcNow] = useState(() => new Date());
     const forceNewEntryRef = useRef(false);
 
     const vesselId = (() => {
@@ -435,6 +539,58 @@ const EngineLogs = () => {
         const last = [...voyageWatchEntries].reverse().find(e => e.signedOff && (e.positionLat || e.positionLon));
         return last && last.positionLat && last.positionLon ? `${last.positionLat} ${last.positionLon}` : '—';
     })();
+    const activeWatchEntry = voyageWatchEntries[voyageActiveWatchIndex] || {};
+    const livePositionDisplay = liveVoyageSnapshot?.positionLat && liveVoyageSnapshot?.positionLon
+        ? `${liveVoyageSnapshot.positionLat} ${liveVoyageSnapshot.positionLon}`
+        : currentPositionDisplay;
+    const resolvedPositionDisplay = liveGeoPosition?.position
+        ? liveGeoPosition.position
+        : livePositionDisplay;
+    const liveCogDisplay = liveGeoPosition?.cog
+        ? `COG ${liveGeoPosition.cog}°T`
+        : (liveVoyageSnapshot?.cog
+            ? `COG ${liveVoyageSnapshot.cog}°T`
+            : (activeWatchEntry?.cog ? `COG ${activeWatchEntry.cog}°T` : 'COG —'));
+    const liveSogDisplay = liveGeoPosition?.sog
+        ? `SOG ${liveGeoPosition.sog} kt`
+        : (liveVoyageSnapshot?.sog
+            ? `SOG ${liveVoyageSnapshot.sog} kt`
+            : (activeWatchEntry?.sog ? `SOG ${activeWatchEntry.sog} kt` : 'SOG —'));
+    const latestSignedWatchEntry = [...(voyageWatchEntries || [])]
+        .reverse()
+        .find((entry) => entry?.signedOff && (entry?.positionLat || entry?.positionLon));
+    const fallbackPositionLat = liveVoyageSnapshot?.positionLat || latestSignedWatchEntry?.positionLat || '';
+    const fallbackPositionLon = liveVoyageSnapshot?.positionLon || latestSignedWatchEntry?.positionLon || '';
+    const mapLatitude = Number.isFinite(liveGeoPosition?.latitude)
+        ? Number(liveGeoPosition.latitude)
+        : parseMarineCoordinate(fallbackPositionLat, 'lat');
+    const mapLongitude = Number.isFinite(liveGeoPosition?.longitude)
+        ? Number(liveGeoPosition.longitude)
+        : parseMarineCoordinate(fallbackPositionLon, 'lon');
+    const currentPositionMapUrl = buildOpenStreetMapEmbedUrl(mapLatitude, mapLongitude);
+    const currentUtcWatchIndex = getCurrentUtcWatchIndex(VOYAGE_WATCH_SLOTS, utcNow);
+    const currentUtcWatchSlot = VOYAGE_WATCH_SLOTS[currentUtcWatchIndex];
+    const currentUtcWatchEntry = voyageWatchEntries[currentUtcWatchIndex] || {};
+    const currentDutyOfficer = currentUtcWatchEntry?.oowName
+        ? `${currentUtcWatchEntry.oowName}${currentUtcWatchEntry.oowRank ? ` (${currentUtcWatchEntry.oowRank})` : ''}`
+        : (currentUtcWatchEntry?.oow || 'Unassigned');
+    const currentWatchStateLabel = currentUtcWatchEntry?.signedOff ? 'Signed Off' : 'On Duty';
+    const nextUtcWatchIndex = (currentUtcWatchIndex + 1) % VOYAGE_WATCH_SLOTS.length;
+    const nextUtcWatchSlot = VOYAGE_WATCH_SLOTS[nextUtcWatchIndex];
+    const nextUtcWatchEntry = voyageWatchEntries[nextUtcWatchIndex] || {};
+    const nextDutyOfficer = nextUtcWatchEntry?.oowName
+        ? `${nextUtcWatchEntry.oowName}${nextUtcWatchEntry.oowRank ? ` (${nextUtcWatchEntry.oowRank})` : ''}`
+        : (nextUtcWatchEntry?.oow || 'Unassigned');
+    const completedWatches = voyageWatchEntries.filter((entry) => entry?.signedOff).length;
+    const utcNowLabel = utcNow.toISOString().slice(11, 16);
+    const summaryStatus = activityPlanStatus?.vesselStatus || '—';
+    const summaryFrom = activityPlanStatus?.currentPort || '—';
+    const summaryTo = activityPlanStatus?.nextPort || '—';
+    const summaryEta = activityPlanStatus?.etaNextPort || activityPlanStatus?.eta || '—';
+    const summaryEtd = activityPlanStatus?.etdNextPort || '—';
+    const summaryDistanceToGo = activityPlanStatus?.distanceToNextPort || activityPlanStatus?.distanceToGo || '—';
+    const summaryOfficerName = activityPlanStatus?.name || '—';
+    const summaryCurrentPosition = resolvedPositionDisplay || '—';
 
     const openTab = (tabId) => setActiveLogTab(tabId);
     const goToNextTab = () => {
@@ -454,6 +610,77 @@ const EngineLogs = () => {
             loadDailyCrewMembers();
         }
     }, [vesselId, selectedDate]);
+
+    useEffect(() => {
+        if (userType !== 'vessel' || !vesselId) {
+            setLiveVoyageSnapshot(null);
+            return undefined;
+        }
+
+        let cancelled = false;
+        const syncLivePosition = async () => {
+            try {
+                const response = await api.get(`/maintenance/vessel/${vesselId}/engine-logs`);
+                if (cancelled) return;
+                const logs = Array.isArray(response.data) ? response.data : [];
+                setLiveVoyageSnapshot(extractLatestSignedVoyageSnapshot(logs));
+            } catch (error) {
+                if (cancelled) return;
+            }
+        };
+
+        syncLivePosition();
+        const timerId = window.setInterval(syncLivePosition, LIVE_POSITION_REFRESH_MS);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(timerId);
+        };
+    }, [userType, vesselId]);
+
+    useEffect(() => {
+        const timerId = window.setInterval(() => {
+            setUtcNow(new Date());
+        }, 30000);
+        return () => window.clearInterval(timerId);
+    }, []);
+
+    useEffect(() => {
+        if (userType !== 'vessel' || typeof navigator === 'undefined' || !navigator.geolocation) {
+            setLiveGeoPosition(null);
+            return undefined;
+        }
+
+        const watchId = navigator.geolocation.watchPosition(
+            (position) => {
+                const { latitude, longitude, speed, heading } = position.coords || {};
+                const latText = formatLiveCoordinate(latitude, 'lat');
+                const lonText = formatLiveCoordinate(longitude, 'lon');
+                const sogKnots = Number.isFinite(speed) && speed >= 0 ? (Number(speed) * 1.94384).toFixed(1) : '';
+                const cogTrue = Number.isFinite(heading) && heading >= 0 ? String(Math.round(Number(heading))) : '';
+                setLiveGeoPosition({
+                    position: latText && lonText ? `${latText} ${lonText}` : '',
+                    sog: sogKnots,
+                    cog: cogTrue,
+                    latitude: Number.isFinite(latitude) ? Number(latitude) : null,
+                    longitude: Number.isFinite(longitude) ? Number(longitude) : null
+                });
+            },
+            () => {
+                // Fallback to signed voyage snapshot when browser location is unavailable.
+                setLiveGeoPosition(null);
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 10000,
+                timeout: 15000
+            }
+        );
+
+        return () => {
+            navigator.geolocation.clearWatch(watchId);
+        };
+    }, [userType]);
 
     useEffect(() => {
         setFormData((prev) => ({
@@ -551,6 +778,7 @@ const EngineLogs = () => {
             const response = await api.get(`/maintenance/vessel/${vesselId}/engine-logs`);
             const logs = Array.isArray(response.data) ? response.data : [];
             setSavedLogsList(logs);
+            setLiveVoyageSnapshot(extractLatestSignedVoyageSnapshot(logs));
             const log = logs.find((l) => toDateOnly(l.logDate) === selectedDate);
             const skipLoadBecauseNewEntry = forceNewEntryRef.current;
             if (forceNewEntryRef.current) forceNewEntryRef.current = false;
@@ -905,10 +1133,10 @@ const EngineLogs = () => {
         ]);
         setVoyageActiveWatchIndex(2);
         const nextP = pick(ports);
-        setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, vesselStatus: pick(VESSEL_STATUS_OPTIONS), nextPort: nextP, eta: `${rnd(18, 25, 0)} Mar ${rnd(8, 20, 0)}:${rnd(0, 59, 0)} UTC`, draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), distanceToGo: rnd(250, 400, 0), planDate: selectedDate });
+        setActivityPlanStatus({ ...DEFAULT_ACTIVITY_PLAN_STATUS, name: 'Chief Officer', vesselStatus: pick(VESSEL_STATUS_OPTIONS), nextPort: nextP, eta: `${rnd(18, 25, 0)} Mar ${rnd(8, 20, 0)}:${rnd(0, 59, 0)} UTC`, etdNextPort: `${rnd(18, 25, 0)} Mar ${rnd(10, 22, 0)}:${rnd(0, 59, 0)} UTC`, draughtFwd: rnd(7.5, 9.5, 1), draughtAft: rnd(8, 10, 1), distanceToGo: rnd(250, 400, 0), planDate: selectedDate });
         setActivityPlanItems([
-            { activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(5, 7, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(7, 9, 0).padStart(2, '0')}:00`, responsibleOfficer: pick(['C/O', '2/O', '3/O']), activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(5, 9, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'green' },
-            { activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(8, 10, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(10, 12, 0).padStart(2, '0')}:30`, responsibleOfficer: 'C/O', activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(8, 10, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'orange' }
+            { activityName: 'Deck Team', activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(5, 7, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(7, 9, 0).padStart(2, '0')}:00`, responsibleOfficer: pick(['C/O', '2/O', '3/O']), activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(5, 9, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'green' },
+            { activityName: 'Bridge Team', activityTitle: pick(activities), activityType: pick(actTypes), plannedStartTime: `${rnd(8, 10, 0).padStart(2, '0')}:00`, plannedEndTime: `${rnd(10, 12, 0).padStart(2, '0')}:30`, responsibleOfficer: 'C/O', activityNotes: '', priority: pick(PRIORITY_OPTIONS), status: pick(ACTIVITY_STATUS_OPTIONS), title: pick(activities), time: `${rnd(8, 10, 0).padStart(2, '0')}00`, responsible: 'C/O', type: 'orange' }
         ]);
         setActivityPlanSectionC({ navigationWarnings: pick(['Nil', 'NAVTEX warning active.', '—']), standingOrdersBridge: pick(['Standard OOW', 'Master on bridge until 1200.']), specialInstructions: '' });
         setActivityPlanMasterApproved(Math.random() > 0.5);
@@ -1235,16 +1463,11 @@ const EngineLogs = () => {
                                                     : 'text-slate-500 border-transparent hover:text-slate-700'
                                         }`}
                                     >
-                                        {isDeck && Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
+                                        {Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
                                         {isDeck && tab.number != null ? (
                                             <>
                                                 <span>{tab.number}</span>
                                                 <span>{tab.label}</span>
-                                                {tab.isNew && (
-                                                    <span className="ml-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700 uppercase">
-                                                        NEW
-                                                    </span>
-                                                )}
                                             </>
                                         ) : (
                                             tab.label
@@ -1954,12 +2177,14 @@ const EngineLogs = () => {
                                     </div>
                                     <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Plan Date <span className="text-rose-500">*</span></label><input type="date" value={activityPlanStatus.planDate || selectedDate} onChange={(e) => setActivityPlanStatus(s => ({ ...s, planDate: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Name <span className="text-rose-500">*</span></label><input type="text" value={activityPlanStatus.name || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, name: e.target.value }))} maxLength={80} placeholder="e.g. Chief Officer" className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Vessel Status <span className="text-rose-500">*</span></label><select value={activityPlanStatus.vesselStatus || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, vesselStatus: e.target.value }))} className="premium-input w-full py-2 text-sm"><option value="">Select status</option>{VESSEL_STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Position — Lat</label><input type="text" value={activityPlanStatus.currentPositionLat || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPositionLat: e.target.value }))} placeholder="e.g. 14°22.5'N" className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Position — Lon</label><input type="text" value={activityPlanStatus.currentPositionLon || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPositionLon: e.target.value }))} placeholder="e.g. 072°15.3'E" className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Port / Location</label><input type="text" value={activityPlanStatus.currentPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, currentPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Next Port of Call <span className="text-rose-500">*</span></label><input type="text" value={activityPlanStatus.nextPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, nextPort: e.target.value }))} maxLength={100} className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">ETA Next Port <span className="text-rose-500">*</span></label><input type="datetime-local" value={activityPlanStatus.etaNextPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, etaNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
+                                        <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">ETD Next Port</label><input type="datetime-local" value={activityPlanStatus.etdNextPort || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, etdNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Distance to Next Port (NM)</label><input type="number" step={0.1} value={activityPlanStatus.distanceToNextPort ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, distanceToNextPort: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Draught Forward (m)</label><input type="number" step={0.1} value={activityPlanStatus.draughtFwd ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, draughtFwd: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Draught Aft (m)</label><input type="number" step={0.1} value={activityPlanStatus.draughtAft ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, draughtAft: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
@@ -1988,12 +2213,13 @@ const EngineLogs = () => {
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden">
                                     <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                                         <h3 className="text-sm font-bold text-slate-900">Section B — Planned Operations (Next 24 Hours)</h3>
-                                        <button type="button" onClick={() => setActivityPlanItems(prev => [...prev, { activityTitle: '', activityType: 'Navigation', plannedStartTime: '', plannedEndTime: '', responsibleOfficer: '', activityNotes: '', priority: 'Routine', status: 'Planned', crewRequired: [] }])} className="text-xs font-semibold text-sky-600 hover:underline">+ Add Activity</button>
+                                        <button type="button" onClick={() => setActivityPlanItems(prev => [...prev, { activityName: '', activityTitle: '', activityType: 'Navigation', plannedStartTime: '', plannedEndTime: '', responsibleOfficer: '', activityNotes: '', priority: 'Routine', status: 'Planned', crewRequired: [] }])} className="text-xs font-semibold text-sky-600 hover:underline">+ Add Activity</button>
                                     </div>
                                     <div className="divide-y divide-slate-100">
                                         {activityPlanItems.map((item, idx) => (
                                             <div key={idx} className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 <div className="md:col-span-2 flex justify-between items-center"><span className="text-xs font-mono text-slate-500">Activity {idx + 1}</span><button type="button" onClick={() => setActivityPlanItems(prev => prev.filter((_, i) => i !== idx))} className="text-xs text-rose-600 hover:underline">Remove</button></div>
+                                                <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Name <span className="text-rose-500">*</span></label><input type="text" value={item.activityName || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityName: e.target.value }; return n; })} maxLength={80} placeholder="e.g. Chief Officer / Deck Team" className="premium-input w-full py-2 text-sm" /></div>
                                                 <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Activity Title <span className="text-rose-500">*</span></label><input type="text" value={item.activityTitle || item.title || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityTitle: e.target.value, title: e.target.value }; return n; })} maxLength={100} placeholder="e.g. Anchor Watch, Fire Drill" className="premium-input w-full py-2 text-sm" /></div>
                                                 <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Activity Type <span className="text-rose-500">*</span></label><select value={item.activityType || 'Navigation'} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], activityType: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm">{ACTIVITY_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
                                                 <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Planned Start Time</label><input type="time" value={item.plannedStartTime || item.time || ''} onChange={(e) => setActivityPlanItems(prev => { const n = [...prev]; n[idx] = { ...n[idx], plannedStartTime: e.target.value, time: e.target.value }; return n; })} className="premium-input w-full py-2 text-sm" /></div>
@@ -2330,15 +2556,30 @@ const EngineLogs = () => {
                             <h3 className="text-sm font-bold text-slate-900">Current Position</h3>
                         </div>
                         <div className="p-4">
-                            <div className="w-full h-24 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mb-3">
-                                <MapPin className="h-8 w-8 text-sky-500" />
-                            </div>
+                            {currentPositionMapUrl ? (
+                                <div className="w-full h-44 rounded-xl border border-slate-200 overflow-hidden mb-3 bg-slate-100">
+                                    <iframe
+                                        title="Current vessel position map"
+                                        src={currentPositionMapUrl}
+                                        className="w-full h-full"
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                    />
+                                </div>
+                            ) : (
+                                <div className="w-full h-24 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mb-3">
+                                    <MapPin className="h-8 w-8 text-sky-500" />
+                                </div>
+                            )}
                             <p className="text-sm font-semibold text-slate-800">
-                                {currentPositionDisplay}
+                                {resolvedPositionDisplay}
                             </p>
+                            {liveGeoPosition?.position && (
+                                <p className="text-[10px] font-semibold text-emerald-600 mt-1">Live GPS</p>
+                            )}
                             <div className="flex gap-3 mt-2">
-                                <span className="text-xs font-semibold text-slate-600">{voyageWatchEntries[voyageActiveWatchIndex]?.cog ? `COG ${voyageWatchEntries[voyageActiveWatchIndex].cog}°T` : 'COG —'}</span>
-                                <span className="text-xs font-semibold text-slate-600">{voyageWatchEntries[voyageActiveWatchIndex]?.sog ? `${voyageWatchEntries[voyageActiveWatchIndex].sog} kt` : 'SOG —'}</span>
+                                <span className="text-xs font-semibold text-slate-600">{liveCogDisplay}</span>
+                                <span className="text-xs font-semibold text-slate-600">{liveSogDisplay}</span>
                             </div>
                         </div>
                     </div>
@@ -2385,11 +2626,14 @@ const EngineLogs = () => {
                             <h3 className="text-sm font-bold text-slate-900">Voyage Summary</h3>
                         </div>
                         <div className="p-4 space-y-2 text-sm">
-                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Status:</span> Active Voyage</p>
-                            <p className="text-slate-600"><span className="font-semibold text-slate-800">From:</span> Karachi Port</p>
-                            <p className="text-slate-600"><span className="font-semibold text-slate-800">To:</span> Mundra Port</p>
-                            <p className="text-slate-600"><span className="font-semibold text-slate-800">ETA:</span> 19 Mar 14:30 UTC</p>
-                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Distance to Go:</span> — NM</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Status:</span> {summaryStatus}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Officer:</span> {summaryOfficerName}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">From:</span> {summaryFrom}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">To:</span> {summaryTo}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">ETA:</span> {summaryEta}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">ETD:</span> {summaryEtd}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Current Position:</span> {summaryCurrentPosition}</p>
+                            <p className="text-slate-600"><span className="font-semibold text-slate-800">Distance to Go:</span> {summaryDistanceToGo !== '—' ? `${summaryDistanceToGo} NM` : '—'}</p>
                         </div>
                     </div>
                 </>
@@ -2460,8 +2704,35 @@ const EngineLogs = () => {
                     <h4 className="font-bold text-[11px] uppercase tracking-wider flex items-center gap-2 mb-4">
                         <Activity size={18} />
                         LOG SUMMARY
+                        <span className="ml-auto text-[10px] font-semibold uppercase bg-white/20 px-2 py-0.5 rounded-full">Live UTC {utcNowLabel}</span>
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Current Shift (UTC)</p>
+                            <p className="text-xs font-bold">
+                                {currentUtcWatchSlot?.start} - {currentUtcWatchSlot?.end} {currentUtcWatchSlot?.label || ''}
+                            </p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Duty Officer (Current)</p>
+                            <p className="text-xs font-bold truncate">
+                                {currentDutyOfficer}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Current Watch Status</p>
+                            <p className="text-xs font-bold">{currentWatchStateLabel}</p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Watches Completed</p>
+                            <p className="text-xs font-bold">{completedWatches}/6</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Next Shift Officer</p>
+                            <p className="text-xs font-bold truncate">
+                                {nextUtcWatchSlot?.start} - {nextUtcWatchSlot?.end}: {nextDutyOfficer}
+                            </p>
+                        </div>
                         <div>
                             <p className="text-[10px] font-semibold uppercase opacity-80">Entered By</p>
                             <p className="text-xs font-bold truncate">
@@ -2657,9 +2928,9 @@ const EngineLogs = () => {
                                             <div>
                                                 <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Tab 9 — Activity Plan</h4>
                                                 <div className="rounded-xl border border-slate-200 p-3 bg-slate-50/50 space-y-2">
-                                                    {t9.activityPlanStatus && <p>Status: {t9.activityPlanStatus.vesselStatus || '—'} | Next port: {t9.activityPlanStatus.nextPort || '—'} | ETA: {t9.activityPlanStatus.etaNextPort || t9.activityPlanStatus.eta || '—'}</p>}
+                                                    {t9.activityPlanStatus && <p>Name: {t9.activityPlanStatus.name || '—'} | Status: {t9.activityPlanStatus.vesselStatus || '—'} | Next port: {t9.activityPlanStatus.nextPort || '—'} | ETA: {t9.activityPlanStatus.etaNextPort || t9.activityPlanStatus.eta || '—'} | ETD: {t9.activityPlanStatus.etdNextPort || '—'}</p>}
                                                     {t9.activityPlanSectionC && (t9.activityPlanSectionC.navigationWarnings || t9.activityPlanSectionC.standingOrdersBridge || t9.activityPlanSectionC.specialInstructions) && <p className="text-xs">Section C: {[t9.activityPlanSectionC.navigationWarnings, t9.activityPlanSectionC.standingOrdersBridge, t9.activityPlanSectionC.specialInstructions].filter(Boolean).join(' | ').slice(0, 200)}…</p>}
-                                                    {activities.length > 0 && <p>Activities: {activities.map(a => a.activityTitle || a.title).filter(Boolean).join(', ') || '—'}</p>}
+                                                    {activities.length > 0 && <p>Activities: {activities.map(a => `${a.activityName || '—'}: ${a.activityTitle || a.title || '—'}`).join(', ') || '—'}</p>}
                                                     <p>Master approved: {t9.activityPlanMasterApproved ? 'Yes' : 'No'}</p>
                                                 </div>
                                             </div>

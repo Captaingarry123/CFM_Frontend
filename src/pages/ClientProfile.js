@@ -3,11 +3,27 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
-import { User, Camera } from 'lucide-react';
+import { User, Camera, Mail, Building, Shield, Calendar, LogIn, BadgeCheck } from 'lucide-react';
 import PageLayout from '../components/PageLayout';
 import ClientSidebar from '../components/ClientSidebar';
 import { usePortal } from '../contexts/PortalContext';
 import './vessel/DailyCrewList.css';
+
+const formatRole = (role) => {
+  if (!role) return 'Client';
+  const map = { client: 'Client', operation: 'Operation', super_admin: 'Super Admin', admin: 'Admin' };
+  return map[role] || role;
+};
+
+const formatDate = (d) => {
+  if (!d) return '—';
+  try {
+    const date = new Date(d);
+    return date.toLocaleDateString(undefined, { dateStyle: 'medium' }) + ' ' + date.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  } catch {
+    return '—';
+  }
+};
 
 const ClientProfile = () => {
   const { user, userType, logout, checkAuthStatus } = useAuth();
@@ -114,25 +130,72 @@ const ClientProfile = () => {
                 )}
               </button>
               <div className="flex-1 min-w-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                  <div>
-                    <span className="text-slate-400 font-medium">Name</span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{user?.contactPerson || user?.fullName || 'Client User'}</p>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-medium">Company</span>
-                    <p className="font-semibold text-slate-800 mt-0.5">{user?.companyName || user?.company?.name || '—'}</p>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <span className="text-slate-400 font-medium">Email</span>
-                    <p className="font-medium text-slate-700 mt-0.5">{user?.email}</p>
-                  </div>
-                  {user?.role && (
-                    <div>
-                      <span className="text-slate-400 font-medium">Role</span>
-                      <p className="font-medium text-slate-700 mt-0.5">{user.role}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 text-sm">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <User className="h-4 w-4" />
                     </div>
-                  )}
+                    <div>
+                      <span className="text-slate-400 font-medium block">Full Name</span>
+                      <p className="font-semibold text-slate-800 mt-0.5">{user?.contactPerson || user?.fullName || 'Client User'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <Building className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Company</span>
+                      <p className="font-semibold text-slate-800 mt-0.5">{user?.companyName || user?.company?.name || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 sm:col-span-2">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Email</span>
+                      <p className="font-medium text-slate-700 mt-0.5">{user?.email || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <Shield className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Role</span>
+                      <p className="font-semibold text-slate-800 mt-0.5">{formatRole(user?.role)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <BadgeCheck className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Account Status</span>
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium mt-0.5 ${user?.isActive !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {user?.isActive !== false ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <LogIn className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Last Login</span>
+                      <p className="font-medium text-slate-700 mt-0.5">{formatDate(user?.lastLogin)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600">
+                      <Calendar className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-400 font-medium block">Member Since</span>
+                      <p className="font-medium text-slate-700 mt-0.5">{formatDate(user?.createdAt)}</p>
+                    </div>
+                  </div>
                 </div>
                 <button
                   type="button"
