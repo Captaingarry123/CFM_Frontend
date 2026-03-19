@@ -18,6 +18,10 @@ const VesselLocations = () => {
   const [locationNames, setLocationNames] = useState({});
   const mapRef = useRef(null);
   const markersRef = useRef([]);
+  const isAdminUser = userType === 'admin'
+    || userType === 'super_admin'
+    || user?.role === 'admin'
+    || user?.role === 'super_admin';
 
   useEffect(() => {
     // Check if Leaflet is already loaded
@@ -175,9 +179,8 @@ const VesselLocations = () => {
   const fetchLocations = async () => {
     try {
       setLoading(true);
-      // Determine route based on user type
-      const currentUserType = userType || (user?.role === 'super_admin' || user?.role === 'admin' ? 'admin' : 'client');
-      const route = currentUserType === 'admin' ? '/admin/vessels/locations' : '/client/vessels/locations';
+      // Always use admin route for admin/super-admin users.
+      const route = isAdminUser ? '/admin/vessels/locations' : '/client/vessels/locations';
       const response = await api.get(route);
       const fetchedLocations = response.data.locations || [];
       setLocations(fetchedLocations);
@@ -211,9 +214,8 @@ const VesselLocations = () => {
 
     try {
       setLoading(true);
-      // Determine route based on user type
-      const currentUserType = userType || (user?.role === 'super_admin' || user?.role === 'admin' ? 'admin' : 'client');
-      const route = currentUserType === 'admin' ? '/admin/vessels/locations' : '/client/vessels/locations';
+      // Always use admin route for admin/super-admin users.
+      const route = isAdminUser ? '/admin/vessels/locations' : '/client/vessels/locations';
       
       await api.delete(route);
       toast.success('Vessel locations cleared successfully');
@@ -393,7 +395,7 @@ const VesselLocations = () => {
 
   // Determine which sidebar to use based on userType
   const { Sidebar } = usePortal();
-  const SidebarComponent = (userType === 'client' || userType === 'operation') ? Sidebar : FixedSidebar;
+  const SidebarComponent = isAdminUser ? FixedSidebar : Sidebar;
 
   return (
     <PageLayout
