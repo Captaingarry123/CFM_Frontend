@@ -44,6 +44,9 @@ const ViewLogsModal = ({ onClose, savedLogsList, initialDate, userType, onReques
     const [activeME, setActiveME] = useState('ME1');
 
     const log = savedLogsList.find((l) => toDateOnly(l.logDate) === viewLogsDate);
+    const logId = log?._id || log?.id;
+    const isVesselUser = String(userType || '').toLowerCase() === 'vessel';
+    const canRequestEdit = isVesselUser && !!logId;
 
     const renderTabContent = () => {
         if (!log) {
@@ -620,17 +623,17 @@ const ViewLogsModal = ({ onClose, savedLogsList, initialDate, userType, onReques
                                 />
                             </div>
                         </div>
-                        {userType === 'vessel' && !!log?._id && log.isLocked !== false && (
+                        {canRequestEdit && (
                             <button
                                 type="button"
                                 onClick={() => {
-                                    if (!log?._id) return;
-                                    onRequestEdit?.(log._id);
+                                    if (!logId) return;
+                                    onRequestEdit?.(logId);
                                 }}
                                 className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all font-black text-[11px] uppercase tracking-wider shadow-sm active:scale-95"
                             >
                                 <Send className="h-4 w-4 group-hover:-translate-y-1 transition-transform" />
-                                Unlock Journal
+                                Request to Edit
                             </button>
                         )}
                         {/* Close Button */}

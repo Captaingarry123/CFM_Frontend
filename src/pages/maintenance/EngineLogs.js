@@ -939,7 +939,8 @@ const EngineLogs = () => {
             return;
         }
         try {
-            const shouldLockAfterSave = activeLogTab === 'tab7';
+            const isUnlockEditSession = !!existingLog?._id && existingLog?.isLocked === false && !!existingLog?.editRequested;
+            const shouldLockAfterSave = isUnlockEditSession || activeLogTab === 'tab7';
             const deckPayload = {
                 tab8VoyageLog: {
                     watchEntries: voyageWatchEntries,
@@ -2617,7 +2618,7 @@ const EngineLogs = () => {
                                             >
                                                 <List className="h-3.5 w-3.5" /> Day-wise History
                                             </button>
-                                            {userType === 'vessel' && !!viewLog?._id && viewLog.isLocked !== false && (
+                                            {userType === 'vessel' && !!viewLog?._id && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
