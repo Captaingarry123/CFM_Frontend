@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import ViewLogsModal from './ViewLogsModal';
 import './maintenance.css';
 
 const ClientMaintenanceDashboard = () => {
@@ -549,14 +550,30 @@ const ClientMaintenanceDashboard = () => {
                                 { key: 'fuelConsumption', label: 'Fuel' },
                                 { key: 'rpm', label: 'RPM' },
                                 { key: 'editRequested', label: 'Status', render: (val) => val ? <Badge variant="warning" size="sm">Edit requested</Badge> : <span className="text-gray-500">—</span> },
-                                { key: 'editRequestNote', label: 'Request Note', render: (val) => val ? <span className="text-xs text-gray-700">{String(val).slice(0, 80)}{String(val).length > 80 ? '…' : ''}</span> : <span className="text-gray-400">—</span> },
+                                { key: 'editRequestNote', label: 'Request', render: (val) => val ? <span className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-100 px-2 py-1 rounded-lg block max-w-[200px] truncate">{val}</span> : <span className="text-slate-400">—</span> },
                                 { key: 'actions', label: 'Actions', render: (_, row) => (
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <button type="button" onClick={() => setViewLogId(row._id)} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 text-gray-700 bg-white hover:bg-gray-50">
-                                            <Eye className="h-3.5 w-3.5" /> View
+                                    <div className="flex items-center gap-2">
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setViewLogId(row._id)} 
+                                            title="View Archive"
+                                            className="group flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-tight text-sky-600 bg-sky-50 border border-sky-100 hover:bg-sky-600 hover:text-white transition-all duration-300 shadow-sm shadow-sky-500/5 active:scale-95"
+                                        >
+                                            <Eye className="h-4 w-4 transition-transform group-hover:scale-110" />
+                                            <span>View</span>
                                         </button>
-                                        <button type="button" onClick={() => openEditLog(row._id)} disabled={!row.editRequested} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
-                                            <Pencil className="h-3.5 w-3.5" /> Edit
+                                        <button 
+                                            type="button" 
+                                            onClick={() => openEditLog(row._id)} 
+                                            disabled={!row.editRequested} 
+                                            title={row.editRequested ? "Edit Requested Log" : "No Edit Requested"}
+                                            className={`group flex items-center justify-center h-8 w-8 rounded-xl transition-all duration-300 shadow-sm active:scale-95 ${
+                                                row.editRequested 
+                                                ? 'bg-blue-600 text-white border border-blue-600 hover:bg-blue-700 hover:translate-y-[-2px] shadow-blue-500/10' 
+                                                : 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
+                                            }`}
+                                        >
+                                            <Pencil className="h-3.5 w-3.5 transition-transform group-hover:rotate-12" />
                                         </button>
                                     </div>
                                 ) }
@@ -567,95 +584,21 @@ const ClientMaintenanceDashboard = () => {
                     </div>
                 )}
             </div>
-            {viewLogId && (() => {
-                const viewLog = viewLogDetail || engineLogs.find(l => l._id === viewLogId);
-                if (!viewLog) return (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
-                        <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md" onClick={e => e.stopPropagation()}>
-                            <Loading /> <p className="text-sm text-gray-600 mt-2">Loading log…</p>
-                        </div>
-                    </div>
-                );
-                const t8 = viewLog.tab8VoyageLog || {};
-                const t9 = viewLog.tab9ActivityPlan || {};
-                const t10 = viewLog.tab10DrillRecords || {};
-                const t11 = viewLog.tab11PositionReports || {};
-                const watches = Array.isArray(t8.watchEntries) ? t8.watchEntries : [];
-                const activities = Array.isArray(t9.activityPlanItems) ? t9.activityPlanItems : [];
-                const drills = Array.isArray(t10.drillRecordsList) ? t10.drillRecordsList : [];
-                const reports = Array.isArray(t11.recentPositionReports) ? t11.recentPositionReports : [];
-                const watchSlots = ['00:00–04:00', '04:00–08:00', '08:00–12:00', '12:00–16:00', '16:00–20:00', '20:00–00:00'];
-                return (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setViewLogId(null)}>
-                        <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-                            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                                <h3 className="text-lg font-bold text-gray-900">View Log — {viewLog.logDate ? new Date(viewLog.logDate).toLocaleDateString() : '—'}</h3>
-                                <button type="button" onClick={() => setViewLogId(null)} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600">×</button>
-                            </div>
-                            <div className="p-6 overflow-y-auto flex-1 text-sm space-y-6">
-                                <div>
-                                    <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tabs 1–7 (Engine)</h4>
-                                    <p><span className="font-semibold text-gray-700">Running Hrs:</span> {viewLog.runningHours ?? '—'} | <span className="font-semibold text-gray-700">Oil (Bar):</span> {viewLog.oilPressure ?? '—'} | <span className="font-semibold text-gray-700">Exhaust (°C):</span> {viewLog.exhaustTemp ?? '—'}</p>
-                                    <p><span className="font-semibold text-gray-700">Fuel Total (MT):</span> {viewLog.fuelConsumption ?? '—'} | <span className="font-semibold text-gray-700">RPM:</span> {viewLog.rpm ?? viewLog.engineRpm ?? '—'}</p>
-                                    <p><span className="font-semibold text-gray-700">Notes:</span> {(viewLog.notes || viewLog.remarks || '—').toString().slice(0, 300)}{(viewLog.notes || viewLog.remarks || '').length > 300 ? '…' : ''}</p>
-                                </div>
-                                {watches.length > 0 && (
-                                    <div>
-                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 8 — Voyage Log ({watches.filter(w => w.signedOff).length}/6 watches)</h4>
-                                        <div className="space-y-2 rounded-xl border border-gray-200 p-3 bg-gray-50">
-                                            {watches.map((w, i) => (
-                                                <div key={i} className="text-xs border-b border-gray-100 pb-2 last:border-0">
-                                                    <span className="font-semibold">{watchSlots[i] || `Watch ${i + 1}`}</span> OOW: {w.oowName ? `${w.oowName}${w.oowRank ? ` (${w.oowRank})` : ''}` : (w.oow || '—')} | Pos: {w.positionLat || '—'} {w.positionLon || '—'} | COG: {w.cog || '—'}° SOG: {w.sog || '—'} kt | {w.signedOff ? 'Signed off' : 'Pending'}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                                {(t9.activityPlanStatus || activities.length > 0) && (
-                                    <div>
-                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 9 — Activity Plan</h4>
-                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-2">
-                                            {t9.activityPlanStatus && <p>Status: {t9.activityPlanStatus.vesselStatus || '—'} | Next port: {t9.activityPlanStatus.nextPort || '—'} | ETA: {t9.activityPlanStatus.etaNextPort || t9.activityPlanStatus.eta || '—'}</p>}
-                                            {activities.length > 0 && <p>Activities: {activities.map(a => a.activityTitle || a.title).filter(Boolean).join(', ') || '—'}</p>}
-                                            <p>Master approved: {t9.activityPlanMasterApproved ? 'Yes' : 'No'}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                {drills.length > 0 && (
-                                    <div>
-                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 10 — Drill Records</h4>
-                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-1">
-                                            {drills.slice(0, 10).map((d, i) => (
-                                                <p key={i} className="text-xs">{d.drillType || '—'} | {d.drillDate || '—'} | Outcome: {d.outcome || d.drillOutcome || '—'}</p>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                                {(t11.noonReportForm || reports.length > 0) && (
-                                    <div>
-                                        <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Tab 11 — Position Reports</h4>
-                                        <div className="rounded-xl border border-gray-200 p-3 bg-gray-50 space-y-2">
-                                            {t11.noonReportForm && (t11.noonReportForm.lat || t11.noonReportForm.lon) && <p>Noon: {t11.noonReportForm.lat || '—'} {t11.noonReportForm.lon || '—'} | Course: {t11.noonReportForm.course || '—'}° Speed: {t11.noonReportForm.speed || '—'} kt</p>}
-                                            {reports.length > 0 && <p>Reports: {reports.map(r => `${r.type || 'Report'} (${r.date || '—'})`).join(', ')}</p>}
-                                        </div>
-                                    </div>
-                                )}
-                                {viewLog.editRequested && (
-                                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
-                                        <p className="text-amber-700 font-semibold">Edit requested — you can edit this log below.</p>
-                                        {viewLog.editRequestNote && (
-                                            <p className="text-amber-800 text-xs mt-1"><span className="font-semibold">Vessel note:</span> {viewLog.editRequestNote}</p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                            <div className="px-6 py-3 border-t border-gray-200">
-                                <button type="button" onClick={() => setViewLogId(null)} className="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300">Close</button>
-                            </div>
-                        </div>
-                    </div>
-                );
-            })()}
+            {viewLogId && (
+                <ViewLogsModal 
+                    onClose={() => setViewLogId(null)}
+                    savedLogsList={engineLogs.filter(l => {
+                        const viewed = engineLogs.find(x => x._id === viewLogId);
+                        return viewed && l.vessel === viewed.vessel;
+                    })}
+                    initialDate={(() => {
+                        const viewed = engineLogs.find(x => x._id === viewLogId);
+                        return viewed?.logDate ? new Date(viewed.logDate).toISOString().split('T')[0] : '';
+                    })()}
+                    userType="client"
+                />
+            )}
+
             {editLogId && editLog && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={closeEditLog}>
                     <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>

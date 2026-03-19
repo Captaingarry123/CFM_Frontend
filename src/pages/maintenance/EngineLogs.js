@@ -379,8 +379,8 @@ const EngineLogs = () => {
     const latestSavedDate = sortedSavedDates.length ? sortedSavedDates[sortedSavedDates.length - 1] : '';
     const nextAllowedDate = latestSavedDate ? addDays(latestSavedDate, 1) : selectedDate;
     const hasSavedForSelectedDate = savedDateSet.has(selectedDate);
-    const isSequenceLocked = !hasSavedForSelectedDate && !!latestSavedDate && selectedDate !== nextAllowedDate;
-    const isFormBlocked = isLocked || isSequenceLocked;
+    const isSequenceLocked = false; // Disabled sequential lock as per user request
+    const isFormBlocked = isLocked;
     const savedLogsHistory = [...savedLogsList].sort((a, b) => new Date(a.logDate) - new Date(b.logDate));
     const oowCrewPool = useMemo(() => {
         const combinedCrew = [...(dailyCrewMembers || []), ...(crewSigners || [])];
@@ -814,7 +814,7 @@ const EngineLogs = () => {
     };
 
     const handleNewEntry = () => {
-        const targetDate = nextAllowedDate || new Date().toISOString().split('T')[0];
+        const targetDate = new Date().toISOString().split('T')[0];
         forceNewEntryRef.current = true;
         setSelectedDate(targetDate);
         resetFormToBlank(targetDate);
@@ -823,15 +823,7 @@ const EngineLogs = () => {
 
     const handleDateChange = (dateStr) => {
         if (!dateStr) return;
-        if (!latestSavedDate) {
-            setSelectedDate(dateStr);
-            return;
-        }
-        if (savedDateSet.has(dateStr) || dateStr === nextAllowedDate) {
-            setSelectedDate(dateStr);
-            return;
-        }
-        toast.error(`Day-wise flow active. First complete ${nextAllowedDate} (tabs 1–11).`);
+        setSelectedDate(dateStr);
     };
 
     const handleAutoFillForTesting = () => {
@@ -942,8 +934,8 @@ const EngineLogs = () => {
             toast.error('Vessel ID is missing. Please re-login and try again.');
             return;
         }
-        if (isSequenceLocked) {
-            toast.error(`You can only create the next day log: ${nextAllowedDate}`);
+        if (isLocked) {
+            toast.error("This log is locked and cannot be edited.");
             return;
         }
         try {
@@ -1268,12 +1260,25 @@ const EngineLogs = () => {
                         </h2>
                         <p className="text-xs text-slate-500 mt-0.5">{TAB_PANEL_META[activeLogTab]?.subtitle}</p>
                     </div>
-                    {isSequenceLocked && (
-                        <div className="mx-6 mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                            Day-wise lock active: first complete <span className="font-bold">{nextAllowedDate}</span> (tabs 1–11). Then only next day form will be active.
+                    {existingLog && (
+                        <div className="mx-6 mt-5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3 shadow-sm animate-in fade-in slide-in-from-top-2">
+                            <div className="flex items-center gap-2">
+                                <CheckCircle className="h-4 w-4" />
+                                <span className="font-semibold">Log already submitted for {selectedDate}.</span>
+                                <span className="opacity-80 font-medium">
+                                    {isLocked ? 'This entry is signed-off and locked.' : 'You can view or update the existing data.'}
+                                </span>
+                            </div>
+                            <button 
+                                type="button" 
+                                onClick={() => setShowViewLogsModal(true)}
+                                className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold uppercase transition-all hover:bg-emerald-700 active:scale-95"
+                            >
+                                View in Archive
+                            </button>
                         </div>
                     )}
-                    <form onSubmit={handleSave} className={isSequenceLocked ? 'pointer-events-none opacity-60' : ''}>
+                    <form onSubmit={handleSave} className={isFormBlocked ? 'pointer-events-none opacity-60' : ''}>
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                             {activeLogTab === 'tab1' && (
                                 <div className="md:col-span-2">
@@ -1959,6 +1964,25 @@ const EngineLogs = () => {
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current Draught Aft (m)</label><input type="number" step={0.1} value={activityPlanStatus.draughtAft ?? ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, draughtAft: e.target.value }))} className="premium-input w-full py-2 text-sm" /></div>
                                         <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Cargo Status</label><input type="text" value={activityPlanStatus.cargoStatus || ''} onChange={(e) => setActivityPlanStatus(s => ({ ...s, cargoStatus: e.target.value }))} maxLength={200} placeholder="e.g. Loaded — 28,400 MT bulk cargo" className="premium-input w-full py-2 text-sm" /></div>
                                     </div>
+                                    <div className="p-4 bg-emerald-50/50 border-t border-emerald-100 flex items-center gap-3">
+                                        <CheckCircle className="h-5 w-5 text-emerald-600" />
+                                        <span className="text-sm font-semibold text-emerald-800">Master Approval Required — Plan locks after approval</span>
+                                        {activityPlanMasterApproved ? (
+                                            <span className="ml-auto text-emerald-700 font-semibold text-sm">Approved</span>
+                                        ) : (
+                                            <button 
+                                                type="button" 
+                                                onClick={() => {
+                                                    setActivityPlanMasterApproved(true);
+                                                    toast.success('Activity plan approved (Section A). Saving log...');
+                                                    setTimeout(() => handleSave({ preventDefault: () => {} }), 100);
+                                                }} 
+                                                className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700"
+                                            >
+                                                <CheckCircle className="h-4 w-4" /> Approve Plan
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden">
                                     <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -1981,6 +2005,27 @@ const EngineLogs = () => {
                                             </div>
                                         ))}
                                     </div>
+                                    {activityPlanItems.length > 0 && (
+                                        <div className="p-4 bg-emerald-50/50 border-t border-emerald-100 flex items-center gap-3">
+                                            <CheckCircle className="h-5 w-5 text-emerald-600" />
+                                            <span className="text-sm font-semibold text-emerald-800">Master Approval Required — Plan locks after approval</span>
+                                            {activityPlanMasterApproved ? (
+                                                <span className="ml-auto text-emerald-700 font-semibold text-sm">Approved</span>
+                                            ) : (
+                                                <button 
+                                                    type="button" 
+                                                    onClick={() => {
+                                                        setActivityPlanMasterApproved(true);
+                                                        toast.success('Activity plan approved (Section B). Saving log...');
+                                                        setTimeout(() => handleSave({ preventDefault: () => {} }), 100);
+                                                    }} 
+                                                    className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700"
+                                                >
+                                                    <CheckCircle className="h-4 w-4" /> Approve Plan
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden">
                                     <div className="px-4 py-3 bg-slate-50 border-b border-slate-200"><h3 className="text-sm font-bold text-slate-900">Section C — Safety & Standing Orders</h3></div>
@@ -1989,11 +2034,25 @@ const EngineLogs = () => {
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Standing Orders — Bridge</label><textarea value={activityPlanSectionC.standingOrdersBridge} onChange={(e) => setActivityPlanSectionC(s => ({ ...s, standingOrdersBridge: e.target.value.slice(0, 500) }))} maxLength={500} placeholder="When to call Master, minimum safe speed" className="premium-input w-full py-2 text-sm min-h-[70px]" /></div>
                                         <div><label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Special Instructions</label><textarea value={activityPlanSectionC.specialInstructions} onChange={(e) => setActivityPlanSectionC(s => ({ ...s, specialInstructions: e.target.value.slice(0, 500) }))} maxLength={500} className="premium-input w-full py-2 text-sm min-h-[70px]" /></div>
                                     </div>
-                                </div>
-                                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-                                    <CheckCircle className="h-5 w-5 text-emerald-600" />
-                                    <span className="text-sm font-semibold text-emerald-800">Master Approval Required — Plan locks after approval</span>
-                                    {activityPlanMasterApproved ? <span className="ml-auto text-emerald-700 font-semibold text-sm">Approved</span> : <button type="button" onClick={() => { setActivityPlanMasterApproved(true); toast.success('Activity plan approved. Plan locked.'); }} className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700"><CheckCircle className="h-4 w-4" /> Approve Plan</button>}
+                                    <div className="p-4 bg-emerald-50/50 border-t border-emerald-100 flex items-center gap-3">
+                                        <CheckCircle className="h-5 w-5 text-emerald-600" />
+                                        <span className="text-sm font-semibold text-emerald-800">Master Approval Required — Plan locks after approval</span>
+                                        {activityPlanMasterApproved ? (
+                                            <span className="ml-auto text-emerald-700 font-semibold text-sm">Approved</span>
+                                        ) : (
+                                            <button 
+                                                type="button" 
+                                                onClick={() => {
+                                                    setActivityPlanMasterApproved(true);
+                                                    toast.success('Activity plan approved (Section C). Saving log...');
+                                                    setTimeout(() => handleSave({ preventDefault: () => {} }), 100);
+                                                }} 
+                                                className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700"
+                                            >
+                                                <CheckCircle className="h-4 w-4" /> Approve Plan
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                             )}
@@ -2395,6 +2454,29 @@ const EngineLogs = () => {
                 </div>
             </>
                 )}
+
+                <div className="bg-sky-600 rounded-3xl shadow-[0_15px_35px_rgba(14,165,233,0.2)] border border-sky-500/20 p-5 text-white m-0.5">
+                    <h4 className="font-bold text-[11px] uppercase tracking-wider flex items-center gap-2 mb-4">
+                        <Activity size={18} />
+                        LOG SUMMARY
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Entered By</p>
+                            <p className="text-xs font-bold truncate">
+                                {existingLog?.enteredBy ? (typeof existingLog.enteredBy === 'object' ? `${existingLog.enteredBy.rank || ''} ${existingLog.enteredBy.lastName || ''}`.trim() : existingLog.enteredBy) : 'N/A'}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Status</p>
+                            <p className="text-xs font-bold">{existingLog ? 'Submitted' : 'Pending'}</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-semibold uppercase opacity-80">Vessel</p>
+                            <p className="text-xs font-bold truncate">{user?.vessel?.name || 'Vessel'}</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div className="lg:col-span-3 grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -2417,29 +2499,6 @@ const EngineLogs = () => {
                         ) : (
                             <p className="text-sm text-slate-500">No saved balance check data yet.</p>
                         )}
-                    </div>
-                </div>
-
-                <div className="bg-gradient-to-br from-sky-600 to-sky-800 rounded-3xl shadow-[0_18px_45px_rgba(14,165,233,0.25)] border border-sky-500/20 p-5 text-white">
-                    <h4 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2 mb-4">
-                        <Activity size={18} />
-                        Log Summary
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <p className="text-[10px] font-semibold uppercase opacity-80">Entered By</p>
-                            <p className="text-sm font-bold truncate">
-                                {existingLog?.enteredBy ? (typeof existingLog.enteredBy === 'object' ? `${existingLog.enteredBy.rank || ''} ${existingLog.enteredBy.lastName || ''}`.trim() : existingLog.enteredBy) : 'N/A'}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-semibold uppercase opacity-80">Status</p>
-                            <p className="text-sm font-bold">{existingLog ? 'Submitted' : 'Pending'}</p>
-                        </div>
-                        <div className="col-span-2">
-                            <p className="text-[10px] font-semibold uppercase opacity-80">Vessel</p>
-                            <p className="text-sm font-bold truncate">{user?.vessel?.name || 'Vessel'}</p>
-                        </div>
                     </div>
                 </div>
 
@@ -2712,7 +2771,22 @@ const EngineLogs = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Daily Performance Tracking</p>
                     <div className="flex items-center gap-4">
-                        <Button variant="primary" onClick={handleNewEntry} className="bg-sky-600 text-white hover:bg-sky-700">New Entry</Button>
+                        <Button 
+                            variant="primary" 
+                            onClick={handleNewEntry} 
+                            disabled={!!existingLog || loading}
+                            className={`bg-sky-600 text-white hover:bg-sky-700 ${!!existingLog ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            {!!existingLog ? 'Already Filled' : 'New Entry'}
+                        </Button>
+                        <Button 
+                            variant="outline" 
+                            icon={LayoutDashboard} 
+                            onClick={() => setShowViewLogsModal(true)}
+                            className="text-slate-700 border-slate-200 hover:bg-slate-50"
+                        >
+                            View Logs
+                        </Button>
                         <Button variant="outline" icon={Download} onClick={handleDownloadReport}>Export Logs</Button>
                         <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 px-4">
                             <Calendar className="h-4 w-4 text-blue-600" />
