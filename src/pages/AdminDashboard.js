@@ -44,7 +44,8 @@ import {
   Phone,
   MapPin,
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 
 const AdminDashboardContent = () => {
@@ -192,6 +193,20 @@ const AdminDashboardContent = () => {
       console.error('Dashboard vessel locations:', err);
       setVesselLocationsDashboard([]);
       setLocationNamesDashboard({});
+    } finally {
+      setVesselMapLoading(false);
+    }
+  };
+
+  const clearVesselLocationsDashboard = async () => {
+    if (!window.confirm('Are you sure you want to clear all vessel locations? This will delete location data for all vessels.')) return;
+    try {
+      setVesselMapLoading(true);
+      await api.delete('/admin/vessels/locations');
+      setVesselLocationsDashboard([]);
+      setLocationNamesDashboard({});
+    } catch (err) {
+      console.error('Clear dashboard vessel locations:', err);
     } finally {
       setVesselMapLoading(false);
     }
@@ -564,30 +579,35 @@ const AdminDashboardContent = () => {
                     Vessel Live Map
                   </h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded">Live</span>
+                    {vesselLocationsDashboard.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearVesselLocationsDashboard}
+                        disabled={vesselMapLoading}
+                        className="px-3 py-1.5 text-xs rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+                        title="Clear all vessel locations"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Clear Locations
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={fetchVesselLocationsDashboard}
                       disabled={vesselMapLoading}
-                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+                      className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-1.5"
                       title="Refresh locations"
                     >
-                      <RefreshCw className={`h-4 w-4 ${vesselMapLoading ? 'animate-spin' : ''}`} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/admin/vessel-locations')}
-                      className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      Full map →
+                      <RefreshCw className={`h-3.5 w-3.5 ${vesselMapLoading ? 'animate-spin' : ''}`} />
+                      Refresh
                     </button>
                   </div>
                 </div>
-                <div className="relative" style={{ minHeight: '320px' }}>
+                <div className="relative" style={{ minHeight: '420px' }}>
                   <div
                     id="admin-dashboard-vessel-map"
-                    className="w-full h-[320px] bg-slate-100 rounded-b-2xl"
-                    style={{ minHeight: '320px' }}
+                    className="w-full h-[420px] bg-slate-100 rounded-b-2xl"
+                    style={{ minHeight: '420px' }}
                   />
                   {vesselMapLoading && (
                     <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-b-2xl">
