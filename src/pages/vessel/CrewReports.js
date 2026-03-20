@@ -228,24 +228,6 @@ const CrewReports = () => {
     setFormData({ ...formData, [key]: nextValues });
   };
 
-  const getRandomItem = (items = []) => items[Math.floor(Math.random() * items.length)];
-
-  const formatDateInput = (dateValue) => {
-    const year = dateValue.getFullYear();
-    const month = `${dateValue.getMonth() + 1}`.padStart(2, '0');
-    const day = `${dateValue.getDate()}`.padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const formatDateTimeInput = (dateValue) => {
-    const year = dateValue.getFullYear();
-    const month = `${dateValue.getMonth() + 1}`.padStart(2, '0');
-    const day = `${dateValue.getDate()}`.padStart(2, '0');
-    const hours = `${dateValue.getHours()}`.padStart(2, '0');
-    const minutes = `${dateValue.getMinutes()}`.padStart(2, '0');
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
-  };
-
   const getNextIncidentReference = () => {
     const maxRefNumber = reports.reduce((max, report) => {
       const reportRef =
@@ -262,6 +244,83 @@ const CrewReports = () => {
     return `CDX-RPT-INC-${String(maxRefNumber + 1).padStart(3, '0')}`;
   };
 
+  const buildIncidentDetailsPayload = () => ({
+    reportReferenceNo: formData.reportReferenceNo,
+    dateTimeOfReport: formData.dateTimeOfReport,
+    reportedByName: formData.reportedByName,
+    reportedByRank: formData.reportedByRank,
+    incidentDateTime: formData.incidentDateTime,
+    locationOnVessel: formData.locationOnVessel,
+    vesselName: formData.vesselName,
+    imoNumber: formData.imoNumber,
+    flagState: formData.flagState,
+    positionAtIncident: formData.positionAtIncident,
+    portSeaArea: formData.portSeaArea,
+    weatherConditions: formData.weatherConditions,
+    seaState: formData.seaState,
+    visibility: formData.visibility,
+    vesselSpeed: formData.vesselSpeed,
+    vesselActivity: formData.vesselActivity,
+    incidentTypes: formData.incidentTypes,
+    incidentTypeOther: formData.incidentTypeOther,
+    severityLevel: formData.severityLevel,
+    notifications: formData.notifications,
+    detailedDescription: formData.detailedDescription,
+    unsafeActs: formData.unsafeActs,
+    unsafeConditions: formData.unsafeConditions,
+    why1: formData.why1,
+    why2: formData.why2,
+    why3: formData.why3,
+    why4: formData.why4,
+    why5: formData.why5,
+    rootCause: formData.rootCause,
+    contributingFactors: formData.contributingFactors,
+    correctiveActions: formData.correctiveActions,
+    witnessStatements: formData.witnessStatements,
+    evidenceSummary: formData.evidenceSummary,
+    notificationLog: formData.notificationLog,
+    mastersSummary: formData.mastersSummary,
+    lessonsLearned: formData.lessonsLearned,
+    immediateActionsTaken: formData.immediateActionsTaken,
+    mastersAssessment: formData.mastersAssessment,
+    investigationComplete: formData.investigationComplete,
+    reportSubmittedToDpa: formData.reportSubmittedToDpa,
+    crewNamesText: formData.crewNamesText,
+    personReportingName: formData.personReportingName,
+    personReportingDate: formData.personReportingDate,
+    masterName: formData.masterName,
+    masterSignDate: formData.masterSignDate,
+    dpaName: formData.dpaName,
+    dpaSignDate: formData.dpaSignDate
+  });
+
+  const buildAppraisalDetailsPayload = () => ({
+    reportReferenceNo: formData.appraisalReferenceNo,
+    appraiserRole: formData.appraiserRole,
+    crewFullName: formData.crewFullName,
+    crewRankRating: formData.crewRankRating,
+    crewNationality: formData.crewNationality,
+    crewDateOfBirth: formData.crewDateOfBirth,
+    crewPassportNo: formData.crewPassportNo,
+    crewCdcNo: formData.crewCdcNo,
+    appraisalVesselName: formData.appraisalVesselName,
+    appraisalFlagState: formData.appraisalFlagState,
+    signOnDate: formData.signOnDate,
+    signOffDate: formData.signOffDate,
+    contractDuration: formData.contractDuration,
+    appraisalDate: formData.appraisalDateDetailed || formData.appraisalDate,
+    appraiserFullName: formData.appraiserFullName,
+    appraiserRankDesignation: formData.appraiserRankDesignation,
+    appraiserVessel: formData.appraiserVessel,
+    dateOfAppraisal: formData.dateOfAppraisal,
+    performanceAssessmentDetails: formData.performanceAssessmentDetails,
+    overallPerformanceRating: formData.overallPerformanceRating,
+    recommendation: formData.recommendation,
+    generalComments: formData.generalComments,
+    appraiserNameDate: formData.appraiserNameDate,
+    crewAcknowledgementNameDate: formData.crewAcknowledgementNameDate,
+    hrReviewNameDate: formData.hrReviewNameDate
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -275,36 +334,9 @@ const CrewReports = () => {
         formDataToSend.append('crew', formData.crew);
         formDataToSend.append('appraisalDate', formData.appraisalDateDetailed || formData.appraisalDate);
         formDataToSend.append('remarks', formData.remarks);
-        formDataToSend.append('reportFile', formData.reportFile);
         formDataToSend.append(
           'detailedAppraisalForm',
-          JSON.stringify({
-            reportReferenceNo: formData.appraisalReferenceNo,
-            appraiserRole: formData.appraiserRole,
-            crewFullName: formData.crewFullName,
-            crewRankRating: formData.crewRankRating,
-            crewNationality: formData.crewNationality,
-            crewDateOfBirth: formData.crewDateOfBirth,
-            crewPassportNo: formData.crewPassportNo,
-            crewCdcNo: formData.crewCdcNo,
-            appraisalVesselName: formData.appraisalVesselName,
-            appraisalFlagState: formData.appraisalFlagState,
-            signOnDate: formData.signOnDate,
-            signOffDate: formData.signOffDate,
-            contractDuration: formData.contractDuration,
-            appraisalDate: formData.appraisalDateDetailed || formData.appraisalDate,
-            appraiserFullName: formData.appraiserFullName,
-            appraiserRankDesignation: formData.appraiserRankDesignation,
-            appraiserVessel: formData.appraiserVessel,
-            dateOfAppraisal: formData.dateOfAppraisal,
-            performanceAssessmentDetails: formData.performanceAssessmentDetails,
-            overallPerformanceRating: formData.overallPerformanceRating,
-            recommendation: formData.recommendation,
-            generalComments: formData.generalComments,
-            appraiserNameDate: formData.appraiserNameDate,
-            crewAcknowledgementNameDate: formData.crewAcknowledgementNameDate,
-            hrReviewNameDate: formData.hrReviewNameDate
-          })
+          JSON.stringify(buildAppraisalDetailsPayload())
         );
         formData.appraiserSignatureFile &&
           formDataToSend.append('appraiserSignatureFile', formData.appraiserSignatureFile);
@@ -323,59 +355,10 @@ const CrewReports = () => {
         const crewInvolvedSelection = formData.crewInvolved;
         formDataToSend.append('incidentDate', formData.incidentDate);
         formDataToSend.append('crewInvolved', JSON.stringify(crewInvolvedSelection));
-        formDataToSend.append('reportFile', formData.reportFile);
         formData.reportFile && formDataToSend.append('reportFile', formData.reportFile);
         formDataToSend.append(
           'detailedIncidentForm',
-          JSON.stringify({
-            reportReferenceNo: formData.reportReferenceNo,
-            dateTimeOfReport: formData.dateTimeOfReport,
-            reportedByName: formData.reportedByName,
-            reportedByRank: formData.reportedByRank,
-            incidentDateTime: formData.incidentDateTime,
-            locationOnVessel: formData.locationOnVessel,
-            vesselName: formData.vesselName,
-            imoNumber: formData.imoNumber,
-            flagState: formData.flagState,
-            positionAtIncident: formData.positionAtIncident,
-            portSeaArea: formData.portSeaArea,
-            weatherConditions: formData.weatherConditions,
-            seaState: formData.seaState,
-            visibility: formData.visibility,
-            vesselSpeed: formData.vesselSpeed,
-            vesselActivity: formData.vesselActivity,
-            incidentTypes: formData.incidentTypes,
-            incidentTypeOther: formData.incidentTypeOther,
-            severityLevel: formData.severityLevel,
-            notifications: formData.notifications,
-            detailedDescription: formData.detailedDescription,
-            unsafeActs: formData.unsafeActs,
-            unsafeConditions: formData.unsafeConditions,
-            why1: formData.why1,
-            why2: formData.why2,
-            why3: formData.why3,
-            why4: formData.why4,
-            why5: formData.why5,
-            rootCause: formData.rootCause,
-            contributingFactors: formData.contributingFactors,
-            correctiveActions: formData.correctiveActions,
-            witnessStatements: formData.witnessStatements,
-            evidenceSummary: formData.evidenceSummary,
-            notificationLog: formData.notificationLog,
-            mastersSummary: formData.mastersSummary,
-            lessonsLearned: formData.lessonsLearned,
-            immediateActionsTaken: formData.immediateActionsTaken,
-            mastersAssessment: formData.mastersAssessment,
-            investigationComplete: formData.investigationComplete,
-            reportSubmittedToDpa: formData.reportSubmittedToDpa,
-            crewNamesText: formData.crewNamesText,
-            personReportingName: formData.personReportingName,
-            personReportingDate: formData.personReportingDate,
-            masterName: formData.masterName,
-            masterSignDate: formData.masterSignDate,
-            dpaName: formData.dpaName,
-            dpaSignDate: formData.dpaSignDate
-          })
+          JSON.stringify(buildIncidentDetailsPayload())
         );
         formData.personReportingSignature &&
           formDataToSend.append('personReportingSignature', formData.personReportingSignature);
@@ -392,58 +375,10 @@ const CrewReports = () => {
         const affectedCrewSelection = formData.affectedCrew;
         formDataToSend.append('accidentDate', formData.accidentDate);
         formDataToSend.append('affectedCrew', JSON.stringify(affectedCrewSelection));
-        formDataToSend.append('reportFile', formData.reportFile);
+        formData.reportFile && formDataToSend.append('reportFile', formData.reportFile);
         formDataToSend.append(
           'detailedIncidentForm',
-          JSON.stringify({
-            reportReferenceNo: formData.reportReferenceNo,
-            dateTimeOfReport: formData.dateTimeOfReport,
-            reportedByName: formData.reportedByName,
-            reportedByRank: formData.reportedByRank,
-            incidentDateTime: formData.incidentDateTime,
-            locationOnVessel: formData.locationOnVessel,
-            vesselName: formData.vesselName,
-            imoNumber: formData.imoNumber,
-            flagState: formData.flagState,
-            positionAtIncident: formData.positionAtIncident,
-            portSeaArea: formData.portSeaArea,
-            weatherConditions: formData.weatherConditions,
-            seaState: formData.seaState,
-            visibility: formData.visibility,
-            vesselSpeed: formData.vesselSpeed,
-            vesselActivity: formData.vesselActivity,
-            incidentTypes: formData.incidentTypes,
-            incidentTypeOther: formData.incidentTypeOther,
-            severityLevel: formData.severityLevel,
-            notifications: formData.notifications,
-            detailedDescription: formData.detailedDescription,
-            unsafeActs: formData.unsafeActs,
-            unsafeConditions: formData.unsafeConditions,
-            why1: formData.why1,
-            why2: formData.why2,
-            why3: formData.why3,
-            why4: formData.why4,
-            why5: formData.why5,
-            rootCause: formData.rootCause,
-            contributingFactors: formData.contributingFactors,
-            correctiveActions: formData.correctiveActions,
-            witnessStatements: formData.witnessStatements,
-            evidenceSummary: formData.evidenceSummary,
-            notificationLog: formData.notificationLog,
-            mastersSummary: formData.mastersSummary,
-            lessonsLearned: formData.lessonsLearned,
-            immediateActionsTaken: formData.immediateActionsTaken,
-            mastersAssessment: formData.mastersAssessment,
-            investigationComplete: formData.investigationComplete,
-            reportSubmittedToDpa: formData.reportSubmittedToDpa,
-            crewNamesText: formData.crewNamesText,
-            personReportingName: formData.personReportingName,
-            personReportingDate: formData.personReportingDate,
-            masterName: formData.masterName,
-            masterSignDate: formData.masterSignDate,
-            dpaName: formData.dpaName,
-            dpaSignDate: formData.dpaSignDate
-          })
+          JSON.stringify(buildIncidentDetailsPayload())
         );
         formData.personReportingSignature &&
           formDataToSend.append('personReportingSignature', formData.personReportingSignature);
@@ -1498,7 +1433,7 @@ const CrewReports = () => {
                             />
                             <input
                               type="file"
-                              accept=".png,.jpg,.jpeg,.pdf"
+                              accept="image/*"
                               onChange={(e) => handleFileChange(e, 'appraiserSignatureFile')}
                               className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             />
@@ -1518,7 +1453,7 @@ const CrewReports = () => {
                             />
                             <input
                               type="file"
-                              accept=".png,.jpg,.jpeg,.pdf"
+                              accept="image/*"
                               onChange={(e) => handleFileChange(e, 'crewAcknowledgementSignatureFile')}
                               className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             />
@@ -1535,23 +1470,11 @@ const CrewReports = () => {
                             />
                             <input
                               type="file"
-                              accept=".png,.jpg,.jpeg,.pdf"
+                              accept="image/*"
                               onChange={(e) => handleFileChange(e, 'mlcComplianceSignatureFile')}
                               className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             />
                           </div>
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Appraisal Report File (PDF) *
-                          </label>
-                          <input
-                            type="file"
-                            accept=".pdf"
-                            onChange={(e) => handleFileChange(e, 'reportFile')}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            required
-                          />
                         </div>
                       </div>
                     </div>
@@ -1985,34 +1908,41 @@ const CrewReports = () => {
                     >
                       <h4 className="text-sm font-semibold text-slate-900">Core Submission Files</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input
-                          type="date"
-                          value={reportType === 'Incident' ? formData.incidentDate : formData.accidentDate}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              [reportType === 'Incident' ? 'incidentDate' : 'accidentDate']: e.target.value
-                            })
-                          }
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          required
-                        />
-                        <input
-                          type="file"
-                          accept=".pdf"
-                          onChange={(e) => handleFileChange(e, 'reportFile')}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          required
-                        />
-                        <input
-                          type="file"
-                          multiple
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={(e) =>
-                            handleFileChange(e, reportType === 'Incident' ? 'supportingDocuments' : 'evidence')
-                          }
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 md:col-span-2"
-                        />
+                        <div className="space-y-1">
+                          <label className="block text-xs font-semibold text-slate-700">
+                            Incident / Accident Date
+                          </label>
+                          <input
+                            type="date"
+                            value={reportType === 'Incident' ? formData.incidentDate : formData.accidentDate}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                [reportType === 'Incident' ? 'incidentDate' : 'accidentDate']: e.target.value
+                              })
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-semibold text-slate-700">
+                            Upload Injury Images
+                          </label>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={(e) =>
+                              handleFileChange(
+                                e,
+                                reportType === 'Incident' ? 'supportingDocuments' : 'evidence'
+                              )
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            required
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2045,11 +1975,12 @@ const CrewReports = () => {
                           />
                           <input
                             type="file"
-                            accept=".png,.jpg,.jpeg,.pdf"
+                            accept="image/*"
                             onChange={(e) => handleFileChange(e, 'personReportingSignature')}
                             className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             required
                           />
+                          <p className="text-[11px] text-slate-500">Upload signature image (single file).</p>
                         </div>
                         <div className="space-y-2">
                           <input
@@ -2068,11 +1999,12 @@ const CrewReports = () => {
                           />
                           <input
                             type="file"
-                            accept=".png,.jpg,.jpeg,.pdf"
+                            accept="image/*"
                             onChange={(e) => handleFileChange(e, 'masterSignature')}
                             className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             required
                           />
+                          <p className="text-[11px] text-slate-500">Upload signature image (single file).</p>
                         </div>
                         <div className="space-y-2">
                           <input
@@ -2091,11 +2023,12 @@ const CrewReports = () => {
                           />
                           <input
                             type="file"
-                            accept=".png,.jpg,.jpeg,.pdf"
+                            accept="image/*"
                             onChange={(e) => handleFileChange(e, 'dpaSignature')}
                             className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             required
                           />
+                          <p className="text-[11px] text-slate-500">Upload signature image (single file).</p>
                         </div>
                       </div>
                     </div>
