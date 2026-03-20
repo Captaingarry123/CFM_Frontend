@@ -690,3 +690,267 @@
 .spare-parts-inventory-table td .flex.items-center {
     flex-wrap: wrap;
 }
+
+/* Crew Reports submit modal polishing */
+.crew-report-modal-overlay {
+    backdrop-filter: blur(3px);
+}
+
+.crew-report-submit-modal {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 30px 90px rgba(15, 23, 42, 0.3);
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.crew-report-submit-modal h2 {
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    font-weight: 800;
+}
+
+.crew-report-submit-form label {
+    color: #334155;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.crew-report-submit-form input[type="text"],
+.crew-report-submit-form input[type="date"],
+.crew-report-submit-form input[type="datetime-local"],
+.crew-report-submit-form input[type="file"],
+.crew-report-submit-form select,
+.crew-report-submit-form textarea {
+    background: #f8fbff;
+    border: 1px solid #d4e1f1;
+    border-radius: 12px;
+    color: #0f172a;
+    font-weight: 600;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.crew-report-submit-form input:focus,
+.crew-report-submit-form select:focus,
+.crew-report-submit-form textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+}
+
+.crew-report-submit-form input::placeholder,
+.crew-report-submit-form textarea::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.crew-report-submit-form textarea {
+    min-height: 76px;
+    resize: vertical;
+}
+
+.incident-report-banner {
+    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    border-color: #fde68a;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.12);
+}
+
+.report-section-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    border-color: #dbe7f3;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
+
+.report-section-card h4 {
+    color: #0f172a;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.crew-report-submit-modal {
+    position: relative;
+    overflow: hidden;
+}
+
+.crew-report-submit-modal::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7c3aed, #0ea5e9, #22c55e);
+}
+
+.archive-form-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.archive-form-nav {
+    background: linear-gradient(180deg, #0b1730 0%, #091124 100%);
+    color: #cbd5e1;
+    border-radius: 14px;
+    padding: 1rem 0.9rem;
+    border: 1px solid #1e293b;
+    position: sticky;
+    top: 0.5rem;
+}
+
+.archive-nav-title {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 0.75rem;
+}
+
+.archive-nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.archive-nav-list li {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid rgba(51, 65, 85, 0.9);
+    border-radius: 9px;
+    padding: 0.48rem 0.58rem;
+}
+
+.archive-form-content {
+    min-width: 0;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 0.35rem;
+    padding-left: 0.2rem;
+}
+
+.archive-nav-btn {
+    width: 100%;
+    border: 1px solid rgba(51, 65, 85, 0.9);
+    border-radius: 9px;
+    padding: 0.48rem 0.58rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-align: left;
+    background: rgba(30, 41, 59, 0.65);
+    transition: all 0.2s ease;
+}
+
+.archive-nav-btn:hover {
+    border-color: rgba(14, 165, 233, 0.8);
+    background: rgba(14, 165, 233, 0.12);
+    color: #e0f2fe;
+}
+
+.archive-nav-btn.active {
+    border-color: rgba(56, 189, 248, 1);
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(30, 64, 175, 0.35));
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 4px 12px rgba(14, 165, 233, 0.25);
+}
+
+.report-category-select,
+.crew-report-submit-form select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, #64748b 50%),
+                      linear-gradient(135deg, #64748b 50%, transparent 50%);
+    background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+    padding-right: 2.2rem !important;
+}
+
+.crew-report-submit-form select option {
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.crew-report-submit-form input[type="file"] {
+    padding: 0.45rem 0.6rem;
+    background: #f8fbff;
+}
+
+.crew-report-submit-form input[type="file"]::file-selector-button {
+    border: 1px solid #bfdbfe;
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    color: #1d4ed8;
+    border-radius: 9px;
+    padding: 0.32rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-right: 0.5rem;
+    cursor: pointer;
+}
+
+.crew-report-submit-form input[type="file"]::file-selector-button:hover {
+    background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+}
+
+.auto-fill-btn {
+    border: 1px solid #34d399;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important;
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.34);
+}
+
+.auto-fill-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(16, 185, 129, 0.4);
+}
+
+.modal-action-bar {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.9rem;
+}
+
+.cancel-btn {
+    background: #ffffff;
+    border-color: #cbd5e1 !important;
+    color: #334155;
+    font-weight: 700;
+}
+
+.cancel-btn:hover {
+    background: #f8fafc !important;
+}
+
+.submit-btn {
+    border: 1px solid #0284c7;
+    background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: 0 12px 26px rgba(14, 165, 233, 0.35);
+}
+
+.submit-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px rgba(14, 165, 233, 0.42);
+}
+
+@media (max-width: 1024px) {
+    .archive-form-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .archive-form-nav {
+        position: static;
+    }
+
+    .archive-form-content {
+        max-height: 56vh;
+    }
+}

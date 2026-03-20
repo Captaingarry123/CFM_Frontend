@@ -155,6 +155,94 @@ const ClientVesselOutboundData = () => {
     return new Date(date).toLocaleString();
   };
 
+  const getAppraisalReports = (reports = []) =>
+    reports.filter((item) => item.reportType === 'Appraisal');
+
+  const getIncidentAccidentReports = (reports = []) =>
+    reports.filter((item) => item.reportType === 'Incident' || item.reportType === 'Accident');
+
+  const getCrewReportMeta = (item) => {
+    const detailedForm = item.incident?.detailedIncidentForm || item.accident?.detailedIncidentForm || {};
+    const appraisalForm = item.appraisal?.detailedAppraisalForm || {};
+    const reportType = item.reportType || 'N/A';
+    const crewNames =
+      reportType === 'Appraisal'
+        ? item.appraisal?.crew?.fullName || appraisalForm.crewFullName || 'N/A'
+        : reportType === 'Incident'
+          ? (item.incident?.crewInvolved || []).map((c) => c.fullName || c.name || '').filter(Boolean).join(', ') || detailedForm.crewNamesText || 'N/A'
+          : (item.accident?.affectedCrew || []).map((c) => c.fullName || c.name || '').filter(Boolean).join(', ') || detailedForm.crewNamesText || 'N/A';
+
+    const reportDate =
+      reportType === 'Appraisal'
+        ? item.appraisal?.appraisalDate || item.createdAt
+        : reportType === 'Incident'
+          ? item.incident?.incidentDate || item.createdAt
+          : item.accident?.accidentDate || item.createdAt;
+
+    const reportFile =
+      item.appraisal?.reportFile || item.incident?.reportFile || item.accident?.reportFile || null;
+
+    return {
+      crewNames,
+      reportTypeLabel:
+        reportType === 'Appraisal'
+          ? 'Appraisal Report'
+          : reportType === 'Incident'
+            ? 'Incident Report'
+            : reportType === 'Accident'
+              ? 'Accident Report'
+              : 'N/A',
+      reportDate,
+      reportFile,
+      reportReferenceNo:
+        reportType === 'Appraisal'
+          ? appraisalForm.reportReferenceNo || 'Pending Ref'
+          : detailedForm.reportReferenceNo || 'Pending Ref',
+      reportedByName:
+        reportType === 'Appraisal'
+          ? appraisalForm.appraiserFullName || item.submittedBy?.fullName || 'N/A'
+          : detailedForm.reportedByName || item.submittedBy?.fullName || 'N/A',
+      severityLevel:
+        reportType === 'Appraisal'
+          ? appraisalForm.overallPerformanceRating || '3 — Satisfactory'
+          : detailedForm.severityLevel || 'MEDIUM — MTC / Minor Damage / Near-Miss'
+    };
+  };
+
+  const buildIncidentAccidentTrend = (sourceReports, monthsCount = 6) => {
+    const trendMap = new Map();
+    const monthKeys = [];
+    for (let index = monthsCount - 1; index >= 0; index -= 1) {
+      const cursor = new Date();
+      cursor.setDate(1);
+      cursor.setHours(0, 0, 0, 0);
+      cursor.setMonth(cursor.getMonth() - index);
+      const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`;
+      monthKeys.push(key);
+      trendMap.set(key, {
+        month: cursor.toLocaleString('default', { month: 'short' }),
+        incident: 0,
+        accident: 0
+      });
+    }
+
+    sourceReports.forEach((report) => {
+      const reportDate =
+        report.reportType === 'Incident'
+          ? report.incident?.incidentDate || report.createdAt
+          : report.accident?.accidentDate || report.createdAt;
+      const dateObj = new Date(reportDate);
+      if (Number.isNaN(dateObj.getTime())) return;
+      const key = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+      if (!trendMap.has(key)) return;
+      const current = trendMap.get(key);
+      if (report.reportType === 'Incident') current.incident += 1;
+      if (report.reportType === 'Accident') current.accident += 1;
+    });
+
+    return monthKeys.map((key) => trendMap.get(key));
+  };
+
   const handleView = (item, type) => {
     if (type === 'daily-crew-list') {
       setSelectedItem({
@@ -363,7 +451,8 @@ const ClientVesselOutboundData = () => {
                       {[
                         { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, count: staff.dailyCrewLists?.length || 0 },
                         { id: 'timesheet', label: 'Timesheet', icon: FileText, count: staff.timesheets?.length || 0 },
-                        { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: staff.crewReports?.length || 0 },
+                        { id: 'appraisal-reports', label: 'Appraisal Report', icon: FileText, count: getAppraisalReports(staff.crewReports || []).length },
+                        { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: getIncidentAccidentReports(staff.crewReports || []).length },
                         { id: 'provisions', label: 'Provisions List', icon: Package, count: staff.provisionsLists?.length || 0 }
                       ].map((tab) => {
                         const Icon = tab.icon;
@@ -517,7 +606,7 @@ const ClientVesselOutboundData = () => {
                       </div>
                     )}
 
-                    {currentTab === 'crew-reports' && (
+                    {currentTab === 'appraisal-reports' && (
                       <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
                           <thead className="bg-gray-50">
@@ -531,34 +620,14 @@ const ClientVesselOutboundData = () => {
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {(staff.crewReports || []).map((item) => {
-                              // Get crew name based on report type
-                              let crewName = 'N/A';
-                              let reportDate = item.createdAt;
-                              let reportFile = null;
-                              
-                              if (item.reportType === 'Appraisal' && item.appraisal) {
-                                crewName = item.appraisal.crew?.fullName || 'N/A';
-                                reportDate = item.appraisal.appraisalDate || item.createdAt;
-                                reportFile = item.appraisal.reportFile;
-                              } else if (item.reportType === 'Incident' && item.incident) {
-                                const crewNames = item.incident.crewInvolved?.map(c => c.fullName).filter(Boolean) || [];
-                                crewName = crewNames.length > 0 ? crewNames.join(', ') : 'N/A';
-                                reportDate = item.incident.incidentDate || item.createdAt;
-                                reportFile = item.incident.reportFile;
-                              } else if (item.reportType === 'Accident' && item.accident) {
-                                const crewNames = item.accident.affectedCrew?.map(c => c.fullName).filter(Boolean) || [];
-                                crewName = crewNames.length > 0 ? crewNames.join(', ') : 'N/A';
-                                reportDate = item.accident.accidentDate || item.createdAt;
-                                reportFile = item.accident.reportFile;
-                              }
-                              
+                            {getAppraisalReports(staff.crewReports || []).map((item) => {
+                              const meta = getCrewReportMeta(item);
                               return (
                                 <tr key={item._id}>
                                   <td className="px-4 py-2 whitespace-nowrap text-sm">{item.vessel?.name || 'N/A'}</td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">{crewName}</td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm capitalize">{item.reportType || 'N/A'}</td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">{formatDate(reportDate)}</td>
+                                  <td className="px-4 py-2 whitespace-nowrap text-sm">{meta.crewNames}</td>
+                                  <td className="px-4 py-2 whitespace-nowrap text-sm">{meta.reportTypeLabel}</td>
+                                  <td className="px-4 py-2 whitespace-nowrap text-sm">{formatDate(meta.reportDate)}</td>
                                   <td className="px-4 py-2 whitespace-nowrap text-sm">
                                     {item.isLocked ? (
                                       <span className="flex items-center text-red-600">
@@ -577,8 +646,8 @@ const ClientVesselOutboundData = () => {
                                     >
                                       <Eye className="h-4 w-4" />
                                     </button>
-                                    {reportFile?.url && (
-                                      <a href={reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
+                                    {meta.reportFile?.url && (
+                                      <a href={meta.reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
                                         <Download className="h-4 w-4" />
                                       </a>
                                     )}
@@ -588,16 +657,160 @@ const ClientVesselOutboundData = () => {
                             })}
                           </tbody>
                         </table>
-                        {(staff.crewReports || []).length === 0 && (
+                        {getAppraisalReports(staff.crewReports || []).length === 0 && (
                           <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                             <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                               <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
                             </div>
-                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No crew reports found</p>
+                            <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No appraisal reports found</p>
                           </div>
                         )}
                       </div>
                     )}
+
+                    {currentTab === 'crew-reports' && (() => {
+                      const staffIncidentAccidentReports = getIncidentAccidentReports(staff.crewReports || []);
+                      const trendData = buildIncidentAccidentTrend(staffIncidentAccidentReports);
+                      const trendMax = Math.max(1, ...trendData.map((point) => Math.max(point.incident, point.accident)));
+                      const chartWidth = 500;
+                      const chartHeight = 250;
+                      const chartPadding = 32;
+                      const chartInnerWidth = chartWidth - chartPadding * 2;
+                      const chartInnerHeight = chartHeight - chartPadding * 2;
+                      const pointGap = trendData.length > 1 ? chartInnerWidth / (trendData.length - 1) : chartInnerWidth;
+                      const getX = (index) => chartPadding + index * pointGap;
+                      const getY = (value) => chartPadding + chartInnerHeight - (value / trendMax) * chartInnerHeight;
+                      const incidentPoints = trendData.map((point, index) => `${getX(index)},${getY(point.incident)}`).join(' ');
+                      const accidentPoints = trendData.map((point, index) => `${getX(index)},${getY(point.accident)}`).join(' ');
+                      const incidentAreaPoints = `${chartPadding},${chartPadding + chartInnerHeight} ${incidentPoints} ${chartPadding + chartInnerWidth},${chartPadding + chartInnerHeight}`;
+                      const accidentAreaPoints = `${chartPadding},${chartPadding + chartInnerHeight} ${accidentPoints} ${chartPadding + chartInnerWidth},${chartPadding + chartInnerHeight}`;
+                      const incidentTotal = staffIncidentAccidentReports.filter((item) => item.reportType === 'Incident').length;
+                      const accidentTotal = staffIncidentAccidentReports.filter((item) => item.reportType === 'Accident').length;
+
+                      return (
+                        <div className="space-y-4">
+                          <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-gray-200">
+                              <thead className="bg-gray-50">
+                                <tr>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Vessel</th>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Crew</th>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Report Type</th>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody className="bg-white divide-y divide-gray-200">
+                                {staffIncidentAccidentReports.map((item) => {
+                                  const meta = getCrewReportMeta(item);
+                                  return (
+                                    <tr key={item._id}>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm">{item.vessel?.name || 'N/A'}</td>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm">{meta.crewNames}</td>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm">{meta.reportTypeLabel}</td>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm">{formatDate(meta.reportDate)}</td>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                        {item.isLocked ? (
+                                          <span className="flex items-center text-red-600">
+                                            <Lock className="h-3 w-3 mr-1" />
+                                            Locked
+                                          </span>
+                                        ) : (
+                                          <span className="text-green-600">Active</span>
+                                        )}
+                                      </td>
+                                      <td className="px-4 py-2 whitespace-nowrap text-sm flex items-center gap-2">
+                                        <button 
+                                          onClick={() => handleView(item, 'crew-report')}
+                                          className="text-blue-600 hover:text-blue-800"
+                                          title="View Details"
+                                        >
+                                          <Eye className="h-4 w-4" />
+                                        </button>
+                                        {meta.reportFile?.url && (
+                                          <a href={meta.reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
+                                            <Download className="h-4 w-4" />
+                                          </a>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                            {staffIncidentAccidentReports.length === 0 && (
+                              <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                                <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                                  <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
+                                </div>
+                                <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No crew reports found</p>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                            <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+                              <div style={{ padding: '10px 14px', borderBottom: '1px solid #f1f5f9' }}>
+                                <p style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>Report Feed</p>
+                              </div>
+                              <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                                {staffIncidentAccidentReports.map((item) => {
+                                  const meta = getCrewReportMeta(item);
+                                  return (
+                                    <div key={`feed-${item._id}`} style={{ padding: '10px 14px', borderBottom: '1px solid #f8fafc' }}>
+                                      <p style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>{meta.reportTypeLabel}</p>
+                                      <p style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{meta.crewNames}</p>
+                                      <p style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>{formatDate(meta.reportDate)}</p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div style={{ border: '1px solid #1e293b', borderRadius: '12px', background: '#020617', color: '#fff' }}>
+                              <div style={{ padding: '10px 14px', borderBottom: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <p style={{ fontSize: '13px', fontWeight: '600' }}>Incident/Accident Analysis</p>
+                                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Last 6 months</span>
+                              </div>
+                              <div style={{ padding: '12px 14px' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
+                                  <div style={{ border: '1px solid rgba(56,189,248,0.3)', borderRadius: '8px', padding: '8px', background: 'rgba(14,165,233,0.12)' }}>
+                                    <p style={{ fontSize: '11px', color: '#bae6fd' }}>Incident</p>
+                                    <p style={{ fontSize: '22px', fontWeight: '700', color: '#e0f2fe' }}>{incidentTotal}</p>
+                                  </div>
+                                  <div style={{ border: '1px solid rgba(251,113,133,0.3)', borderRadius: '8px', padding: '8px', background: 'rgba(244,63,94,0.12)' }}>
+                                    <p style={{ fontSize: '11px', color: '#fecdd3' }}>Accident</p>
+                                    <p style={{ fontSize: '22px', fontWeight: '700', color: '#ffe4e6' }}>{accidentTotal}</p>
+                                  </div>
+                                </div>
+                                <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-[220px]">
+                                  <defs>
+                                    <linearGradient id={`clientIncidentArea-${staff.staffId}`} x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
+                                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                                    </linearGradient>
+                                    <linearGradient id={`clientAccidentArea-${staff.staffId}`} x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="0%" stopColor="#fb7185" stopOpacity="0.4" />
+                                      <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
+                                    </linearGradient>
+                                  </defs>
+                                  <polygon points={incidentAreaPoints} fill={`url(#clientIncidentArea-${staff.staffId})`} />
+                                  <polygon points={accidentAreaPoints} fill={`url(#clientAccidentArea-${staff.staffId})`} />
+                                  <polyline points={incidentPoints} fill="none" stroke="#38bdf8" strokeWidth="4" />
+                                  <polyline points={accidentPoints} fill="none" stroke="#fb7185" strokeWidth="4" />
+                                  {trendData.map((point, index) => (
+                                    <text key={`client-label-${staff.staffId}-${point.month}`} x={getX(index)} y={chartHeight - 6} textAnchor="middle" fill="#94a3b8" fontSize="11">
+                                      {point.month}
+                                    </text>
+                                  ))}
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {currentTab === 'provisions' && (
                       <div className="overflow-x-auto">
@@ -889,7 +1102,7 @@ const ClientVesselOutboundData = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Report Type</label>
-                <p className="mt-1 text-sm text-gray-900 capitalize">{selectedItem.reportType || 'N/A'}</p>
+                <p className="mt-1 text-sm text-gray-900">{getCrewReportMeta(selectedItem).reportTypeLabel}</p>
               </div>
               {selectedItem.reportType === 'Appraisal' && selectedItem.appraisal && (
                 <>
@@ -943,6 +1156,18 @@ const ClientVesselOutboundData = () => {
                     <span className="text-green-600">Active</span>
                   )}
                 </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Report Ref</label>
+                <p className="mt-1 text-sm text-gray-900">{getCrewReportMeta(selectedItem).reportReferenceNo}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Reported By</label>
+                <p className="mt-1 text-sm text-gray-900">{getCrewReportMeta(selectedItem).reportedByName}</p>
+              </div>
+              <div className="col-span-2">
+                <label className="block text-sm font-medium text-gray-700">Severity</label>
+                <p className="mt-1 text-sm text-gray-900">{getCrewReportMeta(selectedItem).severityLevel}</p>
               </div>
             </div>
             {((selectedItem.appraisal?.reportFile?.url) || 
