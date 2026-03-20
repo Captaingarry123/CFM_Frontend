@@ -159,6 +159,16 @@ const CrewReports = () => {
     loadCrewList();
   }, []);
 
+  useEffect(() => {
+    if (!showModal) return;
+    if (reportType !== 'Incident' && reportType !== 'Accident') return;
+
+    setFormData((prev) => ({
+      ...prev,
+      reportReferenceNo: getNextIncidentReference()
+    }));
+  }, [showModal, reportType, reports]);
+
   const loadCrewList = async () => {
     try {
       const response = await api.get('/vessel/crew-list');
@@ -1602,9 +1612,9 @@ const CrewReports = () => {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <input
                           type="text"
-                          placeholder="Report Reference No."
+                          placeholder="Report Reference No. (Auto)"
                           value={formData.reportReferenceNo}
-                          onChange={(e) => setFormData({ ...formData, reportReferenceNo: e.target.value })}
+                          readOnly
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
                         />
                         <input
