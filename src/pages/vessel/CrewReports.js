@@ -171,11 +171,72 @@ const CrewReports = () => {
 
   const loadCrewList = async () => {
     try {
-      const response = await api.get('/vessel/crew-list');
-      setCrewList(response.data.map(a => a.crew).filter(Boolean));
+      const toIsoDate = (value) => {
+        if (!value) return '';
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().split('T')[0];
+      };
+      const normalizeDailyCrew = (item) => {
+        const baseCrew = item?.crew || {};
+        const id = baseCrew._id || item?.crewId || item?._id;
+        if (!id) return null;
+        return {
+          _id: String(id),
+          fullName: baseCrew.fullName || item?.fullName || '',
+          rank: item?.rankOrRating || baseCrew.rank || item?.rank || '',
+          nationality: baseCrew.nationality || item?.nationality || '',
+          dateOfBirth: toIsoDate(baseCrew.dateOfBirth || item?.dateOfBirth)
+        };
+      };
+
+      let mergedCrew = [];
+      try {
+        const savedDatesRes = await api.get('/vessel/daily-crew-list-dates');
+        const savedDates = savedDatesRes?.data?.dates || [];
+        const latestDate = savedDates?.[0]?.date;
+        if (latestDate) {
+          const dailyListRes = await api.get(`/vessel/daily-crew-list/${latestDate}`);
+          const dailyCrew = (dailyListRes?.data?.crewList || [])
+            .map(normalizeDailyCrew)
+            .filter(Boolean);
+          mergedCrew = [...dailyCrew];
+        }
+      } catch (dailyCrewError) {
+        console.error('Load daily crew list for appraisal error:', dailyCrewError);
+      }
+
+      const fallbackRes = await api.get('/vessel/crew-list');
+      const fallbackCrew = (fallbackRes?.data || [])
+        .map((assignment) => assignment?.crew)
+        .filter(Boolean)
+        .map((crew) => ({
+          _id: String(crew._id),
+          fullName: crew.fullName || '',
+          rank: crew.rank || '',
+          nationality: crew.nationality || '',
+          dateOfBirth: toIsoDate(crew.dateOfBirth)
+        }));
+      mergedCrew = [...mergedCrew, ...fallbackCrew];
+
+      const uniqueById = mergedCrew.filter(
+        (crew, index, arr) => arr.findIndex((item) => item._id === crew._id) === index
+      );
+      setCrewList(uniqueById);
     } catch (error) {
       console.error('Load crew list error:', error);
     }
+  };
+
+  const handleAppraisalCrewChange = (selectedCrewId) => {
+    const selectedCrew = crewList.find((crew) => String(crew._id) === String(selectedCrewId));
+    setFormData((prev) => ({
+      ...prev,
+      crew: selectedCrewId,
+      crewFullName: selectedCrew?.fullName || prev.crewFullName,
+      crewRankRating: selectedCrew?.rank || prev.crewRankRating,
+      crewNationality: selectedCrew?.nationality || prev.crewNationality,
+      crewDateOfBirth: selectedCrew?.dateOfBirth || prev.crewDateOfBirth
+    }));
   };
 
   const loadReports = async () => {
@@ -1151,7 +1212,7 @@ const CrewReports = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           <select
                             value={formData.crew}
-                            onChange={(e) => setFormData({ ...formData, crew: e.target.value })}
+                            onChange={(e) => handleAppraisalCrewChange(e.target.value)}
                             className="w-full border border-gray-300 rounded-lg px-3 py-2"
                             required
                           >
