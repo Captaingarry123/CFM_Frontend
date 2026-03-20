@@ -154,7 +154,7 @@ const ClientPortal = () => {
         // They should only appear in "My Requests" tab
         if (activeTab === 'all' && Array.isArray(requestHistory) && requestHistory.length > 0) {
             // Active statuses that indicate a request is in progress
-            const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+            const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded', 'completed'];
 
             // Get crew IDs that have any active request (including booking requests)
             const crewsWithActiveRequests = new Set(
@@ -833,7 +833,7 @@ const ClientPortal = () => {
             return null;
         }
 
-        const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded'];
+        const activeStatuses = ['pending', 'approved_to_view', 'hold', 'interview_scheduled', 'hired', 'contract_requested', 'contract_uploaded', 'onboarded', 'completed'];
 
         return requestHistory.find(request => {
             const crewMatch = request.crew?._id === crewId || request.crew === crewId;
