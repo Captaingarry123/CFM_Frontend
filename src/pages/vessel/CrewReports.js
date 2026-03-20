@@ -1229,7 +1229,6 @@ const CrewReports = () => {
                       >
                         <h4 className="text-sm font-semibold text-slate-900">Section A — Crew Member Details</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <select
                           <div className="relative" ref={crewDropdownRef}>
                             <button
                               type="button"
