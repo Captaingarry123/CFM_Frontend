@@ -105,6 +105,9 @@ const StaffVesselOutboundData = () => {
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [viewType, setViewType] = useState(null); // 'daily-crew-list', 'timesheet', 'crew-report', 'provisions'
+  const [tableSearch, setTableSearch] = useState('');
+  const [tablePage, setTablePage] = useState(1);
+  const rowsPerPage = 10;
 
   useEffect(() => {
     loadData();
@@ -279,6 +282,44 @@ const StaffVesselOutboundData = () => {
   const incidentTotal = incidentAccidentForTable.filter((item) => item.reportType === 'Incident').length;
   const accidentTotal = incidentAccidentForTable.filter((item) => item.reportType === 'Accident').length;
 
+  useEffect(() => {
+    setTablePage(1);
+  }, [activeTab, selectedVessel, tableSearch]);
+
+  const getTabItems = () => {
+    if (activeTab === 'daily-crew-list') return filterByVessel(data.dailyCrewLists);
+    if (activeTab === 'timesheet') return filterByVessel(data.timesheets);
+    if (activeTab === 'appraisal-reports') return getAppraisalReports(filterByVessel(data.crewReports));
+    if (activeTab === 'crew-reports') return getIncidentAccidentReports(filterByVessel(data.crewReports));
+    if (activeTab === 'provisions') return filterByVessel(data.provisionsLists);
+    return [];
+  };
+
+  const getSearchableText = (item) => {
+    if (activeTab === 'daily-crew-list') {
+      return `${item.vessel?.name || ''} ${item.submittedBy?.fullName || ''} ${item.formType || ''}`;
+    }
+    if (activeTab === 'timesheet') {
+      return `${item.vessel?.name || ''} ${item.crew?.fullName || ''} ${item.periodType || ''}`;
+    }
+    if (activeTab === 'appraisal-reports' || activeTab === 'crew-reports') {
+      const meta = getCrewReportMeta(item);
+      return `${item.vessel?.name || ''} ${meta.crewNames || ''} ${meta.reportTypeLabel || ''} ${meta.reportReferenceNo || ''} ${meta.reportedByName || ''}`;
+    }
+    if (activeTab === 'provisions') {
+      return `${item.vessel?.name || ''} ${item.month || ''}/${item.year || ''} ${item.submittedBy?.fullName || ''}`;
+    }
+    return '';
+  };
+
+  const searchedItems = getTabItems().filter((item) =>
+    getSearchableText(item).toLowerCase().includes(tableSearch.toLowerCase())
+  );
+  const totalPages = Math.max(1, Math.ceil(searchedItems.length / rowsPerPage));
+  const safePage = Math.min(tablePage, totalPages);
+  const startIndex = (safePage - 1) * rowsPerPage;
+  const paginatedItems = searchedItems.slice(startIndex, startIndex + rowsPerPage);
+
   return (
     <PageLayout
       sidebarComponent={ClientSidebar}
@@ -320,34 +361,45 @@ const StaffVesselOutboundData = () => {
 
           {/* Tabs */}
           <div className="border-b border-gray-200 mb-6">
-            <nav className="flex space-x-8">
-              {[
-                { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList },
-                { id: 'timesheet', label: 'Timesheet', icon: FileText },
-                { id: 'appraisal-reports', label: 'Appraisal Report', icon: FileText },
-                { id: 'crew-reports', label: 'Crew Reports', icon: FileText },
-                { id: 'provisions', label: 'Provisions List', icon: Package }
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm
-                      ${isActive
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }
-                    `}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
+            <div className="flex items-center justify-between gap-4">
+              <nav className="flex space-x-8">
+                {[
+                  { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList },
+                  { id: 'timesheet', label: 'Timesheet', icon: FileText },
+                  { id: 'appraisal-reports', label: 'Appraisal Report', icon: FileText },
+                  { id: 'crew-reports', label: 'Crew Reports', icon: FileText },
+                  { id: 'provisions', label: 'Provisions List', icon: Package }
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`
+                        flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm
+                        ${isActive
+                          ? 'border-blue-600 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }
+                      `}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="pb-2">
+                <input
+                  type="text"
+                  value={tableSearch}
+                  onChange={(e) => setTableSearch(e.target.value)}
+                  placeholder="Search in table..."
+                  className="border border-gray-300 rounded-lg px-3 py-2 text-sm min-w-[220px]"
+                />
+              </div>
+            </div>
           </div>
 
           {loading ? (
@@ -373,7 +425,7 @@ const StaffVesselOutboundData = () => {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {filterByVessel(data.dailyCrewLists).map((item) => (
+                        {paginatedItems.map((item) => (
                           <tr key={item._id}>
                             <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
                             <td className="px-6 py-4 whitespace-nowrap">{formatDate(item.date)}</td>
@@ -402,7 +454,7 @@ const StaffVesselOutboundData = () => {
                         ))}
                       </tbody>
                     </table>
-                    {filterByVessel(data.dailyCrewLists).length === 0 && (
+                    {searchedItems.length === 0 && (
                       <div className="text-center py-12 text-gray-500">
                         <ClipboardList className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                         <p>No daily crew lists found</p>
@@ -428,7 +480,7 @@ const StaffVesselOutboundData = () => {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {filterByVessel(data.timesheets).map((item) => (
+                        {paginatedItems.map((item) => (
                           <tr key={item._id}>
                             <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
                             <td className="px-6 py-4 whitespace-nowrap">{item.crew?.fullName || 'N/A'}</td>
@@ -466,7 +518,7 @@ const StaffVesselOutboundData = () => {
                         ))}
                       </tbody>
                     </table>
-                    {filterByVessel(data.timesheets).length === 0 && (
+                    {searchedItems.length === 0 && (
                       <div className="text-center py-12 text-gray-500">
                         <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                         <p>No timesheets found</p>
@@ -492,7 +544,7 @@ const StaffVesselOutboundData = () => {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {getAppraisalReports(filterByVessel(data.crewReports)).map((item) => {
+                        {paginatedItems.map((item) => {
                           const meta = getCrewReportMeta(item);
                           return (
                             <tr key={item._id}>
@@ -529,7 +581,7 @@ const StaffVesselOutboundData = () => {
                         })}
                       </tbody>
                     </table>
-                    {getAppraisalReports(filterByVessel(data.crewReports)).length === 0 && (
+                    {searchedItems.length === 0 && (
                       <div className="text-center py-12 text-gray-500">
                         <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                         <p>No appraisal reports found</p>
@@ -556,7 +608,7 @@ const StaffVesselOutboundData = () => {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {incidentAccidentForTable.map((item) => {
+                          {paginatedItems.map((item) => {
                             const meta = getCrewReportMeta(item);
                             return (
                               <tr key={item._id}>
@@ -593,7 +645,7 @@ const StaffVesselOutboundData = () => {
                           })}
                         </tbody>
                       </table>
-                      {incidentAccidentForTable.length === 0 && (
+                      {searchedItems.length === 0 && (
                         <div className="text-center py-12 text-gray-500">
                           <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                           <p>No crew reports found</p>
@@ -608,7 +660,7 @@ const StaffVesselOutboundData = () => {
                         <h4 className="text-sm font-semibold text-slate-900">Report Feed</h4>
                       </div>
                       <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100">
-                        {incidentAccidentForTable.map((item) => {
+                        {paginatedItems.map((item) => {
                           const meta = getCrewReportMeta(item);
                           return (
                             <div key={`feed-${item._id}`} className="p-3">
@@ -680,7 +732,7 @@ const StaffVesselOutboundData = () => {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {filterByVessel(data.provisionsLists).map((item) => (
+                        {paginatedItems.map((item) => (
                           <tr key={item._id}>
                             <td className="px-6 py-4 whitespace-nowrap">{item.vessel?.name || 'N/A'}</td>
                             <td className="px-6 py-4 whitespace-nowrap">
@@ -711,7 +763,7 @@ const StaffVesselOutboundData = () => {
                         ))}
                       </tbody>
                     </table>
-                    {filterByVessel(data.provisionsLists).length === 0 && (
+                    {searchedItems.length === 0 && (
                       <div className="text-center py-12 text-gray-500">
                         <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
                         <p>No provisions lists found</p>
@@ -721,6 +773,35 @@ const StaffVesselOutboundData = () => {
                 </div>
               )}
             </>
+          )}
+
+          {!loading && searchedItems.length > rowsPerPage && (
+            <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
+              <p>
+                Showing {startIndex + 1}-{Math.min(startIndex + rowsPerPage, searchedItems.length)} of {searchedItems.length}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTablePage((prev) => Math.max(1, prev - 1))}
+                  disabled={safePage === 1}
+                  className="px-3 py-1.5 border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTablePage((prev) => Math.min(totalPages, prev + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-3 py-1.5 border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           )}
 
           {/* View Modals */}

@@ -98,6 +98,9 @@ const ClientVesselOutboundData = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [viewType, setViewType] = useState(null);
   const [selectedVessel, setSelectedVessel] = useState('all');
+  const [tableSearchByStaff, setTableSearchByStaff] = useState({});
+  const [tablePageByStaff, setTablePageByStaff] = useState({});
+  const rowsPerPage = 10;
 
   useEffect(() => {
     loadData();
@@ -143,6 +146,28 @@ const ClientVesselOutboundData = () => {
       ...prev,
       [staffId]: tab
     }));
+    setTablePageByStaff((prev) => ({
+      ...prev,
+      [`${staffId}-${tab}`]: 1
+    }));
+  };
+
+  const getTableStateKey = (staffId, tabId) => `${staffId}-${tabId}`;
+
+  const getSearchForStaffTab = (staffId, tabId) =>
+    tableSearchByStaff[getTableStateKey(staffId, tabId)] || '';
+
+  const setSearchForStaffTab = (staffId, tabId, value) => {
+    const key = getTableStateKey(staffId, tabId);
+    setTableSearchByStaff((prev) => ({ ...prev, [key]: value }));
+    setTablePageByStaff((prev) => ({ ...prev, [key]: 1 }));
+  };
+
+  const getPageForStaffTab = (staffId, tabId) => tablePageByStaff[getTableStateKey(staffId, tabId)] || 1;
+
+  const setPageForStaffTab = (staffId, tabId, page) => {
+    const key = getTableStateKey(staffId, tabId);
+    setTablePageByStaff((prev) => ({ ...prev, [key]: page }));
   };
 
   const formatDate = (date) => {
@@ -398,6 +423,35 @@ const ClientVesselOutboundData = () => {
               (staff.timesheets?.length || 0) +
               (staff.crewReports?.length || 0) +
               (staff.provisionsLists?.length || 0);
+            const staffTabItems =
+              currentTab === 'daily-crew-list'
+                ? staff.dailyCrewLists || []
+                : currentTab === 'timesheet'
+                  ? staff.timesheets || []
+                  : currentTab === 'appraisal-reports'
+                    ? getAppraisalReports(staff.crewReports || [])
+                    : currentTab === 'crew-reports'
+                      ? getIncidentAccidentReports(staff.crewReports || [])
+                      : staff.provisionsLists || [];
+            const staffSearch = getSearchForStaffTab(staff.staffId, currentTab).toLowerCase();
+            const getStaffSearchText = (item) => {
+              if (currentTab === 'daily-crew-list') {
+                return `${item.vessel?.name || ''} ${item.submittedBy?.fullName || ''} ${item.formType || ''}`.toLowerCase();
+              }
+              if (currentTab === 'timesheet') {
+                return `${item.vessel?.name || ''} ${item.crew?.fullName || ''} ${item.periodType || ''}`.toLowerCase();
+              }
+              if (currentTab === 'appraisal-reports' || currentTab === 'crew-reports') {
+                const meta = getCrewReportMeta(item);
+                return `${item.vessel?.name || ''} ${meta.crewNames || ''} ${meta.reportTypeLabel || ''} ${meta.reportReferenceNo || ''} ${meta.reportedByName || ''}`.toLowerCase();
+              }
+              return `${item.vessel?.name || ''} ${item.month || ''}/${item.year || ''} ${item.submittedBy?.fullName || ''}`.toLowerCase();
+            };
+            const searchedStaffItems = staffTabItems.filter((item) => getStaffSearchText(item).includes(staffSearch));
+            const staffTotalPages = Math.max(1, Math.ceil(searchedStaffItems.length / rowsPerPage));
+            const staffSafePage = Math.min(getPageForStaffTab(staff.staffId, currentTab), staffTotalPages);
+            const staffStartIndex = (staffSafePage - 1) * rowsPerPage;
+            const paginatedStaffItems = searchedStaffItems.slice(staffStartIndex, staffStartIndex + rowsPerPage);
 
             return (
               <div key={staff.staffId} style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', overflow: 'hidden', transition: 'box-shadow 0.2s' }}
@@ -447,45 +501,61 @@ const ClientVesselOutboundData = () => {
                     )}
 
                     {/* Tabs */}
-                    <div style={{ marginBottom: '20px', borderBottom: '2px solid #f1f5f9', display: 'flex', gap: '4px' }}>
-                      {[
-                        { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, count: staff.dailyCrewLists?.length || 0 },
-                        { id: 'timesheet', label: 'Timesheet', icon: FileText, count: staff.timesheets?.length || 0 },
-                        { id: 'appraisal-reports', label: 'Appraisal Report', icon: FileText, count: getAppraisalReports(staff.crewReports || []).length },
-                        { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: getIncidentAccidentReports(staff.crewReports || []).length },
-                        { id: 'provisions', label: 'Provisions List', icon: Package, count: staff.provisionsLists?.length || 0 }
-                      ].map((tab) => {
-                        const Icon = tab.icon;
-                        const isActive = currentTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            onClick={() => setActiveTabForStaff(staff.staffId, tab.id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              padding: '10px 16px',
-                              fontSize: '13px',
-                              fontWeight: isActive ? '600' : '500',
-                              color: isActive ? '#2563eb' : '#64748b',
-                              background: isActive ? '#eff6ff' : 'transparent',
-                              border: 'none',
-                              borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent',
-                              marginBottom: '-2px',
-                              cursor: 'pointer',
-                              borderRadius: '8px 8px 0 0',
-                              transition: 'all 0.2s'
-                            }}
-                            onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.color = '#2563eb'; e.currentTarget.style.background = '#f8fafc'; }}}
-                            onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.background = 'transparent'; }}}
-                          >
-                            <Icon className="h-4 w-4" />
-                            {tab.label}
-                            <span style={{ padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: isActive ? '#dbeafe' : '#f1f5f9', color: isActive ? '#2563eb' : '#94a3b8' }}>{tab.count}</span>
-                          </button>
-                        );
-                      })}
+                    <div style={{ marginBottom: '20px', borderBottom: '2px solid #f1f5f9', display: 'flex', gap: '4px', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                        {[
+                          { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, count: staff.dailyCrewLists?.length || 0 },
+                          { id: 'timesheet', label: 'Timesheet', icon: FileText, count: staff.timesheets?.length || 0 },
+                          { id: 'appraisal-reports', label: 'Appraisal Report', icon: FileText, count: getAppraisalReports(staff.crewReports || []).length },
+                          { id: 'crew-reports', label: 'Crew Reports', icon: FileText, count: getIncidentAccidentReports(staff.crewReports || []).length },
+                          { id: 'provisions', label: 'Provisions List', icon: Package, count: staff.provisionsLists?.length || 0 }
+                        ].map((tab) => {
+                          const Icon = tab.icon;
+                          const isActive = currentTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              onClick={() => setActiveTabForStaff(staff.staffId, tab.id)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '10px 16px',
+                                fontSize: '13px',
+                                fontWeight: isActive ? '600' : '500',
+                                color: isActive ? '#2563eb' : '#64748b',
+                                background: isActive ? '#eff6ff' : 'transparent',
+                                border: 'none',
+                                borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent',
+                                marginBottom: '-2px',
+                                cursor: 'pointer',
+                                borderRadius: '8px 8px 0 0',
+                                transition: 'all 0.2s'
+                              }}
+                              onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.color = '#2563eb'; e.currentTarget.style.background = '#f8fafc'; }}}
+                              onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.background = 'transparent'; }}}
+                            >
+                              <Icon className="h-4 w-4" />
+                              {tab.label}
+                              <span style={{ padding: '1px 7px', borderRadius: '10px', fontSize: '11px', fontWeight: '600', background: isActive ? '#dbeafe' : '#f1f5f9', color: isActive ? '#2563eb' : '#94a3b8' }}>{tab.count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="text"
+                        value={getSearchForStaffTab(staff.staffId, currentTab)}
+                        onChange={(e) => setSearchForStaffTab(staff.staffId, currentTab, e.target.value)}
+                        placeholder="Search in table..."
+                        style={{
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          padding: '8px 12px',
+                          minWidth: '220px',
+                          fontSize: '13px',
+                          marginBottom: '8px'
+                        }}
+                      />
                     </div>
 
                     {/* Tab Content */}
@@ -503,7 +573,7 @@ const ClientVesselOutboundData = () => {
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {(staff.dailyCrewLists || []).map((item) => (
+                            {paginatedStaffItems.map((item) => (
                               <tr key={item._id}>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{item.vessel?.name || 'N/A'}</td>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{formatDate(item.date)}</td>
@@ -532,7 +602,7 @@ const ClientVesselOutboundData = () => {
                             ))}
                           </tbody>
                         </table>
-                        {(staff.dailyCrewLists || []).length === 0 && (
+                        {searchedStaffItems.length === 0 && (
                           <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                             <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                               <ClipboardList className="h-5 w-5" style={{ color: '#94a3b8' }} />
@@ -557,7 +627,7 @@ const ClientVesselOutboundData = () => {
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {(staff.timesheets || []).map((item) => (
+                            {paginatedStaffItems.map((item) => (
                               <tr key={item._id}>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{item.vessel?.name || 'N/A'}</td>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{item.crew?.fullName || 'N/A'}</td>
@@ -595,7 +665,7 @@ const ClientVesselOutboundData = () => {
                             ))}
                           </tbody>
                         </table>
-                        {(staff.timesheets || []).length === 0 && (
+                        {searchedStaffItems.length === 0 && (
                           <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                             <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                               <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
@@ -620,7 +690,7 @@ const ClientVesselOutboundData = () => {
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {getAppraisalReports(staff.crewReports || []).map((item) => {
+                            {paginatedStaffItems.map((item) => {
                               const meta = getCrewReportMeta(item);
                               return (
                                 <tr key={item._id}>
@@ -657,7 +727,7 @@ const ClientVesselOutboundData = () => {
                             })}
                           </tbody>
                         </table>
-                        {getAppraisalReports(staff.crewReports || []).length === 0 && (
+                        {searchedStaffItems.length === 0 && (
                           <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                             <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                               <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
@@ -702,7 +772,7 @@ const ClientVesselOutboundData = () => {
                                 </tr>
                               </thead>
                               <tbody className="bg-white divide-y divide-gray-200">
-                                {staffIncidentAccidentReports.map((item) => {
+                                {paginatedStaffItems.map((item) => {
                                   const meta = getCrewReportMeta(item);
                                   return (
                                     <tr key={item._id}>
@@ -739,7 +809,7 @@ const ClientVesselOutboundData = () => {
                                 })}
                               </tbody>
                             </table>
-                            {staffIncidentAccidentReports.length === 0 && (
+                            {searchedStaffItems.length === 0 && (
                               <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                                 <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                                   <FileText className="h-5 w-5" style={{ color: '#94a3b8' }} />
@@ -755,7 +825,7 @@ const ClientVesselOutboundData = () => {
                                 <p style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>Report Feed</p>
                               </div>
                               <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
-                                {staffIncidentAccidentReports.map((item) => {
+                                {paginatedStaffItems.map((item) => {
                                   const meta = getCrewReportMeta(item);
                                   return (
                                     <div key={`feed-${item._id}`} style={{ padding: '10px 14px', borderBottom: '1px solid #f8fafc' }}>
@@ -826,7 +896,7 @@ const ClientVesselOutboundData = () => {
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {(staff.provisionsLists || []).map((item) => (
+                            {paginatedStaffItems.map((item) => (
                               <tr key={item._id}>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{item.vessel?.name || 'N/A'}</td>
                                 <td className="px-4 py-2 whitespace-nowrap text-sm">{item.month}/{item.year}</td>
@@ -855,7 +925,7 @@ const ClientVesselOutboundData = () => {
                             ))}
                           </tbody>
                         </table>
-                        {(staff.provisionsLists || []).length === 0 && (
+                        {searchedStaffItems.length === 0 && (
                           <div style={{ textAlign: 'center', padding: '40px 16px' }}>
                             <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                               <Package className="h-5 w-5" style={{ color: '#94a3b8' }} />
@@ -863,6 +933,55 @@ const ClientVesselOutboundData = () => {
                             <p style={{ fontSize: '14px', fontWeight: '500', color: '#64748b' }}>No provisions lists found</p>
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {searchedStaffItems.length > rowsPerPage && (
+                      <div className="mt-3 flex items-center justify-between" style={{ fontSize: '12px', color: '#64748b' }}>
+                        <p>
+                          Showing {staffStartIndex + 1}-{Math.min(staffStartIndex + rowsPerPage, searchedStaffItems.length)} of {searchedStaffItems.length}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPageForStaffTab(staff.staffId, currentTab, Math.max(1, staffSafePage - 1))}
+                            disabled={staffSafePage === 1}
+                            style={{
+                              padding: '6px 10px',
+                              border: '1px solid #cbd5e1',
+                              borderRadius: '8px',
+                              opacity: staffSafePage === 1 ? 0.6 : 1,
+                              cursor: staffSafePage === 1 ? 'not-allowed' : 'pointer',
+                              background: '#fff'
+                            }}
+                          >
+                            Previous
+                          </button>
+                          <span>
+                            Page {staffSafePage} / {staffTotalPages}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPageForStaffTab(
+                                staff.staffId,
+                                currentTab,
+                                Math.min(staffTotalPages, staffSafePage + 1)
+                              )
+                            }
+                            disabled={staffSafePage === staffTotalPages}
+                            style={{
+                              padding: '6px 10px',
+                              border: '1px solid #cbd5e1',
+                              borderRadius: '8px',
+                              opacity: staffSafePage === staffTotalPages ? 0.6 : 1,
+                              cursor: staffSafePage === staffTotalPages ? 'not-allowed' : 'pointer',
+                              background: '#fff'
+                            }}
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
