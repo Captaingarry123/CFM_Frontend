@@ -146,6 +146,7 @@ const CrewReports = () => {
   const [tablePage, setTablePage] = useState(1);
   const [activeFormSection, setActiveFormSection] = useState('basic');
   const [activeAppraisalSection, setActiveAppraisalSection] = useState('a');
+  const [showCrewDropdown, setShowCrewDropdown] = useState(false);
   const rowsPerPage = 10;
   const sectionKeys = ['basic', 'classification', 'persons', 'causes', 'actions', 'files', 'signature'];
   const appraisalSectionKeys = ['a', 'b', 'c', 'd', 'e'];
@@ -153,6 +154,7 @@ const CrewReports = () => {
   const sectionRefs = useRef({});
   const appraisalFormScrollRef = useRef(null);
   const appraisalSectionRefs = useRef({});
+  const crewDropdownRef = useRef(null);
 
   useEffect(() => {
     loadReports();
@@ -168,6 +170,17 @@ const CrewReports = () => {
       reportReferenceNo: getNextIncidentReference()
     }));
   }, [showModal, reportType, reports]);
+
+  useEffect(() => {
+    if (!showCrewDropdown) return undefined;
+    const handleClickOutside = (event) => {
+      if (crewDropdownRef.current && !crewDropdownRef.current.contains(event.target)) {
+        setShowCrewDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showCrewDropdown]);
 
   const loadCrewList = async () => {
     try {
@@ -237,6 +250,7 @@ const CrewReports = () => {
       crewNationality: selectedCrew?.nationality || prev.crewNationality,
       crewDateOfBirth: selectedCrew?.dateOfBirth || prev.crewDateOfBirth
     }));
+    setShowCrewDropdown(false);
   };
 
   const loadReports = async () => {
@@ -392,6 +406,11 @@ const CrewReports = () => {
         reportType === 'Accident' ? 'Accident' : reportType === 'Incident' ? 'Incident' : 'Appraisal';
       
       if (selectedCategory === 'Appraisal') {
+        if (!formData.crew) {
+          toast.error('Please select crew member');
+          setLoading(false);
+          return;
+        }
         formDataToSend.append('crew', formData.crew);
         formDataToSend.append('appraisalDate', formData.appraisalDateDetailed || formData.appraisalDate);
         formDataToSend.append('remarks', formData.remarks);
@@ -1211,18 +1230,39 @@ const CrewReports = () => {
                         <h4 className="text-sm font-semibold text-slate-900">Section A — Crew Member Details</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           <select
-                            value={formData.crew}
-                            onChange={(e) => handleAppraisalCrewChange(e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            required
-                          >
-                            <option value="">Select crew member</option>
-                            {crewList.map((crew) => (
-                              <option key={crew._id} value={crew._id}>
-                                {crew.fullName} - {crew.rank}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="relative" ref={crewDropdownRef}>
+                            <button
+                              type="button"
+                              onClick={() => setShowCrewDropdown((prev) => !prev)}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-left text-sm bg-white hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                            >
+                              {formData.crew
+                                ? `${crewList.find((crew) => String(crew._id) === String(formData.crew))?.fullName || 'Selected Crew'} - ${crewList.find((crew) => String(crew._id) === String(formData.crew))?.rank || ''}`
+                                : 'Select crew member'}
+                            </button>
+                            {showCrewDropdown && (
+                              <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-xl max-h-56 overflow-y-auto custom-scrollbar">
+                                {crewList.length === 0 ? (
+                                  <div className="px-3 py-2 text-sm text-slate-500">No crew available</div>
+                                ) : (
+                                  crewList.map((crew) => (
+                                    <button
+                                      key={crew._id}
+                                      type="button"
+                                      onClick={() => handleAppraisalCrewChange(crew._id)}
+                                      className={`w-full px-3 py-2 text-left text-sm hover:bg-sky-50 ${
+                                        String(formData.crew) === String(crew._id)
+                                          ? 'bg-sky-100 text-sky-700 font-medium'
+                                          : 'text-slate-700'
+                                      }`}
+                                    >
+                                      {crew.fullName} - {crew.rank || 'N/A'}
+                                    </button>
+                                  ))
+                                )}
+                              </div>
+                            )}
+                          </div>
                           <input
                             type="text"
                             placeholder="Report Reference No. (Auto allowed)"
