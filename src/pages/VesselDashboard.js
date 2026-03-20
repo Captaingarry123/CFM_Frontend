@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
@@ -32,6 +32,7 @@ const VesselDashboard = () => {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const navigate = useNavigate();
   const location = useLocation();
+  const locationSyncRef = useRef({ timestamp: 0, latitude: null, longitude: null });
 
   // Debug: Log user on mount
   useEffect(() => {
@@ -56,6 +57,50 @@ const VesselDashboard = () => {
       navigate('/vessel/dashboard/daily-crew-list', { replace: true });
     }
   }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!user || typeof navigator === 'undefined' || !navigator.geolocation) return undefined;
+
+    const minSyncIntervalMs = 30000;
+    const minCoordinateDelta = 0.0001;
+
+    const syncLocationToServer = async (latitude, longitude) => {
+      const last = locationSyncRef.current;
+      const now = Date.now();
+      const hasRecentSync = now - last.timestamp < minSyncIntervalMs;
+      const latDelta = Math.abs((last.latitude ?? latitude) - latitude);
+      const lngDelta = Math.abs((last.longitude ?? longitude) - longitude);
+      const hasMeaningfulChange = latDelta > minCoordinateDelta || lngDelta > minCoordinateDelta;
+
+      if (hasRecentSync && !hasMeaningfulChange) return;
+
+      try {
+        await api.post('/vessel/location', { latitude, longitude });
+        locationSyncRef.current = { timestamp: now, latitude, longitude };
+      } catch (error) {
+        // Keep silent to avoid noisy UX; maps will refresh on next successful sync.
+      }
+    };
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords || {};
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          syncLocationToServer(latitude, longitude);
+        }
+      },
+      () => {},
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 10000
+      }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [user]);
 
   const handleLogout = () => {
     logout();
