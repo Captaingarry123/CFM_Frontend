@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, Users, ChevronDown, ChevronUp, Printer } from 'lucide-react';
+import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, Users, ChevronDown, ChevronUp, Printer, Trash2 } from 'lucide-react';
 import { Card } from '../components/common';
 import ViewModal from '../components/common/ViewModal';
 
@@ -279,6 +279,20 @@ const ClientVesselOutboundData = () => {
     }
     setViewType(type);
     setViewModalOpen(true);
+  };
+
+  const handleDeleteReport = async (item) => {
+    const reportTypeLabel = item?.reportType || 'report';
+    if (!window.confirm(`Delete this ${reportTypeLabel}? This action cannot be undone.`)) return;
+
+    try {
+      await api.delete(`/client/vessel-outbound-data/crew-reports/${item._id}`);
+      toast.success(`${reportTypeLabel} deleted successfully`);
+      await loadData();
+    } catch (error) {
+      console.error('Delete report error:', error);
+      toast.error(error?.response?.data?.message || 'Failed to delete report');
+    }
   };
 
   const handleCloseModal = () => {
@@ -716,6 +730,13 @@ const ClientVesselOutboundData = () => {
                                     >
                                       <Eye className="h-4 w-4" />
                                     </button>
+                                    <button
+                                      onClick={() => handleDeleteReport(item)}
+                                      className="text-red-600 hover:text-red-800"
+                                      title="Delete Report"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
                                     {meta.reportFile?.url && (
                                       <a href={meta.reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
                                         <Download className="h-4 w-4" />
@@ -797,6 +818,13 @@ const ClientVesselOutboundData = () => {
                                           title="View Details"
                                         >
                                           <Eye className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                          onClick={() => handleDeleteReport(item)}
+                                          className="text-red-600 hover:text-red-800"
+                                          title="Delete Report"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
                                         </button>
                                         {meta.reportFile?.url && (
                                           <a href={meta.reportFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800" title="Download">
