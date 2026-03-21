@@ -43,6 +43,144 @@ const NOTIFICATION_OPTIONS = [
   'Next of Kin (if injury)'
 ];
 
+const APPRAISAL_RATING_OPTIONS = [
+  '5 — Outstanding',
+  '4 — Above Average',
+  '3 — Satisfactory',
+  '2 — Needs Improvement',
+  '1 — Unsatisfactory'
+];
+
+const APPRAISAL_RECOMMENDATION_OPTIONS = [
+  'Highly Recommended for Promotion',
+  'Recommended for Re-engagement',
+  'Recommended with Conditions',
+  'Not Recommended for Re-engagement',
+  'Referred for Training / Development Plan'
+];
+
+const APPRAISAL_ASSESSMENT_ROWS = [
+  { id: 'st1', category: 'Seamanship & Technical Skills', criteria: 'Knowledge of shipboard operations and procedures' },
+  { id: 'st2', category: 'Seamanship & Technical Skills', criteria: 'Ability to handle deck / engine room equipment properly' },
+  { id: 'st3', category: 'Seamanship & Technical Skills', criteria: 'Compliance with STCW certification requirements' },
+  { id: 'st4', category: 'Seamanship & Technical Skills', criteria: 'Ability to perform maintenance duties to standard' },
+  { id: 'st5', category: 'Seamanship & Technical Skills', criteria: 'Watchkeeping standards and alertness on duty' },
+  { id: 'se1', category: 'Safety & Emergency Response', criteria: 'Knowledge and compliance with SMS / ISM Code' },
+  { id: 'se2', category: 'Safety & Emergency Response', criteria: 'Participation and preparedness in safety drills (fire, abandon ship, MOB)' },
+  { id: 'se3', category: 'Safety & Emergency Response', criteria: 'Correct use of Personal Protective Equipment (PPE) at all times' },
+  { id: 'se4', category: 'Safety & Emergency Response', criteria: 'Ability to respond calmly and effectively in emergency situations' },
+  { id: 'se5', category: 'Safety & Emergency Response', criteria: 'Hazard identification and near-miss / incident reporting' },
+  { id: 'dc1', category: 'Discipline & Conduct', criteria: 'Adherence to ship rules and company policies' },
+  { id: 'dc2', category: 'Discipline & Conduct', criteria: 'Punctuality and attendance for duties / watches' },
+  { id: 'dc3', category: 'Discipline & Conduct', criteria: 'Respect for fellow crew members and officers' },
+  { id: 'dc4', category: 'Discipline & Conduct', criteria: 'Behaviour ashore and compliance with port regulations' },
+  { id: 'dc5', category: 'Discipline & Conduct', criteria: 'Alcohol and substance policy compliance' },
+  { id: 'wp1', category: 'Work Performance', criteria: 'Quality and thoroughness of work output' },
+  { id: 'wp2', category: 'Work Performance', criteria: 'Ability to work independently without constant supervision' },
+  { id: 'wp3', category: 'Work Performance', criteria: 'Initiative and willingness to assist beyond assigned duties' },
+  { id: 'wp4', category: 'Work Performance', criteria: 'Ability to work effectively under pressure' },
+  { id: 'wp5', category: 'Work Performance', criteria: 'Time management and task completion within deadlines' },
+  { id: 'tc1', category: 'Teamwork & Communication', criteria: 'Communication with officers and crewmates' },
+  { id: 'tc2', category: 'Teamwork & Communication', criteria: 'English language proficiency (spoken and written)' },
+  { id: 'tc3', category: 'Teamwork & Communication', criteria: 'Cooperation and positive team spirit' },
+  { id: 'tc4', category: 'Teamwork & Communication', criteria: 'Ability to receive, understand and follow instructions' },
+  { id: 'pq1', category: 'Personal Qualities', criteria: 'Personal hygiene and professional appearance' },
+  { id: 'pq2', category: 'Personal Qualities', criteria: 'Attitude towards work and self-improvement' },
+  { id: 'pq3', category: 'Personal Qualities', criteria: 'Adaptability to different sea conditions and environments' },
+  { id: 'pq4', category: 'Personal Qualities', criteria: 'Loyalty and commitment to CrewDex standards' }
+];
+
+const INJURY_NATURE_OPTIONS = [
+  'Cut/Laceration', 'Fracture', 'Burn', 'Crush', 'Sprain/Strain', 'Chemical',
+  'Electric', 'Head Injury', 'Eye', 'Fatality', 'Other'
+];
+
+const BODY_PART_OPTIONS = [
+  'Head', 'Neck', 'Shoulder', 'Arm', 'Hand/Finger', 'Back', 'Chest', 'Abdomen',
+  'Leg', 'Foot/Toe', 'Eye', 'Multiple', 'Other'
+];
+
+const TREATMENT_OPTIONS = [
+  'First Aid Onboard', 'Hospitalised', 'Medivac', "Ship's Doctor", 'No Treatment Required'
+];
+
+const UNSAFE_ACT_OPTIONS = [
+  'Operating without authority / permits',
+  'Failure to warn / communicate',
+  'Working at unsafe speed',
+  'Making safety devices inoperative',
+  'Using defective equipment',
+  'Failure to use PPE',
+  'Improper use of equipment',
+  'Fatigue / distraction',
+  'Under influence of drugs / alcohol',
+  'Inadequate training / knowledge',
+  'Not following procedures (PTW, SOP)',
+  'Other'
+];
+
+const UNSAFE_CONDITION_OPTIONS = [
+  'Inadequate guarding / barriers',
+  'Defective tools / equipment',
+  'Poor housekeeping',
+  'Slippery / wet surface',
+  'Inadequate lighting',
+  'Inadequate ventilation',
+  'Excessive noise',
+  'Extreme weather / sea conditions',
+  'Design deficiency',
+  'Confined / restricted space',
+  'Hazardous substance / chemical',
+  'Other'
+];
+
+const NOTIFICATION_PARTIES = [
+  'Master',
+  'DPA (Designated Person Ashore)',
+  'Flag State Authority',
+  'Port State Control',
+  'P&I Club',
+  'Class Society',
+  'MLC Compliance Officer',
+  'Next of Kin (if injury)',
+  'Company Management'
+];
+
+const createPersonsRows = () =>
+  Array.from({ length: 4 }, () => ({
+    fullName: '',
+    rankRole: '',
+    nationality: '',
+    age: '',
+    roleInIncident: '',
+    natureOfInjury: '',
+    firstAidGiven: ''
+  }));
+
+const createCorrectiveRows = () =>
+  Array.from({ length: 5 }, () => ({
+    actionRequired: '',
+    typeCorrective: false,
+    typePreventive: false,
+    responsiblePerson: '',
+    dueDate: ''
+  }));
+
+const createWitnessRows = () =>
+  Array.from({ length: 3 }, () => ({
+    witnessName: '',
+    rankPosition: '',
+    statementSummary: ''
+  }));
+
+const createNotificationRows = () =>
+  NOTIFICATION_PARTIES.map((party) => ({
+    party,
+    personNotified: '',
+    dateTime: '',
+    method: ''
+  }));
+
 const CrewReports = () => {
   const { user } = useAuth();
   const [reports, setReports] = useState([]);
@@ -111,6 +249,8 @@ const CrewReports = () => {
     detailedDescription: '',
     unsafeActs: '',
     unsafeConditions: '',
+    unsafeActsChecklist: [],
+    unsafeConditionsChecklist: [],
     why1: '',
     why2: '',
     why3: '',
@@ -129,6 +269,29 @@ const CrewReports = () => {
     investigationComplete: '',
     reportSubmittedToDpa: '',
     crewNamesText: '',
+    personsInvolvedTable: '',
+    injuryNature: [],
+    injuryNatureOther: '',
+    bodyPartAffected: [],
+    bodyPartOther: '',
+    treatmentProvided: [],
+    medicDoctorName: '',
+    hospitalMedicalFacility: '',
+    returnToWorkExpected: '',
+    fitToContinueDuties: '',
+    correctiveActionsTable: '',
+    witnessStatementsTable: '',
+    photographsTaken: '',
+    numberOfPhotographs: '',
+    videoFootageAvailable: '',
+    storedLocationReference: '',
+    physicalEvidenceCollected: '',
+    evidenceStoredBy: '',
+    otherDocumentationAttached: '',
+    notificationLogTable: '',
+    flagStateReportReference: '',
+    piClubReference: '',
+    reportSubmittedToDpaReason: '',
     personReportingName: '',
     personReportingDate: '',
     masterName: '',
@@ -147,6 +310,11 @@ const CrewReports = () => {
   const [activeFormSection, setActiveFormSection] = useState('basic');
   const [activeAppraisalSection, setActiveAppraisalSection] = useState('a');
   const [showCrewDropdown, setShowCrewDropdown] = useState(false);
+  const [appraisalAssessment, setAppraisalAssessment] = useState({});
+  const [personsRows, setPersonsRows] = useState(() => createPersonsRows());
+  const [correctiveRows, setCorrectiveRows] = useState(() => createCorrectiveRows());
+  const [witnessRows, setWitnessRows] = useState(() => createWitnessRows());
+  const [notificationRows, setNotificationRows] = useState(() => createNotificationRows());
   const rowsPerPage = 10;
   const sectionKeys = ['basic', 'classification', 'persons', 'causes', 'actions', 'files', 'signature'];
   const appraisalSectionKeys = ['a', 'b', 'c', 'd', 'e'];
@@ -303,6 +471,74 @@ const CrewReports = () => {
     setFormData({ ...formData, [key]: nextValues });
   };
 
+  const handleAssessmentCellChange = (rowId, field, value) => {
+    setAppraisalAssessment((prev) => ({
+      ...prev,
+      [rowId]: {
+        ...(prev[rowId] || {}),
+        [field]: value
+      }
+    }));
+  };
+
+  const buildPerformanceAssessmentText = () =>
+    APPRAISAL_ASSESSMENT_ROWS.map((row) => {
+      const current = appraisalAssessment[row.id] || {};
+      return `${row.category} | ${row.criteria} | Rating: ${current.rating || 'N/A'} | Remarks: ${current.remarks || 'N/A'}`;
+    }).join('\n');
+
+  const updatePersonsRow = (index, key, value) => {
+    setPersonsRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row)));
+  };
+  const updateCorrectiveRow = (index, key, value) => {
+    setCorrectiveRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row)));
+  };
+  const updateWitnessRow = (index, key, value) => {
+    setWitnessRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row)));
+  };
+  const updateNotificationRow = (index, key, value) => {
+    setNotificationRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row)));
+  };
+
+  const serializePersonsRows = () =>
+    personsRows
+      .filter((row) => Object.values(row).some((value) => String(value || '').trim()))
+      .map(
+        (row) =>
+          `${row.fullName} | ${row.rankRole} | ${row.nationality} | ${row.age} | ${row.roleInIncident} | ${row.natureOfInjury} | First Aid: ${row.firstAidGiven || 'N/A'}`
+      )
+      .join('\n');
+
+  const serializeCorrectiveRows = () =>
+    correctiveRows
+      .filter((row) =>
+        [row.actionRequired, row.responsiblePerson, row.dueDate].some((value) =>
+          String(value || '').trim()
+        ) || row.typeCorrective || row.typePreventive
+      )
+      .map(
+        (row) =>
+          `${row.actionRequired} | ${row.typeCorrective ? 'Corrective' : ''}${row.typeCorrective && row.typePreventive ? ' + ' : ''}${row.typePreventive ? 'Preventive' : ''} | ${row.responsiblePerson} | ${row.dueDate}`
+      )
+      .join('\n');
+
+  const serializeWitnessRows = () =>
+    witnessRows
+      .filter((row) => Object.values(row).some((value) => String(value || '').trim()))
+      .map((row) => `${row.witnessName} | ${row.rankPosition} | ${row.statementSummary}`)
+      .join('\n');
+
+  const serializeNotificationRows = () =>
+    notificationRows
+      .filter(
+        (row) =>
+          String(row.personNotified || '').trim() ||
+          String(row.dateTime || '').trim() ||
+          String(row.method || '').trim()
+      )
+      .map((row) => `${row.party} | ${row.personNotified} | ${row.dateTime} | ${row.method}`)
+      .join('\n');
+
   const getNextIncidentReference = () => {
     const maxRefNumber = reports.reduce((max, report) => {
       const reportRef =
@@ -343,6 +579,8 @@ const CrewReports = () => {
     detailedDescription: formData.detailedDescription,
     unsafeActs: formData.unsafeActs,
     unsafeConditions: formData.unsafeConditions,
+    unsafeActsChecklist: formData.unsafeActsChecklist,
+    unsafeConditionsChecklist: formData.unsafeConditionsChecklist,
     why1: formData.why1,
     why2: formData.why2,
     why3: formData.why3,
@@ -361,6 +599,29 @@ const CrewReports = () => {
     investigationComplete: formData.investigationComplete,
     reportSubmittedToDpa: formData.reportSubmittedToDpa,
     crewNamesText: formData.crewNamesText,
+    personsInvolvedTable: serializePersonsRows(),
+    injuryNature: formData.injuryNature,
+    injuryNatureOther: formData.injuryNatureOther,
+    bodyPartAffected: formData.bodyPartAffected,
+    bodyPartOther: formData.bodyPartOther,
+    treatmentProvided: formData.treatmentProvided,
+    medicDoctorName: formData.medicDoctorName,
+    hospitalMedicalFacility: formData.hospitalMedicalFacility,
+    returnToWorkExpected: formData.returnToWorkExpected,
+    fitToContinueDuties: formData.fitToContinueDuties,
+    correctiveActionsTable: serializeCorrectiveRows(),
+    witnessStatementsTable: serializeWitnessRows(),
+    photographsTaken: formData.photographsTaken,
+    numberOfPhotographs: formData.numberOfPhotographs,
+    videoFootageAvailable: formData.videoFootageAvailable,
+    storedLocationReference: formData.storedLocationReference,
+    physicalEvidenceCollected: formData.physicalEvidenceCollected,
+    evidenceStoredBy: formData.evidenceStoredBy,
+    otherDocumentationAttached: formData.otherDocumentationAttached,
+    notificationLogTable: serializeNotificationRows(),
+    flagStateReportReference: formData.flagStateReportReference,
+    piClubReference: formData.piClubReference,
+    reportSubmittedToDpaReason: formData.reportSubmittedToDpaReason,
     personReportingName: formData.personReportingName,
     personReportingDate: formData.personReportingDate,
     masterName: formData.masterName,
@@ -388,7 +649,7 @@ const CrewReports = () => {
     appraiserRankDesignation: formData.appraiserRankDesignation,
     appraiserVessel: formData.appraiserVessel,
     dateOfAppraisal: formData.dateOfAppraisal,
-    performanceAssessmentDetails: formData.performanceAssessmentDetails,
+    performanceAssessmentDetails: buildPerformanceAssessmentText(),
     overallPerformanceRating: formData.overallPerformanceRating,
     recommendation: formData.recommendation,
     generalComments: formData.generalComments,
@@ -486,6 +747,11 @@ const CrewReports = () => {
   };
 
   const resetForm = () => {
+    setAppraisalAssessment({});
+    setPersonsRows(createPersonsRows());
+    setCorrectiveRows(createCorrectiveRows());
+    setWitnessRows(createWitnessRows());
+    setNotificationRows(createNotificationRows());
     setFormData({
       crew: '',
       appraisalDate: '',
@@ -547,6 +813,8 @@ const CrewReports = () => {
       detailedDescription: '',
       unsafeActs: '',
       unsafeConditions: '',
+      unsafeActsChecklist: [],
+      unsafeConditionsChecklist: [],
       why1: '',
       why2: '',
       why3: '',
@@ -565,6 +833,29 @@ const CrewReports = () => {
       investigationComplete: '',
       reportSubmittedToDpa: '',
       crewNamesText: '',
+      personsInvolvedTable: '',
+      injuryNature: [],
+      injuryNatureOther: '',
+      bodyPartAffected: [],
+      bodyPartOther: '',
+      treatmentProvided: [],
+      medicDoctorName: '',
+      hospitalMedicalFacility: '',
+      returnToWorkExpected: '',
+      fitToContinueDuties: '',
+      correctiveActionsTable: '',
+      witnessStatementsTable: '',
+      photographsTaken: '',
+      numberOfPhotographs: '',
+      videoFootageAvailable: '',
+      storedLocationReference: '',
+      physicalEvidenceCollected: '',
+      evidenceStoredBy: '',
+      otherDocumentationAttached: '',
+      notificationLogTable: '',
+      flagStateReportReference: '',
+      piClubReference: '',
+      reportSubmittedToDpaReason: '',
       personReportingName: '',
       personReportingDate: '',
       masterName: '',
@@ -1229,147 +1520,181 @@ const CrewReports = () => {
                       >
                         <h4 className="text-sm font-semibold text-slate-900">Section A — Crew Member Details</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div className="relative" ref={crewDropdownRef}>
-                            <button
-                              type="button"
-                              onClick={() => setShowCrewDropdown((prev) => !prev)}
-                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-left text-sm bg-white hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200"
-                            >
-                              {formData.crew
-                                ? `${crewList.find((crew) => String(crew._id) === String(formData.crew))?.fullName || 'Selected Crew'} - ${crewList.find((crew) => String(crew._id) === String(formData.crew))?.rank || ''}`
-                                : 'Select crew member'}
-                            </button>
-                            {showCrewDropdown && (
-                              <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-xl max-h-56 overflow-y-auto custom-scrollbar">
-                                {crewList.length === 0 ? (
-                                  <div className="px-3 py-2 text-sm text-slate-500">No crew available</div>
-                                ) : (
-                                  crewList.map((crew) => (
-                                    <button
-                                      key={crew._id}
-                                      type="button"
-                                      onClick={() => handleAppraisalCrewChange(crew._id)}
-                                      className={`w-full px-3 py-2 text-left text-sm hover:bg-sky-50 ${
-                                        String(formData.crew) === String(crew._id)
-                                          ? 'bg-sky-100 text-sky-700 font-medium'
-                                          : 'text-slate-700'
-                                      }`}
-                                    >
-                                      {crew.fullName} - {crew.rank || 'N/A'}
-                                    </button>
-                                  ))
-                                )}
-                              </div>
-                            )}
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Crew Member</label>
+                            <div className="relative" ref={crewDropdownRef}>
+                              <button
+                                type="button"
+                                onClick={() => setShowCrewDropdown((prev) => !prev)}
+                                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-left text-sm bg-white hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                              >
+                                {formData.crew
+                                  ? `${crewList.find((crew) => String(crew._id) === String(formData.crew))?.fullName || 'Selected Crew'} - ${crewList.find((crew) => String(crew._id) === String(formData.crew))?.rank || ''}`
+                                  : 'Select crew member'}
+                              </button>
+                              {showCrewDropdown && (
+                                <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-xl max-h-56 overflow-y-auto custom-scrollbar">
+                                  {crewList.length === 0 ? (
+                                    <div className="px-3 py-2 text-sm text-slate-500">No crew available</div>
+                                  ) : (
+                                    crewList.map((crew) => (
+                                      <button
+                                        key={crew._id}
+                                        type="button"
+                                        onClick={() => handleAppraisalCrewChange(crew._id)}
+                                        className={`w-full px-3 py-2 text-left text-sm hover:bg-sky-50 ${
+                                          String(formData.crew) === String(crew._id)
+                                            ? 'bg-sky-100 text-sky-700 font-medium'
+                                            : 'text-slate-700'
+                                        }`}
+                                      >
+                                        {crew.fullName} - {crew.rank || 'N/A'}
+                                      </button>
+                                    ))
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <input
-                            type="text"
-                            placeholder="Report Reference No. (Auto allowed)"
-                            value={formData.appraisalReferenceNo}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraisalReferenceNo: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Full Name"
-                            value={formData.crewFullName}
-                            onChange={(e) => setFormData({ ...formData, crewFullName: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Rank / Rating"
-                            value={formData.crewRankRating}
-                            onChange={(e) => setFormData({ ...formData, crewRankRating: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Nationality"
-                            value={formData.crewNationality}
-                            onChange={(e) =>
-                              setFormData({ ...formData, crewNationality: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="date"
-                            value={formData.crewDateOfBirth}
-                            onChange={(e) =>
-                              setFormData({ ...formData, crewDateOfBirth: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Passport Number"
-                            value={formData.crewPassportNo}
-                            onChange={(e) =>
-                              setFormData({ ...formData, crewPassportNo: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="CDC / Seaman's Book No."
-                            value={formData.crewCdcNo}
-                            onChange={(e) => setFormData({ ...formData, crewCdcNo: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Vessel Name"
-                            value={formData.appraisalVesselName}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraisalVesselName: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Flag State"
-                            value={formData.appraisalFlagState}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraisalFlagState: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="date"
-                            value={formData.signOnDate}
-                            onChange={(e) => setFormData({ ...formData, signOnDate: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="date"
-                            value={formData.signOffDate}
-                            onChange={(e) => setFormData({ ...formData, signOffDate: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Contract Duration"
-                            value={formData.contractDuration}
-                            onChange={(e) =>
-                              setFormData({ ...formData, contractDuration: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="date"
-                            value={formData.appraisalDateDetailed || formData.appraisalDate}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                appraisalDateDetailed: e.target.value,
-                                appraisalDate: e.target.value
-                              })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                            required
-                          />
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Report Reference No.</label>
+                            <input
+                              type="text"
+                              placeholder="Report Reference No. (Auto allowed)"
+                              value={formData.appraisalReferenceNo}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraisalReferenceNo: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Full Name</label>
+                            <input
+                              type="text"
+                              value={formData.crewFullName}
+                              onChange={(e) => setFormData({ ...formData, crewFullName: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Rank / Rating</label>
+                            <input
+                              type="text"
+                              value={formData.crewRankRating}
+                              onChange={(e) => setFormData({ ...formData, crewRankRating: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Nationality</label>
+                            <input
+                              type="text"
+                              value={formData.crewNationality}
+                              onChange={(e) =>
+                                setFormData({ ...formData, crewNationality: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Date of Birth</label>
+                            <input
+                              type="date"
+                              value={formData.crewDateOfBirth}
+                              onChange={(e) =>
+                                setFormData({ ...formData, crewDateOfBirth: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Passport Number</label>
+                            <input
+                              type="text"
+                              value={formData.crewPassportNo}
+                              onChange={(e) =>
+                                setFormData({ ...formData, crewPassportNo: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">CDC / Seaman&apos;s Book No.</label>
+                            <input
+                              type="text"
+                              value={formData.crewCdcNo}
+                              onChange={(e) => setFormData({ ...formData, crewCdcNo: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Vessel Name</label>
+                            <input
+                              type="text"
+                              value={formData.appraisalVesselName}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraisalVesselName: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Flag State</label>
+                            <input
+                              type="text"
+                              value={formData.appraisalFlagState}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraisalFlagState: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Sign-On Date</label>
+                            <input
+                              type="date"
+                              value={formData.signOnDate}
+                              onChange={(e) => setFormData({ ...formData, signOnDate: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Sign-Off Date</label>
+                            <input
+                              type="date"
+                              value={formData.signOffDate}
+                              onChange={(e) => setFormData({ ...formData, signOffDate: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Contract Duration</label>
+                            <input
+                              type="text"
+                              value={formData.contractDuration}
+                              onChange={(e) =>
+                                setFormData({ ...formData, contractDuration: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Appraisal Date</label>
+                            <input
+                              type="date"
+                              value={formData.appraisalDateDetailed || formData.appraisalDate}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  appraisalDateDetailed: e.target.value,
+                                  appraisalDate: e.target.value
+                                })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                              required
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -1380,51 +1705,66 @@ const CrewReports = () => {
                         className="report-section-card border rounded-lg p-4 space-y-3"
                       >
                         <h4 className="text-sm font-semibold text-slate-900">Section B — Appraiser Details</h4>
+                        <p className="text-xs font-medium text-slate-600">
+                          Rating Scale: 5 — Outstanding | 4 — Above Average | 3 — Satisfactory | 2 — Needs Improvement | 1 — Unsatisfactory
+                        </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <select
-                            value={formData.appraiserRole}
-                            onChange={(e) => setFormData({ ...formData, appraiserRole: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          >
-                            <option value="Master">Master</option>
-                            <option value="Chief Officer">Chief Officer</option>
-                            <option value="Chief Engineer">Chief Engineer</option>
-                          </select>
-                          <input
-                            type="text"
-                            placeholder="Appraiser Full Name"
-                            value={formData.appraiserFullName}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraiserFullName: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Rank / Designation"
-                            value={formData.appraiserRankDesignation}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraiserRankDesignation: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Vessel"
-                            value={formData.appraiserVessel}
-                            onChange={(e) =>
-                              setFormData({ ...formData, appraiserVessel: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          />
-                          <input
-                            type="date"
-                            value={formData.dateOfAppraisal}
-                            onChange={(e) =>
-                              setFormData({ ...formData, dateOfAppraisal: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 md:col-span-2"
-                          />
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Appraiser Role</label>
+                            <select
+                              value={formData.appraiserRole}
+                              onChange={(e) => setFormData({ ...formData, appraiserRole: e.target.value })}
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            >
+                              <option value="Master">Master</option>
+                              <option value="Chief Officer">Chief Officer</option>
+                              <option value="Chief Engineer">Chief Engineer</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Appraiser Full Name</label>
+                            <input
+                              type="text"
+                              value={formData.appraiserFullName}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraiserFullName: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Rank / Designation</label>
+                            <input
+                              type="text"
+                              value={formData.appraiserRankDesignation}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraiserRankDesignation: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Vessel</label>
+                            <input
+                              type="text"
+                              value={formData.appraiserVessel}
+                              onChange={(e) =>
+                                setFormData({ ...formData, appraiserVessel: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
+                          <div className="space-y-1 md:col-span-2">
+                            <label className="text-xs font-semibold text-slate-700">Date of Appraisal</label>
+                            <input
+                              type="date"
+                              value={formData.dateOfAppraisal}
+                              onChange={(e) =>
+                                setFormData({ ...formData, dateOfAppraisal: e.target.value })
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -1437,15 +1777,53 @@ const CrewReports = () => {
                         <h4 className="text-sm font-semibold text-slate-900">
                           Section C — Performance Assessment (1 to 5 Rating Scale)
                         </h4>
-                        <textarea
-                          value={formData.performanceAssessmentDetails}
-                          onChange={(e) =>
-                            setFormData({ ...formData, performanceAssessmentDetails: e.target.value })
-                          }
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          rows="7"
-                          placeholder="Add performance assessment details (category-wise criteria, ratings and remarks)..."
-                        />
+                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                          <table className="min-w-[980px] w-full text-xs">
+                            <thead className="bg-slate-50 text-slate-700">
+                              <tr>
+                                <th className="px-3 py-2 text-left font-semibold border-b border-slate-200">Category</th>
+                                <th className="px-3 py-2 text-left font-semibold border-b border-slate-200">Assessment Criteria</th>
+                                <th className="px-3 py-2 text-left font-semibold border-b border-slate-200">Rating (1–5)</th>
+                                <th className="px-3 py-2 text-left font-semibold border-b border-slate-200">Remarks</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {APPRAISAL_ASSESSMENT_ROWS.map((row, index) => (
+                                <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
+                                  <td className="px-3 py-2 border-b border-slate-100 align-top font-medium text-slate-700">
+                                    {row.category}
+                                  </td>
+                                  <td className="px-3 py-2 border-b border-slate-100 align-top text-slate-700">
+                                    {row.criteria}
+                                  </td>
+                                  <td className="px-3 py-2 border-b border-slate-100 align-top w-44">
+                                    <select
+                                      value={appraisalAssessment[row.id]?.rating || ''}
+                                      onChange={(e) => handleAssessmentCellChange(row.id, 'rating', e.target.value)}
+                                      className="w-full border border-gray-300 rounded-md px-2 py-1.5 bg-white"
+                                    >
+                                      <option value="">Select</option>
+                                      <option value="5">5</option>
+                                      <option value="4">4</option>
+                                      <option value="3">3</option>
+                                      <option value="2">2</option>
+                                      <option value="1">1</option>
+                                    </select>
+                                  </td>
+                                  <td className="px-3 py-2 border-b border-slate-100 align-top w-64">
+                                    <input
+                                      type="text"
+                                      value={appraisalAssessment[row.id]?.remarks || ''}
+                                      onChange={(e) => handleAssessmentCellChange(row.id, 'remarks', e.target.value)}
+                                      className="w-full border border-gray-300 rounded-md px-2 py-1.5"
+                                      placeholder="Remarks"
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
 
                       <div
@@ -1457,57 +1835,56 @@ const CrewReports = () => {
                         <h4 className="text-sm font-semibold text-slate-900">
                           Section D — Overall Assessment & Recommendation
                         </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <select
-                            value={formData.overallPerformanceRating}
-                            onChange={(e) =>
-                              setFormData({ ...formData, overallPerformanceRating: e.target.value })
-                            }
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          >
-                            <option value="">Overall Performance Rating</option>
-                            <option value="5 — Outstanding">5 — Outstanding</option>
-                            <option value="4 — Above Average">4 — Above Average</option>
-                            <option value="3 — Satisfactory">3 — Satisfactory</option>
-                            <option value="2 — Needs Improvement">2 — Needs Improvement</option>
-                            <option value="1 — Unsatisfactory">1 — Unsatisfactory</option>
-                          </select>
-                          <select
-                            value={formData.recommendation}
-                            onChange={(e) => setFormData({ ...formData, recommendation: e.target.value })}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          >
-                            <option value="">Recommendation</option>
-                            <option value="Highly Recommended for Promotion">
-                              Highly Recommended for Promotion
-                            </option>
-                            <option value="Recommended for Re-engagement">
-                              Recommended for Re-engagement
-                            </option>
-                            <option value="Recommended with Conditions">
-                              Recommended with Conditions
-                            </option>
-                            <option value="Not Recommended for Re-engagement">
-                              Not Recommended for Re-engagement
-                            </option>
-                            <option value="Referred for Training / Development Plan">
-                              Referred for Training / Development Plan
-                            </option>
-                          </select>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="border border-slate-200 rounded-lg p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">Overall Performance Rating</p>
+                            {APPRAISAL_RATING_OPTIONS.map((option) => (
+                              <label key={option} className="flex items-center gap-2 text-sm text-slate-700">
+                                <input
+                                  type="radio"
+                                  name="overallPerformanceRating"
+                                  value={option}
+                                  checked={formData.overallPerformanceRating === option}
+                                  onChange={(e) =>
+                                    setFormData({ ...formData, overallPerformanceRating: e.target.value })
+                                  }
+                                />
+                                {option}
+                              </label>
+                            ))}
+                          </div>
+                          <div className="border border-slate-200 rounded-lg p-3 space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">Recommendation</p>
+                            {APPRAISAL_RECOMMENDATION_OPTIONS.map((option) => (
+                              <label key={option} className="flex items-start gap-2 text-sm text-slate-700">
+                                <input
+                                  type="radio"
+                                  name="recommendation"
+                                  value={option}
+                                  checked={formData.recommendation === option}
+                                  onChange={(e) =>
+                                    setFormData({ ...formData, recommendation: e.target.value })
+                                  }
+                                  className="mt-0.5"
+                                />
+                                {option}
+                              </label>
+                            ))}
+                          </div>
                         </div>
                         <textarea
                           value={formData.generalComments}
                           onChange={(e) => setFormData({ ...formData, generalComments: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
                           rows="4"
-                          placeholder="General remarks / additional comments..."
+                          placeholder="General Remarks / Additional Comments"
                         />
                         <textarea
                           value={formData.remarks}
                           onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
                           rows="2"
-                          placeholder="Short office remarks..."
+                          placeholder="Additional office remarks"
                         />
                       </div>
 
@@ -1520,8 +1897,12 @@ const CrewReports = () => {
                         <h4 className="text-sm font-semibold text-slate-900">
                           Section E — Signatures & Acknowledgement
                         </h4>
+                        <p className="text-xs text-slate-600">
+                          Master / Chief Officer / Chief Engineer (Appraiser), Crew Member (Acknowledgement), and MLC Compliance Officer (HR Review).
+                        </p>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div className="space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">Appraiser Signature</p>
                             <input
                               type="text"
                               placeholder="Appraiser Print Name & Date"
@@ -1539,6 +1920,7 @@ const CrewReports = () => {
                             />
                           </div>
                           <div className="space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">Crew Member Acknowledgement</p>
                             <input
                               type="text"
                               placeholder="Crew Member Print Name & Date"
@@ -1559,6 +1941,7 @@ const CrewReports = () => {
                             />
                           </div>
                           <div className="space-y-2">
+                            <p className="text-xs font-semibold text-slate-700">MLC Compliance Officer (HR Review)</p>
                             <input
                               type="text"
                               placeholder="MLC Compliance Officer Name & Date"
@@ -1576,6 +1959,9 @@ const CrewReports = () => {
                             />
                           </div>
                         </div>
+                        <p className="text-[11px] text-slate-500">
+                          Crew member signature confirms receipt of appraisal and does not necessarily indicate agreement. Submit completed form to MLC Compliance Officer within 7 days.
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1633,116 +2019,152 @@ const CrewReports = () => {
                     >
                       <h4 className="text-sm font-semibold text-slate-900">Part A - Basic Report Details</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          placeholder="Report Reference No. (Auto)"
-                          value={formData.reportReferenceNo}
-                          readOnly
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="datetime-local"
-                          value={formData.dateTimeOfReport}
-                          onChange={(e) => setFormData({ ...formData, dateTimeOfReport: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Reported By (Name)"
-                          value={formData.reportedByName}
-                          onChange={(e) => setFormData({ ...formData, reportedByName: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Rank / Position"
-                          value={formData.reportedByRank}
-                          onChange={(e) => setFormData({ ...formData, reportedByRank: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="datetime-local"
-                          value={formData.incidentDateTime}
-                          onChange={(e) => setFormData({ ...formData, incidentDateTime: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Location on Vessel"
-                          value={formData.locationOnVessel}
-                          onChange={(e) => setFormData({ ...formData, locationOnVessel: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Vessel Name"
-                          value={formData.vesselName}
-                          onChange={(e) => setFormData({ ...formData, vesselName: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="IMO Number"
-                          value={formData.imoNumber}
-                          onChange={(e) => setFormData({ ...formData, imoNumber: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Flag State"
-                          value={formData.flagState}
-                          onChange={(e) => setFormData({ ...formData, flagState: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Position at Time (Lat/Long)"
-                          value={formData.positionAtIncident}
-                          onChange={(e) => setFormData({ ...formData, positionAtIncident: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Port / Sea Area"
-                          value={formData.portSeaArea}
-                          onChange={(e) => setFormData({ ...formData, portSeaArea: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Weather Conditions"
-                          value={formData.weatherConditions}
-                          onChange={(e) => setFormData({ ...formData, weatherConditions: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Sea State"
-                          value={formData.seaState}
-                          onChange={(e) => setFormData({ ...formData, seaState: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Visibility"
-                          value={formData.visibility}
-                          onChange={(e) => setFormData({ ...formData, visibility: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Vessel Speed at Time"
-                          value={formData.vesselSpeed}
-                          onChange={(e) => setFormData({ ...formData, vesselSpeed: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Vessel Activity at Time"
-                          value={formData.vesselActivity}
-                          onChange={(e) => setFormData({ ...formData, vesselActivity: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Report Reference No.</label>
+                          <input
+                            type="text"
+                            value={formData.reportReferenceNo}
+                            readOnly
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Date & Time of Report</label>
+                          <input
+                            type="datetime-local"
+                            value={formData.dateTimeOfReport}
+                            onChange={(e) => setFormData({ ...formData, dateTimeOfReport: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Reported By (Name)</label>
+                          <input
+                            type="text"
+                            value={formData.reportedByName}
+                            onChange={(e) => setFormData({ ...formData, reportedByName: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Rank / Position</label>
+                          <input
+                            type="text"
+                            value={formData.reportedByRank}
+                            onChange={(e) => setFormData({ ...formData, reportedByRank: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Date & Time of Incident</label>
+                          <input
+                            type="datetime-local"
+                            value={formData.incidentDateTime}
+                            onChange={(e) => setFormData({ ...formData, incidentDateTime: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Location on Vessel</label>
+                          <input
+                            type="text"
+                            value={formData.locationOnVessel}
+                            onChange={(e) => setFormData({ ...formData, locationOnVessel: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Vessel Name</label>
+                          <input
+                            type="text"
+                            value={formData.vesselName}
+                            onChange={(e) => setFormData({ ...formData, vesselName: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">IMO Number</label>
+                          <input
+                            type="text"
+                            value={formData.imoNumber}
+                            onChange={(e) => setFormData({ ...formData, imoNumber: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Flag State</label>
+                          <input
+                            type="text"
+                            value={formData.flagState}
+                            onChange={(e) => setFormData({ ...formData, flagState: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">
+                            Position at Time of Incident (Lat/Long)
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.positionAtIncident}
+                            onChange={(e) => setFormData({ ...formData, positionAtIncident: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Port / Sea Area</label>
+                          <input
+                            type="text"
+                            value={formData.portSeaArea}
+                            onChange={(e) => setFormData({ ...formData, portSeaArea: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Weather Conditions at Time</label>
+                          <input
+                            type="text"
+                            value={formData.weatherConditions}
+                            onChange={(e) => setFormData({ ...formData, weatherConditions: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Sea State</label>
+                          <input
+                            type="text"
+                            value={formData.seaState}
+                            onChange={(e) => setFormData({ ...formData, seaState: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Visibility</label>
+                          <input
+                            type="text"
+                            value={formData.visibility}
+                            onChange={(e) => setFormData({ ...formData, visibility: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Vessel Speed at Time</label>
+                          <input
+                            type="text"
+                            value={formData.vesselSpeed}
+                            onChange={(e) => setFormData({ ...formData, vesselSpeed: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Vessel Activity at Time</label>
+                          <input
+                            type="text"
+                            value={formData.vesselActivity}
+                            onChange={(e) => setFormData({ ...formData, vesselActivity: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -1816,9 +2238,90 @@ const CrewReports = () => {
                       }}
                       className="report-section-card border rounded-lg p-4 space-y-3"
                     >
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        Part C & D - Persons Involved and Injury Details
-                      </h4>
+                      <h4 className="text-sm font-semibold text-slate-900">Part C — Persons Involved</h4>
+                      <div className="rounded-lg border border-slate-200 overflow-hidden">
+                        <div className="overflow-x-auto">
+                          <table className="min-w-[980px] w-full text-xs">
+                            <thead className="bg-slate-100 text-slate-700">
+                              <tr>
+                                <th className="px-2 py-2 text-left font-semibold">Full Name</th>
+                                <th className="px-2 py-2 text-left font-semibold">Rank / Role</th>
+                                <th className="px-2 py-2 text-left font-semibold">Nationality</th>
+                                <th className="px-2 py-2 text-left font-semibold">Age</th>
+                                <th className="px-2 py-2 text-left font-semibold">Role in Incident</th>
+                                <th className="px-2 py-2 text-left font-semibold">Nature of Injury</th>
+                                <th className="px-2 py-2 text-left font-semibold">First Aid Given</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {personsRows.map((row, idx) => (
+                                <tr key={`person-row-${idx}`} className="border-t border-slate-200">
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.fullName}
+                                      onChange={(e) => updatePersonsRow(idx, 'fullName', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.rankRole}
+                                      onChange={(e) => updatePersonsRow(idx, 'rankRole', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.nationality}
+                                      onChange={(e) => updatePersonsRow(idx, 'nationality', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={row.age}
+                                      onChange={(e) => updatePersonsRow(idx, 'age', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.roleInIncident}
+                                      onChange={(e) => updatePersonsRow(idx, 'roleInIncident', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.natureOfInjury}
+                                      onChange={(e) => updatePersonsRow(idx, 'natureOfInjury', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <select
+                                      value={row.firstAidGiven}
+                                      onChange={(e) => updatePersonsRow(idx, 'firstAidGiven', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"
+                                    >
+                                      <option value="">Select</option>
+                                      <option value="Yes">Yes</option>
+                                      <option value="No">No</option>
+                                    </select>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-700 mb-1">
                           {reportType === 'Incident' ? 'Crew Involved *' : 'Affected Crew *'}
@@ -1828,17 +2331,111 @@ const CrewReports = () => {
                           value={formData.crewNamesText}
                           onChange={(e) => setFormData({ ...formData, crewNamesText: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                          placeholder="Enter crew name(s), e.g. Rajesh Gupta, Manoj Kumar"
+                          placeholder="Enter crew name(s)"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Bas naam type karo, simple text field</p>
                       </div>
-                      <textarea
-                        value={formData.witnessStatements}
-                        onChange={(e) => setFormData({ ...formData, witnessStatements: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="3"
-                        placeholder="Names, roles, injuries, first-aid details, witness summaries..."
-                      />
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-2">Part D — Injury Details (if applicable)</h4>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-700 mb-2">Nature of Injury</p>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          {INJURY_NATURE_OPTIONS.map((option) => (
+                            <label key={option} className="text-xs text-slate-700 flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={formData.injuryNature.includes(option)}
+                                onChange={() => handleMultiCheckbox('injuryNature', option)}
+                              />
+                              <span>{option}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {formData.injuryNature.includes('Other') && (
+                          <input
+                            type="text"
+                            value={formData.injuryNatureOther}
+                            onChange={(e) => setFormData({ ...formData, injuryNatureOther: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-2"
+                            placeholder="Other injury nature"
+                          />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-700 mb-2">Body Part Affected</p>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          {BODY_PART_OPTIONS.map((option) => (
+                            <label key={option} className="text-xs text-slate-700 flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={formData.bodyPartAffected.includes(option)}
+                                onChange={() => handleMultiCheckbox('bodyPartAffected', option)}
+                              />
+                              <span>{option}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {formData.bodyPartAffected.includes('Other') && (
+                          <input
+                            type="text"
+                            value={formData.bodyPartOther}
+                            onChange={(e) => setFormData({ ...formData, bodyPartOther: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-2"
+                            placeholder="Other body part"
+                          />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-700 mb-2">Treatment Provided</p>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          {TREATMENT_OPTIONS.map((option) => (
+                            <label key={option} className="text-xs text-slate-700 flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={formData.treatmentProvided.includes(option)}
+                                onChange={() => handleMultiCheckbox('treatmentProvided', option)}
+                              />
+                              <span>{option}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          placeholder="Medic / Doctor Name"
+                          value={formData.medicDoctorName}
+                          onChange={(e) => setFormData({ ...formData, medicDoctorName: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Hospital / Medical Facility"
+                          value={formData.hospitalMedicalFacility}
+                          onChange={(e) =>
+                            setFormData({ ...formData, hospitalMedicalFacility: e.target.value })
+                          }
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Return to Work Expected"
+                          value={formData.returnToWorkExpected}
+                          onChange={(e) => setFormData({ ...formData, returnToWorkExpected: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                        />
+                        <select
+                          value={formData.fitToContinueDuties}
+                          onChange={(e) => setFormData({ ...formData, fitToContinueDuties: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                        >
+                          <option value="">Fit to Continue Duties</option>
+                          <option value="Yes">Yes</option>
+                          <option value="No — Restricted Duties">No — Restricted Duties</option>
+                          <option value="No — Requires Repatriation / Medivac">
+                            No — Requires Repatriation / Medivac
+                          </option>
+                        </select>
+                      </div>
                     </div>
 
                     <div
@@ -1847,81 +2444,86 @@ const CrewReports = () => {
                       }}
                       className="report-section-card border rounded-lg p-4 space-y-3"
                     >
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        Part E, F & G - Description, Causes and Root Cause (5 Whys)
-                      </h4>
-                      <textarea
-                        value={formData.detailedDescription}
-                        onChange={(e) => setFormData({ ...formData, detailedDescription: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="4"
-                        placeholder="Detailed chronological incident description..."
-                      />
-                      <textarea
-                        value={formData.unsafeActs}
-                        onChange={(e) => setFormData({ ...formData, unsafeActs: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Unsafe acts (tick-list notes / details)"
-                      />
-                      <textarea
-                        value={formData.unsafeConditions}
-                        onChange={(e) => setFormData({ ...formData, unsafeConditions: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Unsafe conditions (tick-list notes / details)"
-                      />
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          placeholder="Why 1"
-                          value={formData.why1}
-                          onChange={(e) => setFormData({ ...formData, why1: e.target.value })}
+                      <h4 className="text-sm font-semibold text-slate-900">Part E — Detailed Description of Incident</h4>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Describe exactly what happened (chronological order)
+                        </label>
+                        <textarea
+                          value={formData.detailedDescription}
+                          onChange={(e) => setFormData({ ...formData, detailedDescription: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Why 2"
-                          value={formData.why2}
-                          onChange={(e) => setFormData({ ...formData, why2: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Why 3"
-                          value={formData.why3}
-                          onChange={(e) => setFormData({ ...formData, why3: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Why 4"
-                          value={formData.why4}
-                          onChange={(e) => setFormData({ ...formData, why4: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Why 5"
-                          value={formData.why5}
-                          onChange={(e) => setFormData({ ...formData, why5: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Root Cause"
-                          value={formData.rootCause}
-                          onChange={(e) => setFormData({ ...formData, rootCause: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="4"
+                          placeholder="Describe exactly what happened in chronological order..."
                         />
                       </div>
-                      <textarea
-                        value={formData.contributingFactors}
-                        onChange={(e) => setFormData({ ...formData, contributingFactors: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Contributing factors..."
-                      />
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-1">Part F — Immediate Causes</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="border border-slate-200 rounded-lg p-3 space-y-2">
+                          <p className="text-xs font-semibold text-slate-700">Unsafe Acts (tick all that apply)</p>
+                          {UNSAFE_ACT_OPTIONS.map((option) => (
+                            <label key={option} className="flex items-center gap-2 text-xs text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={formData.unsafeActsChecklist.includes(option)}
+                                onChange={() => handleMultiCheckbox('unsafeActsChecklist', option)}
+                              />
+                              {option}
+                            </label>
+                          ))}
+                          <textarea
+                            value={formData.unsafeActs}
+                            onChange={(e) => setFormData({ ...formData, unsafeActs: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            rows="2"
+                            placeholder="Unsafe acts notes / other details"
+                          />
+                        </div>
+                        <div className="border border-slate-200 rounded-lg p-3 space-y-2">
+                          <p className="text-xs font-semibold text-slate-700">Unsafe Conditions (tick all that apply)</p>
+                          {UNSAFE_CONDITION_OPTIONS.map((option) => (
+                            <label key={option} className="flex items-center gap-2 text-xs text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={formData.unsafeConditionsChecklist.includes(option)}
+                                onChange={() => handleMultiCheckbox('unsafeConditionsChecklist', option)}
+                              />
+                              {option}
+                            </label>
+                          ))}
+                          <textarea
+                            value={formData.unsafeConditions}
+                            onChange={(e) => setFormData({ ...formData, unsafeConditions: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                            rows="2"
+                            placeholder="Unsafe conditions notes / other details"
+                          />
+                        </div>
+                      </div>
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-1">Part G — Root Cause Analysis (5-Whys)</h4>
+                      <div className="rounded-lg border border-slate-200 overflow-hidden">
+                        {[
+                          ['Why 1', formData.why1, 'why1', 'bg-[#1f3f77]'],
+                          ['Why 2', formData.why2, 'why2', 'bg-[#2f5d9b]'],
+                          ['Why 3', formData.why3, 'why3', 'bg-[#1f3f77]'],
+                          ['Why 4', formData.why4, 'why4', 'bg-[#2f5d9b]'],
+                          ['Why 5', formData.why5, 'why5', 'bg-[#1f3f77]'],
+                          ['ROOT CAUSE', formData.rootCause, 'rootCause', 'bg-[#c8372a]'],
+                          ['Contributing Factors', formData.contributingFactors, 'contributingFactors', 'bg-[#e67e22]']
+                        ].map(([label, value, key, color]) => (
+                          <div key={key} className="grid grid-cols-1 md:grid-cols-[220px_1fr] border-b border-slate-200 last:border-b-0">
+                            <div className={`${color} px-3 py-2 text-white text-sm font-semibold`}>{label}</div>
+                            <input
+                              type="text"
+                              value={value}
+                              onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                              className="w-full px-3 py-2 text-sm focus:outline-none"
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
                     <div
@@ -1930,74 +2532,403 @@ const CrewReports = () => {
                       }}
                       className="report-section-card border rounded-lg p-4 space-y-3"
                     >
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        Part H to L - Actions, Evidence, Notifications and Sign-off
-                      </h4>
-                      <textarea
-                        value={formData.correctiveActions}
-                        onChange={(e) => setFormData({ ...formData, correctiveActions: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="3"
-                        placeholder="Corrective & preventive actions, responsible person and due dates..."
-                      />
-                      <textarea
-                        value={formData.evidenceSummary}
-                        onChange={(e) => setFormData({ ...formData, evidenceSummary: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Photographs, video, evidence storage reference..."
-                      />
-                      <textarea
-                        value={formData.notificationLog}
-                        onChange={(e) => setFormData({ ...formData, notificationLog: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Notification log (Master, DPA, Flag, P&I, Class etc.)"
-                      />
-                      <textarea
-                        value={formData.mastersSummary}
-                        onChange={(e) => setFormData({ ...formData, mastersSummary: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Master summary/comments..."
-                      />
-                      <textarea
-                        value={formData.lessonsLearned}
-                        onChange={(e) => setFormData({ ...formData, lessonsLearned: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Lessons learned..."
-                      />
-                      <textarea
-                        value={formData.immediateActionsTaken}
-                        onChange={(e) => setFormData({ ...formData, immediateActionsTaken: e.target.value })}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        rows="2"
-                        placeholder="Actions taken immediately..."
-                      />
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <h4 className="text-sm font-semibold text-slate-900">Part H — Corrective & Preventive Actions</h4>
+                      <div className="rounded-lg border border-slate-200 overflow-hidden">
+                        <div className="overflow-x-auto">
+                          <table className="min-w-[940px] w-full text-xs">
+                            <thead className="bg-slate-100 text-slate-700">
+                              <tr>
+                                <th className="px-2 py-2 text-left font-semibold">Action Required</th>
+                                <th className="px-2 py-2 text-left font-semibold">Type</th>
+                                <th className="px-2 py-2 text-left font-semibold">Responsible Person</th>
+                                <th className="px-2 py-2 text-left font-semibold">Due Date</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {correctiveRows.map((row, idx) => (
+                                <tr key={`corrective-row-${idx}`} className="border-t border-slate-200">
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.actionRequired}
+                                      onChange={(e) =>
+                                        updateCorrectiveRow(idx, 'actionRequired', e.target.value)
+                                      }
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <div className="flex items-center gap-3 text-xs text-slate-700">
+                                      <label className="inline-flex items-center gap-1.5">
+                                        <input
+                                          type="checkbox"
+                                          checked={row.typeCorrective}
+                                          onChange={(e) =>
+                                            updateCorrectiveRow(idx, 'typeCorrective', e.target.checked)
+                                          }
+                                        />
+                                        <span>Corrective</span>
+                                      </label>
+                                      <label className="inline-flex items-center gap-1.5">
+                                        <input
+                                          type="checkbox"
+                                          checked={row.typePreventive}
+                                          onChange={(e) =>
+                                            updateCorrectiveRow(idx, 'typePreventive', e.target.checked)
+                                          }
+                                        />
+                                        <span>Preventive</span>
+                                      </label>
+                                    </div>
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.responsiblePerson}
+                                      onChange={(e) =>
+                                        updateCorrectiveRow(idx, 'responsiblePerson', e.target.value)
+                                      }
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="date"
+                                      value={row.dueDate}
+                                      onChange={(e) => updateCorrectiveRow(idx, 'dueDate', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Additional Corrective/Preventive Notes</label>
+                        <textarea
+                          value={formData.correctiveActions}
+                          onChange={(e) => setFormData({ ...formData, correctiveActions: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="3"
+                          placeholder="Additional corrective & preventive actions notes..."
+                        />
+                      </div>
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-2">Part I — Witness Statements</h4>
+                      <div className="rounded-lg border border-slate-200 overflow-hidden">
+                        <div className="overflow-x-auto">
+                          <table className="min-w-[900px] w-full text-xs">
+                            <thead className="bg-slate-100 text-slate-700">
+                              <tr>
+                                <th className="px-2 py-2 text-left font-semibold">Witness Name</th>
+                                <th className="px-2 py-2 text-left font-semibold">Rank / Position</th>
+                                <th className="px-2 py-2 text-left font-semibold">Statement Summary</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {witnessRows.map((row, idx) => (
+                                <tr key={`witness-row-${idx}`} className="border-t border-slate-200">
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.witnessName}
+                                      onChange={(e) => updateWitnessRow(idx, 'witnessName', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.rankPosition}
+                                      onChange={(e) => updateWitnessRow(idx, 'rankPosition', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.statementSummary}
+                                      onChange={(e) =>
+                                        updateWitnessRow(idx, 'statementSummary', e.target.value)
+                                      }
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Additional Witness Notes</label>
+                        <textarea
+                          value={formData.witnessStatements}
+                          onChange={(e) => setFormData({ ...formData, witnessStatements: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Additional witness notes"
+                        />
+                      </div>
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-2">Part J — Photographs & Evidence</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Photographs Taken (Yes / No)</label>
+                          <input
+                            type="text"
+                            value={formData.photographsTaken}
+                            onChange={(e) => setFormData({ ...formData, photographsTaken: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Number of Photographs</label>
+                          <input
+                            type="text"
+                            value={formData.numberOfPhotographs}
+                            onChange={(e) =>
+                              setFormData({ ...formData, numberOfPhotographs: e.target.value })
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Video Footage Available (Yes / No)</label>
+                          <input
+                            type="text"
+                            value={formData.videoFootageAvailable}
+                            onChange={(e) =>
+                              setFormData({ ...formData, videoFootageAvailable: e.target.value })
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Stored Location / Reference</label>
+                          <input
+                            type="text"
+                            value={formData.storedLocationReference}
+                            onChange={(e) =>
+                              setFormData({ ...formData, storedLocationReference: e.target.value })
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Physical Evidence Collected</label>
+                          <input
+                            type="text"
+                            value={formData.physicalEvidenceCollected}
+                            onChange={(e) =>
+                              setFormData({ ...formData, physicalEvidenceCollected: e.target.value })
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Evidence Stored / Secured By</label>
+                          <input
+                            type="text"
+                            value={formData.evidenceStoredBy}
+                            onChange={(e) => setFormData({ ...formData, evidenceStoredBy: e.target.value })}
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Other Documentation Attached</label>
+                        <textarea
+                          value={formData.otherDocumentationAttached}
+                          onChange={(e) =>
+                            setFormData({ ...formData, otherDocumentationAttached: e.target.value })
+                          }
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Other documentation attached"
+                        />
+                      </div>
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-2">Part K — Notification Log</h4>
+                      <div className="rounded-lg border border-slate-200 overflow-hidden">
+                        <div className="overflow-x-auto">
+                          <table className="min-w-[980px] w-full text-xs">
+                            <thead className="bg-slate-100 text-slate-700">
+                              <tr>
+                                <th className="px-2 py-2 text-left font-semibold">Party Notified</th>
+                                <th className="px-2 py-2 text-left font-semibold">Person Notified (Name)</th>
+                                <th className="px-2 py-2 text-left font-semibold">Date & Time</th>
+                                <th className="px-2 py-2 text-left font-semibold">Method</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {notificationRows.map((row, idx) => (
+                                <tr key={`notification-row-${idx}`} className="border-t border-slate-200">
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.party}
+                                      readOnly
+                                      className="w-full border border-slate-200 bg-slate-50 rounded px-2 py-1.5 text-slate-700"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.personNotified}
+                                      onChange={(e) =>
+                                        updateNotificationRow(idx, 'personNotified', e.target.value)
+                                      }
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="datetime-local"
+                                      value={row.dateTime}
+                                      onChange={(e) => updateNotificationRow(idx, 'dateTime', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                  <td className="p-1.5">
+                                    <input
+                                      type="text"
+                                      value={row.method}
+                                      onChange={(e) => updateNotificationRow(idx, 'method', e.target.value)}
+                                      className="w-full border border-slate-300 rounded px-2 py-1.5"
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Notification Summary</label>
+                        <textarea
+                          value={formData.notificationLog}
+                          onChange={(e) => setFormData({ ...formData, notificationLog: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Notification log (Master, DPA, Flag, P&I, Class etc.)"
+                        />
+                      </div>
+
+                      <h4 className="text-sm font-semibold text-slate-900 pt-2">Part L — Master&apos;s Review & Sign-off</h4>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Master&apos;s Summary / Comments</label>
+                        <textarea
+                          value={formData.mastersSummary}
+                          onChange={(e) => setFormData({ ...formData, mastersSummary: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Master summary/comments..."
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Lessons Learned</label>
+                        <textarea
+                          value={formData.lessonsLearned}
+                          onChange={(e) => setFormData({ ...formData, lessonsLearned: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Lessons learned..."
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700">Actions Taken Immediately</label>
+                        <textarea
+                          value={formData.immediateActionsTaken}
+                          onChange={(e) => setFormData({ ...formData, immediateActionsTaken: e.target.value })}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          rows="2"
+                          placeholder="Actions taken immediately..."
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <input
                           type="text"
-                          placeholder="Master Assessment"
-                          value={formData.mastersAssessment}
-                          onChange={(e) => setFormData({ ...formData, mastersAssessment: e.target.value })}
+                          placeholder="Flag State Report Reference (if applicable)"
+                          value={formData.flagStateReportReference}
+                          onChange={(e) =>
+                            setFormData({ ...formData, flagStateReportReference: e.target.value })
+                          }
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
                         />
                         <input
                           type="text"
-                          placeholder="Investigation Complete Status"
-                          value={formData.investigationComplete}
-                          onChange={(e) => setFormData({ ...formData, investigationComplete: e.target.value })}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Report Submitted to DPA"
-                          value={formData.reportSubmittedToDpa}
-                          onChange={(e) => setFormData({ ...formData, reportSubmittedToDpa: e.target.value })}
+                          placeholder="P&I Club Reference (if applicable)"
+                          value={formData.piClubReference}
+                          onChange={(e) => setFormData({ ...formData, piClubReference: e.target.value })}
                           className="w-full border border-gray-300 rounded-lg px-3 py-2"
                         />
                       </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="border border-slate-200 rounded-lg p-3">
+                          <p className="text-xs font-semibold text-slate-700 mb-2">Master&apos;s Assessment</p>
+                          {['Avoidable', 'Possibly Avoidable', 'Unavoidable', 'Under Investigation'].map((option) => (
+                            <label key={option} className="flex items-center gap-2 text-xs text-slate-700 mb-1">
+                              <input
+                                type="radio"
+                                name="mastersAssessment"
+                                value={option}
+                                checked={formData.mastersAssessment === option}
+                                onChange={(e) => setFormData({ ...formData, mastersAssessment: e.target.value })}
+                              />
+                              {option}
+                            </label>
+                          ))}
+                        </div>
+                        <div className="border border-slate-200 rounded-lg p-3">
+                          <p className="text-xs font-semibold text-slate-700 mb-2">Investigation Complete</p>
+                          {['Yes', 'No — Ongoing'].map((option) => (
+                            <label key={option} className="flex items-center gap-2 text-xs text-slate-700 mb-1">
+                              <input
+                                type="radio"
+                                name="investigationComplete"
+                                value={option}
+                                checked={formData.investigationComplete === option}
+                                onChange={(e) => setFormData({ ...formData, investigationComplete: e.target.value })}
+                              />
+                              {option}
+                            </label>
+                          ))}
+                        </div>
+                        <div className="border border-slate-200 rounded-lg p-3">
+                          <p className="text-xs font-semibold text-slate-700 mb-2">Report Submitted to DPA</p>
+                          {['Yes', 'No'].map((option) => (
+                            <label key={option} className="flex items-center gap-2 text-xs text-slate-700 mb-1">
+                              <input
+                                type="radio"
+                                name="reportSubmittedToDpa"
+                                value={option}
+                                checked={formData.reportSubmittedToDpa === option}
+                                onChange={(e) => setFormData({ ...formData, reportSubmittedToDpa: e.target.value })}
+                              />
+                              {option}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      {String(formData.reportSubmittedToDpa).toLowerCase().includes('no') && (
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700">Reason (if report not submitted to DPA)</label>
+                        <input
+                          type="text"
+                          value={formData.reportSubmittedToDpaReason}
+                          onChange={(e) =>
+                            setFormData({ ...formData, reportSubmittedToDpaReason: e.target.value })
+                          }
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                        />
+                        </div>
+                      )}
+                      <p className="text-[11px] text-slate-500">
+                        All corrective actions must be verified complete by DPA. Near-misses must be shared across fleet as safety learning alerts.
+                      </p>
                     </div>
 
                     <div
