@@ -349,7 +349,12 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                 return (
                   <button
                     key={item.id}
-                    onClick={(e) => handleNavigation(item.path, e)}
+                    onClick={(e) => {
+                      handleNavigation(item.path, e);
+                      if (item.id === 'equipment-tree') {
+                        setSidebarOpen(false);
+                      }
+                    }}
                     className="w-full flex items-center px-3 py-2 rounded-lg transition-colors"
                     style={active ? {
                       backgroundColor: 'rgba(59,130,246,0.25)',

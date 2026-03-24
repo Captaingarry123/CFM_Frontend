@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import VesselSidebar from '../components/VesselSidebar';
@@ -22,10 +22,11 @@ import VesselProfile from './vessel/VesselProfile';
 import WorkOrders from './maintenance/WorkOrders';
 import EngineLogs from './maintenance/EngineLogs';
 import IncidentReports from './maintenance/IncidentReports';
-import EquipmentTree from './maintenance/EquipmentTree';
 import MaintenanceScheduler from './maintenance/MaintenanceScheduler';
 import SpareParts from './maintenance/SpareParts';
 import ComplianceTracker from './maintenance/ComplianceTracker';
+
+const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
 
 const VesselDashboard = () => {
   const { user, logout } = useAuth();
@@ -119,7 +120,7 @@ const VesselDashboard = () => {
 
       {/* Main Content */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-300 ${
+        className={`flex min-h-0 flex-1 flex-col transition-all duration-300 ${
           sidebarOpen ? 'lg:ml-64' : 'lg:ml-16'
         }`}
         style={{
@@ -134,7 +135,7 @@ const VesselDashboard = () => {
         }}
       >
         <div
-          className="flex-1 overflow-y-auto vessel-content-scale"
+          className="flex-1 min-h-0 flex flex-col overflow-y-auto vessel-content-scale"
           style={{
             width: '100%',
             maxWidth: '100%',
@@ -165,7 +166,23 @@ const VesselDashboard = () => {
             <Route path="moms/incident-reports" element={<IncidentReports />} />
 
             {/* PMS Routes */}
-            <Route path="pms/equipment-tree" element={<EquipmentTree />} />
+            <Route path="pms/equipment" element={<Navigate to="/vessel/pms/equipment-tree" replace />} />
+            <Route
+              path="pms/equipment-tree"
+              element={
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                  <Suspense
+                    fallback={
+                      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
+                        Loading equipment tree…
+                      </div>
+                    }
+                  >
+                    <VesselEquipmentPMS />
+                  </Suspense>
+                </div>
+              }
+            />
             <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
             <Route path="pms/spare-parts" element={<SpareParts />} />
             <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />

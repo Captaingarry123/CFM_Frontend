@@ -59,6 +59,7 @@ const StaffMonitor = lazy(() => import('./pages/StaffMonitor'));
 const StaffVesselOutboundData = lazy(() => import('./pages/StaffVesselOutboundData'));
 const VesselLogin = lazy(() => import('./pages/VesselLogin'));
 const VesselDashboard = lazy(() => import('./pages/VesselDashboard'));
+const VesselEquipmentPMSStandalone = lazy(() => import('./pages/vessel/VesselEquipmentPMSStandalone'));
 const VesselLocations = lazy(() => import('./pages/VesselLocations'));
 const PayrollDashboard = lazy(() => import('./modules/payroll/pages/PayrollDashboard'));
 const EmployeePayrollProfiles = lazy(() => import('./modules/payroll/pages/EmployeePayrollProfiles'));
@@ -358,6 +359,18 @@ function App() {
                         <ClientRoutes />
                       </SidebarProvider>
                     </NotificationProvider>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Vessel: equipment tree full viewport (no sidebar) — must be before /vessel/* */}
+              <Route
+                path="/vessel/pms/equipment-tree/standalone"
+                element={
+                  <ProtectedRoute userType="vessel">
+                    <SidebarProvider type="vessel">
+                      <VesselEquipmentPMSStandalone />
+                    </SidebarProvider>
                   </ProtectedRoute>
                 }
               />

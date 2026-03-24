@@ -1,0 +1,2053 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Bell, ScrollText } from 'lucide-react';
+import {
+  SFI,
+  SFI_VT,
+  SEC_FORMS,
+  SUBGROUP_FORMS,
+  SEC_NAMES,
+  LVL_NAMES
+} from '../../data/vesselPmsEquipmentData';
+import './VesselEquipmentPMS.css';
+
+/**
+ * `false` = top bar, breadcrumb, and the whole two-column layout (search, filters, tree, detail) are inert.
+ * Set to `true` for normal use; use together with `VESSEL_PMS_TREE_AREA_INTERACTIVE` to lock only the tree.
+ */
+const VESSEL_PMS_INTERACTIONS_ENABLED = true;
+
+/**
+ * `false` = the equipment list/tree below “Vessel Type” does not respond (no expand/collapse, no row clicks);
+ * the right-hand detail “page” cannot be opened by choosing 201, 202, HULL, etc.
+ * Set to `true` when you want tree selection and detail panel again.
+ */
+const VESSEL_PMS_TREE_AREA_INTERACTIVE = true;
+const TOPBAR_ACTIONS_ENABLED = false;
+const CLICKABLE_UP_TO_COMPONENT_CODE = '234.020';
+const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = false;
+
+const STATUS_PRIORITY = { over: 'Critical', urgent: 'High', due: 'Medium', good: 'Low', none: 'Low' };
+const STATUS_DOT = { over: 'critical', urgent: 'urgent', due: 'warning', good: 'info', none: 'info' };
+
+function fieldKey(label) {
+  return label.toLowerCase().replace(/[^a-z0-9]/g, '_');
+}
+
+function getForm(item) {
+  if (!item) return null;
+  const c = item.c;
+  const sg = c.length >= 3 ? c.substring(0, 3) : c;
+  if (SUBGROUP_FORMS[sg]) return SUBGROUP_FORMS[sg];
+  if (SUBGROUP_FORMS[c]) return SUBGROUP_FORMS[c];
+  const major = c.length >= 2 ? c.substring(0, 2) : c;
+  if (SEC_FORMS[major]) return SEC_FORMS[major];
+  if (SEC_FORMS[c[0]]) return SEC_FORMS[c[0]];
+  return null;
+}
+
+function calcStatus(d) {
+  if (!d) return 'none';
+  if (!d.lastService && !d.runningHours) return 'none';
+  if (d.intervalType === 'days' && d.intervalVal && d.lastService) {
+    const n = new Date(d.lastService);
+    n.setDate(n.getDate() + parseInt(d.intervalVal, 10));
+    const diff = Math.round((n - new Date()) / 86400000);
+    if (diff < 0) return 'over';
+    if (diff <= 7) return 'urgent';
+    if (diff <= 30) return 'due';
+    return 'good';
+  }
+  if ((d.intervalType === 'hours' || d.intervalType === 'both') && d.intervalVal && d.lastSvcHrs && d.runningHours) {
+    const rem = parseInt(d.lastSvcHrs, 10) + parseInt(d.intervalVal, 10) - parseInt(d.runningHours, 10);
+    if (rem < 0) return 'over';
+    if (rem <= 50) return 'urgent';
+    if (rem <= 100) return 'due';
+    return 'good';
+  }
+  return d.runningHours || d.lastService ? 'good' : 'none';
+}
+
+function getParChain(code, all) {
+  const chain = [];
+  let cur = code;
+  for (let i = 0; i < 5; i++) {
+    const it = all.find((x) => x.c === cur);
+    if (!it || !it.p) break;
+    const par = all.find((x) => x.c === it.p);
+    if (par) {
+      chain.unshift(par.n);
+      cur = par.c;
+    } else break;
+  }
+  return chain;
+}
+
+function buildServiceAlertMsg(name, d) {
+  if (d.status === 'over') {
+    if (d.intervalType === 'days' && d.lastService && d.intervalVal) {
+      const due = new Date(d.lastService);
+      due.setDate(due.getDate() + parseInt(d.intervalVal, 10));
+      const days = Math.abs(Math.round((new Date() - due) / 86400000));
+      return `${name} service overdue by ${days} day${days !== 1 ? 's' : ''}`;
+    }
+    if (d.runningHours && d.lastSvcHrs && d.intervalVal) {
+      const over = parseInt(d.runningHours, 10) - (parseInt(d.lastSvcHrs, 10) + parseInt(d.intervalVal, 10));
+      return `${name} overdue by ${over.toLocaleString()} running hours`;
+    }
+    return `${name} service is overdue`;
+  }
+  if (d.status === 'urgent') return `${name} service due very soon — action required`;
+  if (d.status === 'due') return `${name} service due soon — schedule maintenance`;
+  return `${name} — review required`;
+}
+
+function buildInitialEqData() {
+  const eq = {};
+  const assign = (code, o) => {
+    eq[code] = { ...(eq[code] || {}), ...o };
+  };
+  assign('601', {
+    runningHours: 15400,
+    intervalType: 'hours',
+    intervalVal: '500',
+    lastService: '2026-01-10',
+    lastSvcHrs: '14800',
+    serviceHistory: [
+      { date: '2026-01-10', hrs: 14800, type: 'Routine Inspection', by: 'Ch. Engineer', notes: 'Vibration slightly elevated on no.3 cylinder' },
+      { date: '2025-10-05', hrs: 14300, type: 'Scheduled Maintenance', by: 'Ch. Engineer', notes: 'Normal — vibration observed on no.3 cylinder' },
+      { date: '2025-07-01', hrs: 13800, type: 'Repair', by: 'Superintendent', notes: 'Fuel injector replaced' },
+      { date: '2025-03-15', hrs: 13200, type: 'Repair', by: 'Ch. Engineer', notes: 'Fuel injector worn — replaced' }
+    ]
+  });
+  assign('641', {
+    runningHours: 15400,
+    intervalType: 'days',
+    intervalVal: '90',
+    lastService: '2025-12-25',
+    lastSvcHrs: '14200',
+    serviceHistory: [{ date: '2025-12-25', hrs: 14200, type: 'Routine Inspection', by: '2nd Engineer', notes: 'Normal' }]
+  });
+  assign('511', {
+    runningHours: 5200,
+    intervalType: 'days',
+    intervalVal: '90',
+    lastService: '2025-12-20',
+    lastSvcHrs: '5100',
+    extraFields: { certificate_expiry: '2026-04-10' }
+  });
+  assign('512', {
+    runningHours: 0,
+    intervalType: 'days',
+    intervalVal: '365',
+    lastService: '2025-03-22',
+    extraFields: { expiry_date: '2026-04-05' }
+  });
+  Object.keys(eq).forEach((c) => {
+    if (eq[c]) eq[c].status = calcStatus(eq[c]);
+  });
+  return eq;
+}
+
+function computeDefaultExpanded(filtered) {
+  const s = new Set();
+  const byCode = Object.fromEntries(filtered.map((i) => [i.c, i]));
+  const roots = filtered.filter((i) => !i.p || !byCode[i.p]);
+  const walk = (nodes, depth) => {
+    nodes.forEach((item) => {
+      const kids = filtered.filter((i) => i.p === item.c);
+      if (kids.length && depth < 2) {
+        s.add(item.c);
+        walk(kids, depth + 1);
+      }
+    });
+  };
+  walk(roots, 0);
+  return s;
+}
+
+function SectionFormCard({ form, ed }) {
+  if (!form) return null;
+  const colorMap = {
+    purple: { bg: 'var(--purple-bg)', tc: 'var(--purple)' },
+    blue: { bg: 'var(--blue-bg)', tc: 'var(--blue)' },
+    teal: { bg: 'var(--teal-bg)', tc: 'var(--teal)' },
+    amber: { bg: 'var(--amber-bg)', tc: 'var(--amber)' },
+    green: { bg: 'var(--green-bg)', tc: 'var(--green)' },
+    red: { bg: 'var(--red-bg)', tc: 'var(--red)' },
+    orange: { bg: 'var(--orange-bg)', tc: 'var(--orange)' }
+  };
+  const { bg, tc } = colorMap[form.color] || colorMap.teal;
+  const fields = form.fields || [];
+  const rows = [];
+  for (let i = 0; i < fields.length; i += 2) {
+    rows.push([fields[i], fields[i + 1]]);
+  }
+  return (
+    <div className="card">
+      <div className="card-hdr" style={{ background: bg }}>
+        <div className="card-title" style={{ color: tc }}>
+          {form.icon} {form.title}
+        </div>
+      </div>
+      <div className="card-body">
+        {rows.map(([f, f2], idx) => (
+          <div key={idx} className="fg2" style={{ marginBottom: 10 }}>
+            {f && (
+              <div className="fi">
+                <div className="fi-lbl">
+                  {f.l}
+                  {f.r ? <span style={{ color: 'var(--red)' }}> ★</span> : null}
+                </div>
+                <div className="fi-val">{(ed?.extraFields && ed.extraFields[fieldKey(f.l)]) || '—'}</div>
+              </div>
+            )}
+            {f2 ? (
+              <div className="fi">
+                <div className="fi-lbl">
+                  {f2.l}
+                  {f2.r ? <span style={{ color: 'var(--red)' }}> ★</span> : null}
+                </div>
+                <div className="fi-val">{(ed?.extraFields && ed.extraFields[fieldKey(f2.l)]) || '—'}</div>
+              </div>
+            ) : (
+              <div />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const formPanelClass = {
+  purple: 'purple',
+  blue: 'blue',
+  teal: 'teal',
+  amber: 'amber',
+  green: 'green',
+  red: 'red',
+  orange: 'amber'
+};
+
+function ModalSectionFields({ form, extraFields, setExtraFields }) {
+  if (!form) return null;
+  const cls = formPanelClass[form.color] || 'teal';
+  const fields = form.fields || [];
+  const rows = [];
+  for (let i = 0; i < fields.length; i += 2) {
+    rows.push([fields[i], fields[i + 1]]);
+  }
+  const setField = (key, v) => {
+    setExtraFields((prev) => ({ ...prev, [key]: v }));
+  };
+  return (
+    <div className={`form-panel ${cls}`}>
+      <div className="form-panel-title">
+        {form.icon} {form.title}
+      </div>
+      {rows.map(([f, f2], idx) => (
+        <div key={idx} className="frow" style={{ marginBottom: 10 }}>
+          {f && (
+            <div className="fg" style={{ marginBottom: 0 }}>
+              <div className="fl">
+                {f.l}
+                {f.r ? <span className="req">★</span> : null}
+              </div>
+              {f.t === 'select' ? (
+                <select
+                  className="fi-sel"
+                  value={extraFields[fieldKey(f.l)] || ''}
+                  onChange={(e) => setField(fieldKey(f.l), e.target.value)}
+                >
+                  {(f.opts || []).map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="fi-inp"
+                  type={f.t === 'date' ? 'date' : f.t === 'number' ? 'number' : 'text'}
+                  placeholder={f.p || ''}
+                  value={extraFields[fieldKey(f.l)] || ''}
+                  onChange={(e) => setField(fieldKey(f.l), e.target.value)}
+                  min={f.t === 'number' ? 0 : undefined}
+                />
+              )}
+            </div>
+          )}
+          {f2 ? (
+            <div className="fg" style={{ marginBottom: 0 }}>
+              <div className="fl">
+                {f2.l}
+                {f2.r ? <span className="req">★</span> : null}
+              </div>
+              {f2.t === 'select' ? (
+                <select
+                  className="fi-sel"
+                  value={extraFields[fieldKey(f2.l)] || ''}
+                  onChange={(e) => setField(fieldKey(f2.l), e.target.value)}
+                >
+                  {(f2.opts || []).map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="fi-inp"
+                  type={f2.t === 'date' ? 'date' : f2.t === 'number' ? 'number' : 'text'}
+                  placeholder={f2.p || ''}
+                  value={extraFields[fieldKey(f2.l)] || ''}
+                  onChange={(e) => setField(fieldKey(f2.l), e.target.value)}
+                  min={f2.t === 'number' ? 0 : undefined}
+                />
+              )}
+            </div>
+          ) : (
+            <div />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TreeRows({
+  item,
+  all,
+  depth,
+  selectedCode,
+  onSelect,
+  eqData,
+  expandedCodes,
+  toggleExpanded,
+  searchMode,
+  clickableCodes
+}) {
+  const ed = eqData[item.c] || {};
+  const st = ed.status || 'none';
+  const isVT = item.vt && item.vt !== '';
+  const kids = all.filter((i) => i.p === item.c);
+  const hasKids = kids.length > 0;
+  const isOpen = searchMode ? true : expandedCodes.has(item.c);
+  const sc = item.c[0];
+  const rowTint =
+    item.l <= 2 && ['1', '2', '6', '7', '8'].includes(sc) ? ` s${sc}-row` : '';
+  const isClickable = clickableCodes.has(item.c);
+
+  return (
+    <div className="tree-node">
+      <div
+        role={isClickable ? 'button' : 'presentation'}
+        tabIndex={isClickable ? 0 : -1}
+        title={item.n}
+        className={`tree-row${rowTint}${selectedCode === item.c ? ' sel' : ''}${isClickable ? '' : ' tree-row--locked'}`}
+        onClick={() => {
+          if (isClickable) onSelect(item);
+        }}
+        onKeyDown={(e) => {
+          if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onSelect(item);
+          }
+        }}
+        aria-disabled={!isClickable}
+      >
+        <div style={{ width: depth * 10 + 2, flexShrink: 0 }} />
+        <div
+          className={`tree-toggle${hasKids ? '' : ' leaf'}${isOpen && hasKids ? ' open' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (hasKids) toggleExpanded(item.c);
+            if (isClickable) onSelect(item);
+          }}
+        >
+          ▶
+        </div>
+        <div className={`sdot ${st}`} />
+        <div className={`tree-lbl lvl${item.l}`}>
+          <div className="tree-lbl-meta">
+            <span className="tc">{item.c}</span>
+            {isVT ? (
+              <span className="vt-badge">{item.vt.split(/[\s/]/)[0]}</span>
+            ) : null}
+          </div>
+          <span className="tn">{item.n}</span>
+        </div>
+      </div>
+      {hasKids && isOpen ? (
+        <div className="tree-children open">
+          {kids.map((k) => (
+            <TreeRows
+              key={k.c}
+              item={k}
+              all={all}
+              depth={depth + 1}
+              selectedCode={selectedCode}
+              onSelect={onSelect}
+              eqData={eqData}
+              expandedCodes={expandedCodes}
+              toggleExpanded={toggleExpanded}
+              searchMode={searchMode}
+              clickableCodes={clickableCodes}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const VESSEL_TYPE_OPTIONS = [
+  { value: '', label: 'All Vessels (Standard SFI)' },
+  { value: 'OIL TANKER', label: 'Oil Tanker' },
+  { value: 'LNG CARRIER', label: 'LNG Carrier' },
+  { value: 'LPG CARRIER', label: 'LPG Carrier' },
+  { value: 'CHEMICAL TANKER', label: 'Chemical Tanker' },
+  { value: 'BULK CARRIER', label: 'Bulk Carrier' },
+  { value: 'CONTAINER VESSEL', label: 'Container Vessel' },
+  { value: 'RO-RO / CAR CARRIER', label: 'RO-RO / Car Carrier' },
+  { value: 'PASSENGER / CRUISE', label: 'Passenger / Cruise' },
+  { value: 'OFFSHORE VESSEL', label: 'Offshore Vessel' },
+  { value: 'DREDGER', label: 'Dredger' },
+  { value: 'NAVAL VESSEL', label: 'Naval Vessel' },
+  { value: 'FISHING VESSEL', label: 'Fishing Vessel' }
+];
+
+const FILTER_BUTTONS = [
+  { id: 'all', label: 'All' },
+  { id: '1', label: '1 General' },
+  { id: '2', label: '2 Hull' },
+  { id: '3', label: '3 Cargo' },
+  { id: '4', label: '4 Equipment' },
+  { id: '5', label: '5 Crew' },
+  { id: '6', label: '6 Machinery' },
+  { id: '7', label: '7 Systems' },
+  { id: '8', label: '8 Common' }
+];
+
+const SERVICE_TYPES = [
+  'Routine Inspection',
+  'Scheduled Maintenance',
+  'Overhaul',
+  'Repair',
+  'Replacement',
+  'Calibration',
+  'Other'
+];
+
+export default function VesselEquipmentPMS() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [secFilter, setSecFilter] = useState('all');
+  const [vtFilter, setVtFilter] = useState('');
+  const [curCode, setCurCode] = useState(null);
+  const [eqData, setEqData] = useState(buildInitialEqData);
+  const [expandedOverride, setExpandedOverride] = useState(null);
+  const [detailTab, setDetailTab] = useState('overview');
+  const [alertPanelOpen, setAlertPanelOpen] = useState(false);
+  const [autoLogOpen, setAutoLogOpen] = useState(false);
+  const [alertFilter, setAlertFilter] = useState('all');
+  const [smartAlerts, setSmartAlerts] = useState([]);
+  const [automationLog, setAutomationLog] = useState([]);
+  const woCounterRef = useRef(0);
+
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [addModalParentCode, setAddModalParentCode] = useState(null);
+  const [equipModalMode, setEquipModalMode] = useState('add');
+  const [equipForm, setEquipForm] = useState({
+    sfi: '',
+    name: '',
+    mfr: '',
+    serial: '',
+    install: '',
+    hrs: '',
+    itype: 'days',
+    ival: '',
+    lsvc: '',
+    lhrs: '',
+    notes: ''
+  });
+  const [modalExtraFields, setModalExtraFields] = useState({});
+
+  const [svcModalOpen, setSvcModalOpen] = useState(false);
+  const [svcForm, setSvcForm] = useState({
+    date: '',
+    hrs: '',
+    type: 'Routine Inspection',
+    by: '',
+    notes: '',
+    ndate: '',
+    nhrs: ''
+  });
+
+  const getItems = useCallback(() => {
+    let base = [...SFI];
+    if (vtFilter) base = base.concat(SFI_VT.filter((i) => i.vt === vtFilter));
+    return base;
+  }, [vtFilter]);
+
+  const items = getItems();
+
+  const effectiveSearchQuery = LEFT_SEARCH_AND_SECTION_FILTER_ENABLED ? searchQuery : '';
+  const effectiveSecFilter = LEFT_SEARCH_AND_SECTION_FILTER_ENABLED ? secFilter : 'all';
+
+  const filtered = useMemo(() => {
+    const q = effectiveSearchQuery.toLowerCase().trim();
+    return items.filter((i) => {
+      if (effectiveSecFilter !== 'all' && !i.c.startsWith(effectiveSecFilter)) return false;
+      if (q) return i.n.toLowerCase().includes(q) || i.c.toLowerCase().includes(q);
+      return true;
+    });
+  }, [items, effectiveSecFilter, effectiveSearchQuery]);
+
+  const searchMode = Boolean(effectiveSearchQuery.trim());
+  const clickableCodes = useMemo(() => {
+    const cutoffIdx = filtered.findIndex((i) => i.c === CLICKABLE_UP_TO_COMPONENT_CODE);
+    const allowed = cutoffIdx >= 0 ? filtered.slice(0, cutoffIdx + 1) : filtered;
+    return new Set(allowed.map((i) => i.c));
+  }, [filtered]);
+
+  const defaultExpanded = useMemo(() => computeDefaultExpanded(filtered), [filtered]);
+
+  const expandedCodes = expandedOverride ?? defaultExpanded;
+
+  const resetExpanded = useCallback(() => setExpandedOverride(null), []);
+
+  useEffect(() => {
+    resetExpanded();
+  }, [effectiveSecFilter, vtFilter, effectiveSearchQuery, resetExpanded]);
+
+  useEffect(() => {
+    if (!LEFT_SEARCH_AND_SECTION_FILTER_ENABLED) {
+      if (searchQuery) setSearchQuery('');
+      if (secFilter !== 'all') setSecFilter('all');
+    }
+  }, [searchQuery, secFilter]);
+
+  const toggleExpanded = useCallback(
+    (code) => {
+      setExpandedOverride((prev) => {
+        const base = new Set(prev ?? defaultExpanded);
+        if (base.has(code)) base.delete(code);
+        else base.add(code);
+        return base;
+      });
+    },
+    [defaultExpanded]
+  );
+
+  const byCode = useMemo(() => Object.fromEntries(filtered.map((i) => [i.c, i])), [filtered]);
+  const roots = useMemo(
+    () => filtered.filter((i) => !i.p || !byCode[i.p]),
+    [filtered, byCode]
+  );
+
+  const selectedItem = useMemo(
+    () => (curCode ? items.find((i) => i.c === curCode) : null),
+    [curCode, items]
+  );
+  const ed = curCode ? eqData[curCode] || {} : {};
+
+  const bcChain = useMemo(() => {
+    if (!curCode) return '';
+    const chain = getParChain(curCode, items);
+    if (!chain.length) return '';
+    const it = items.find((i) => i.c === curCode);
+    return ` › ${chain.concat(it?.n || '').join(' › ')}`;
+  }, [curCode, items]);
+
+  const intervalHint =
+    equipForm.itype === 'days'
+      ? 'Enter number of days between services'
+      : equipForm.itype === 'hours'
+        ? 'Enter number of running hours between services'
+        : 'Enter days value — system uses whichever threshold is met first';
+
+  const selectItem = useCallback((item) => {
+    if (!VESSEL_PMS_TREE_AREA_INTERACTIVE) return;
+    if (!clickableCodes.has(item.c)) return;
+    setCurCode(item.c);
+    setDetailTab('overview');
+  }, [clickableCodes]);
+
+  const nextServiceText = useMemo(() => {
+    if (!ed.intervalVal) return '—';
+    if (ed.intervalType === 'hours' && ed.intervalVal && ed.lastSvcHrs) {
+      const rem =
+        parseInt(ed.lastSvcHrs, 10) + parseInt(ed.intervalVal, 10) - (parseInt(ed.runningHours, 10) || 0);
+      if (rem > 0) return `${rem.toLocaleString()} hrs`;
+      return 'OVERDUE';
+    }
+    if (ed.intervalType === 'days' && ed.intervalVal && ed.lastService) {
+      const d = new Date(ed.lastService);
+      d.setDate(d.getDate() + parseInt(ed.intervalVal, 10));
+      const diff = Math.round((d - new Date()) / 86400000);
+      if (diff > 0) return `${diff} days`;
+      return 'OVERDUE';
+    }
+    return ed.intervalVal + (ed.intervalType === 'hours' ? ' hrs' : ' days');
+  }, [ed]);
+
+  const stMap = { good: 'GOOD', due: 'DUE SOON', urgent: 'URGENT', over: 'OVERDUE', none: 'NO DATA' };
+  const stC = { good: '#16A34A', due: '#D97706', urgent: '#C2410C', over: '#DC2626', none: '#fff' };
+  const statusKey = ed.status || 'none';
+
+  const childrenList = useMemo(() => {
+    if (!selectedItem) return [];
+    return items.filter((i) => i.p === selectedItem.c);
+  }, [selectedItem, items]);
+
+  const parItem = useMemo(() => {
+    if (!selectedItem?.p) return null;
+    return items.find((i) => i.c === selectedItem.p);
+  }, [selectedItem, items]);
+
+  const appendPredictionAlerts = useCallback((next, allItems, todayStr, predictionAlertsOut, logLinesOut, skipSfi) => {
+    allItems.forEach((item) => {
+      const d = next[item.c];
+      if (!d || !d.serviceHistory) return;
+      const repairs = d.serviceHistory.filter((s) => ['Repair', 'Replacement', 'Overhaul'].includes(s.type));
+      if (repairs.length < 2) return;
+      const sorted = repairs.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+      const intervals = [];
+      for (let i = 1; i < sorted.length; i++) {
+        const diff = Math.round((new Date(sorted[i].date) - new Date(sorted[i - 1].date)) / 86400000);
+        if (diff > 0) intervals.push(diff);
+      }
+      if (!intervals.length) return;
+      const avg = Math.round(intervals.reduce((a, b) => a + b, 0) / intervals.length);
+      const confidence = intervals.length >= 5 ? 'High' : intervals.length >= 3 ? 'Medium' : 'Low';
+      const lastRepairDate = new Date(sorted[sorted.length - 1].date);
+      const predictedDate = new Date(lastRepairDate);
+      predictedDate.setDate(predictedDate.getDate() + avg);
+      const daysUntil = Math.round((predictedDate - new Date()) / 86400000);
+      next[item.c] = {
+        ...d,
+        prediction: {
+          avg,
+          confidence,
+          predictedDate: predictedDate.toISOString().split('T')[0],
+          daysUntil
+        }
+      };
+      if (daysUntil <= 30 && daysUntil > -30 && !skipSfi.has(item.c)) {
+        skipSfi.add(item.c);
+        predictionAlertsOut.push({
+          type: 'prediction',
+          sfi: item.c,
+          name: item.n,
+          msg: `Based on repair history, ${item.n} may need attention in ~${Math.max(0, daysUntil)} days`,
+          sub: `Pattern: every ~${avg} days · Confidence: ${confidence} (${intervals.length} data points)`,
+          time: todayStr,
+          category: 'prediction',
+          id: Date.now() + Math.random(),
+          read: false
+        });
+        logLinesOut.push({
+          time: new Date().toLocaleTimeString(),
+          date: todayStr,
+          sfi: item.c,
+          name: item.n,
+          action: `Maintenance prediction generated — ~${avg} day pattern, ${confidence} confidence`,
+          result: 'success'
+        });
+      }
+    });
+  }, []);
+
+  const collectCertAlerts = useCallback((item, d, todayStr, existingAlertKeys, certAlertsOut, logLinesOut) => {
+    const certFields = [
+      'policy_expiry_date',
+      'expiry_date',
+      'next_audit_date',
+      'next_inspection_date',
+      'calibration_due_date',
+      'certificate_expiry'
+    ];
+    const extra = d.extraFields || {};
+    certFields.forEach((field) => {
+      if (!extra[field]) return;
+      const expiry = new Date(extra[field]);
+      const days = Math.round((expiry - new Date()) / 86400000);
+      if (days > 90 || Number.isNaN(days)) return;
+      const key = `${item.c}:${field}`;
+      if (existingAlertKeys.has(key)) return;
+      existingAlertKeys.add(key);
+      let severity;
+      let msg;
+      if (days < 0) {
+        severity = 'critical';
+        msg = `${item.n} — certificate EXPIRED ${Math.abs(days)} days ago`;
+      } else if (days <= 14) {
+        severity = 'critical';
+        msg = `${item.n} — certificate expires in ${days} days (CRITICAL)`;
+      } else if (days <= 30) {
+        severity = 'urgent';
+        msg = `${item.n} — certificate expires in ${days} days`;
+      } else if (days <= 60) {
+        severity = 'warning';
+        msg = `${item.n} — certificate expiry approaching (${days} days)`;
+      } else {
+        severity = 'info';
+        msg = `${item.n} — certificate expires in ${days} days`;
+      }
+      certAlertsOut.push({
+        type: severity,
+        sfi: item.c,
+        name: item.n,
+        msg,
+        sub: `Field: ${field}`,
+        time: todayStr,
+        category: 'compliance',
+        id: Date.now() + Math.random(),
+        read: false
+      });
+      logLinesOut.push({
+        time: new Date().toLocaleTimeString(),
+        date: todayStr,
+        sfi: item.c,
+        name: item.n,
+        action: `Certificate expiry alert: ${days} days remaining`,
+        result: 'success'
+      });
+    });
+  }, []);
+
+  const runAutoCheck = useCallback(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    let created = 0;
+    let alerted = 0;
+    const extraAlerts = [];
+    const extraLogs = [];
+    const skipPredictionSfi = new Set(
+      smartAlerts.filter((a) => a.category === 'prediction').map((a) => String(a.sfi))
+    );
+    const existingCertKeys = new Set(
+      smartAlerts.filter((a) => a.category === 'compliance' && a.sub).map((a) => `${a.sfi}:${a.sub.replace('Field: ', '')}`)
+    );
+
+    setEqData((prev) => {
+      const next = {};
+      for (const k of Object.keys(prev)) {
+        const o = prev[k];
+        next[k] = {
+          ...o,
+          workOrders: o.workOrders ? o.workOrders.map((w) => ({ ...w })) : undefined,
+          serviceHistory: o.serviceHistory ? o.serviceHistory.map((s) => ({ ...s })) : undefined,
+          extraFields: o.extraFields ? { ...o.extraFields } : undefined
+        };
+      }
+      items.forEach((item) => {
+        const d = next[item.c];
+        if (!d) return;
+        d.status = calcStatus(d);
+        if (['due', 'urgent', 'over'].includes(d.status)) {
+          const wos = d.workOrders || [];
+          const openWO = wos.find((w) => w.status === 'Open');
+          if (openWO) {
+            const newPri = STATUS_PRIORITY[d.status];
+            if (openWO.priority !== newPri && d.status === 'over') {
+              openWO.priority = newPri;
+              extraLogs.push({
+                time: new Date().toLocaleTimeString(),
+                date: todayStr,
+                sfi: item.c,
+                name: item.n,
+                action: `WO priority escalated to ${newPri}`,
+                result: 'success'
+              });
+            }
+          } else {
+            if (!d.workOrders) d.workOrders = [];
+            woCounterRef.current += 1;
+            const wo = {
+              id: `AUTO-${now.getFullYear()}-${String(woCounterRef.current).padStart(4, '0')}`,
+              title: item.n,
+              date: todayStr,
+              priority: STATUS_PRIORITY[d.status],
+              status: 'Open',
+              source: 'auto'
+            };
+            d.workOrders = [wo, ...d.workOrders];
+            created++;
+            extraLogs.push({
+              time: new Date().toLocaleTimeString(),
+              date: todayStr,
+              sfi: item.c,
+              name: item.n,
+              action: `Auto WO created — ${wo.id} · Priority: ${wo.priority}`,
+              result: 'success'
+            });
+            extraAlerts.push({
+              type: d.status === 'over' ? 'critical' : 'urgent',
+              sfi: item.c,
+              name: item.n,
+              msg: buildServiceAlertMsg(item.n, d),
+              sub: `Auto Work Order created: ${wo.id}`,
+              time: todayStr,
+              category: 'critical',
+              id: Date.now() + Math.random(),
+              read: false
+            });
+            alerted++;
+          }
+        }
+        const hist = d.serviceHistory || [];
+        if (hist.length >= 2) {
+          const keywords = [
+            'vibration',
+            'abnormal',
+            'unusual',
+            'excessive',
+            'noise',
+            'overheat',
+            'seized',
+            'leaking',
+            'crack'
+          ];
+          const flagged = hist.slice(0, 3).filter((s) =>
+            keywords.some((k) => (s.notes || '').toLowerCase().includes(k))
+          );
+          if (flagged.length >= 2 && !skipPredictionSfi.has(item.c)) {
+            skipPredictionSfi.add(item.c);
+            const kw =
+              keywords.find((k) => flagged.some((s) => (s.notes || '').toLowerCase().includes(k))) || 'abnormal';
+            alerted++;
+            extraLogs.push({
+              time: new Date().toLocaleTimeString(),
+              date: todayStr,
+              sfi: item.c,
+              name: item.n,
+              action: `Abnormal frequency detected: ${kw}`,
+              result: 'success'
+            });
+            extraAlerts.push({
+              type: 'prediction',
+              sfi: item.c,
+              name: item.n,
+              msg: `${item.n} showing ${kw} pattern — ${flagged.length} consecutive entries flagged`,
+              sub: 'Review recommended · Chief Engineer notified',
+              time: todayStr,
+              category: 'prediction',
+              id: Date.now() + Math.random(),
+              read: false
+            });
+          }
+        }
+        collectCertAlerts(item, d, todayStr, existingCertKeys, extraAlerts, extraLogs);
+      });
+
+      const predAlerts = [];
+      const predLogs = [];
+      appendPredictionAlerts(next, items, todayStr, predAlerts, predLogs, skipPredictionSfi);
+      alerted += predAlerts.length;
+      extraAlerts.push(...predAlerts);
+      extraLogs.push(...predLogs);
+
+      return next;
+    });
+
+    if (extraAlerts.length) {
+      setSmartAlerts((prev) => [...extraAlerts, ...prev]);
+    }
+    if (extraLogs.length) {
+      setAutomationLog((prev) => [...extraLogs, ...prev]);
+    }
+    toast.success(
+      `Automation check complete — ${created} WO${created !== 1 ? 's' : ''} created, ${alerted} alert${
+        alerted !== 1 ? 's' : ''
+      } generated`
+    );
+  }, [items, smartAlerts, collectCertAlerts, appendPredictionAlerts]);
+
+  useEffect(() => {
+    const t = setTimeout(() => runAutoCheck(), 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial demo automation only on mount
+  }, []);
+
+  const openAddModal = (parentCode) => {
+    setAddModalParentCode(parentCode);
+    setEquipModalMode(parentCode ? 'child' : 'root');
+    const targetCode = parentCode || curCode || '';
+    const targetItem = items.find((i) => i.c === targetCode);
+    setEquipForm({
+      sfi: parentCode || '',
+      name: '',
+      mfr: '',
+      serial: '',
+      install: '',
+      hrs: '',
+      itype: 'days',
+      ival: '',
+      lsvc: '',
+      lhrs: '',
+      notes: ''
+    });
+    setModalExtraFields(targetItem && eqData[targetCode]?.extraFields ? { ...eqData[targetCode].extraFields } : {});
+    setAddModalOpen(true);
+  };
+
+  const openEdit = () => {
+    if (!curCode) return;
+    const item = items.find((i) => i.c === curCode);
+    if (!item) return;
+    const d = eqData[curCode] || {};
+    setAddModalParentCode(null);
+    setEquipModalMode('edit');
+    setEquipForm({
+      sfi: curCode,
+      name: d.customName || item.n,
+      mfr: d.mfr || '',
+      serial: d.serial || '',
+      install: d.installDate || '',
+      hrs: d.runningHours || '',
+      itype: d.intervalType || 'days',
+      ival: d.intervalVal || '',
+      lsvc: d.lastService || '',
+      lhrs: d.lastSvcHrs || '',
+      notes: d.notes || ''
+    });
+    setModalExtraFields(d.extraFields ? { ...d.extraFields } : {});
+    setAddModalOpen(true);
+  };
+
+  const saveEquip = () => {
+    const code = equipForm.sfi.trim();
+    if (!code) {
+      toast.error('SFI code is required');
+      return;
+    }
+    setEqData((prev) => {
+      const d = { ...(prev[code] || {}) };
+      d.customName = equipForm.name;
+      d.mfr = equipForm.mfr;
+      d.serial = equipForm.serial;
+      d.runningHours = equipForm.hrs;
+      d.installDate = equipForm.install;
+      d.intervalType = equipForm.itype;
+      d.intervalVal = equipForm.ival;
+      d.lastService = equipForm.lsvc;
+      d.lastSvcHrs = equipForm.lhrs;
+      d.notes = equipForm.notes;
+      d.extraFields = { ...modalExtraFields };
+      d.status = calcStatus(d);
+      return { ...prev, [code]: d };
+    });
+    setAddModalOpen(false);
+    setCurCode(code);
+    toast.success('Equipment saved');
+  };
+
+  const openSvc = () => {
+    if (!curCode) return;
+    const d = eqData[curCode] || {};
+    setSvcForm({
+      date: new Date().toISOString().split('T')[0],
+      hrs: d.runningHours || '',
+      type: 'Routine Inspection',
+      by: '',
+      notes: '',
+      ndate: '',
+      nhrs: ''
+    });
+    setSvcModalOpen(true);
+  };
+
+  const saveSvc = () => {
+    if (!curCode) return;
+    setEqData((prev) => {
+      const d = { ...(prev[curCode] || {}) };
+      if (!d.serviceHistory) d.serviceHistory = [];
+      const entry = {
+        date: svcForm.date,
+        hrs: parseInt(svcForm.hrs, 10) || 0,
+        type: svcForm.type,
+        by: svcForm.by,
+        notes: svcForm.notes
+      };
+      d.serviceHistory = [entry, ...d.serviceHistory];
+      d.lastService = entry.date;
+      d.runningHours = entry.hrs || d.runningHours;
+      d.lastSvcHrs = entry.hrs || d.lastSvcHrs;
+      d.status = calcStatus(d);
+      return { ...prev, [curCode]: d };
+    });
+    setSvcModalOpen(false);
+    toast.success('Service entry saved');
+  };
+
+  const createWO = () => {
+    if (!curCode) return;
+    const item = items.find((i) => i.c === curCode);
+    if (!item) return;
+    setEqData((prev) => {
+      const d = { ...(prev[curCode] || {}) };
+      if (!d.workOrders) d.workOrders = [];
+      const wo = {
+        id: `WO-${new Date().getFullYear()}-${String(d.workOrders.length + 1).padStart(4, '0')}`,
+        title: `Scheduled Maintenance — ${item.n}`,
+        date: new Date().toISOString().split('T')[0],
+        priority: 'Medium',
+        status: 'Open',
+        source: 'manual'
+      };
+      d.workOrders = [wo, ...d.workOrders];
+      return { ...prev, [curCode]: d };
+    });
+    setDetailTab('workorders');
+    toast.success('Work order created');
+  };
+
+  const unreadAlerts = smartAlerts.filter((a) => !a.read).length;
+  const filteredAlerts =
+    alertFilter === 'all'
+      ? smartAlerts
+      : smartAlerts.filter((a) => a.category === alertFilter || a.type === alertFilter);
+
+  const readAlert = (id, sfi) => {
+    setSmartAlerts((prev) => prev.map((a) => (String(a.id) === String(id) ? { ...a, read: true } : a)));
+    if (sfi) {
+      const item = items.find((i) => i.c === sfi);
+      if (item) selectItem(item);
+    }
+  };
+
+  const markAllRead = () => {
+    setSmartAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
+  };
+
+  const openAlertPanel = () => {
+    setAlertPanelOpen((o) => !o);
+    markAllRead();
+  };
+
+  const pred = ed.prediction;
+
+  const modalTargetItem = useMemo(() => {
+    const code = equipForm.sfi || addModalParentCode || curCode;
+    return items.find((i) => i.c === code);
+  }, [equipForm.sfi, addModalParentCode, curCode, items]);
+
+  const interactionLocked = !VESSEL_PMS_INTERACTIONS_ENABLED;
+  const lockShell = interactionLocked ? { inert: true } : {};
+  const topbarActionsLocked = !TOPBAR_ACTIONS_ENABLED;
+  const topbarLockShell = topbarActionsLocked ? { inert: true } : {};
+  const treeAreaLocked = !VESSEL_PMS_TREE_AREA_INTERACTIVE;
+  const treeLockShell = treeAreaLocked ? { inert: true } : {};
+  const leftSearchFilterLocked = !LEFT_SEARCH_AND_SECTION_FILTER_ENABLED;
+  const leftSearchFilterLockShell = leftSearchFilterLocked ? { inert: true } : {};
+
+  return (
+    <div className="vepms-equipment">
+      <div className="topbar">
+        <span className="brand">CREWDEX</span>
+        <span className="brand-sub">PMS — EQUIPMENT TREE</span>
+        <div
+          className={`top-right${interactionLocked || topbarActionsLocked ? ' vepms-interaction-locked' : ''}`}
+          {...(interactionLocked ? lockShell : topbarLockShell)}
+        >
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => {
+              if (topbarActionsLocked) return;
+              runAutoCheck();
+            }}
+            title="Run automation check now"
+          >
+            ⚡ Run Check
+          </button>
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => {
+              if (topbarActionsLocked) return;
+              setAutoLogOpen(true);
+            }}
+            title="View automation log"
+          >
+            <ScrollText size={15} strokeWidth={2.25} className="tb-btn-icon" aria-hidden />
+            Log
+          </button>
+          <div className="notif-wrap">
+            <button
+              type="button"
+              className="notif-btn"
+              onClick={() => {
+                if (topbarActionsLocked) return;
+                openAlertPanel();
+              }}
+              title="Smart Alerts"
+              aria-label="Smart Alerts"
+            >
+              🔔
+            </button>
+            <div className={`notif-badge${unreadAlerts > 0 ? ' show' : ''}`}>
+              {unreadAlerts > 99 ? '99+' : unreadAlerts}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => {
+              if (topbarActionsLocked) return;
+              resetExpanded();
+              toast.success('Tree refreshed');
+            }}
+          >
+            ⟳ Refresh
+          </button>
+          <button
+            type="button"
+            className="tb-btn primary"
+            onClick={() => {
+              if (topbarActionsLocked) return;
+              openAddModal(null);
+            }}
+          >
+            + Add Equipment
+          </button>
+        </div>
+      </div>
+
+      <div className={`alert-panel${alertPanelOpen ? ' show' : ''}`}>
+        <div className="alert-panel-hdr">
+          <span className="alert-panel-title">
+            <Bell size={14} strokeWidth={2.25} aria-hidden />
+            SMART ALERTS
+          </span>
+          <div className="alert-tabs">
+            {['all', 'critical', 'prediction', 'compliance'].map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={`alert-tab${alertFilter === f ? ' active' : ''}`}
+                onClick={() => setAlertFilter(f)}
+              >
+                {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="alert-list">
+          {!filteredAlerts.length ? (
+            <div className="alert-empty">
+              No alerts{alertFilter !== 'all' ? ' in this category' : ''}.
+            </div>
+          ) : (
+            filteredAlerts.map((a) => (
+              <div
+                key={a.id}
+                className={`alert-item${a.read ? '' : ' unread'}`}
+                onClick={() => readAlert(a.id, a.sfi)}
+                onKeyDown={(e) => e.key === 'Enter' && readAlert(a.id, a.sfi)}
+                role="button"
+                tabIndex={0}
+              >
+                <div className={`alert-dot ${STATUS_DOT[a.type] || a.type}`} />
+                <div style={{ flex: 1 }}>
+                  <div className="alert-msg">{a.msg}</div>
+                  <div className="alert-sub">{a.sub || `SFI: ${a.sfi}`}</div>
+                  <div className="alert-time">{a.time}</div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="alert-panel-footer">
+          <button type="button" className="mark-all-btn" onClick={markAllRead}>
+            Mark all as read
+          </button>
+          <button type="button" className="mark-all-btn" onClick={() => setAlertPanelOpen(false)}>
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div className={`auto-log-panel${autoLogOpen ? ' show' : ''}`}>
+        <div className="auto-log-hdr">
+          <span className="auto-log-title">
+            <ScrollText size={14} strokeWidth={2.25} aria-hidden />
+            AUTOMATION LOG
+          </span>
+          <button type="button" className="mark-all-btn" onClick={() => setAutoLogOpen(false)}>
+            ✕ Close
+          </button>
+        </div>
+        <div className="auto-log-list">
+          {!automationLog.length ? (
+            <div style={{ padding: 20, textAlign: 'center', fontSize: 11, color: 'var(--muted2)' }}>
+              No automation actions yet. Click Run Check to start.
+            </div>
+          ) : (
+            automationLog.map((l, i) => (
+              <div key={i} className="auto-log-row">
+                <span className="auto-log-time">{l.time}</span>
+                <span className="auto-log-action">
+                  <b style={{ color: 'var(--navy)', fontFamily: 'JetBrains Mono,monospace', fontSize: 10 }}>
+                    {l.sfi}
+                  </b>{' '}
+                  {l.name} — {l.action}
+                </span>
+                <span className={`auto-log-result ${l.result}`}>{l.result}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div
+        className={`breadcrumb${interactionLocked ? ' vepms-interaction-locked' : ''}`}
+        {...lockShell}
+      >
+        <span className="bc-link">PMS (Planned Maintenance)</span>
+        <span>›</span>
+        <span>MANAGE VESSEL MACHINERY & SYSTEMS</span>
+        <span>{bcChain}</span>
+      </div>
+
+      <div className={`layout${interactionLocked ? ' vepms-interaction-locked' : ''}`} {...lockShell}>
+        <div className="left">
+          <div className="left-scroll">
+            <div className="panel-hdr">
+              <div className="panel-title">VESSEL SYSTEMS</div>
+              <div className={`search-wrap${leftSearchFilterLocked ? ' vepms-interaction-locked' : ''}`} {...leftSearchFilterLockShell}>
+                <span className="si">⊛</span>
+                <input
+                  className="search-input"
+                  placeholder="Search by name or SFI code..."
+                  value={effectiveSearchQuery}
+                  onChange={(e) => {
+                    if (leftSearchFilterLocked) return;
+                    setSearchQuery(e.target.value);
+                  }}
+                />
+              </div>
+            </div>
+            <div className={`filter-block${leftSearchFilterLocked ? ' vepms-interaction-locked' : ''}`} {...leftSearchFilterLockShell}>
+              <div className="filter-heading">Filter by SFI section</div>
+              <div className="filter-row">
+                {FILTER_BUTTONS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={`filter-btn${b.id === 'all' ? ' filter-btn--all' : ''}${
+                      effectiveSecFilter === b.id ? ' active' : ''
+                    }`}
+                    onClick={() => {
+                      if (leftSearchFilterLocked) return;
+                      setSecFilter(b.id);
+                    }}
+                  >
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="vt-row">
+              <div className="vt-lbl">Vessel Type</div>
+              <select className="vt-sel" value={vtFilter} onChange={(e) => setVtFilter(e.target.value)}>
+                {VESSEL_TYPE_OPTIONS.map((o) => (
+                  <option key={o.value || 'all'} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div
+              className={`tree-scroll${treeAreaLocked ? ' vepms-interaction-locked' : ''}`}
+              {...treeLockShell}
+            >
+            {searchMode ? (
+              !filtered.length ? (
+                <div className="no-results">No results for &quot;{searchQuery}&quot;</div>
+              ) : (
+                filtered.map((i) => {
+                  const e = eqData[i.c] || {};
+                  const st = e.status || 'none';
+                  const isVT = i.vt && i.vt !== '';
+                  return (
+                    <div
+                      key={i.c}
+                      role={clickableCodes.has(i.c) ? 'button' : 'presentation'}
+                      tabIndex={clickableCodes.has(i.c) ? 0 : -1}
+                      title={i.n}
+                      className={`tree-row tree-row--flat${curCode === i.c ? ' sel' : ''}${clickableCodes.has(i.c) ? '' : ' tree-row--locked'}`}
+                      onClick={() => {
+                        if (clickableCodes.has(i.c)) selectItem(i);
+                      }}
+                      onKeyDown={(e) => {
+                        if (clickableCodes.has(i.c) && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          selectItem(i);
+                        }
+                      }}
+                      aria-disabled={!clickableCodes.has(i.c)}
+                    >
+                      <div style={{ width: 6, flexShrink: 0 }} />
+                      <div className={`sdot ${st}`} />
+                      <div className={`tree-lbl lvl${i.l}`}>
+                        <div className="tree-lbl-meta">
+                          <span className="tc">{i.c}</span>
+                          {isVT ? (
+                            <span className="vt-badge">{i.vt.split(/[\s/]/)[0]}</span>
+                          ) : null}
+                        </div>
+                        <span className="tn">{i.n}</span>
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : (
+              roots.map((r) => (
+                <TreeRows
+                  key={r.c}
+                  item={r}
+                  all={filtered}
+                  depth={0}
+                  selectedCode={curCode}
+                  onSelect={selectItem}
+                  eqData={eqData}
+                  expandedCodes={expandedCodes}
+                  toggleExpanded={toggleExpanded}
+                  searchMode={false}
+                  clickableCodes={clickableCodes}
+                />
+              ))
+            )}
+            </div>
+            <div className="stats-strip">
+              <span>
+                <span className="ss-dot" style={{ background: 'var(--green)' }} />
+                Good
+              </span>
+              <span>
+                <span className="ss-dot" style={{ background: 'var(--amber)' }} />
+                Due
+              </span>
+              <span>
+                <span className="ss-dot" style={{ background: 'var(--red)' }} />
+                Overdue
+              </span>
+              <span>
+                <span className="ss-dot" style={{ background: 'var(--border)' }} />
+                No data
+              </span>
+              <span style={{ marginLeft: 'auto', fontSize: 10 }} id="count">
+                {filtered.length.toLocaleString()} {searchMode ? 'items' : 'components'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="right">
+          {!curCode ? (
+            <div className="empty-state">
+              <div className="ei">⊛</div>
+              <div className="et">SELECT EQUIPMENT</div>
+              <div className="es">PICK AN ITEM FROM THE TREE TO VIEW DETAILS</div>
+            </div>
+          ) : (
+            <div className="detail show">
+              <div className="det-hdr">
+                <div>
+                  <div className="det-title">{ed.customName || selectedItem?.n}</div>
+                  <div className="det-meta">
+                    SFI {selectedItem?.c} | MFR: {ed.mfr || 'Not specified'} | SN: {ed.serial || 'Not specified'}
+                  </div>
+                </div>
+                <div className="det-acts">
+                  <button type="button" className="act-btn" onClick={openEdit} disabled>
+                    Edit
+                  </button>
+                  <button type="button" className="act-btn" onClick={openSvc} disabled>
+                    + Service Entry
+                  </button>
+                  <button type="button" className="act-btn" onClick={() => openAddModal(curCode)} disabled>
+                    Create Child
+                  </button>
+                  <button type="button" className="act-btn primary" onClick={createWO}>
+                    Create Work Order
+                  </button>
+                </div>
+              </div>
+              <div className="hrs-block">
+                <div>
+                  <div className="hrs-val">{ed.runningHours ? parseInt(ed.runningHours, 10).toLocaleString() : '—'}</div>
+                  <div className="hrs-lbl">RUNNING HOURS</div>
+                </div>
+                <div className="hrs-next">
+                  <div className="hrs-nv">{nextServiceText}</div>
+                  <div className="hrs-nl">NEXT SERVICE IN</div>
+                </div>
+                <div className="hrs-next">
+                  <div className="hrs-nv">{ed.lastService || '—'}</div>
+                  <div className="hrs-nl">LAST SERVICE</div>
+                </div>
+                <div className="hrs-st">
+                  <div className="hrs-sv" style={{ color: stC[statusKey] || '#fff' }}>
+                    {stMap[statusKey] || 'NO DATA'}
+                  </div>
+                  <div className="hrs-sl">STATUS</div>
+                </div>
+              </div>
+              <div className="tabs">
+                {[
+                  { id: 'overview', label: 'Overview' },
+                  { id: 'service', label: 'Service History' },
+                  { id: 'children', label: 'Child Components' },
+                  { id: 'workorders', label: 'Work Orders' }
+                ].map((t) => (
+                  <div
+                    key={t.id}
+                    role="button"
+                    tabIndex={0}
+                    className={`tab${detailTab === t.id ? ' active' : ''}`}
+                    onClick={() => setDetailTab(t.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') setDetailTab(t.id);
+                    }}
+                  >
+                    {t.label}
+                  </div>
+                ))}
+              </div>
+
+              {detailTab === 'overview' && (
+                <div id="t-overview">
+                  <div className="stats-row">
+                    <div className="sc t">
+                      <div className="sc-lbl">Service Status</div>
+                      <div style={{ marginTop: 4 }}>
+                        {statusKey === 'good' && <span className="badge bg">GOOD</span>}
+                        {statusKey === 'due' && <span className="badge ba">DUE SOON</span>}
+                        {statusKey === 'urgent' && <span className="badge bo">URGENT</span>}
+                        {statusKey === 'over' && <span className="badge br">OVERDUE</span>}
+                        {statusKey === 'none' && <span className="badge bb">NO DATA</span>}
+                      </div>
+                    </div>
+                    <div className="sc g">
+                      <div className="sc-lbl">Last Service</div>
+                      <div className="sc-val">{ed.lastService || '—'}</div>
+                    </div>
+                    <div className="sc a">
+                      <div className="sc-lbl">Service Interval</div>
+                      <div className="sc-val">
+                        {ed.intervalVal ? ed.intervalVal + (ed.intervalType === 'hours' ? ' hrs' : ' days') : '—'}
+                      </div>
+                    </div>
+                    <div className="sc b">
+                      <div className="sc-lbl">Installation Date</div>
+                      <div className="sc-val">{ed.installDate || '—'}</div>
+                    </div>
+                  </div>
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Equipment Details</div>
+                    </div>
+                    <div className="card-body">
+                      <div className="fg2" style={{ marginBottom: 10 }}>
+                        <div className="fi">
+                          <div className="fi-lbl">SFI Code</div>
+                          <div className="fi-val mono">{selectedItem?.c}</div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">SFI Level</div>
+                          <div className="fi-val">{LVL_NAMES[selectedItem?.l] || '—'}</div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">Manufacturer (MFR)</div>
+                          <div className="fi-val">{ed.mfr || '—'}</div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">Model / Serial No.</div>
+                          <div className="fi-val mono">{ed.serial || '—'}</div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">Parent Component</div>
+                          <div className="fi-val">
+                            {parItem ? `${selectedItem.p} — ${parItem.n}` : 'None (Top Level)'}
+                          </div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">Running Hours</div>
+                          <div className="fi-val mono">
+                            {ed.runningHours ? `${parseInt(ed.runningHours, 10).toLocaleString()} hrs` : '—'}
+                          </div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">SFI Section</div>
+                          <div className="fi-val">{SEC_NAMES[selectedItem?.c[0]] || '—'}</div>
+                        </div>
+                        <div className="fi">
+                          <div className="fi-lbl">Vessel Type</div>
+                          <div className="fi-val">{selectedItem?.vt || 'All Vessels'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <SectionFormCard form={getForm(selectedItem)} ed={ed} />
+                  {pred ? (
+                    <div className="pred-card">
+                      <div className="pred-hdr">
+                        <span className="pred-icon">🔮</span>
+                        <span className="pred-title">MAINTENANCE PREDICTION</span>
+                      </div>
+                      <div className="pred-body">
+                        Based on repair history, next maintenance event predicted{' '}
+                        {pred.daysUntil > 0
+                          ? `in approximately ${pred.daysUntil} days (${pred.predictedDate})`
+                          : `may be overdue — ${Math.abs(pred.daysUntil)} days past predicted date`}
+                        . Average interval: {pred.avg} days.
+                      </div>
+                      <div className="pred-conf">Confidence: {pred.confidence}</div>
+                    </div>
+                  ) : null}
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Resources & Notes</div>
+                    </div>
+                    <div className="card-body">
+                      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                        <button type="button" className="act-btn" style={{ fontSize: 10 }}>
+                          📎 View Manuals
+                        </button>
+                        <button type="button" className="act-btn" style={{ fontSize: 10 }}>
+                          🔧 Service History
+                        </button>
+                        <button type="button" className="act-btn" style={{ fontSize: 10 }}>
+                          📦 Spare Parts
+                        </button>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color: 'var(--muted)',
+                          fontStyle: 'italic',
+                          lineHeight: 1.5
+                        }}
+                      >
+                        {ed.notes || 'No technical notes added.'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'service' && (
+                <div id="t-service">
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Service History</div>
+                      <button type="button" className="act-btn" style={{ fontSize: 10 }} onClick={openSvc}>
+                        + Add Service
+                      </button>
+                    </div>
+                    <div className="card-body">
+                      {!ed.serviceHistory?.length ? (
+                        <div style={{ textAlign: 'center', padding: 18, color: 'var(--muted2)', fontSize: 11 }}>
+                          No service records yet.
+                        </div>
+                      ) : (
+                        ed.serviceHistory.map((s, idx) => (
+                          <div key={idx} className="svc-row">
+                            <div className="svc-date">{s.date}</div>
+                            <div className="svc-info">
+                              <div className="svc-title">{s.type}</div>
+                              <div className="svc-meta">
+                                {s.by || 'Unknown'}
+                                {s.notes ? ` · ${s.notes.substring(0, 80)}` : ''}
+                              </div>
+                            </div>
+                            <div className="svc-hrs">{s.hrs ? `${s.hrs.toLocaleString()} hrs` : '—'}</div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'children' && (
+                <div id="t-children">
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Child Components ({childrenList.length})</div>
+                    </div>
+                    <table className="ctbl">
+                      <thead>
+                        <tr>
+                          <th>SFI Code</th>
+                          <th>Component</th>
+                          <th>Level</th>
+                          <th>Status</th>
+                          <th>Last Service</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {!childrenList.length ? (
+                          <tr>
+                            <td colSpan={6} className="ctbl-empty">
+                              No child components.
+                            </td>
+                          </tr>
+                        ) : (
+                          childrenList.map((c) => {
+                            const ced = eqData[c.c] || {};
+                            const cst = ced.status || 'none';
+                            const bClr = { good: 'bg', due: 'ba', urgent: 'bo', over: 'br', none: 'bm' };
+                            const bLbl = { good: 'Good', due: 'Due', urgent: 'Urgent', over: 'Overdue', none: 'No Data' };
+                            return (
+                              <tr key={c.c}>
+                                <td className="ctbl-code">
+                                  {c.c}
+                                </td>
+                                <td className="ctbl-component">{c.n}</td>
+                                <td className="ctbl-level">{LVL_NAMES[c.l] || '—'}</td>
+                                <td>
+                                  <span className={`badge ${bClr[cst]}`}>{bLbl[cst]}</span>
+                                </td>
+                                <td className="ctbl-last-service">{ced.lastService || '—'}</td>
+                                <td className="ctbl-action">
+                                  <button
+                                    type="button"
+                                    className="ctbl-view-btn"
+                                    onClick={() => selectItem(c)}
+                                    disabled={!clickableCodes.has(c.c)}
+                                  >
+                                    View
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'workorders' && (
+                <div id="t-workorders">
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Work Orders</div>
+                      <button type="button" className="act-btn primary" style={{ fontSize: 10 }} onClick={createWO}>
+                        + Create Work Order
+                      </button>
+                    </div>
+                    <div className="card-body">
+                      {!ed.workOrders?.length ? (
+                        <div style={{ textAlign: 'center', padding: 16, color: 'var(--muted2)', fontSize: 11 }}>
+                          No work orders linked.
+                        </div>
+                      ) : (
+                        ed.workOrders.map((w) => {
+                          const priBg = {
+                            Critical: '#FEE2E2',
+                            High: '#FEF0E7',
+                            Medium: '#FEF3C7',
+                            Low: '#F0FDF4'
+                          }[w.priority] || '#F4F6FB';
+                          const priCol = {
+                            Critical: '#991B1B',
+                            High: '#C2410C',
+                            Medium: '#92400E',
+                            Low: '#166534'
+                          }[w.priority] || '#6B7894';
+                          return (
+                            <div key={w.id} className="svc-row">
+                              <div className="svc-date">{w.date}</div>
+                              <div className="svc-info">
+                                <div className="svc-title">
+                                  {w.id}
+                                  {w.source === 'auto' ? <span className="wo-auto-badge">AUTO</span> : null} — {w.title}
+                                </div>
+                                <div className="svc-meta">
+                                  Priority:{' '}
+                                  <b style={{ color: priCol, background: priBg, padding: '0 4px', borderRadius: 4 }}>
+                                    {w.priority}
+                                  </b>
+                                </div>
+                              </div>
+                              <span className={`badge ${w.status === 'Open' ? 'ba' : 'bg'}`}>{w.status}</span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pc-sec">
+                <div className="pc-lbl">PARENT & CHILD COMPONENTS</div>
+                <div className="pc-sub">FOR: {selectedItem?.n}</div>
+                <div className="pc-grid">
+                  <div className="pc-card">
+                    <div className="pc-card-t">Parent Component</div>
+                    <div id="pc-par" style={{ fontSize: 12, color: 'var(--muted2)' }}>
+                      {!parItem ? (
+                        <span style={{ color: 'var(--muted2)' }}>None (top level)</span>
+                      ) : (
+                        <>
+                          <span style={{ fontFamily: 'JetBrains Mono,monospace', fontSize: 10, color: 'var(--teal)' }}>
+                            {selectedItem.p}
+                          </span>{' '}
+                          {parItem.n}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="pc-card">
+                    <div className="pc-card-t">
+                      Direct Children (<span id="pc-cnt">{childrenList.length}</span>)
+                    </div>
+                    <div id="pc-kids" style={{ fontSize: 11, color: 'var(--muted2)', lineHeight: 1.8 }}>
+                      {!childrenList.length ? (
+                        <span style={{ color: 'var(--muted2)' }}>None</span>
+                      ) : (
+                        <>
+                          {childrenList.slice(0, 8).map((c) => (
+                            <div key={c.c}>
+                              <span style={{ fontFamily: 'JetBrains Mono,monospace', fontSize: 10, color: 'var(--teal)' }}>
+                                {c.c}
+                              </span>{' '}
+                              {c.n}
+                            </div>
+                          ))}
+                          {childrenList.length > 8 ? (
+                            <span style={{ color: 'var(--muted2)' }}>+{childrenList.length - 8} more</span>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div
+        className={`overlay${addModalOpen ? ' show' : ''}`}
+        onClick={(e) => e.target === e.currentTarget && setAddModalOpen(false)}
+      >
+        <div className="modal modal--equipment" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-hdr">
+            <div className="modal-hdr-inner">
+              <div className="modal-title-icon" aria-hidden>
+                {getForm(modalTargetItem)?.icon || '⚙'}
+              </div>
+              <div className="modal-title-block">
+                <div className="modal-title">
+                  {equipModalMode === 'edit'
+                    ? `Edit — ${equipForm.name || items.find((i) => i.c === curCode)?.n || ''}`
+                    : equipModalMode === 'child'
+                      ? `Add child equipment`
+                      : 'Add equipment'}
+                </div>
+                <div className="modal-subtitle">
+                  {equipModalMode === 'edit'
+                    ? 'Update equipment details and maintenance settings.'
+                    : equipModalMode === 'child'
+                      ? items.find((i) => i.c === addModalParentCode)?.n || 'Parent component'
+                      : 'Register a new component for planned maintenance tracking.'}
+                </div>
+              </div>
+            </div>
+            <button type="button" className="modal-close" onClick={() => setAddModalOpen(false)} aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <div className="modal-body">
+            <div className="equip-form-section">
+              <div className="equip-form-section-head">
+                <span className="equip-form-section-num">1</span>
+                <span className="equip-form-section-title">Identification</span>
+              </div>
+              <div className="equip-form-section-body">
+                <div className="frow">
+                  <div className="fg fg--tight">
+                    <div className="fl">
+                      SFI code <span className="req">*</span>
+                    </div>
+                    <input
+                      className="fi-inp fi-inp--readonly"
+                      readOnly
+                      value={equipForm.sfi}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, sfi: e.target.value }))}
+                    />
+                  </div>
+                  <div className="fg fg--tight">
+                    <div className="fl">
+                      Component name <span className="req">*</span>
+                    </div>
+                    <input
+                      className="fi-inp"
+                      placeholder="e.g. Main engine lubrication pump"
+                      value={equipForm.name}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, name: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="frow">
+                  <div className="fg fg--tight">
+                    <div className="fl">Manufacturer (MFR)</div>
+                    <input
+                      className="fi-inp"
+                      placeholder="e.g. MAN Energy Solutions"
+                      value={equipForm.mfr}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, mfr: e.target.value }))}
+                    />
+                  </div>
+                  <div className="fg fg--tight">
+                    <div className="fl">Model / serial number</div>
+                    <input
+                      className="fi-inp"
+                      placeholder="Model / SN-XXXXXX"
+                      value={equipForm.serial}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, serial: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="equip-form-section">
+              <div className="equip-form-section-head">
+                <span className="equip-form-section-num">2</span>
+                <span className="equip-form-section-title">Installation &amp; runtime</span>
+              </div>
+              <div className="equip-form-section-body">
+                <div className="frow">
+                  <div className="fg fg--tight">
+                    <div className="fl">Installation date</div>
+                    <input
+                      className="fi-inp"
+                      type="date"
+                      value={equipForm.install}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, install: e.target.value }))}
+                    />
+                  </div>
+                  <div className="fg fg--tight">
+                    <div className="fl">Current running hours</div>
+                    <input
+                      className="fi-inp"
+                      type="number"
+                      placeholder="e.g. 14820"
+                      min={0}
+                      value={equipForm.hrs}
+                      onChange={(e) => setEquipForm((f) => ({ ...f, hrs: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="form-panel teal">
+              <div className="form-panel-title">⏱ Service interval</div>
+              <div className="frow">
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <div className="fl">
+                    Interval type <span className="req">*</span>
+                  </div>
+                  <select
+                    className="fi-sel"
+                    value={equipForm.itype}
+                    onChange={(e) => setEquipForm((f) => ({ ...f, itype: e.target.value }))}
+                  >
+                    <option value="days">By Calendar Days</option>
+                    <option value="hours">By Running Hours</option>
+                    <option value="both">Both (whichever comes first)</option>
+                  </select>
+                </div>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <div className="fl">
+                    Interval value <span className="req">*</span>
+                  </div>
+                  <input
+                    className="fi-inp"
+                    type="number"
+                    placeholder="e.g. 365"
+                    min={1}
+                    value={equipForm.ival}
+                    onChange={(e) => setEquipForm((f) => ({ ...f, ival: e.target.value }))}
+                  />
+                  <div className="interval-hint">{intervalHint}</div>
+                </div>
+              </div>
+            </div>
+            <div className="form-panel green">
+              <div className="form-panel-title">🔧 Last service record</div>
+              <div className="frow">
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <div className="fl">Last service date</div>
+                  <input
+                    className="fi-inp"
+                    type="date"
+                    value={equipForm.lsvc}
+                    onChange={(e) => setEquipForm((f) => ({ ...f, lsvc: e.target.value }))}
+                  />
+                </div>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <div className="fl">Running hours at last service</div>
+                  <input
+                    className="fi-inp"
+                    type="number"
+                    placeholder="Hours at last service"
+                    min={0}
+                    value={equipForm.lhrs}
+                    onChange={(e) => setEquipForm((f) => ({ ...f, lhrs: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+            <ModalSectionFields form={getForm(modalTargetItem)} extraFields={modalExtraFields} setExtraFields={setModalExtraFields} />
+            <div className="equip-form-section equip-form-section--notes">
+              <div className="equip-form-section-head equip-form-section-head--plain">
+                <span className="equip-form-section-title">Additional notes</span>
+              </div>
+              <div className="equip-form-section-body">
+                <div className="fg fg--tight" style={{ marginBottom: 0 }}>
+                  <div className="fl">Technical notes</div>
+                  <textarea
+                    className="fi-ta"
+                    placeholder="Optional — maintenance context, part numbers, vendor contacts…"
+                    value={equipForm.notes}
+                    onChange={(e) => setEquipForm((f) => ({ ...f, notes: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="modal-footer modal-footer--equipment">
+            <button type="button" className="cancel-btn" onClick={() => setAddModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="save-btn" onClick={saveEquip}>
+              Save equipment
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`overlay${svcModalOpen ? ' show' : ''}`}
+        onClick={(e) => e.target === e.currentTarget && setSvcModalOpen(false)}
+      >
+        <div className="modal modal--service" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-hdr">
+            <div className="modal-title modal-title--service">
+              <span className="service-title-icon" aria-hidden>🔧</span>
+              <span>Add Service Entry</span>
+            </div>
+            <button type="button" className="modal-close" onClick={() => setSvcModalOpen(false)}>
+              ✕
+            </button>
+          </div>
+          <div className="modal-body modal-body--service">
+            <div className="frow">
+              <div className="fg">
+                <div className="fl">
+                  Service Date <span className="req">★</span>
+                </div>
+                <input
+                  className="fi-inp"
+                  type="date"
+                  value={svcForm.date}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, date: e.target.value }))}
+                />
+              </div>
+              <div className="fg">
+                <div className="fl">
+                  Running Hours at Service <span className="req">★</span>
+                </div>
+                <input
+                  className="fi-inp"
+                  type="number"
+                  placeholder="e.g. 14820"
+                  min={0}
+                  value={svcForm.hrs}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, hrs: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="frow">
+              <div className="fg">
+                <div className="fl">
+                  Service Type <span className="req">★</span>
+                </div>
+                <select
+                  className="fi-sel"
+                  value={svcForm.type}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, type: e.target.value }))}
+                >
+                  {SERVICE_TYPES.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="fg">
+                <div className="fl">Performed By</div>
+                <input
+                  className="fi-inp"
+                  placeholder="Engineer / Technician name"
+                  value={svcForm.by}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, by: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="fg">
+              <div className="fl">
+                Work Done / Notes <span className="req">★</span>
+              </div>
+              <textarea
+                className="fi-ta"
+                placeholder="Describe work done, parts replaced, observations..."
+                value={svcForm.notes}
+                onChange={(e) => setSvcForm((f) => ({ ...f, notes: e.target.value }))}
+              />
+            </div>
+            <div className="frow">
+              <div className="fg">
+                <div className="fl">Next Service Date</div>
+                <input
+                  className="fi-inp"
+                  type="date"
+                  value={svcForm.ndate}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, ndate: e.target.value }))}
+                />
+              </div>
+              <div className="fg">
+                <div className="fl">Next Service Running Hours</div>
+                <input
+                  className="fi-inp"
+                  type="number"
+                  placeholder="e.g. 15320"
+                  min={0}
+                  value={svcForm.nhrs}
+                  onChange={(e) => setSvcForm((f) => ({ ...f, nhrs: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="modal-footer modal-footer--service">
+            <button type="button" className="cancel-btn" onClick={() => setSvcModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="save-btn" onClick={saveSvc}>
+              Save Service Entry
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

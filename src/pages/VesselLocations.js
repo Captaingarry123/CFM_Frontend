@@ -81,7 +81,7 @@ const VesselLocations = () => {
       // Use Nominatim (OpenStreetMap) for reverse geocoding
       // Try multiple zoom levels to get the best location name
       const zoomLevels = [14, 12, 16];
-      
+
       for (const zoom of zoomLevels) {
         try {
           const response = await fetch(
@@ -92,14 +92,14 @@ const VesselLocations = () => {
               }
             }
           );
-          
+
           if (!response.ok) continue;
-          
+
           const data = await response.json();
           if (data && data.address) {
             const address = data.address;
             let locationName = '';
-            
+
             // For Indian locations, prioritize taluka/sub-district names
             if (address.subdistrict) {
               locationName = address.subdistrict;
@@ -111,17 +111,17 @@ const VesselLocations = () => {
                 locationName = address.county;
               }
             }
-            
+
             // If we got a good taluka/district name, return it
             if (locationName && (locationName.toLowerCase().includes('taluka') || locationName.toLowerCase().includes('tehsil') || locationName.toLowerCase().includes('district'))) {
               return locationName;
             }
-            
+
             // Fallback to city/town/village if taluka not found
             if (!locationName) {
               locationName = address.city || address.town || address.village || address.municipality;
             }
-            
+
             // If still no name, try extracting from display_name
             if (!locationName && data.display_name) {
               const parts = data.display_name.split(',');
@@ -138,7 +138,7 @@ const VesselLocations = () => {
                 locationName = parts[0].trim();
               }
             }
-            
+
             // If we have a location name, return it
             if (locationName) {
               return locationName;
@@ -149,7 +149,7 @@ const VesselLocations = () => {
           continue;
         }
       }
-      
+
       // Final fallback - try one more time with default zoom
       try {
         const response = await fetch(
@@ -168,7 +168,7 @@ const VesselLocations = () => {
       } catch (err) {
         // Ignore
       }
-      
+
       return 'Unknown Location';
     } catch (error) {
       console.error('Error fetching location name:', error);
@@ -184,7 +184,7 @@ const VesselLocations = () => {
       const response = await api.get(route);
       const fetchedLocations = response.data.locations || [];
       setLocations(fetchedLocations);
-      
+
       // Fetch location names for all locations with delay to avoid rate limiting
       const names = {};
       for (let i = 0; i < fetchedLocations.length; i++) {
@@ -192,7 +192,7 @@ const VesselLocations = () => {
         const key = `${location.latitude},${location.longitude}`;
         const locationName = await getLocationName(location.latitude, location.longitude);
         names[key] = locationName;
-        
+
         // Add delay between requests to respect Nominatim rate limits (1 request per second)
         if (i < fetchedLocations.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 1100));
@@ -216,20 +216,20 @@ const VesselLocations = () => {
       setLoading(true);
       // Always use admin route for admin/super-admin users.
       const route = isAdminUser ? '/admin/vessels/locations' : '/client/vessels/locations';
-      
+
       await api.delete(route);
       toast.success('Vessel locations cleared successfully');
-      
+
       // Refresh the locations list (will be empty now)
       setLocations([]);
       setLocationNames({});
-      
+
       // Clear map markers
       markersRef.current.forEach(marker => {
         if (marker) marker.remove();
       });
       markersRef.current = [];
-      
+
       // Reset map view
       if (mapRef.current) {
         mapRef.current.setView([0, 0], 2);
@@ -254,7 +254,7 @@ const VesselLocations = () => {
 
   const initializeMap = () => {
     if (!window.L) return;
-    
+
     const mapContainer = document.getElementById('vessel-map');
     if (!mapContainer) return;
 
@@ -296,13 +296,13 @@ const VesselLocations = () => {
         e.originalEvent.preventDefault();
       }
     });
-    
+
     map.on('mousedown', (e) => {
       if (e.originalEvent) {
         e.originalEvent.stopPropagation();
       }
     });
-    
+
     map.on('touchstart', (e) => {
       if (e.originalEvent) {
         e.originalEvent.stopPropagation();
@@ -409,169 +409,169 @@ const VesselLocations = () => {
       }}
       sidebarOpen={sidebarOpen}
     >
-      <div 
+      <div
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-                  <MapPin className="h-8 w-8 text-blue-600" />
-                  Vessel Locations
-                </h1>
-                <p className="text-gray-600 mt-2">Track real-time locations of all vessels</p>
-              </div>
-              <div className="flex items-center gap-3">
-                {locations.length > 0 && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      clearLocations();
-                    }}
-                    disabled={loading}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2 disabled:opacity-50"
-                    title="Clear all vessel locations"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Clear Locations
-                  </button>
-                )}
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+                <MapPin className="h-8 w-8 text-blue-600" />
+                Vessel Locations
+              </h1>
+              <p className="text-gray-600 mt-2">Track real-time locations of all vessels</p>
+            </div>
+            <div className="flex items-center gap-3">
+              {locations.length > 0 && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    fetchLocations();
+                    clearLocations();
                   }}
                   disabled={loading}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2 disabled:opacity-50"
+                  title="Clear all vessel locations"
                 >
-                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                  Refresh
+                  <Trash2 className="h-4 w-4" />
+                  Clear Locations
                 </button>
+              )}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fetchLocations();
+                }}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {loading && locations.length === 0 ? (
+          <div className="flex items-center justify-center h-96">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600">Loading vessel locations...</p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" onClick={(e) => e.stopPropagation()}>
+            {/* Map */}
+            <div
+              className="lg:col-span-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              style={{ position: 'relative', zIndex: 1001 }}
+            >
+              <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+                <div
+                  id="vessel-map"
+                  style={{
+                    height: '600px',
+                    width: '100%',
+                    zIndex: 1001,
+                    position: 'relative',
+                    pointerEvents: 'auto'
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                  }}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                  }}
+                  onTouchStart={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                  }}
+                ></div>
+              </div>
+            </div>
+
+            {/* Vessel List - Fixed Sidebar */}
+            <div
+              className="lg:col-span-1 lg:sticky lg:top-6 lg:self-start"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+              style={{ position: 'relative', zIndex: 1002 }}
+            >
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Ship className="h-5 w-5 text-blue-600" />
+                  Vessels ({locations.length})
+                </h2>
+                {locations.length === 0 ? (
+                  <div className="text-center py-8">
+                    <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-gray-600">No vessel locations available</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 max-h-[540px] overflow-y-auto">
+                    {locations.map((location, index) => (
+                      <div
+                        key={index}
+                        className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (mapRef.current && markersRef.current[index]) {
+                            mapRef.current.setView([location.latitude, location.longitude], 10);
+                            markersRef.current[index].openPopup();
+                          }
+                        }}
+                      >
+                        <h3 className="font-semibold text-gray-900 mb-1">{location.vesselName}</h3>
+                        <p className="text-sm text-gray-600 mb-1">{location.clientName}</p>
+                        <p className="text-sm text-blue-600 mb-2 font-medium">
+                          {locationNames[`${location.latitude},${location.longitude}`] || 'Loading...'}
+                        </p>
+                        <div className="space-y-1 text-xs text-gray-500">
+                          <p>
+                            <strong>Coordinates:</strong> {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
+                          </p>
+                          <p>
+                            <strong>Last Updated:</strong> {formatDate(location.lastUpdated)}
+                          </p>
+                          <p>
+                            <strong>Last Login:</strong> {formatDate(location.lastLogin)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
-
-          {loading && locations.length === 0 ? (
-            <div className="flex items-center justify-center h-96">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <p className="text-gray-600">Loading vessel locations...</p>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" onClick={(e) => e.stopPropagation()}>
-              {/* Map */}
-              <div 
-                className="lg:col-span-2" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                onTouchStart={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                style={{ position: 'relative', zIndex: 1001 }}
-              >
-                <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-                  <div 
-                    id="vessel-map" 
-                    style={{ 
-                      height: '600px', 
-                      width: '100%',
-                      zIndex: 1001,
-                      position: 'relative',
-                      pointerEvents: 'auto'
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                    }}
-                    onMouseDown={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                    }}
-                    onTouchStart={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                    }}
-                  ></div>
-                </div>
-              </div>
-
-              {/* Vessel List - Fixed Sidebar */}
-              <div 
-                className="lg:col-span-1 lg:sticky lg:top-6 lg:self-start"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                onTouchStart={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
-                style={{ position: 'relative', zIndex: 1002 }}
-              >
-                <div className="bg-white rounded-lg shadow-lg p-6">
-                  <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <Ship className="h-5 w-5 text-blue-600" />
-                    Vessels ({locations.length})
-                  </h2>
-                  {locations.length === 0 ? (
-                    <div className="text-center py-8">
-                      <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-600">No vessel locations available</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4 max-h-[540px] overflow-y-auto">
-                      {locations.map((location, index) => (
-                        <div
-                          key={index}
-                          className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (mapRef.current && markersRef.current[index]) {
-                              mapRef.current.setView([location.latitude, location.longitude], 10);
-                              markersRef.current[index].openPopup();
-                            }
-                          }}
-                        >
-                          <h3 className="font-semibold text-gray-900 mb-1">{location.vesselName}</h3>
-                          <p className="text-sm text-gray-600 mb-1">{location.clientName}</p>
-                          <p className="text-sm text-blue-600 mb-2 font-medium">
-                            {locationNames[`${location.latitude},${location.longitude}`] || 'Loading...'}
-                          </p>
-                          <div className="space-y-1 text-xs text-gray-500">
-                            <p>
-                              <strong>Coordinates:</strong> {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-                            </p>
-                            <p>
-                              <strong>Last Updated:</strong> {formatDate(location.lastUpdated)}
-                            </p>
-                            <p>
-                              <strong>Last Login:</strong> {formatDate(location.lastLogin)}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+        )}
       </div>
-      
+
       {/* Leaflet CSS Fix */}
       <style>{`
         .leaflet-container {

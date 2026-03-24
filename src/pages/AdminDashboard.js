@@ -10,12 +10,12 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
 import './AdminDashboard.css';
 
-import { 
-  Users, 
-  UserCheck, 
-  UserX, 
-  Clock, 
-  AlertTriangle, 
+import {
+  Users,
+  UserCheck,
+  UserX,
+  Clock,
+  AlertTriangle,
   TrendingUp,
   FileText,
   Building,
@@ -74,7 +74,7 @@ const AdminDashboardContent = () => {
   ];
   const [activeTab, setActiveTab] = useState('overview');
   const [activeSidebarItem, setActiveSidebarItem] = useState('dashboard');
-  
+
   // Screening data states
   const [screeningData, setScreeningData] = useState({
     recentSubmissions: [],
@@ -414,7 +414,7 @@ const AdminDashboardContent = () => {
   const pendingRequests = dashboardData?.pendingRequests || [];
   // Filter urgent crew (next 7 days) from actual data
   const urgentCrew = dashboardData?.urgentCrew || [];
-  
+
   console.log('Extracted data:', {
     stats,
     recentCrew,
@@ -436,9 +436,9 @@ const AdminDashboardContent = () => {
       sidebarOpen={sidebarOpen}
       header={
         <div className="flex items-center py-3">
-          <img 
-            src="/Crewdex.png?v=1" 
-            alt="Crewdex Logo" 
+          <img
+            src="/Crewdex.png?v=1"
+            alt="Crewdex Logo"
             className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
           />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">CFM Group Admin</h1>
@@ -450,67 +450,67 @@ const AdminDashboardContent = () => {
         {activeTab === 'overview' && (
           <div className="space-y-8">
             {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <button
-            onClick={() => navigate('/admin/crew')}
-            className="dashboard-stats-card stats-card-blue group"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="stats-icon-bg">
-                <Users className="h-6 w-6" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
-              <p className="text-3xl font-extrabold text-blue-900 mt-1">{stats.total || 0}</p>
-            </div>
-          </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <button
+                onClick={() => navigate('/admin/crew')}
+                className="dashboard-stats-card stats-card-blue group"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="stats-icon-bg">
+                    <Users className="h-6 w-6" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
+                  <p className="text-3xl font-extrabold text-blue-900 mt-1">{stats.total || 0}</p>
+                </div>
+              </button>
 
-          <button
-            onClick={() => navigate('/admin/crew?status=pending')}
-            className="dashboard-stats-card stats-card-yellow group"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="stats-icon-bg">
-                <Clock className="h-6 w-6" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
-              <p className="text-3xl font-extrabold text-yellow-900 mt-1">{stats.pending || 0}</p>
-            </div>
-          </button>
+              <button
+                onClick={() => navigate('/admin/crew?status=pending')}
+                className="dashboard-stats-card stats-card-yellow group"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="stats-icon-bg">
+                    <Clock className="h-6 w-6" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
+                  <p className="text-3xl font-extrabold text-yellow-900 mt-1">{stats.pending || 0}</p>
+                </div>
+              </button>
 
-          <button
-            onClick={() => navigate('/admin/crew?status=approved')}
-            className="dashboard-stats-card stats-card-green group"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="stats-icon-bg">
-                <UserCheck className="h-6 w-6" />
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
-              <p className="text-3xl font-extrabold text-green-900 mt-1">{stats.approved || 0}</p>
-            </div>
-          </button>
+              <button
+                onClick={() => navigate('/admin/crew?status=approved')}
+                className="dashboard-stats-card stats-card-green group"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="stats-icon-bg">
+                    <UserCheck className="h-6 w-6" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
+                  <p className="text-3xl font-extrabold text-green-900 mt-1">{stats.approved || 0}</p>
+                </div>
+              </button>
 
-          <button
-            onClick={() => navigate('/admin/crew?filter=missingDocs')}
-            className="dashboard-stats-card stats-card-red group"
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="stats-icon-bg">
-                <AlertTriangle className="h-6 w-6" />
-              </div>
+              <button
+                onClick={() => navigate('/admin/crew?filter=missingDocs')}
+                className="dashboard-stats-card stats-card-red group"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="stats-icon-bg">
+                    <AlertTriangle className="h-6 w-6" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>
+                  <p className="text-3xl font-extrabold text-red-900 mt-1">{stats.missingDocs || 0}</p>
+                </div>
+              </button>
             </div>
-            <div className="mt-4">
-              <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>
-              <p className="text-3xl font-extrabold text-red-900 mt-1">{stats.missingDocs || 0}</p>
-            </div>
-          </button>
-        </div>
 
             {/* Quick Actions */}
             <div className="mb-8">
@@ -640,9 +640,9 @@ const AdminDashboardContent = () => {
                     >
                       + Add
                     </button>
-                            <button
-                              type="button"
-                              onClick={() => navigate('/admin/reminders')}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/admin/reminders')}
                       className="text-xs text-slate-500 hover:text-slate-700"
                     >
                       View all →
@@ -655,11 +655,10 @@ const AdminDashboardContent = () => {
                       {reminders.filter(r => r.status === 'pending').slice(0, 8).map((reminder) => (
                         <div
                           key={reminder._id}
-                          className={`p-3 rounded-xl border text-left ${
-                            reminder.priority === 'urgent' ? 'border-red-200 bg-red-50' :
-                            reminder.priority === 'high' ? 'border-orange-200 bg-orange-50' :
-                            'border-slate-200 bg-slate-50'
-                          }`}
+                          className={`p-3 rounded-xl border text-left ${reminder.priority === 'urgent' ? 'border-red-200 bg-red-50' :
+                              reminder.priority === 'high' ? 'border-orange-200 bg-orange-50' :
+                                'border-slate-200 bg-slate-50'
+                            }`}
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div className="flex-1 min-w-0">
@@ -714,12 +713,11 @@ const AdminDashboardContent = () => {
                         <p className="text-xs text-gray-600">{crew.rank} • {crew.nationality}</p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-0.5 text-xs rounded-full ${
-                          crew.status === 'approved' ? 'bg-green-100 text-green-800' :
-                          crew.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          crew.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
+                        <span className={`px-2 py-0.5 text-xs rounded-full ${crew.status === 'approved' ? 'bg-green-100 text-green-800' :
+                            crew.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              crew.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                'bg-gray-100 text-gray-800'
+                          }`}>
                           {crew.status}
                         </span>
                         <span className="text-xs text-gray-500">
@@ -827,20 +825,18 @@ const AdminDashboardContent = () => {
               {reminders.length > 0 ? (
                 <div className="max-h-96 overflow-y-auto space-y-4 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                   {reminders.map((reminder) => (
-                    <div key={reminder._id} className={`p-3 rounded-lg border ${
-                      reminder.priority === 'urgent' ? 'border-red-200 bg-red-50' :
-                      reminder.priority === 'high' ? 'border-orange-200 bg-orange-50' :
-                      'border-gray-200 bg-gray-50'
-                    }`}>
+                    <div key={reminder._id} className={`p-3 rounded-lg border ${reminder.priority === 'urgent' ? 'border-red-200 bg-red-50' :
+                        reminder.priority === 'high' ? 'border-orange-200 bg-orange-50' :
+                          'border-gray-200 bg-gray-50'
+                      }`}>
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-gray-900 text-sm">{reminder.title}</p>
-                            <span className={`px-2 py-0.5 text-xs rounded-full ${
-                              reminder.status === 'completed' ? 'bg-green-100 text-green-800' :
-                              reminder.status === 'cancelled' ? 'bg-gray-100 text-gray-600' :
-                              'bg-amber-100 text-amber-800'
-                            }`}>
+                            <span className={`px-2 py-0.5 text-xs rounded-full ${reminder.status === 'completed' ? 'bg-green-100 text-green-800' :
+                                reminder.status === 'cancelled' ? 'bg-gray-100 text-gray-600' :
+                                  'bg-amber-100 text-amber-800'
+                              }`}>
                               {reminder.status || 'pending'}
                             </span>
                           </div>
@@ -935,7 +931,7 @@ const AdminDashboardContent = () => {
             </div>
             <div className="p-6">
               {urgentCrew.length > 0 ? (
-                <div 
+                <div
                   className="max-h-96 overflow-y-auto space-y-3 pr-2"
                   style={{
                     scrollbarWidth: 'none',
@@ -1087,36 +1083,36 @@ const AdminDashboardContent = () => {
                             { label: 'Missing Docs', value: 10, color: '#8B5CF6' },
                             { label: 'Priority', value: 5, color: '#000000' }
                           ];
-                          
+
                           let cumulativePercentage = 0;
-                          
+
                           return systemData.map(({ label, value, color }) => {
                             const percentage = value;
                             const startAngle = (cumulativePercentage / 100) * 360;
                             const endAngle = ((cumulativePercentage + percentage) / 100) * 360;
-                            
+
                             const radius = 35;
                             const innerRadius = 20;
                             const centerX = 50;
                             const centerY = 50;
-                            
+
                             const startAngleRad = (startAngle * Math.PI) / 180;
                             const endAngleRad = (endAngle * Math.PI) / 180;
-                            
+
                             // Outer arc
                             const x1 = centerX + radius * Math.cos(startAngleRad);
                             const y1 = centerY + radius * Math.sin(startAngleRad);
                             const x2 = centerX + radius * Math.cos(endAngleRad);
                             const y2 = centerY + radius * Math.sin(endAngleRad);
-                            
+
                             // Inner arc
                             const x3 = centerX + innerRadius * Math.cos(endAngleRad);
                             const y3 = centerY + innerRadius * Math.sin(endAngleRad);
                             const x4 = centerX + innerRadius * Math.cos(startAngleRad);
                             const y4 = centerY + innerRadius * Math.sin(startAngleRad);
-                            
+
                             const largeArcFlag = percentage > 50 ? 1 : 0;
-                            
+
                             const pathData = [
                               `M ${x1} ${y1}`,
                               `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
@@ -1124,9 +1120,9 @@ const AdminDashboardContent = () => {
                               `A ${innerRadius} ${innerRadius} 0 ${largeArcFlag} 0 ${x4} ${y4}`,
                               'Z'
                             ].join(' ');
-                            
+
                             cumulativePercentage += percentage;
-                            
+
                             return (
                               <path
                                 key={label}
@@ -1139,7 +1135,7 @@ const AdminDashboardContent = () => {
                           });
                         })()}
                       </svg>
-                      
+
                       {/* Center Text */}
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className="text-center">
@@ -1149,7 +1145,7 @@ const AdminDashboardContent = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {/* Legend */}
                   <div className="w-full lg:w-1/2">
                     <div className="space-y-3">
@@ -1161,8 +1157,8 @@ const AdminDashboardContent = () => {
                         { label: 'Priority', value: 5, color: '#000000' }
                       ].map(({ label, value, color }) => (
                         <div key={label} className="flex items-center">
-                          <div 
-                            className="w-4 h-4 rounded-full mr-3" 
+                          <div
+                            className="w-4 h-4 rounded-full mr-3"
                             style={{ backgroundColor: color }}
                           ></div>
                           <span className="text-sm font-medium text-gray-700">{label}</span>
@@ -1175,7 +1171,7 @@ const AdminDashboardContent = () => {
               )}
             </div>
 
-           
+
 
             {/* Weekly Crew Registration Comparison Section */}
             {/* <div className="bg-white border border-gray-200 rounded-lg p-6">
@@ -1283,37 +1279,37 @@ const AdminDashboardContent = () => {
               )}
             </div> */}
             <div className="bg-white border border-gray-200 rounded-lg p-6">
-                    <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">Weekly Crew Registration Comparison</h5>
-                    <div className="h-80 flex items-center justify-center">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={lineChartData}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" />
-                          <YAxis domain={[0, 1]} />
-                          <Tooltip />
-                          <Legend />
-                          <Line 
-                            type="monotone" 
-                            dataKey="thisWeek" 
-                            stroke="#10B981" 
-                            strokeWidth={3}
-                            name="This Week Payments"
-                            dot={{ fill: '#10B981', strokeWidth: 2, r: 4 }}
-                          />
-                          <Line 
-                            type="monotone" 
-                            dataKey="lastWeek" 
-                            stroke="#8B5CF6" 
-                            strokeWidth={3}
-                            name="Last Week Payments"
-                            dot={{ fill: '#8B5CF6', strokeWidth: 2, r: 4 }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
- {/* Screening Status Distribution Section */}
- <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+              <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">Weekly Crew Registration Comparison</h5>
+              <div className="h-80 flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={lineChartData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis domain={[0, 1]} />
+                    <Tooltip />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="thisWeek"
+                      stroke="#10B981"
+                      strokeWidth={3}
+                      name="This Week Payments"
+                      dot={{ fill: '#10B981', strokeWidth: 2, r: 4 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="lastWeek"
+                      stroke="#8B5CF6"
+                      strokeWidth={3}
+                      name="Last Week Payments"
+                      dot={{ fill: '#8B5CF6', strokeWidth: 2, r: 4 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            {/* Screening Status Distribution Section */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
               <h5 className="text-lg font-semibold text-gray-900 mb-4 text-center sm:text-left">Screening Status Distribution</h5>
               {screeningLoading ? (
                 <div className="flex items-center justify-center h-64">
@@ -1330,7 +1326,7 @@ const AdminDashboardContent = () => {
                           const statusData = Object.entries(screeningData.statusDistribution || {});
                           const total = statusData.reduce((sum, [, count]) => sum + count, 0);
                           let cumulativePercentage = 0;
-                          
+
                           const statusColors = {
                             'approved': '#10B981',    // Green
                             'pending': '#F59E0B',     // Yellow
@@ -1338,35 +1334,35 @@ const AdminDashboardContent = () => {
                             'under_review': '#3B82F6', // Blue
                             'on_hold': '#8B5CF6'      // Purple
                           };
-                          
+
                           return statusData.map(([status, count]) => {
                             const percentage = (count / total) * 100;
                             const startAngle = (cumulativePercentage / 100) * 360;
                             const endAngle = ((cumulativePercentage + percentage) / 100) * 360;
-                            
+
                             const radius = 40;
                             const centerX = 50;
                             const centerY = 50;
-                            
+
                             const startAngleRad = (startAngle * Math.PI) / 180;
                             const endAngleRad = (endAngle * Math.PI) / 180;
-                            
+
                             const x1 = centerX + radius * Math.cos(startAngleRad);
                             const y1 = centerY + radius * Math.sin(startAngleRad);
                             const x2 = centerX + radius * Math.cos(endAngleRad);
                             const y2 = centerY + radius * Math.sin(endAngleRad);
-                            
+
                             const largeArcFlag = percentage > 50 ? 1 : 0;
-                            
+
                             const pathData = [
                               `M ${centerX} ${centerY}`,
                               `L ${x1} ${y1}`,
                               `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
                               'Z'
                             ].join(' ');
-                            
+
                             cumulativePercentage += percentage;
-                            
+
                             return (
                               <path
                                 key={status}
@@ -1379,7 +1375,7 @@ const AdminDashboardContent = () => {
                           });
                         })()}
                       </svg>
-                      
+
                       {/* Center Text */}
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className="text-center">
@@ -1391,7 +1387,7 @@ const AdminDashboardContent = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {/* Legend */}
                   <div className="space-y-2 max-h-32 overflow-y-auto">
                     {Object.entries(screeningData.statusDistribution || {}).map(([status, count]) => {
@@ -1404,12 +1400,12 @@ const AdminDashboardContent = () => {
                       };
                       const total = Object.values(screeningData.statusDistribution || {}).reduce((sum, count) => sum + count, 0);
                       const percentage = ((count / total) * 100).toFixed(1);
-                      
+
                       return (
                         <div key={status} className="flex items-center justify-between text-sm">
                           <div className="flex items-center">
-                            <div 
-                              className="w-3 h-3 rounded-full mr-2" 
+                            <div
+                              className="w-3 h-3 rounded-full mr-2"
                               style={{ backgroundColor: statusColors[status] || '#6B7280' }}
                             ></div>
                             <span className="capitalize text-gray-600">{status.replace('_', ' ')}</span>
@@ -1428,65 +1424,65 @@ const AdminDashboardContent = () => {
           </div>
         )}
 
-      {/* Reminder Modal - Using EditModal */}
-      <EditModal
-        isOpen={showReminderModal}
-        onClose={() => {
-          setShowReminderModal(false);
-          setReminderForm({ title: '', description: '', dueDate: '', priority: 'medium' });
-        }}
-        onSave={handleCreateReminder}
-        title="Add Internal Reminder"
-        size="md"
-        saveLabel="Create Reminder"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
-            <input
-              type="text"
-              value={reminderForm.title}
-              onChange={(e) => setReminderForm(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              placeholder="Enter reminder title"
-            />
+        {/* Reminder Modal - Using EditModal */}
+        <EditModal
+          isOpen={showReminderModal}
+          onClose={() => {
+            setShowReminderModal(false);
+            setReminderForm({ title: '', description: '', dueDate: '', priority: 'medium' });
+          }}
+          onSave={handleCreateReminder}
+          title="Add Internal Reminder"
+          size="md"
+          saveLabel="Create Reminder"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                value={reminderForm.title}
+                onChange={(e) => setReminderForm(prev => ({ ...prev, title: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                placeholder="Enter reminder title"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+              <textarea
+                value={reminderForm.description}
+                onChange={(e) => setReminderForm(prev => ({ ...prev, description: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                rows="3"
+                placeholder="Enter reminder description"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Due Date</label>
+              <input
+                type="datetime-local"
+                value={reminderForm.dueDate}
+                onChange={(e) => setReminderForm(prev => ({ ...prev, dueDate: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+              <Dropdown
+                value={reminderForm.priority}
+                onChange={(value) => setReminderForm(prev => ({ ...prev, priority: value }))}
+                placeholder="Select priority"
+                options={[
+                  { label: 'Low', value: 'low' },
+                  { label: 'Medium', value: 'medium' },
+                  { label: 'High', value: 'high' },
+                  { label: 'Urgent', value: 'urgent' }
+                ]}
+                className="w-full"
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-            <textarea
-              value={reminderForm.description}
-              onChange={(e) => setReminderForm(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              rows="3"
-              placeholder="Enter reminder description"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Due Date</label>
-            <input
-              type="datetime-local"
-              value={reminderForm.dueDate}
-              onChange={(e) => setReminderForm(prev => ({ ...prev, dueDate: e.target.value }))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
-            <Dropdown
-              value={reminderForm.priority}
-              onChange={(value) => setReminderForm(prev => ({ ...prev, priority: value }))}
-              placeholder="Select priority"
-              options={[
-                { label: 'Low', value: 'low' },
-                { label: 'Medium', value: 'medium' },
-                { label: 'High', value: 'high' },
-                { label: 'Urgent', value: 'urgent' }
-              ]}
-              className="w-full"
-            />
-          </div>
-        </div>
-      </EditModal>
+        </EditModal>
       </div>
     </PageLayout>
   );
@@ -1497,4 +1493,3 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
-  
