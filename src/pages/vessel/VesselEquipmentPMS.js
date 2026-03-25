@@ -24,7 +24,8 @@ const VESSEL_PMS_INTERACTIONS_ENABLED = true;
  */
 const VESSEL_PMS_TREE_AREA_INTERACTIVE = true;
 const TOPBAR_ACTIONS_ENABLED = false;
-const CLICKABLE_UP_TO_COMPONENT_CODE = '234.020';
+/** In equipment tree order (depth-first), this row and all rows below it are not selectable. */
+const EQUIPMENT_TREE_LOCK_FROM_CODE = '487';
 const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = false;
 
 const STATUS_PRIORITY = { over: 'Critical', urgent: 'High', due: 'Medium', good: 'Low', none: 'Low' };
@@ -501,11 +502,30 @@ export default function VesselEquipmentPMS() {
   }, [items, effectiveSecFilter, effectiveSearchQuery]);
 
   const searchMode = Boolean(effectiveSearchQuery.trim());
+
+  const treeOrderCodes = useMemo(() => {
+    const list = items.filter((i) => {
+      if (effectiveSecFilter !== 'all' && !i.c.startsWith(effectiveSecFilter)) return false;
+      return true;
+    });
+    const byCode = Object.fromEntries(list.map((i) => [i.c, i]));
+    const roots = list.filter((i) => !i.p || !byCode[i.p]);
+    const codes = [];
+    const walk = (item) => {
+      codes.push(item.c);
+      list
+        .filter((i) => i.p === item.c)
+        .forEach(walk);
+    };
+    roots.forEach(walk);
+    return codes;
+  }, [items, effectiveSecFilter]);
+
   const clickableCodes = useMemo(() => {
-    const cutoffIdx = filtered.findIndex((i) => i.c === CLICKABLE_UP_TO_COMPONENT_CODE);
-    const allowed = cutoffIdx >= 0 ? filtered.slice(0, cutoffIdx + 1) : filtered;
-    return new Set(allowed.map((i) => i.c));
-  }, [filtered]);
+    const lockIdx = treeOrderCodes.indexOf(EQUIPMENT_TREE_LOCK_FROM_CODE);
+    const allowed = lockIdx < 0 ? treeOrderCodes : treeOrderCodes.slice(0, lockIdx);
+    return new Set(allowed);
+  }, [treeOrderCodes]);
 
   const defaultExpanded = useMemo(() => computeDefaultExpanded(filtered), [filtered]);
 
@@ -569,6 +589,10 @@ export default function VesselEquipmentPMS() {
     setCurCode(item.c);
     setDetailTab('overview');
   }, [clickableCodes]);
+
+  useEffect(() => {
+    if (curCode != null && !clickableCodes.has(curCode)) setCurCode(null);
+  }, [curCode, clickableCodes]);
 
   const nextServiceText = useMemo(() => {
     if (!ed.intervalVal) return '—';
