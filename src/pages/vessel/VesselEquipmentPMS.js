@@ -1384,13 +1384,28 @@ export default function VesselEquipmentPMS() {
                   </div>
                 </div>
                 <div className="det-acts">
-                  <button type="button" className="act-btn" onClick={openEdit} disabled>
+                  <button
+                    type="button"
+                    className="act-btn"
+                    onClick={openEdit}
+                    disabled={!curCode || !clickableCodes.has(curCode)}
+                  >
                     Edit
                   </button>
-                  <button type="button" className="act-btn" onClick={openSvc} disabled>
+                  <button
+                    type="button"
+                    className="act-btn"
+                    onClick={openSvc}
+                    disabled={!curCode || !clickableCodes.has(curCode)}
+                  >
                     + Service Entry
                   </button>
-                  <button type="button" className="act-btn" onClick={() => openAddModal(curCode)} disabled>
+                  <button
+                    type="button"
+                    className="act-btn"
+                    onClick={() => openAddModal(curCode)}
+                    disabled={!curCode || !clickableCodes.has(curCode)}
+                  >
                     Create Child
                   </button>
                   <button type="button" className="act-btn primary" onClick={createWO}>
