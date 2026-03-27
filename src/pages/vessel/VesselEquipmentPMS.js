@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Bell, ScrollText } from 'lucide-react';
+import { api } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   SFI,
   SFI_VT,
@@ -24,9 +26,9 @@ const VESSEL_PMS_INTERACTIONS_ENABLED = true;
  */
 const VESSEL_PMS_TREE_AREA_INTERACTIVE = true;
 const TOPBAR_ACTIONS_ENABLED = false;
-/** In equipment tree order (depth-first), this row and all rows below it are not selectable. */
-const EQUIPMENT_TREE_LOCK_FROM_CODE = '487';
-const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = false;
+/** In equipment tree order (depth-first), this row and all rows below it are not selectable. Leave empty for full tree access. */
+const EQUIPMENT_TREE_LOCK_FROM_CODE = '';
+const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = true;
 
 const STATUS_PRIORITY = { over: 'Critical', urgent: 'High', due: 'Medium', good: 'Low', none: 'Low' };
 const STATUS_DOT = { over: 'critical', urgent: 'urgent', due: 'warning', good: 'info', none: 'info' };
@@ -438,11 +440,20 @@ const SERVICE_TYPES = [
 ];
 
 export default function VesselEquipmentPMS() {
+  const { user } = useAuth();
+  const vesselRaw = user?.vessel;
+  const vesselId = !vesselRaw
+    ? ''
+    : typeof vesselRaw === 'object'
+      ? (vesselRaw._id || vesselRaw.id || '')
+      : String(vesselRaw);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [secFilter, setSecFilter] = useState('all');
   const [vtFilter, setVtFilter] = useState('');
   const [curCode, setCurCode] = useState(null);
   const [eqData, setEqData] = useState(buildInitialEqData);
+  const [pmsStateLoaded, setPmsStateLoaded] = useState(false);
   const [expandedOverride, setExpandedOverride] = useState(null);
   const [detailTab, setDetailTab] = useState('overview');
   const [alertPanelOpen, setAlertPanelOpen] = useState(false);
@@ -480,6 +491,53 @@ export default function VesselEquipmentPMS() {
     ndate: '',
     nhrs: ''
   });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadPmsState = async () => {
+      if (!vesselId) {
+        setPmsStateLoaded(true);
+        return;
+      }
+
+      try {
+        const response = await api.get(`/maintenance/vessel/${vesselId}/pms-equipment-state`);
+        const serverState = response.data?.equipmentState;
+        if (cancelled) return;
+        if (serverState && typeof serverState === 'object' && Object.keys(serverState).length > 0) {
+          setEqData(serverState);
+        }
+      } catch (error) {
+        // Keep default local demo state if server fails/has nothing.
+        console.error('[VesselEquipmentPMS] Failed to load PMS state:', error);
+      } finally {
+        if (!cancelled) setPmsStateLoaded(true);
+      }
+    };
+
+    loadPmsState();
+    return () => {
+      cancelled = true;
+    };
+  }, [vesselId]);
+
+  const persistEquipmentState = useCallback(
+    async (sfiCode, equipmentEntry) => {
+      if (!vesselId || !pmsStateLoaded) return;
+      if (!sfiCode) return;
+      try {
+        await api.patch(
+          `/maintenance/vessel/${vesselId}/pms-equipment-state/equipment/${encodeURIComponent(String(sfiCode))}`,
+          { equipment: equipmentEntry }
+        );
+      } catch (error) {
+        console.error('[VesselEquipmentPMS] Failed to persist equipment state:', error);
+        toast.error('Database save failed. Please try again.');
+      }
+    },
+    [vesselId, pmsStateLoaded]
+  );
 
   const getItems = useCallback(() => {
     let base = [...SFI];
@@ -938,6 +996,10 @@ export default function VesselEquipmentPMS() {
   };
 
   const saveEquip = () => {
+    if (!pmsStateLoaded) {
+      toast.error('Please wait while PMS data is loading.');
+      return;
+    }
     const code = equipForm.sfi.trim();
     if (!code) {
       toast.error('SFI code is required');
@@ -957,6 +1019,7 @@ export default function VesselEquipmentPMS() {
       d.notes = equipForm.notes;
       d.extraFields = { ...modalExtraFields };
       d.status = calcStatus(d);
+      void persistEquipmentState(code, d);
       return { ...prev, [code]: d };
     });
     setAddModalOpen(false);
@@ -980,22 +1043,32 @@ export default function VesselEquipmentPMS() {
   };
 
   const saveSvc = () => {
+    if (!pmsStateLoaded) {
+      toast.error('Please wait while PMS data is loading.');
+      return;
+    }
     if (!curCode) return;
     setEqData((prev) => {
       const d = { ...(prev[curCode] || {}) };
       if (!d.serviceHistory) d.serviceHistory = [];
+      const nextServiceDate = svcForm.ndate ? svcForm.ndate : undefined;
+      const parsedNextHrs = svcForm.nhrs === '' || svcForm.nhrs == null ? undefined : parseInt(svcForm.nhrs, 10);
+      const nextServiceHrs = parsedNextHrs == null || Number.isNaN(parsedNextHrs) ? undefined : parsedNextHrs;
       const entry = {
         date: svcForm.date,
         hrs: parseInt(svcForm.hrs, 10) || 0,
         type: svcForm.type,
         by: svcForm.by,
-        notes: svcForm.notes
+        notes: svcForm.notes,
+        nextServiceDate,
+        nextServiceHrs
       };
       d.serviceHistory = [entry, ...d.serviceHistory];
       d.lastService = entry.date;
       d.runningHours = entry.hrs || d.runningHours;
       d.lastSvcHrs = entry.hrs || d.lastSvcHrs;
       d.status = calcStatus(d);
+      void persistEquipmentState(curCode, d);
       return { ...prev, [curCode]: d };
     });
     setSvcModalOpen(false);
@@ -1003,6 +1076,10 @@ export default function VesselEquipmentPMS() {
   };
 
   const createWO = () => {
+    if (!pmsStateLoaded) {
+      toast.error('Please wait while PMS data is loading.');
+      return;
+    }
     if (!curCode) return;
     const item = items.find((i) => i.c === curCode);
     if (!item) return;
@@ -1018,7 +1095,7 @@ export default function VesselEquipmentPMS() {
         source: 'manual'
       };
       d.workOrders = [wo, ...d.workOrders];
-      return { ...prev, [curCode]: d };
+      void persistEquipmentState(curCode, d);      return { ...prev, [curCode]: d };
     });
     setDetailTab('workorders');
     toast.success('Work order created');
