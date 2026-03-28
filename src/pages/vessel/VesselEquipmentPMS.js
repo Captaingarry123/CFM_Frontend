@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bell, ScrollText } from 'lucide-react';
+import { ArrowLeft, Bell, Calendar, ScrollText, X, Zap } from 'lucide-react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -12,6 +12,8 @@ import {
   LVL_NAMES
 } from '../../data/vesselPmsEquipmentData';
 import './VesselEquipmentPMS.css';
+import PmsWorkOrderModal from '../../components/pms/PmsWorkOrderModal';
+import { getPmsWoDefaults, intervalLabelFromEq } from '../../components/pms/pmsWoTaskDefaults';
 
 /**
  * `false` = top bar, breadcrumb, and the whole two-column layout (search, filters, tree, detail) are inert.
@@ -25,7 +27,8 @@ const VESSEL_PMS_INTERACTIONS_ENABLED = true;
  * Set to `true` when you want tree selection and detail panel again.
  */
 const VESSEL_PMS_TREE_AREA_INTERACTIVE = true;
-const TOPBAR_ACTIONS_ENABLED = false;
+/** `false` = Run Check, Log, alerts, Refresh, Add Equipment are inert (no clicks). */
+const TOPBAR_ACTIONS_ENABLED = true;
 /** In equipment tree order (depth-first), this row and all rows below it are not selectable. Leave empty for full tree access. */
 const EQUIPMENT_TREE_LOCK_FROM_CODE = '';
 const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = true;
@@ -429,6 +432,39 @@ const FILTER_BUTTONS = [
   { id: '8', label: '8 Common' }
 ];
 
+const WO_FLOW_STEPS = [
+  { n: 1, label: 'SFI select' },
+  { n: 2, label: 'Details' },
+  { n: 3, label: 'Responsibilities' },
+  { n: 4, label: 'Class & compliance' },
+  { n: 5, label: 'Master review' },
+  { n: 6, label: 'Shore escalation' },
+  { n: 7, label: 'Shore approval' },
+  { n: 8, label: 'Vessel receives' },
+  { n: 9, label: 'Execute' },
+  { n: 10, label: 'Close WO' }
+];
+
+function defaultDeckEngineRole(sfiCode) {
+  const c0 = sfiCode && String(sfiCode)[0];
+  if (c0 === '6') return 'Chief Engineer';
+  return 'Chief Officer';
+}
+
+function riskLabelForTask(eqEntry, defaultUi) {
+  const st = eqEntry?.status || 'none';
+  if (st === 'over' || st === 'urgent') return 'Critical';
+  if (st === 'due') return 'Essential';
+  return defaultUi || 'Routine';
+}
+
+function apiPriorityToUiLabel(priority, meta) {
+  if (meta?.uiPriorityLabel) return meta.uiPriorityLabel;
+  if (priority === 'Critical') return 'Critical';
+  if (priority === 'High') return 'Essential';
+  return 'Routine';
+}
+
 const SERVICE_TYPES = [
   'Routine Inspection',
   'Scheduled Maintenance',
@@ -447,6 +483,10 @@ export default function VesselEquipmentPMS() {
     : typeof vesselRaw === 'object'
       ? (vesselRaw._id || vesselRaw.id || '')
       : String(vesselRaw);
+  const vesselDisplayName =
+    vesselRaw && typeof vesselRaw === 'object'
+      ? vesselRaw.name || vesselRaw.vesselName || ''
+      : '';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [secFilter, setSecFilter] = useState('all');
@@ -462,6 +502,17 @@ export default function VesselEquipmentPMS() {
   const [smartAlerts, setSmartAlerts] = useState([]);
   const [automationLog, setAutomationLog] = useState([]);
   const woCounterRef = useRef(0);
+
+  const [woModalOpen, setWoModalOpen] = useState(false);
+  const [woModalTask, setWoModalTask] = useState(null);
+  const [apiWorkOrders, setApiWorkOrders] = useState([]);
+  const [flowStep, setFlowStep] = useState(2);
+  const [mtFilter, setMtFilter] = useState('');
+  const [respFilter, setRespFilter] = useState('');
+  const [closingWoKey, setClosingWoKey] = useState(null);
+  const [shorePortalOpen, setShorePortalOpen] = useState(false);
+  const [shoreQueueWos, setShoreQueueWos] = useState([]);
+  const [shoreQueueLoading, setShoreQueueLoading] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addModalParentCode, setAddModalParentCode] = useState(null);
@@ -522,6 +573,15 @@ export default function VesselEquipmentPMS() {
     };
   }, [vesselId]);
 
+  useEffect(() => {
+    if (!autoLogOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setAutoLogOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [autoLogOpen]);
+
   const persistEquipmentState = useCallback(
     async (sfiCode, equipmentEntry) => {
       if (!vesselId || !pmsStateLoaded) return;
@@ -538,6 +598,71 @@ export default function VesselEquipmentPMS() {
     },
     [vesselId, pmsStateLoaded]
   );
+
+  const setRaciConfirmedForSfi = useCallback(
+    (sfiCode, checked) => {
+      if (!sfiCode) return;
+      setEqData((prev) => {
+        const d = { ...(prev[sfiCode] || {}), raciConfirmed: !!checked };
+        void persistEquipmentState(sfiCode, d);
+        return { ...prev, [sfiCode]: d };
+      });
+    },
+    [persistEquipmentState]
+  );
+
+  const loadPmsWorkOrders = useCallback(async () => {
+    if (!vesselId || !curCode) {
+      setApiWorkOrders([]);
+      return;
+    }
+    try {
+      const { data } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
+        params: { pmsSfiCode: curCode }
+      });
+      setApiWorkOrders(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.error('[VesselEquipmentPMS] loadPmsWorkOrders', e);
+      setApiWorkOrders([]);
+    }
+  }, [vesselId, curCode]);
+
+  useEffect(() => {
+    void loadPmsWorkOrders();
+  }, [loadPmsWorkOrders]);
+
+  useEffect(() => {
+    setMtFilter('');
+    setRespFilter('');
+    setShorePortalOpen(false);
+  }, [curCode]);
+
+  const loadShoreQueueWos = useCallback(async () => {
+    if (!vesselId) {
+      setShoreQueueWos([]);
+      return;
+    }
+    setShoreQueueLoading(true);
+    try {
+      const { data } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
+        params: { status: 'Open' }
+      });
+      const list = Array.isArray(data) ? data : [];
+      const withPms = list.filter((wo) => wo.pmsSfiCode && String(wo.pmsSfiCode).trim());
+      const wantsShore = (wo) => {
+        const a = (wo.pmsMetadata && wo.pmsMetadata.accountableRole) || '';
+        return /shore|superintendent|management/i.test(a);
+      };
+      let queue = withPms.filter(wantsShore);
+      if (!queue.length) queue = withPms;
+      setShoreQueueWos(queue);
+    } catch (e) {
+      console.error('[VesselEquipmentPMS] loadShoreQueueWos', e);
+      setShoreQueueWos([]);
+    } finally {
+      setShoreQueueLoading(false);
+    }
+  }, [vesselId]);
 
   const getItems = useCallback(() => {
     let base = [...SFI];
@@ -644,6 +769,7 @@ export default function VesselEquipmentPMS() {
   const selectItem = useCallback((item) => {
     if (!VESSEL_PMS_TREE_AREA_INTERACTIVE) return;
     if (!clickableCodes.has(item.c)) return;
+    setShorePortalOpen(false);
     setCurCode(item.c);
     setDetailTab('overview');
   }, [clickableCodes]);
@@ -683,6 +809,127 @@ export default function VesselEquipmentPMS() {
     if (!selectedItem?.p) return null;
     return items.find((i) => i.c === selectedItem.p);
   }, [selectedItem, items]);
+
+  const eqStatusForFlow = curCode ? ed.status || 'none' : 'none';
+
+  useEffect(() => {
+    if (!curCode) {
+      setFlowStep(1);
+      return;
+    }
+    setFlowStep(['over', 'urgent'].includes(eqStatusForFlow) ? 6 : 2);
+  }, [curCode, eqStatusForFlow]);
+
+  const goFlowStep = useCallback(
+    (n) => {
+      setFlowStep(n);
+      if (n === 6 || n === 7) {
+        setShorePortalOpen(true);
+        void loadShoreQueueWos();
+      } else {
+        setShorePortalOpen(false);
+      }
+      if (n <= 1) setDetailTab('overview');
+      else if (n === 2) setDetailTab('tasks');
+      else if (n === 3) setDetailTab('responsibilities');
+      else if (n === 4 || n === 5) setDetailTab('overview');
+      else setDetailTab('workorders');
+    },
+    [loadShoreQueueWos]
+  );
+
+  const leaveShorePortal = useCallback(() => {
+    setShorePortalOpen(false);
+    setFlowStep(8);
+    setDetailTab('workorders');
+  }, []);
+
+  const approveShoreWo = async (wo) => {
+    if (!wo._id) return;
+    try {
+      await api.patch(`/maintenance/work-orders/${wo._id}/status`, { status: 'In Progress' });
+      toast.success(`${wo.workOrderId} approved — vessel crew notified`);
+      await loadShoreQueueWos();
+      await loadPmsWorkOrders();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Approve failed');
+    }
+  };
+
+  const rejectShoreWo = async (wo) => {
+    if (!wo._id) return;
+    try {
+      await api.patch(`/maintenance/work-orders/${wo._id}/status`, {
+        status: 'Completed',
+        completionNotes: 'Rejected from shore / client portal (PMS workflow).'
+      });
+      toast.success(`${wo.workOrderId} rejected — vessel notified`);
+      await loadShoreQueueWos();
+      await loadPmsWorkOrders();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Reject failed');
+    }
+  };
+
+  const maintenanceTaskRows = useMemo(() => {
+    if (!curCode || !selectedItem) return [];
+    const list = [];
+    const seen = new Set();
+    const add = (item) => {
+      if (!item || seen.has(item.c)) return;
+      seen.add(item.c);
+      const d = eqData[item.c] || {};
+      const defs = getPmsWoDefaults(item.c);
+      const role = defaultDeckEngineRole(item.c);
+      list.push({
+        sfi: item.c,
+        title: item.n,
+        interval: intervalLabelFromEq(d),
+        responsible: role,
+        risk: riskLabelForTask(d, defs?.uiPriority),
+        jobType: 'Inspection',
+        evidence: defs?.evidence || 'Inspection report',
+        isMain: item.c === curCode,
+        item
+      });
+    };
+    add(selectedItem);
+    items.filter((i) => i.p === curCode).forEach(add);
+    const pid = selectedItem.p;
+    if (pid) {
+      items.filter((i) => i.p === pid && i.c !== curCode).forEach(add);
+    }
+    return list;
+  }, [curCode, selectedItem, items, eqData]);
+
+  const filteredMaintTasks = useMemo(() => {
+    const q = mtFilter.toLowerCase().trim();
+    if (!q) return maintenanceTaskRows;
+    return maintenanceTaskRows.filter(
+      (r) =>
+        r.sfi.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.responsible.toLowerCase().includes(q)
+    );
+  }, [maintenanceTaskRows, mtFilter]);
+
+  const displayWorkOrders = useMemo(() => {
+    const apiRows = (apiWorkOrders || []).map((wo) => ({
+      id: wo.workOrderId,
+      _id: wo._id,
+      title: wo.title,
+      date: wo.plannedDate
+        ? new Date(wo.plannedDate).toISOString().split('T')[0]
+        : wo.dueDate
+          ? new Date(wo.dueDate).toISOString().split('T')[0]
+          : '',
+      priority: apiPriorityToUiLabel(wo.priority, wo.pmsMetadata),
+      status: wo.status,
+      source: 'database'
+    }));
+    const local = (ed.workOrders || []).map((w) => ({ ...w, source: w.source || 'local' }));
+    return [...apiRows, ...local];
+  }, [apiWorkOrders, ed.workOrders]);
 
   const appendPredictionAlerts = useCallback((next, allItems, todayStr, predictionAlertsOut, logLinesOut, skipSfi) => {
     allItems.forEach((item) => {
@@ -1075,7 +1322,22 @@ export default function VesselEquipmentPMS() {
     toast.success('Service entry saved');
   };
 
-  const createWO = () => {
+  const openCreateWorkOrderModal = () => {
+    if (!pmsStateLoaded) {
+      toast.error('Please wait while PMS data is loading.');
+      return;
+    }
+    if (!curCode) return;
+    if (!vesselId) {
+      toast.error('Link a vessel to your account to save work orders to the database.');
+      return;
+    }
+    setWoModalTask(null);
+    setWoModalOpen(true);
+  };
+
+  /** One-click local WO on current SFI (saved with PMS equipment state — same as before the manual modal). */
+  const createWorkOrderAuto = () => {
     if (!pmsStateLoaded) {
       toast.error('Please wait while PMS data is loading.');
       return;
@@ -1092,13 +1354,62 @@ export default function VesselEquipmentPMS() {
         date: new Date().toISOString().split('T')[0],
         priority: 'Medium',
         status: 'Open',
-        source: 'manual'
+        source: 'auto'
       };
       d.workOrders = [wo, ...d.workOrders];
-      void persistEquipmentState(curCode, d);      return { ...prev, [curCode]: d };
+      void persistEquipmentState(curCode, d);
+      return { ...prev, [curCode]: d };
     });
     setDetailTab('workorders');
-    toast.success('Work order created');
+    toast.success('Quick work order added to this equipment');
+  };
+
+  const closeWorkOrderEntry = async (w) => {
+    const rowKey = w._id || w.id;
+    const isActive =
+      w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue';
+    if (!isActive || closingWoKey) return;
+
+    setClosingWoKey(rowKey);
+    try {
+      if (w.source === 'database' && w._id) {
+        await api.patch(`/maintenance/work-orders/${w._id}/status`, {
+          status: 'Completed',
+          completionNotes: 'Closed from vessel PMS equipment tree.'
+        });
+        toast.success('Work order closed');
+        await loadPmsWorkOrders();
+      } else if (curCode) {
+        setEqData((prev) => {
+          const d = { ...(prev[curCode] || {}) };
+          if (!d.workOrders?.length) return prev;
+          d.workOrders = d.workOrders.map((wo) =>
+            wo.id === w.id ? { ...wo, status: 'Completed' } : wo
+          );
+          void persistEquipmentState(curCode, d);
+          return { ...prev, [curCode]: d };
+        });
+        toast.success('Work order closed');
+      }
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not close work order');
+    } finally {
+      setClosingWoKey(null);
+    }
+  };
+
+  const openWoFromTask = (sfi, title) => {
+    if (!pmsStateLoaded) {
+      toast.error('Please wait while PMS data is loading.');
+      return;
+    }
+    if (!vesselId) {
+      toast.error('Link a vessel to your account to save work orders to the database.');
+      return;
+    }
+    setWoModalTask({ sfi, title });
+    setWoModalOpen(true);
+    setDetailTab('tasks');
   };
 
   const unreadAlerts = smartAlerts.filter((a) => !a.read).length;
@@ -1267,20 +1578,54 @@ export default function VesselEquipmentPMS() {
         </div>
       </div>
 
-      <div className={`auto-log-panel${autoLogOpen ? ' show' : ''}`}>
+      <div
+        className={`auto-log-backdrop${autoLogOpen ? ' show' : ''}`}
+        aria-hidden={!autoLogOpen}
+        onClick={() => setAutoLogOpen(false)}
+      />
+      <div
+        className={`auto-log-panel${autoLogOpen ? ' show' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auto-log-dialog-title"
+      >
         <div className="auto-log-hdr">
-          <span className="auto-log-title">
-            <ScrollText size={14} strokeWidth={2.25} aria-hidden />
+          <span className="auto-log-title" id="auto-log-dialog-title">
+            <ScrollText size={16} strokeWidth={2.25} aria-hidden />
             AUTOMATION LOG
           </span>
-          <button type="button" className="mark-all-btn" onClick={() => setAutoLogOpen(false)}>
-            ✕ Close
+          <button
+            type="button"
+            className="auto-log-close"
+            onClick={() => setAutoLogOpen(false)}
+            aria-label="Close automation log"
+          >
+            <X size={16} strokeWidth={2.25} aria-hidden />
+            Close
           </button>
         </div>
         <div className="auto-log-list">
           {!automationLog.length ? (
-            <div style={{ padding: 20, textAlign: 'center', fontSize: 11, color: 'var(--muted2)' }}>
-              No automation actions yet. Click Run Check to start.
+            <div className="auto-log-empty">
+              <div className="auto-log-empty-icon" aria-hidden>
+                <Zap size={22} strokeWidth={2.25} />
+              </div>
+              <p className="auto-log-empty-title">No automation runs yet</p>
+              <p className="auto-log-empty-desc">
+                When you run a check, actions and results appear in this timeline.
+              </p>
+              <button
+                type="button"
+                className="auto-log-empty-cta"
+                disabled={topbarActionsLocked}
+                onClick={() => {
+                  if (topbarActionsLocked) return;
+                  runAutoCheck();
+                }}
+              >
+                <Zap size={15} strokeWidth={2.5} aria-hidden />
+                Run check
+              </button>
             </div>
           ) : (
             automationLog.map((l, i) => (
@@ -1451,6 +1796,156 @@ export default function VesselEquipmentPMS() {
               <div className="et">SELECT EQUIPMENT</div>
               <div className="es">PICK AN ITEM FROM THE TREE TO VIEW DETAILS</div>
             </div>
+          ) : shorePortalOpen ? (
+            <div className="pms-shore-portal">
+              <div className="pms-shore-inner">
+                <header className="pms-shore-header">
+                  <div className="pms-shore-header-top">
+                    <div className="pms-shore-header-text">
+                      <p className="pms-shore-greet">Client / shore portal</p>
+                      <h1 className="pms-shore-name">
+                        {vesselDisplayName ||
+                          user?.fullName ||
+                          user?.name ||
+                          user?.email ||
+                          'Shore workspace'}
+                      </h1>
+                      <p className="pms-shore-sub">
+                        Work orders awaiting shore action — step{' '}
+                        {flowStep === 6 ? '6 · Shore escalation' : '7 · Shore approval'}.
+                      </p>
+                    </div>
+                    <div className="pms-shore-datepill">
+                      <Calendar className="pms-shore-datepill-icon" size={16} strokeWidth={2} aria-hidden />
+                      <span>
+                        {new Date().toLocaleDateString(undefined, {
+                          weekday: 'long',
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                </header>
+                <div className="pms-shore-stats" role="list">
+                  <div
+                    className="pms-shore-stat"
+                    role="listitem"
+                    style={{ '--shore-accent': '#3b82f6', '--shore-num': '#1d4ed8' }}
+                  >
+                    <div className="pms-shore-stat-num">—</div>
+                    <div className="pms-shore-stat-lbl">Available Crew</div>
+                  </div>
+                  <div
+                    className="pms-shore-stat"
+                    role="listitem"
+                    style={{ '--shore-accent': '#f43f5e', '--shore-num': '#be123c' }}
+                  >
+                    <div className="pms-shore-stat-num">—</div>
+                    <div className="pms-shore-stat-lbl">Shortlisted</div>
+                  </div>
+                  <div
+                    className="pms-shore-stat"
+                    role="listitem"
+                    style={{ '--shore-accent': '#f59e0b', '--shore-num': '#b45309' }}
+                  >
+                    <div className="pms-shore-stat-num">{shoreQueueWos.length}</div>
+                    <div className="pms-shore-stat-lbl">WOs awaiting approval</div>
+                  </div>
+                  <div
+                    className="pms-shore-stat"
+                    role="listitem"
+                    style={{ '--shore-accent': '#22c55e', '--shore-num': '#15803d' }}
+                  >
+                    <div className="pms-shore-stat-num">0</div>
+                    <div className="pms-shore-stat-lbl">Approved this week</div>
+                  </div>
+                </div>
+                <div className="pms-shore-grid">
+                  <div className="pms-shore-card pms-shore-card--queue">
+                    <div className="pms-shore-card-head">
+                      <span className="pms-shore-dot" aria-hidden />
+                      <h2 className="pms-shore-card-title">Pending work order approvals</h2>
+                    </div>
+                    <div className="pms-shore-card-body">
+                    {!vesselId ? (
+                      <p className="pms-shore-empty">Link a vessel to load the approval queue.</p>
+                    ) : shoreQueueLoading ? (
+                      <p className="pms-shore-empty">Loading…</p>
+                    ) : !shoreQueueWos.length ? (
+                      <p className="pms-shore-empty">
+                        No open PMS work orders in this queue. Create a work order with Shore Superintendent or Management
+                        as accountable, or any open WO with an SFI code.
+                      </p>
+                    ) : (
+                      shoreQueueWos.map((wo) => {
+                        const due = wo.dueDate
+                          ? new Date(wo.dueDate).toLocaleDateString(undefined, {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric'
+                            })
+                          : '—';
+                        const resp = wo.pmsMetadata?.responsibleRole || '—';
+                        const acc = wo.pmsMetadata?.accountableRole || '—';
+                        const priLabel = wo.pmsMetadata?.uiPriorityLabel || wo.priority || '—';
+                        const priCrit = priLabel === 'Critical' || wo.priority === 'Critical';
+                        return (
+                          <div key={wo._id} className="pms-shore-approval-row">
+                            <div className="pms-shore-wo-info">
+                              <div className="pms-shore-wo-title">
+                                {wo.workOrderId} ·{' '}
+                                <span className={priCrit ? 'pms-shore-pri pms-shore-pri--crit' : 'pms-shore-pri'}>
+                                  {priLabel}
+                                </span>
+                              </div>
+                              <div className="pms-shore-wo-meta">
+                                {wo.title} · SFI {wo.pmsSfiCode} · Due {due} · Responsible: {resp} · Accountable: {acc}
+                              </div>
+                            </div>
+                            <div className="pms-shore-wo-btns">
+                              <button
+                                type="button"
+                                className="pms-shore-btn-approve"
+                                onClick={() => approveShoreWo(wo)}
+                              >
+                                ✓ Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="pms-shore-btn-reject"
+                                onClick={() => rejectShoreWo(wo)}
+                              >
+                                ✕ Reject
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    </div>
+                  </div>
+                  <div className="pms-shore-card pms-shore-card--hint">
+                    <div className="pms-shore-card-head">
+                      <span className="pms-shore-dot pms-shore-dot--blue" aria-hidden />
+                      <h2 className="pms-shore-card-title">Recent activity</h2>
+                    </div>
+                    <div className="pms-shore-card-body">
+                      <p className="pms-shore-hint">
+                        Approvals set the WO to <strong>In progress</strong> for vessel execution. Rejections mark the WO{' '}
+                        <strong>Completed</strong> with a shore rejection note. Use <strong>Back to Vessel PMS</strong> to
+                        return to the selected equipment (step moves to vessel receives).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" className="pms-shore-back" onClick={leaveShorePortal}>
+                  <ArrowLeft className="pms-shore-back-icon" size={16} strokeWidth={2} aria-hidden />
+                  Back to Vessel PMS
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="detail show">
               <div className="det-hdr">
@@ -1485,11 +1980,59 @@ export default function VesselEquipmentPMS() {
                   >
                     Create Child
                   </button>
-                  <button type="button" className="act-btn primary" onClick={createWO}>
+                  <button
+                    type="button"
+                    className="act-btn primary"
+                    onClick={openCreateWorkOrderModal}
+                    title="Full form — saved to database"
+                  >
                     Create Work Order
+                  </button>
+                  <button
+                    type="button"
+                    className="act-btn"
+                    onClick={createWorkOrderAuto}
+                    title="Instant draft on this SFI (PMS equipment state)"
+                  >
+                    Auto
                   </button>
                 </div>
               </div>
+              {(() => {
+                const shorePhase = flowStep >= 6 && flowStep <= 7;
+                const stepDone = (n) => {
+                  if (!curCode) return false;
+                  if (n === 1) return true;
+                  if (shorePhase) return n >= 2 && n <= 5;
+                  return n < flowStep;
+                };
+                const stepShore = (n) => shorePhase && (n === 6 || n === 7);
+                const stepActive = (n) =>
+                  !!curCode && !stepDone(n) && !stepShore(n) && n === flowStep;
+                const stepDot = (n) => (stepDone(n) ? '✓' : String(n));
+                const connectorDone = (stepBefore) => !!curCode && flowStep > stepBefore;
+                return (
+                  <div className="flow-stepper" role="navigation" aria-label="Work order workflow">
+                    {WO_FLOW_STEPS.map((s, idx) => (
+                      <React.Fragment key={s.n}>
+                        <button
+                          type="button"
+                          className={`flow-step${stepDone(s.n) ? ' done' : ''}${stepShore(s.n) ? ' shore' : ''}${
+                            stepActive(s.n) ? ' active' : ''
+                          }`}
+                          onClick={() => goFlowStep(s.n)}
+                        >
+                          <div className="flow-step-dot">{stepDot(s.n)}</div>
+                          <div className="flow-step-lbl">{s.label}</div>
+                        </button>
+                        {idx < WO_FLOW_STEPS.length - 1 ? (
+                          <div className={`flow-step-line${connectorDone(s.n) ? ' done' : ''}`} />
+                        ) : null}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                );
+              })()}
               <div className="hrs-block">
                 <div>
                   <div className="hrs-val">{ed.runningHours ? parseInt(ed.runningHours, 10).toLocaleString() : '—'}</div>
@@ -1513,6 +2056,8 @@ export default function VesselEquipmentPMS() {
               <div className="tabs">
                 {[
                   { id: 'overview', label: 'Overview' },
+                  { id: 'tasks', label: 'Maintenance Tasks' },
+                  { id: 'responsibilities', label: 'Responsibilities' },
                   { id: 'service', label: 'Service History' },
                   { id: 'children', label: 'Child Components' },
                   { id: 'workorders', label: 'Work Orders' }
@@ -1653,6 +2198,177 @@ export default function VesselEquipmentPMS() {
                 </div>
               )}
 
+              {detailTab === 'tasks' && (
+                <div id="t-tasks">
+                  <div className="pms-mt-filters">
+                    <input
+                      className="pms-mt-inp"
+                      placeholder="Search tasks or roles…"
+                      value={mtFilter}
+                      onChange={(e) => setMtFilter(e.target.value)}
+                    />
+                  </div>
+                  <div className="card">
+                    <div className="card-hdr">
+                      <div className="card-title">Maintenance tasks — this branch</div>
+                    </div>
+                    <div className="card-body" style={{ padding: 0 }}>
+                      <table className="ctbl">
+                        <thead>
+                          <tr>
+                            <th>SFI</th>
+                            <th>Task</th>
+                            <th>Interval</th>
+                            <th>Responsible</th>
+                            <th>Risk</th>
+                            <th>Evidence</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {!filteredMaintTasks.length ? (
+                            <tr>
+                              <td colSpan={7} className="ctbl-empty">
+                                No tasks in scope.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredMaintTasks.map((row) => {
+                              const riskBadge =
+                                row.risk === 'Critical' ? 'br' : row.risk === 'Essential' ? 'bo' : 'bg';
+                              return (
+                                <tr key={row.sfi} style={row.isMain ? { background: 'var(--sel)' } : undefined}>
+                                  <td className="ctbl-code">{row.sfi}</td>
+                                  <td className="ctbl-component">
+                                    {row.isMain ? <b>{row.title}</b> : row.title}
+                                  </td>
+                                  <td>{row.interval}</td>
+                                  <td>
+                                    <span
+                                      className={
+                                        row.responsible === 'Chief Engineer' ? 'pms-role pms-role--ce' : 'pms-role'
+                                      }
+                                    >
+                                      {row.responsible}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className={`badge ${riskBadge}`}>{row.risk}</span>
+                                  </td>
+                                  <td style={{ fontSize: 10, color: 'var(--muted2)' }}>{row.evidence}</td>
+                                  <td className="ctbl-action">
+                                    <button
+                                      type="button"
+                                      className="act-btn primary"
+                                      style={{ fontSize: 10 }}
+                                      onClick={() => openWoFromTask(row.sfi, row.title)}
+                                    >
+                                      WO
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'responsibilities' && (
+                <div id="t-resp" className="pms-resp-tab">
+                  <div className="pms-mt-filters pms-resp-filters">
+                    <input
+                      className="pms-mt-inp pms-resp-search"
+                      placeholder="Search tasks or roles…"
+                      value={respFilter}
+                      onChange={(e) => setRespFilter(e.target.value)}
+                    />
+                  </div>
+                  <div className="card pms-resp-card">
+                    <div className="card-hdr pms-resp-card-hdr">
+                      <div className="card-title pms-resp-card-title">Responsibility matrix — tasks in scope</div>
+                    </div>
+                    <div className="card-body pms-resp-card-body" style={{ overflowX: 'auto' }}>
+                      <table className="pms-raci-table">
+                        <thead>
+                          <tr>
+                            <th className="pms-raci-th-sfi">SFI</th>
+                            <th>Task</th>
+                            <th>Assigned role</th>
+                            <th>Shipboard</th>
+                            <th className="pms-raci-th-center">R</th>
+                            <th className="pms-raci-th-center">A</th>
+                            <th className="pms-raci-th-center">C</th>
+                            <th className="pms-raci-th-center">I</th>
+                            <th className="pms-raci-confirm-th">Confirmed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {maintenanceTaskRows
+                            .filter((r) => {
+                              const q = respFilter.toLowerCase().trim();
+                              if (!q) return true;
+                              return (
+                                r.sfi.toLowerCase().includes(q) ||
+                                r.title.toLowerCase().includes(q) ||
+                                r.responsible.toLowerCase().includes(q)
+                              );
+                            })
+                            .map((row) => {
+                              const isEng = row.responsible === 'Chief Engineer';
+                              const shipboard = isEng ? 'Engine' : 'Deck';
+                              return (
+                                <tr key={row.sfi}>
+                                  <td className="pms-raci-sfi">{row.sfi}</td>
+                                  <td className="pms-raci-task">
+                                    {row.isMain ? <strong>{row.title}</strong> : row.title}
+                                  </td>
+                                  <td>
+                                    <span className={isEng ? 'pms-role pms-role--ce' : 'pms-role'}>
+                                      {row.responsible}
+                                    </span>
+                                  </td>
+                                  <td className="pms-raci-ship">{shipboard}</td>
+                                  <td className="pms-raci-td-center">
+                                    <span className="pms-raci-cell pms-raci-r">R</span>
+                                  </td>
+                                  <td className="pms-raci-td-center">
+                                    <span className="pms-raci-cell pms-raci-a">A</span>
+                                  </td>
+                                  <td className="pms-raci-td-center">
+                                    {isEng ? (
+                                      <span className="pms-raci-cell pms-raci-c">C</span>
+                                    ) : (
+                                      <span className="pms-raci-dash">—</span>
+                                    )}
+                                  </td>
+                                  <td className="pms-raci-td-center">
+                                    <span className="pms-raci-cell pms-raci-i">I</span>
+                                  </td>
+                                  <td className="pms-raci-confirm-td">
+                                    <input
+                                      type="checkbox"
+                                      className="pms-raci-confirm-cb"
+                                      checked={!!eqData[row.sfi]?.raciConfirmed}
+                                      onChange={(e) =>
+                                        setRaciConfirmedForSfi(row.sfi, e.target.checked)
+                                      }
+                                      aria-label={`Confirmed ${row.sfi}`}
+                                    />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {detailTab === 'service' && (
                 <div id="t-service">
                   <div className="card">
@@ -1753,36 +2469,63 @@ export default function VesselEquipmentPMS() {
                   <div className="card">
                     <div className="card-hdr">
                       <div className="card-title">Work Orders</div>
-                      <button type="button" className="act-btn primary" style={{ fontSize: 10 }} onClick={createWO}>
-                        + Create Work Order
-                      </button>
+                      <div className="wo-act-group">
+                        <button
+                          type="button"
+                          className="act-btn primary"
+                          style={{ fontSize: 10 }}
+                          onClick={openCreateWorkOrderModal}
+                          title="Full form — saved to database"
+                        >
+                          + Create Work Order
+                        </button>
+                        <button
+                          type="button"
+                          className="act-btn"
+                          style={{ fontSize: 10 }}
+                          onClick={createWorkOrderAuto}
+                          title="Instant draft on this SFI (PMS equipment state)"
+                        >
+                          + Auto
+                        </button>
+                      </div>
                     </div>
                     <div className="card-body">
-                      {!ed.workOrders?.length ? (
+                      {!displayWorkOrders.length ? (
                         <div style={{ textAlign: 'center', padding: 16, color: 'var(--muted2)', fontSize: 11 }}>
-                          No work orders linked.
+                          No work orders yet. Use <strong>Create Work Order</strong> for the database form,{' '}
+                          <strong>Auto</strong> for a quick local draft on this SFI, or Run Check for automation.
                         </div>
                       ) : (
-                        ed.workOrders.map((w) => {
+                        displayWorkOrders.map((w) => {
                           const priBg = {
                             Critical: '#FEE2E2',
+                            Essential: '#FEF0E7',
                             High: '#FEF0E7',
+                            Routine: '#FEF3C7',
                             Medium: '#FEF3C7',
                             Low: '#F0FDF4'
                           }[w.priority] || '#F4F6FB';
                           const priCol = {
                             Critical: '#991B1B',
+                            Essential: '#C2410C',
                             High: '#C2410C',
+                            Routine: '#92400E',
                             Medium: '#92400E',
                             Low: '#166534'
                           }[w.priority] || '#6B7894';
+                          const key = w._id || w.id;
+                          const statusOpen =
+                            w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue';
+                          const statusClosed = w.status === 'Completed' || w.status === 'Closed';
                           return (
-                            <div key={w.id} className="svc-row">
+                            <div key={key} className="svc-row">
                               <div className="svc-date">{w.date}</div>
                               <div className="svc-info">
                                 <div className="svc-title">
                                   {w.id}
-                                  {w.source === 'auto' ? <span className="wo-auto-badge">AUTO</span> : null} — {w.title}
+                                  {w.source === 'auto' ? <span className="wo-auto-badge">AUTO</span> : null}
+                                  {w.source === 'database' ? <span className="pms-wo-badge-api">DB</span> : null} — {w.title}
                                 </div>
                                 <div className="svc-meta">
                                   Priority:{' '}
@@ -1791,7 +2534,21 @@ export default function VesselEquipmentPMS() {
                                   </b>
                                 </div>
                               </div>
-                              <span className={`badge ${w.status === 'Open' ? 'ba' : 'bg'}`}>{w.status}</span>
+                              <div className="wo-status-row">
+                                <span className={`badge ${statusOpen ? 'ba' : 'bg'}`}>
+                                  {statusClosed ? 'Closed' : w.status}
+                                </span>
+                                {statusOpen ? (
+                                  <button
+                                    type="button"
+                                    className="wo-close-btn"
+                                    disabled={closingWoKey === key}
+                                    onClick={() => closeWorkOrderEntry(w)}
+                                  >
+                                    {closingWoKey === key ? '…' : 'Close'}
+                                  </button>
+                                ) : null}
+                              </div>
                             </div>
                           );
                         })
@@ -2164,6 +2921,22 @@ export default function VesselEquipmentPMS() {
           </div>
         </div>
       </div>
+
+      <PmsWorkOrderModal
+        open={woModalOpen}
+        onClose={() => {
+          setWoModalOpen(false);
+          setWoModalTask(null);
+        }}
+        vesselId={vesselId}
+        sfiCode={woModalTask?.sfi || curCode || ''}
+        taskTitle={woModalTask?.title || selectedItem?.n || ''}
+        defaultIntervalLabel={intervalLabelFromEq(woModalTask ? eqData[woModalTask.sfi] || {} : ed)}
+        onSuccess={() => {
+          void loadPmsWorkOrders();
+          setDetailTab('workorders');
+        }}
+      />
     </div>
   );
 }

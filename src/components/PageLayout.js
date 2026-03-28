@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Menu, User } from 'lucide-react';
+import { Calculator, Menu, User } from 'lucide-react';
+import RoiCalculatorModal from './RoiCalculatorModal';
 import '../components/PageLayout.css';
 
 /**
@@ -25,8 +26,10 @@ const PageLayout = ({
 }) => {
   const { setSidebarOpen } = sidebarProps;
   const [isMobile, setIsMobile] = useState(false);
+  const [roiCalculatorOpen, setRoiCalculatorOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const isAdminRoute = (location.pathname || '').startsWith('/admin');
 
   const getProfilePath = () => {
     const path = location.pathname || '';
@@ -94,8 +97,19 @@ const PageLayout = ({
                 <div className="flex-1 min-w-0">
                   {header}
                 </div>
-                {/* Right side - Profile photo + Menu (mobile) */}
+                {/* Right side - ROI (admin) + Profile + Menu (mobile) */}
                 <div className="flex items-center gap-2 flex-shrink-0">
+                  {isAdminRoute && header && (
+                    <button
+                      type="button"
+                      onClick={() => setRoiCalculatorOpen(true)}
+                      className="flex w-11 h-11 sm:w-12 sm:h-12 items-center justify-center rounded-full border-2 border-gray-200 bg-white text-emerald-800 flex-shrink-0 shadow-sm ring-2 ring-white hover:border-emerald-600/40 hover:bg-emerald-50/80 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      title="Crewdex Client ROI Calculator"
+                      aria-label="Open ROI calculator"
+                    >
+                      <Calculator className="h-5 w-5 sm:h-[22px] sm:w-[22px]" strokeWidth={2} />
+                    </button>
+                  )}
                   {sidebarProps?.user && (
                     <button
                       type="button"
@@ -129,6 +143,10 @@ const PageLayout = ({
             </div>
           </div>
         )}
+        <RoiCalculatorModal
+          open={isAdminRoute && roiCalculatorOpen}
+          onClose={() => setRoiCalculatorOpen(false)}
+        />
 
         {/* Main Content Area - Full width, responsive padding */}
         <div 

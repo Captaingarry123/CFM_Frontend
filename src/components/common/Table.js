@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
-import './clientTableTheme.css';
 
 /**
  * Reusable Table Component with Header and Footer

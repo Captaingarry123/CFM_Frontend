@@ -7,7 +7,6 @@ import { useSidebar } from '../contexts/SidebarContext';
 import { usePortal } from '../contexts/PortalContext';
 import { useAuth } from '../contexts/AuthContext';
 import '../components/PageLayout.css';
-import '../components/common/clientTableTheme.css';
 import { Ship, ArrowLeft, Download, FileSpreadsheet, UserPlus, X, ChevronDown, Calendar, LogOut, Plane, Eye, CheckCircle, AlertCircle, Menu, DollarSign, Upload, FileCheck, FileText, Plus, Edit, Trash2, Users, UserCheck, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';

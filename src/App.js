@@ -1,6 +1,10 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+/* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
+import './components/common/clientTableTheme.css';
+import './components/common/Modal.css';
+import './components/RoiCalculatorModal.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SidebarProvider } from './contexts/SidebarContext';
 import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
