@@ -27,7 +27,7 @@ function resultToneClass(positive, warning) {
 /**
  * Admin ROI calculator — same logic as standalone crewdex-roi-calculator.html
  */
-export default function RoiCalculatorModal({ open, onClose }) {
+export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }) {
   const [numStaff, setNumStaff] = React.useState(15);
   const [hourlyCost, setHourlyCost] = React.useState(60);
   const [hoursPerWeek, setHoursPerWeek] = React.useState(8);
@@ -122,7 +122,9 @@ export default function RoiCalculatorModal({ open, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm"
+      className={`fixed top-0 right-0 bottom-0 left-0 z-[1100] flex flex-col bg-slate-900/40 p-0 backdrop-blur-[2px] transition-all duration-300 ease-out ${
+        sidebarOpen ? 'lg:left-64' : 'lg:left-16'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="roi-calc-title"
@@ -130,7 +132,7 @@ export default function RoiCalculatorModal({ open, onClose }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-[960px] max-h-[96vh] flex flex-col rounded-2xl shadow-[0_25px_50px_-12px_rgba(15,23,42,0.35)] overflow-hidden bg-white ring-1 ring-slate-200/90">
+      <div className="relative m-0 flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-none bg-white shadow-none ring-0 max-h-[100dvh]">
         {/* Header */}
         <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 px-4 py-4 sm:px-5 sm:py-4">
           <div

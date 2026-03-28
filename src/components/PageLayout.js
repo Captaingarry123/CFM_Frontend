@@ -146,6 +146,7 @@ const PageLayout = ({
         <RoiCalculatorModal
           open={isAdminRoute && roiCalculatorOpen}
           onClose={() => setRoiCalculatorOpen(false)}
+          sidebarOpen={sidebarOpen}
         />
 
         {/* Main Content Area - Full width, responsive padding */}

@@ -19,8 +19,10 @@
   font-family: 'Inter', 'DM Sans', system-ui, sans-serif;
   color: var(--roi-ink);
   background: linear-gradient(180deg, #f8fafc 0%, var(--roi-canvas) 48%, #eef2f7 100%);
-  padding: 20px 18px 24px;
-  max-height: min(calc(95vh - 120px), 820px);
+  padding: 20px clamp(18px, 3vw, 40px) 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -34,8 +36,9 @@
 .roi-v2-grid {
   display: grid;
   gap: 20px;
-  max-width: 920px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 @media (min-width: 1024px) {

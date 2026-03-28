@@ -2056,7 +2056,7 @@ export default function VesselEquipmentPMS() {
               <div className="tabs" role="tablist" aria-label="Equipment detail sections">
                 {[
                   { id: 'overview', label: 'Overview' },
-                  { id: 'tasks', label: 'Maintenance Tasks', tabBarNonInteractive: true },
+                  { id: 'tasks', label: 'Maintenance Tasks' },
                   { id: 'responsibilities', label: 'Responsibilities', tabBarNonInteractive: true },
                   { id: 'service', label: 'Service History' },
                   { id: 'children', label: 'Child Components' },
