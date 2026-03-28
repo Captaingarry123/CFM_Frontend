@@ -2053,28 +2053,37 @@ export default function VesselEquipmentPMS() {
                   <div className="hrs-sl">STATUS</div>
                 </div>
               </div>
-              <div className="tabs">
+              <div className="tabs" role="tablist" aria-label="Equipment detail sections">
                 {[
                   { id: 'overview', label: 'Overview' },
-                  { id: 'tasks', label: 'Maintenance Tasks' },
-                  { id: 'responsibilities', label: 'Responsibilities' },
+                  { id: 'tasks', label: 'Maintenance Tasks', tabBarNonInteractive: true },
+                  { id: 'responsibilities', label: 'Responsibilities', tabBarNonInteractive: true },
                   { id: 'service', label: 'Service History' },
                   { id: 'children', label: 'Child Components' },
                   { id: 'workorders', label: 'Work Orders' }
-                ].map((t) => (
-                  <div
-                    key={t.id}
-                    role="button"
-                    tabIndex={0}
-                    className={`tab${detailTab === t.id ? ' active' : ''}`}
-                    onClick={() => setDetailTab(t.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') setDetailTab(t.id);
-                    }}
-                  >
-                    {t.label}
-                  </div>
-                ))}
+                ].map((t) => {
+                  const barDisabled = !!t.tabBarNonInteractive;
+                  return (
+                    <div
+                      key={t.id}
+                      role="tab"
+                      aria-selected={detailTab === t.id}
+                      aria-disabled={barDisabled}
+                      tabIndex={barDisabled ? -1 : 0}
+                      className={`tab${detailTab === t.id ? ' active' : ''}${barDisabled ? ' tab--bar-disabled' : ''}`}
+                      onClick={() => {
+                        if (barDisabled) return;
+                        setDetailTab(t.id);
+                      }}
+                      onKeyDown={(e) => {
+                        if (barDisabled) return;
+                        if (e.key === 'Enter' || e.key === ' ') setDetailTab(t.id);
+                      }}
+                    >
+                      {t.label}
+                    </div>
+                  );
+                })}
               </div>
 
               {detailTab === 'overview' && (

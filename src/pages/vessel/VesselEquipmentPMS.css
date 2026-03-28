@@ -543,6 +543,31 @@
   outline:2px solid var(--teal);
   outline-offset:3px;
 }
+/* Tab labels shown in bar but not switchable by click (use flow stepper / other actions) */
+.vepms-equipment .detail.show > .tabs .tab.tab--bar-disabled {
+  cursor: default;
+}
+.vepms-equipment .detail.show > .tabs .tab.tab--bar-disabled:not(.active) {
+  opacity: 0.78;
+  color: #94a3b8;
+}
+.vepms-equipment .detail.show > .tabs .tab.tab--bar-disabled:not(.active):hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: #64748b;
+}
+.vepms-equipment .detail.show > .tabs .tab.tab--bar-disabled.active:hover {
+  background: linear-gradient(180deg, #ffffff, #f8fffd);
+  color: #0f766e;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.3);
+  transform: none;
+}
+.vepms-equipment .detail.show > .tabs .tab.tab--bar-disabled:focus-visible {
+  outline: none;
+}
 .vepms-equipment .detail.show > [id^="t-"]{
   margin:0;
   border-left:1px solid var(--border);border-right:1px solid var(--border);
