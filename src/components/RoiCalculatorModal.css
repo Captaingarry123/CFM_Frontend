@@ -414,6 +414,100 @@
   box-shadow: 0 0 12px rgba(5, 150, 105, 0.35);
 }
 
+.roi-v2-keymetrics {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .roi-v2-keymetrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.roi-v2-keymetric {
+  border-radius: var(--roi-radius-lg);
+  border: 1px solid var(--roi-line);
+  padding: 16px 16px 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  position: relative;
+  overflow: hidden;
+}
+
+.roi-v2-keymetric::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--roi-emerald);
+  opacity: 0.9;
+}
+
+.roi-v2-keymetric-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--roi-muted);
+  line-height: 1.35;
+  margin-left: 8px;
+}
+
+.roi-v2-keymetric-value {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: ui-monospace, 'DM Mono', monospace;
+  margin-top: 6px;
+  margin-left: 8px;
+  letter-spacing: -0.03em;
+  color: var(--roi-ink);
+}
+
+.roi-v2-keymetric--dark {
+  background: linear-gradient(135deg, #0b4f6c 0%, #062d44 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.roi-v2-keymetric--dark::before {
+  background: rgba(167, 243, 208, 0.95);
+}
+
+.roi-v2-keymetric--dark .roi-v2-keymetric-label {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.roi-v2-keymetric--dark .roi-v2-keymetric-value {
+  color: #ffffff;
+}
+
+.roi-v2-keymetric--net {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.04) 100%);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.roi-v2-keymetric--net::before {
+  background: rgba(16, 185, 129, 0.95);
+}
+
+.roi-v2-keymetric--roi {
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.14) 0%, rgba(34, 197, 94, 0.05) 100%);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.roi-v2-keymetric--roi::before {
+  background: rgba(34, 197, 94, 0.95);
+}
+
+.roi-v2-keymetric--roi .roi-v2-keymetric-label {
+  color: rgba(16, 185, 129, 0.95);
+}
+
+.roi-v2-keymetric--roi .roi-v2-keymetric-value {
+  color: var(--roi-emerald-deep);
+}
+
 .roi-v2-footer {
   font-size: 11px;
   color: var(--roi-muted);

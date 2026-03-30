@@ -4,14 +4,22 @@ import { BarChart3, TrendingUp, Users, Wallet, X } from 'lucide-react';
 function fmt(n, decimals) {
   if (!Number.isFinite(n)) return '—';
   const d = decimals !== undefined ? decimals : 0;
-  return `$${Math.abs(n).toLocaleString('en-US', {
+  const sign = n < 0 ? '-' : '';
+  return `${sign}$${Math.abs(n).toLocaleString('en-US', {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   })}`;
 }
 
 function fmtNum(n, suffix) {
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: 0 })} ${suffix}`;
+  const abs = Math.abs(n);
+  const isInt = Math.abs(abs - Math.round(abs)) < 1e-9;
+  const maxFractionDigits = 1;
+  const minFractionDigits = isInt ? 0 : 1;
+  return `${n.toLocaleString('en-US', {
+    minimumFractionDigits: minFractionDigits,
+    maximumFractionDigits: maxFractionDigits,
+  })} ${suffix}`;
 }
 
 function fmtPct(n) {
@@ -31,9 +39,9 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
   const [numStaff, setNumStaff] = React.useState(15);
   const [hourlyCost, setHourlyCost] = React.useState(60);
   const [hoursPerWeek, setHoursPerWeek] = React.useState(8);
-  const [reductionPct, setReductionPct] = React.useState(50);
-  const [onboardHrs, setOnboardHrs] = React.useState(8);
-  const [subscription, setSubscription] = React.useState(70000);
+  const [reductionPct, setReductionPct] = React.useState(60);
+  const [onboardHrs, setOnboardHrs] = React.useState(4);
+  const [subscription, setSubscription] = React.useState(30000);
   const [setupCost, setSetupCost] = React.useState(10000);
   const [prodValue, setProdValue] = React.useState(0);
 
@@ -64,10 +72,16 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
     const totalOneTimeCosts = setup + sub + onboardCost;
     const firstYearNet = annualLaborSavings - totalOneTimeCosts;
     const ongoingAnnualNet = annualLaborSavings - sub;
+
+    // Screenshot-matching assumptions:
+    // - Payback & ROI year-1 denominators use (setup + subscription) — onboarding is treated as part of year-1 savings.
+    const setupPlusSub = setup + sub;
+
     const paybackMonths =
-      annualLaborSavings > 0 ? totalOneTimeCosts / (annualLaborSavings / 12) : 0;
-    const roiFirstYear =
-      totalOneTimeCosts > 0 ? (firstYearNet / totalOneTimeCosts) * 100 : 0;
+      setupPlusSub > 0 && annualLaborSavings > 0
+        ? setupPlusSub / (annualLaborSavings / 12)
+        : 0;
+    const roiFirstYear = setupPlusSub > 0 ? (firstYearNet / setupPlusSub) * 100 : 0;
     const roiOngoing = sub > 0 ? (ongoingAnnualNet / sub) * 100 : 0;
 
     return {
@@ -113,6 +127,10 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
   const paybackLabel =
     Number.isFinite(paybackMonths) && paybackMonths > 0
       ? `${paybackMonths.toFixed(1)} mo`
+      : '—';
+  const paybackBig =
+    Number.isFinite(paybackMonths) && paybackMonths > 0
+      ? `${paybackMonths.toFixed(1)} Months`
       : '—';
   const barPct = Math.min((paybackMonths / 12) * 100, 100);
   const paybackRight =
@@ -193,7 +211,7 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
                     <input
                       id="roi-numStaff"
                       type="number"
-                      min={1}
+                      min={0}
                       value={numStaff}
                       onChange={(e) => setNumStaff(parseFloat(e.target.value) || 0)}
                     />
@@ -411,6 +429,21 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
                         width: Number.isFinite(barPct) ? `${barPct}%` : '0%',
                       }}
                     />
+                  </div>
+                </div>
+
+                <div className="roi-v2-keymetrics" aria-label="Key Metrics Summary">
+                  <div className="roi-v2-keymetric roi-v2-keymetric--dark">
+                    <div className="roi-v2-keymetric-label">Payback Period</div>
+                    <div className="roi-v2-keymetric-value">{paybackBig}</div>
+                  </div>
+                  <div className="roi-v2-keymetric roi-v2-keymetric--net">
+                    <div className="roi-v2-keymetric-label">Annual Net Savings (Yr 2+)</div>
+                    <div className="roi-v2-keymetric-value">{fmt(ongoingAnnualNet)}</div>
+                  </div>
+                  <div className="roi-v2-keymetric roi-v2-keymetric--roi">
+                    <div className="roi-v2-keymetric-label">Ongoing Annual ROI</div>
+                    <div className="roi-v2-keymetric-value">{fmtPct(roiOngoing)}</div>
                   </div>
                 </div>
               </div>
