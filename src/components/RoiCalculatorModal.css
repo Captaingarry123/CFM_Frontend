@@ -154,6 +154,10 @@
   transform: translateY(-50%);
   font-size: 13px;
   font-weight: 600;
+  /* Keep prefix typography consistent with the number input */
+  font-family: ui-monospace, 'DM Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--roi-muted);
   pointer-events: none;
   z-index: 1;
@@ -166,6 +170,9 @@
   transform: translateY(-50%);
   font-size: 12px;
   font-weight: 600;
+  font-family: ui-monospace, 'DM Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--roi-muted);
   pointer-events: none;
 }
@@ -176,6 +183,44 @@
 
 .roi-v2-input-wrap.has-suffix input {
   padding-right: 44px;
+}
+
+/*
+ * Fix "$ over $" overlap:
+ * Render prefix/suffix as part of layout (flex) rather than absolute overlay.
+ * This prevents the prefix from stacking visually with the value.
+ */
+.roi-v2-input-wrap.has-prefix,
+.roi-v2-input-wrap.has-suffix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.roi-v2-input-wrap.has-prefix .roi-v2-prefix {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  margin-left: 0;
+  margin-right: 0;
+  z-index: auto;
+}
+
+.roi-v2-input-wrap.has-suffix .roi-v2-suffix {
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin-right: 0;
+}
+
+.roi-v2-input-wrap.has-prefix input[type='number'],
+.roi-v2-input-wrap.has-suffix input[type='number'] {
+  width: auto;
+  flex: 1 1 auto;
+  padding-left: 14px;
+  padding-right: 14px;
 }
 
 .roi-v2-body input[type='number'] {
