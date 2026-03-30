@@ -2152,7 +2152,7 @@ export default function VesselEquipmentPMS() {
                 {[
                   { id: 'overview', label: 'Overview' },
                   { id: 'tasks', label: 'Maintenance Tasks' },
-                  { id: 'responsibilities', label: 'Responsibilities', tabBarNonInteractive: true },
+                  { id: 'responsibilities', label: 'Responsibilities' },
                   { id: 'service', label: 'Service History' },
                   { id: 'children', label: 'Child Components' },
                   { id: 'workorders', label: 'Work Orders' }
