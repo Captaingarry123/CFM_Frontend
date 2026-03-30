@@ -15,7 +15,8 @@ import {
     Wrench,
     Search,
     FileDown,
-    FileSpreadsheet
+    FileSpreadsheet,
+    Eye
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
@@ -53,6 +54,7 @@ const WorkOrders = () => {
         completionNotes: '',
         sparePartsUsed: []
     });
+    const [closureViewOrder, setClosureViewOrder] = useState(null);
 
     const [formData, setFormData] = useState({
         title: '',
@@ -283,15 +285,19 @@ const WorkOrders = () => {
             className: 'font-bold uppercase italic'
         },
         {
-            key: 'equipment.name',
+            key: 'pmsSfiCode',
             label: 'Equipment',
             sortable: true,
-            render: (val) => (
-                <div className="flex items-center gap-1 text-blue-600 font-bold">
-                    <Package size={14} />
-                    {val || 'General'}
-                </div>
-            )
+            render: (_, row) => {
+                const name = row.equipment?.name;
+                const sfi = row.pmsSfiCode;
+                return (
+                    <div className="flex items-center gap-1 text-blue-600 font-bold">
+                        <Package size={14} />
+                        {name || (sfi ? `PMS ${sfi}` : 'General')}
+                    </div>
+                );
+            }
         },
         {
             key: 'priority',
@@ -346,23 +352,46 @@ const WorkOrders = () => {
             key: 'actions',
             label: '',
             align: 'right',
-            render: (_, row) => (
-                <div className="flex items-center gap-2">
-                    {row.status !== 'Completed' && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                updateStatus(row._id, row.status === 'Open' ? 'In Progress' : 'Completed');
-                            }}
-                        >
-                            {row.status === 'Open' ? 'START' : 'DONE'}
-                        </Button>
-                    )}
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
-                </div>
-            )
+            render: (_, row) => {
+                const hasClosureContent =
+                    !!(row.completionNotes?.trim() ||
+                        (row.investigationPhotoUrls && row.investigationPhotoUrls.length > 0) ||
+                        (row.advanceReportUrls && row.advanceReportUrls.length > 0));
+                const showView =
+                    row.status === 'Completed' &&
+                    (userType === 'client' || hasClosureContent);
+                return (
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {showView && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setClosureViewOrder(row);
+                                }}
+                                className="gap-1"
+                            >
+                                <Eye className="h-3.5 w-3.5" />
+                                View
+                            </Button>
+                        )}
+                        {row.status !== 'Completed' && userType !== 'client' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateStatus(row._id, row.status === 'Open' ? 'In Progress' : 'Completed');
+                                }}
+                            >
+                                {row.status === 'Open' ? 'START' : 'DONE'}
+                            </Button>
+                        )}
+                        <ChevronRight className="h-4 w-4 text-gray-400 hidden sm:block" />
+                    </div>
+                );
+            }
         }
     ];
 
@@ -711,6 +740,76 @@ const WorkOrders = () => {
                         </Button>
                     </div>
                 </div>
+            </Modal>
+
+            <Modal
+                isOpen={!!closureViewOrder}
+                onClose={() => setClosureViewOrder(null)}
+                title={closureViewOrder ? `Closure — ${closureViewOrder.workOrderId}` : 'Closure'}
+                size="lg"
+            >
+                {closureViewOrder ? (
+                    <div className="space-y-5 text-left">
+                        <div>
+                            <p className="text-sm font-semibold text-gray-900">{closureViewOrder.title}</p>
+                            {closureViewOrder.pmsSfiCode ? (
+                                <p className="text-xs text-gray-500 mt-0.5">PMS SFI {closureViewOrder.pmsSfiCode}</p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Current status</p>
+                            <Badge variant="success">{closureViewOrder.status}</Badge>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Notes</p>
+                            <p className="text-sm text-gray-800 whitespace-pre-wrap rounded-xl bg-slate-50 border border-slate-100 p-3">
+                                {closureViewOrder.completionNotes?.trim() || '—'}
+                            </p>
+                        </div>
+                        {closureViewOrder.investigationPhotoUrls?.length > 0 ? (
+                            <div>
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Incident photos</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {closureViewOrder.investigationPhotoUrls.map((url, i) => (
+                                        <a
+                                            key={i}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 text-sky-800 text-xs font-semibold border border-sky-100 hover:bg-sky-100"
+                                        >
+                                            Open photo {i + 1}
+                                        </a>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : null}
+                        {closureViewOrder.advanceReportUrls?.length > 0 ? (
+                            <div>
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Advance reports</p>
+                                <ul className="space-y-1.5">
+                                    {closureViewOrder.advanceReportUrls.map((url, i) => (
+                                        <li key={i}>
+                                            <a
+                                                href={url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-sm text-sky-700 font-semibold underline underline-offset-2"
+                                            >
+                                                Report file {i + 1}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null}
+                        <div className="pt-2">
+                            <Button variant="outline" className="w-full" onClick={() => setClosureViewOrder(null)}>
+                                Close
+                            </Button>
+                        </div>
+                    </div>
+                ) : null}
             </Modal>
         </div>
     );

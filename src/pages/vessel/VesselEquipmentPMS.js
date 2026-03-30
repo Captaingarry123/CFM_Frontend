@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Bell, Calendar, ScrollText, X, Zap } from 'lucide-react';
+import { ArrowLeft, Bell, Calendar, Camera, ScrollText, Search, X, Zap } from 'lucide-react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -502,6 +502,8 @@ export default function VesselEquipmentPMS() {
   const [smartAlerts, setSmartAlerts] = useState([]);
   const [automationLog, setAutomationLog] = useState([]);
   const woCounterRef = useRef(0);
+  /** Remember tab + workflow step per SFI when switching tree items (e.g. Responsibilities step 3). */
+  const uiStateByCodeRef = useRef({});
 
   const [woModalOpen, setWoModalOpen] = useState(false);
   const [woModalTask, setWoModalTask] = useState(null);
@@ -510,6 +512,12 @@ export default function VesselEquipmentPMS() {
   const [mtFilter, setMtFilter] = useState('');
   const [respFilter, setRespFilter] = useState('');
   const [closingWoKey, setClosingWoKey] = useState(null);
+  const [investigateModalOpen, setInvestigateModalOpen] = useState(false);
+  const [woPendingClose, setWoPendingClose] = useState(null);
+  const [investigateNotes, setInvestigateNotes] = useState('');
+  const [investigatePhotoFiles, setInvestigatePhotoFiles] = useState([]);
+  const [investigateReportFiles, setInvestigateReportFiles] = useState([]);
+  const [investigateSubmitting, setInvestigateSubmitting] = useState(false);
   const [shorePortalOpen, setShorePortalOpen] = useState(false);
   const [shoreQueueWos, setShoreQueueWos] = useState([]);
   const [shoreQueueLoading, setShoreQueueLoading] = useState(false);
@@ -634,7 +642,6 @@ export default function VesselEquipmentPMS() {
   useEffect(() => {
     setMtFilter('');
     setRespFilter('');
-    setShorePortalOpen(false);
   }, [curCode]);
 
   const loadShoreQueueWos = useCallback(async () => {
@@ -766,13 +773,33 @@ export default function VesselEquipmentPMS() {
         ? 'Enter number of running hours between services'
         : 'Enter days value — system uses whichever threshold is met first';
 
-  const selectItem = useCallback((item) => {
-    if (!VESSEL_PMS_TREE_AREA_INTERACTIVE) return;
-    if (!clickableCodes.has(item.c)) return;
-    setShorePortalOpen(false);
-    setCurCode(item.c);
-    setDetailTab('overview');
-  }, [clickableCodes]);
+  const selectItem = useCallback(
+    (item) => {
+      if (!VESSEL_PMS_TREE_AREA_INTERACTIVE) return;
+      if (!clickableCodes.has(item.c)) return;
+      if (curCode) {
+        uiStateByCodeRef.current[curCode] = { detailTab, flowStep };
+      }
+      const saved = uiStateByCodeRef.current[item.c];
+      setCurCode(item.c);
+      if (saved) {
+        setDetailTab(saved.detailTab);
+        setFlowStep(saved.flowStep);
+        if (saved.flowStep === 6 || saved.flowStep === 7) {
+          setShorePortalOpen(true);
+          void loadShoreQueueWos();
+        } else {
+          setShorePortalOpen(false);
+        }
+      } else {
+        setShorePortalOpen(false);
+        setDetailTab('overview');
+        const st = (eqData[item.c]?.status) || 'none';
+        setFlowStep(['over', 'urgent'].includes(st) ? 6 : 2);
+      }
+    },
+    [clickableCodes, curCode, detailTab, flowStep, eqData, loadShoreQueueWos]
+  );
 
   useEffect(() => {
     if (curCode != null && !clickableCodes.has(curCode)) setCurCode(null);
@@ -810,15 +837,17 @@ export default function VesselEquipmentPMS() {
     return items.find((i) => i.c === selectedItem.p);
   }, [selectedItem, items]);
 
-  const eqStatusForFlow = curCode ? ed.status || 'none' : 'none';
-
   useEffect(() => {
     if (!curCode) {
       setFlowStep(1);
-      return;
+      setShorePortalOpen(false);
     }
-    setFlowStep(['over', 'urgent'].includes(eqStatusForFlow) ? 6 : 2);
-  }, [curCode, eqStatusForFlow]);
+  }, [curCode]);
+
+  useEffect(() => {
+    if (!curCode) return;
+    uiStateByCodeRef.current[curCode] = { detailTab, flowStep };
+  }, [curCode, detailTab, flowStep]);
 
   const goFlowStep = useCallback(
     (n) => {
@@ -1336,8 +1365,8 @@ export default function VesselEquipmentPMS() {
     setWoModalOpen(true);
   };
 
-  /** One-click local WO on current SFI (saved with PMS equipment state — same as before the manual modal). */
-  const createWorkOrderAuto = () => {
+  /** Quick WO on current SFI — persisted to API so client Maintenance Work Orders portal lists it. */
+  const createWorkOrderAuto = async () => {
     if (!pmsStateLoaded) {
       toast.error('Please wait while PMS data is loading.');
       return;
@@ -1345,56 +1374,122 @@ export default function VesselEquipmentPMS() {
     if (!curCode) return;
     const item = items.find((i) => i.c === curCode);
     if (!item) return;
-    setEqData((prev) => {
-      const d = { ...(prev[curCode] || {}) };
-      if (!d.workOrders) d.workOrders = [];
-      const wo = {
-        id: `WO-${new Date().getFullYear()}-${String(d.workOrders.length + 1).padStart(4, '0')}`,
-        title: `Scheduled Maintenance — ${item.n}`,
-        date: new Date().toISOString().split('T')[0],
+    if (!vesselId) {
+      toast.error('Link a vessel to your account to save work orders to the database.');
+      return;
+    }
+    const today = new Date().toISOString().split('T')[0];
+    const due = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    try {
+      await api.post('/maintenance/work-orders', {
+        vessel: vesselId,
+        pmsSfiCode: curCode,
+        title: `Scheduled Maintenance — ${item.n}`.slice(0, 100),
+        description: `Quick schedule from PMS equipment tree — ${item.n} (SFI ${curCode}).`.slice(0, 1000),
         priority: 'Medium',
-        status: 'Open',
-        source: 'auto'
-      };
-      d.workOrders = [wo, ...d.workOrders];
-      void persistEquipmentState(curCode, d);
-      return { ...prev, [curCode]: d };
-    });
-    setDetailTab('workorders');
-    toast.success('Quick work order added to this equipment');
+        dueDate: due,
+        plannedDate: today,
+        assignedTo: [],
+        pmsMetadata: {
+          source: 'auto',
+          jobType: 'Maintenance',
+          triggerReason: 'PMS equipment tree — quick schedule',
+          remarks: '',
+          uiPriorityLabel: 'Routine',
+          evidenceRequired: 'As per vessel PMS',
+          responsibleRole: 'Chief Engineer',
+          accountableRole: 'Master',
+          consulted: '',
+          informed: ''
+        }
+      });
+      toast.success('Work order saved — visible on client Maintenance Work Orders');
+      await loadPmsWorkOrders();
+      setDetailTab('workorders');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not create work order');
+    }
   };
 
-  const closeWorkOrderEntry = async (w) => {
-    const rowKey = w._id || w.id;
+  const uploadWoClosureFile = async (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const { data } = await api.post('/maintenance/work-orders/upload', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return data?.url;
+  };
+
+  const openInvestigateClose = (w) => {
     const isActive =
       w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue';
-    if (!isActive || closingWoKey) return;
+    if (!isActive || closingWoKey || investigateSubmitting) return;
+    setWoPendingClose(w);
+    setInvestigateNotes('');
+    setInvestigatePhotoFiles([]);
+    setInvestigateReportFiles([]);
+    setInvestigateModalOpen(true);
+  };
 
+  const submitInvestigateClose = async () => {
+    const w = woPendingClose;
+    if (!w) return;
+    const notes = investigateNotes.trim();
+    if (!notes) {
+      toast.error('Please add investigation notes.');
+      return;
+    }
+    if (investigateReportFiles.length > 5) {
+      toast.error('Advance reports: maximum 5 files.');
+      return;
+    }
+
+    const rowKey = w._id || w.id;
+    setInvestigateSubmitting(true);
     setClosingWoKey(rowKey);
     try {
       if (w.source === 'database' && w._id) {
+        const photoUrls = await Promise.all((investigatePhotoFiles || []).map((f) => uploadWoClosureFile(f)));
+        const reportUrls = await Promise.all((investigateReportFiles || []).map((f) => uploadWoClosureFile(f)));
         await api.patch(`/maintenance/work-orders/${w._id}/status`, {
           status: 'Completed',
-          completionNotes: 'Closed from vessel PMS equipment tree.'
+          completionNotes: notes,
+          investigationPhotoUrls: photoUrls.filter(Boolean),
+          advanceReportUrls: reportUrls.filter(Boolean)
         });
-        toast.success('Work order closed');
+        toast.success('Work order closed — client can view details on Maintenance Work Orders.');
+        setInvestigateModalOpen(false);
+        setWoPendingClose(null);
         await loadPmsWorkOrders();
       } else if (curCode) {
         setEqData((prev) => {
           const d = { ...(prev[curCode] || {}) };
           if (!d.workOrders?.length) return prev;
           d.workOrders = d.workOrders.map((wo) =>
-            wo.id === w.id ? { ...wo, status: 'Completed' } : wo
+            wo.id === w.id
+              ? {
+                  ...wo,
+                  status: 'Completed',
+                  closureInvestigation: {
+                    notes,
+                    photoCount: investigatePhotoFiles.length,
+                    reportCount: investigateReportFiles.length
+                  }
+                }
+              : wo
           );
           void persistEquipmentState(curCode, d);
           return { ...prev, [curCode]: d };
         });
-        toast.success('Work order closed');
+        toast.success('Work order closed (local draft)');
+        setInvestigateModalOpen(false);
+        setWoPendingClose(null);
       }
     } catch (e) {
       toast.error(e.response?.data?.message || 'Could not close work order');
     } finally {
       setClosingWoKey(null);
+      setInvestigateSubmitting(false);
     }
   };
 
@@ -2552,7 +2647,7 @@ export default function VesselEquipmentPMS() {
                                     type="button"
                                     className="wo-close-btn"
                                     disabled={closingWoKey === key}
-                                    onClick={() => closeWorkOrderEntry(w)}
+                                    onClick={() => openInvestigateClose(w)}
                                   >
                                     {closingWoKey === key ? '…' : 'Close'}
                                   </button>
@@ -2926,6 +3021,153 @@ export default function VesselEquipmentPMS() {
             </button>
             <button type="button" className="save-btn" onClick={saveSvc}>
               Save Service Entry
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`overlay${investigateModalOpen ? ' show' : ''}`}
+        style={{ zIndex: 600 }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !investigateSubmitting) {
+            setInvestigateModalOpen(false);
+            setWoPendingClose(null);
+          }
+        }}
+      >
+        <div className="modal modal--service" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+          <div className="modal-hdr">
+            <div className="modal-title modal-title--service">
+              <span className="service-title-icon" aria-hidden>
+                <Search size={14} strokeWidth={2.5} color="#0f172a" />
+              </span>
+              <span>Investigate & close</span>
+            </div>
+            <button
+              type="button"
+              className="modal-close"
+              disabled={investigateSubmitting}
+              onClick={() => {
+                if (!investigateSubmitting) {
+                  setInvestigateModalOpen(false);
+                  setWoPendingClose(null);
+                }
+              }}
+              aria-label="Close"
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
+          </div>
+          <div className="modal-body modal-body--service">
+            <p style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 12, lineHeight: 1.5 }}>
+              Add investigation notes and optional evidence. After closure, the owning client can review this on{' '}
+              <strong>Maintenance → Work Orders</strong> for this vessel.
+            </p>
+            <div className="fg">
+              <div className="fl">
+                Notes <span className="req">★</span>
+              </div>
+              <textarea
+                className="fi-ta"
+                placeholder="Findings, actions taken, verification…"
+                value={investigateNotes}
+                onChange={(e) => setInvestigateNotes(e.target.value)}
+                rows={5}
+              />
+            </div>
+            <div className="fg" style={{ marginTop: 14 }}>
+              <div className="fl">
+                <Camera size={14} strokeWidth={2} style={{ color: 'var(--teal)', flexShrink: 0 }} aria-hidden />
+                <span>Incident photos</span>
+              </div>
+              <input
+                className="fi-inp"
+                type="file"
+                accept="image/*"
+                multiple
+                disabled={investigateSubmitting}
+                onChange={(e) => {
+                  const add = Array.from(e.target.files || []);
+                  if (add.length) setInvestigatePhotoFiles((prev) => [...prev, ...add]);
+                  e.target.value = '';
+                }}
+              />
+              {investigatePhotoFiles.length > 0 ? (
+                <ul style={{ fontSize: 11, marginTop: 8, paddingLeft: 16, color: 'var(--muted2)' }}>
+                  {investigatePhotoFiles.map((f, i) => (
+                    <li key={`${f.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>
+                      <button
+                        type="button"
+                        className="wo-close-btn"
+                        style={{ fontSize: 10 }}
+                        disabled={investigateSubmitting}
+                        onClick={() =>
+                          setInvestigatePhotoFiles((prev) => prev.filter((_, j) => j !== i))
+                        }
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <div className="fg" style={{ marginTop: 14 }}>
+              <div className="fl">Advance reports (max 5 files)</div>
+              <input
+                className="fi-inp"
+                type="file"
+                multiple
+                disabled={investigateSubmitting}
+                onChange={(e) => {
+                  const add = Array.from(e.target.files || []);
+                  setInvestigateReportFiles((prev) => [...prev, ...add].slice(0, 5));
+                  e.target.value = '';
+                }}
+              />
+              {investigateReportFiles.length > 0 ? (
+                <ul style={{ fontSize: 11, marginTop: 8, paddingLeft: 16, color: 'var(--muted2)' }}>
+                  {investigateReportFiles.map((f, i) => (
+                    <li key={`r-${f.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>
+                      <button
+                        type="button"
+                        className="wo-close-btn"
+                        style={{ fontSize: 10 }}
+                        disabled={investigateSubmitting}
+                        onClick={() =>
+                          setInvestigateReportFiles((prev) => prev.filter((_, j) => j !== i))
+                        }
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </div>
+          <div className="modal-footer modal-footer--service">
+            <button
+              type="button"
+              className="cancel-btn"
+              disabled={investigateSubmitting}
+              onClick={() => {
+                setInvestigateModalOpen(false);
+                setWoPendingClose(null);
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="save-btn"
+              disabled={investigateSubmitting || !investigateNotes.trim()}
+              onClick={() => void submitInvestigateClose()}
+            >
+              {investigateSubmitting ? 'Saving…' : 'Close work order'}
             </button>
           </div>
         </div>

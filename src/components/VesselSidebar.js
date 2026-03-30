@@ -60,7 +60,6 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   ];
 
   const momsTabs = [
-    { id: 'work-orders', label: 'Work Orders', icon: ClipboardList, path: '/vessel/moms/work-orders' },
     { id: 'engine-logs', label: 'Engine & Deck Logs', icon: Activity, path: '/vessel/moms/engine-logs' },
     { id: 'incident-reports', label: 'Incident Reports', icon: AlertTriangle, path: '/vessel/moms/incident-reports' }
   ];
