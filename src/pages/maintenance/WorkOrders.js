@@ -1006,63 +1006,105 @@ const WorkOrders = () => {
                 size="lg"
             >
                 {closureViewOrder ? (
-                    <div className="space-y-5 text-left">
-                        <div>
-                            <p className="text-sm font-semibold text-gray-900">{closureViewOrder.title}</p>
+                    <div className="space-y-4 text-left">
+                        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
+                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Work summary</p>
+                            <p className="text-base font-semibold text-slate-900 leading-snug">
+                                {closureViewOrder.title || '—'}
+                            </p>
                             {closureViewOrder.pmsSfiCode ? (
-                                <p className="text-xs text-gray-500 mt-0.5">PMS SFI {closureViewOrder.pmsSfiCode}</p>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    PMS SFI <span className="font-semibold text-slate-700">{closureViewOrder.pmsSfiCode}</span>
+                                </p>
                             ) : null}
                         </div>
-                        <div>
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Current status</p>
-                        <Badge variant={closureViewOrder.status === 'Rejected' ? 'danger' : closureViewOrder.status === 'Closed' ? 'success' : 'success'}>
-                            {closureViewOrder.status}
-                        </Badge>
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Notes</p>
-                            <p className="text-sm text-gray-800 whitespace-pre-wrap rounded-xl bg-slate-50 border border-slate-100 p-3">
-                                {closureViewOrder.completionNotes?.trim() || '—'}
-                            </p>
-                        </div>
-                        {closureViewOrder.investigationPhotoUrls?.length > 0 ? (
-                            <div>
-                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Incident photos</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {closureViewOrder.investigationPhotoUrls.map((url, i) => (
-                                        <a
-                                            key={i}
-                                            href={url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 text-sky-800 text-xs font-semibold border border-sky-100 hover:bg-sky-100"
-                                        >
-                                            Open photo {i + 1}
-                                        </a>
-                                    ))}
-                                </div>
+
+                        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
+                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Current status</p>
+                            <div className="mt-1">
+                                <Badge
+                                    size="sm"
+                                    variant={
+                                        closureViewOrder.status === 'Rejected'
+                                            ? 'danger'
+                                            : closureViewOrder.status === 'Closed'
+                                                ? 'success'
+                                                : 'info'
+                                    }
+                                >
+                                    {closureViewOrder.status || '—'}
+                                </Badge>
                             </div>
-                        ) : null}
-                        {closureViewOrder.advanceReportUrls?.length > 0 ? (
-                            <div>
-                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Advance reports</p>
-                                <ul className="space-y-1.5">
-                                    {closureViewOrder.advanceReportUrls.map((url, i) => (
-                                        <li key={i}>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div className="px-4 py-3 border-b border-slate-100">
+                                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Notes</p>
+                            </div>
+                            <div className="px-4 py-3">
+                                <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                                    {closureViewOrder.completionNotes?.trim() || '—'}
+                                </p>
+                            </div>
+                        </div>
+
+                        {closureViewOrder.investigationPhotoUrls?.length > 0 ? (
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                <div className="px-4 py-3 border-b border-slate-100">
+                                    <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Incident photos</p>
+                                </div>
+                                <div className="px-4 py-3">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        {closureViewOrder.investigationPhotoUrls.map((url, i) => (
                                             <a
+                                                key={i}
                                                 href={url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="text-sm text-sky-700 font-semibold underline underline-offset-2"
+                                                className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                                                title={`Open photo ${i + 1}`}
                                             >
-                                                Report file {i + 1}
+                                                <img
+                                                    src={url}
+                                                    alt={`Incident photo ${i + 1}`}
+                                                    className="h-24 sm:h-28 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                                    loading="lazy"
+                                                />
+                                                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/55 to-transparent px-2 py-1">
+                                                    <p className="text-[11px] font-semibold text-white">Photo {i + 1}</p>
+                                                </div>
                                             </a>
-                                        </li>
-                                    ))}
-                                </ul>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
                         ) : null}
-                        <div className="pt-2">
+
+                        {closureViewOrder.advanceReportUrls?.length > 0 ? (
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                <div className="px-4 py-3 border-b border-slate-100">
+                                    <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Advance reports</p>
+                                </div>
+                                <div className="px-4 py-3">
+                                    <ul className="space-y-1.5">
+                                        {closureViewOrder.advanceReportUrls.map((url, i) => (
+                                            <li key={i}>
+                                                <a
+                                                    href={url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-sm text-sky-700 font-semibold underline underline-offset-2"
+                                                >
+                                                    Report file {i + 1}
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        ) : null}
+
+                        <div className="pt-0.5">
                             <Button variant="outline" className="w-full" onClick={() => setClosureViewOrder(null)}>
                                 Close
                             </Button>
@@ -1078,7 +1120,7 @@ const WorkOrders = () => {
                 size="lg"
             >
                 {approvalViewOrder ? (
-                    <div className="space-y-4 text-sm">
+                    <div className="space-y-5 text-sm">
                         {(() => {
                             const d = parseDescription(approvalViewOrder.description);
                             const meta = approvalViewOrder.pmsMetadata || {};
@@ -1086,58 +1128,136 @@ const WorkOrders = () => {
                             const approvalStatus = getClientApprovalStatus(approvalViewOrder);
                             return (
                                 <>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Task</p>
-                                            <p className="font-semibold text-slate-900">{approvalViewOrder.title || '—'}</p>
-                                        </div>
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Vessel</p>
-                                            <p className="font-semibold text-slate-900">{vesselName || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
+                                            <div className="p-4 sm:p-5">
+                                                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Task</p>
+                                                <p className="text-base font-semibold text-slate-900 leading-snug">
+                                                    {approvalViewOrder.title || '—'}
+                                                </p>
+                                            </div>
+                                            <div className="p-4 sm:p-5 border-t sm:border-t-0 sm:border-l border-slate-100">
+                                                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Vessel</p>
+                                                <p className="text-base font-semibold text-slate-900 leading-snug">
+                                                    {vesselName || '—'}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Priority</p>
-                                            <Badge variant={approvalViewOrder.priority === 'Critical' ? 'danger' : 'default'}>
-                                                {approvalViewOrder.priority || '—'}
-                                            </Badge>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Priority</p>
+                                            <div className="mt-1">
+                                                <Badge
+                                                    size="sm"
+                                                    variant={approvalViewOrder.priority === 'Critical' ? 'danger' : 'default'}
+                                                >
+                                                    {approvalViewOrder.priority || '—'}
+                                                </Badge>
+                                            </div>
                                         </div>
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Approval</p>
-                                            <Badge variant={approvalStatus === 'Pending' ? 'warning' : approvalStatus === 'Approved' ? 'success' : 'danger'}>
-                                                {approvalStatus}
-                                            </Badge>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Approval</p>
+                                            <div className="mt-1">
+                                                <Badge
+                                                    size="sm"
+                                                    variant={approvalStatus === 'Pending' ? 'warning' : approvalStatus === 'Approved' ? 'success' : 'danger'}
+                                                >
+                                                    {approvalStatus}
+                                                </Badge>
+                                            </div>
                                         </div>
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Equipment</p>
-                                            <p className="font-semibold text-slate-900">{approvalViewOrder.equipment?.name || approvalViewOrder.pmsSfiCode || '—'}</p>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Equipment</p>
+                                            <p className="mt-1 font-semibold text-slate-900 leading-snug break-words">
+                                                {approvalViewOrder.equipment?.name || approvalViewOrder.pmsSfiCode || '—'}
+                                            </p>
                                         </div>
                                     </div>
-                                    <div className="rounded-xl border border-slate-200 p-3">
-                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Responsibility Matrix</p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                            <p><span className="font-semibold text-slate-700">Responsible:</span> {d['Primary responsible (role)'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Accountable:</span> {d['Accountable (role)'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Consulted:</span> {d['Consulted'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Informed:</span> {d['Informed'] || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Responsibility Matrix</p>
+                                        </div>
+                                        <div className="px-4 py-4 sm:px-5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Responsible</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Primary responsible (role)'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Accountable</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Accountable (role)'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Consulted</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Consulted'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Informed</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Informed'] || '—'}</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="rounded-xl border border-slate-200 p-3">
-                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Create Work Order Data</p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                            <p><span className="font-semibold text-slate-700">WO Preview:</span> {meta.woPreviewNumber || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Job Type:</span> {meta.jobType || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Interval:</span> {meta.interval || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Planned Date:</span> {approvalViewOrder.plannedDate ? new Date(approvalViewOrder.plannedDate).toLocaleDateString() : '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Due Date:</span> {approvalViewOrder.dueDate ? new Date(approvalViewOrder.dueDate).toLocaleDateString() : '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Survey Window:</span> {meta.surveyWindow || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">ISM Ref:</span> {meta.ismRef || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">MARPOL Ref:</span> {meta.marpolRef || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">DNV:</span> {classRefs.dnv || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">ABS:</span> {classRefs.abs || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">LR:</span> {classRefs.lr || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">BV:</span> {classRefs.bv || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Create Work Order Data</p>
+                                        </div>
+                                        <div className="px-4 py-4 sm:px-5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">WO Preview</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.woPreviewNumber || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Job Type</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.jobType || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Interval</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.interval || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Survey Window</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.surveyWindow || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Planned Date</span>
+                                                    <span className="text-slate-900 font-semibold text-right">
+                                                        {approvalViewOrder.plannedDate ? new Date(approvalViewOrder.plannedDate).toLocaleDateString() : '—'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Due Date</span>
+                                                    <span className="text-slate-900 font-semibold text-right">
+                                                        {approvalViewOrder.dueDate ? new Date(approvalViewOrder.dueDate).toLocaleDateString() : '—'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">ISM Ref</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.ismRef || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">MARPOL Ref</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.marpolRef || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">DNV</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.dnv || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">ABS</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.abs || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">LR</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.lr || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">BV</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.bv || '—'}</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </>

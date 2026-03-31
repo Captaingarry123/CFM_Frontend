@@ -176,50 +176,81 @@ const ClientWorkOrderApprovals = () => {
                 size="lg"
             >
                 {selected ? (
-                    <div className="space-y-4 text-sm">
+                    <div className="space-y-5 text-sm">
                         {(() => {
                             const d = parseDescription(selected.description);
                             const meta = selected.pmsMetadata || {};
                             const classRefs = meta.classRefs || {};
                             return (
                                 <>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Task</p>
-                                            <p className="font-semibold text-slate-900">{selected.title || '—'}</p>
-                                        </div>
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Vessel</p>
-                                            <p className="font-semibold text-slate-900">{selected.vessel?.name || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
+                                            <div className="p-4 sm:p-5">
+                                                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Task</p>
+                                                <p className="text-base font-semibold text-slate-900 leading-snug">
+                                                    {selected.title || '—'}
+                                                </p>
+                                            </div>
+                                            <div className="p-4 sm:p-5 border-t sm:border-t-0 sm:border-l border-slate-100">
+                                                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Vessel</p>
+                                                <p className="text-base font-semibold text-slate-900 leading-snug">
+                                                    {selected.vessel?.name || '—'}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Priority</p>
-                                            <Badge variant={selected.priority === 'Critical' ? 'danger' : 'default'}>
-                                                {selected.priority || '—'}
-                                            </Badge>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Priority</p>
+                                            <div className="mt-1">
+                                                <Badge size="sm" variant={selected.priority === 'Critical' ? 'danger' : 'default'}>
+                                                    {selected.priority || '—'}
+                                                </Badge>
+                                            </div>
                                         </div>
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Workflow</p>
-                                            <Badge variant={getWorkflowStatus(selected) === 'Rejected by Client' ? 'danger' : (getWorkflowStatus(selected) === 'Awaiting Shore' ? 'warning' : 'success')}>
-                                                {getWorkflowStatus(selected)}
-                                            </Badge>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Workflow</p>
+                                            <div className="mt-1">
+                                                <Badge
+                                                    size="sm"
+                                                    variant={getWorkflowStatus(selected) === 'Rejected by Client' ? 'danger' : (getWorkflowStatus(selected) === 'Awaiting Shore' ? 'warning' : 'success')}
+                                                >
+                                                    {getWorkflowStatus(selected)}
+                                                </Badge>
+                                            </div>
                                         </div>
-                                        <div className="rounded-xl border border-slate-200 p-3">
-                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Equipment</p>
-                                            <p className="font-semibold text-slate-900">{selected.equipment?.name || selected.pmsSfiCode || '—'}</p>
+                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Equipment</p>
+                                            <p className="mt-1 font-semibold text-slate-900 leading-snug break-words">
+                                                {selected.equipment?.name || selected.pmsSfiCode || '—'}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    <div className="rounded-xl border border-slate-200 p-3">
-                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Responsibility Matrix</p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                            <p><span className="font-semibold text-slate-700">Responsible:</span> {d['Primary responsible (role)'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Accountable:</span> {d['Accountable (role)'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Consulted:</span> {d['Consulted'] || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Informed:</span> {d['Informed'] || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Responsibility Matrix</p>
+                                        </div>
+                                        <div className="px-4 py-4 sm:px-5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Responsible</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Primary responsible (role)'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Accountable</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Accountable (role)'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Consulted</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Consulted'] || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Informed</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{d['Informed'] || '—'}</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -233,21 +264,65 @@ const ClientWorkOrderApprovals = () => {
                                         </div>
                                     </div>
 
-                                    <div className="rounded-xl border border-slate-200 p-3">
-                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Create Work Order Data</p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                            <p><span className="font-semibold text-slate-700">WO Preview:</span> {meta.woPreviewNumber || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Job Type:</span> {meta.jobType || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Interval:</span> {meta.interval || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Planned Date:</span> {selected.plannedDate ? new Date(selected.plannedDate).toLocaleDateString() : '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Due Date:</span> {selected.dueDate ? new Date(selected.dueDate).toLocaleDateString() : '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">Survey Window:</span> {meta.surveyWindow || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">ISM Ref:</span> {meta.ismRef || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">MARPOL Ref:</span> {meta.marpolRef || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">DNV:</span> {classRefs.dnv || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">ABS:</span> {classRefs.abs || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">LR:</span> {classRefs.lr || '—'}</p>
-                                            <p><span className="font-semibold text-slate-700">BV:</span> {classRefs.bv || '—'}</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+                                            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Create Work Order Data</p>
+                                        </div>
+                                        <div className="px-4 py-4 sm:px-5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">WO Preview</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.woPreviewNumber || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Job Type</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.jobType || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Interval</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.interval || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Survey Window</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.surveyWindow || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Planned Date</span>
+                                                    <span className="text-slate-900 font-semibold text-right">
+                                                        {selected.plannedDate ? new Date(selected.plannedDate).toLocaleDateString() : '—'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">Due Date</span>
+                                                    <span className="text-slate-900 font-semibold text-right">
+                                                        {selected.dueDate ? new Date(selected.dueDate).toLocaleDateString() : '—'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">ISM Ref</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.ismRef || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">MARPOL Ref</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{meta.marpolRef || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">DNV</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.dnv || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">ABS</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.abs || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">LR</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.lr || '—'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="text-slate-500 font-medium">BV</span>
+                                                    <span className="text-slate-900 font-semibold text-right">{classRefs.bv || '—'}</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
