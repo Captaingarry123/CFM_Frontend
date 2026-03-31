@@ -90,6 +90,7 @@ const ClientMaintenanceDashboard = lazy(() => import('./pages/maintenance/Client
 const ComplianceScoreDetail = lazy(() => import('./pages/maintenance/ComplianceScoreDetail'));
 const SafetyScoreDetail = lazy(() => import('./pages/maintenance/SafetyScoreDetail'));
 const ReportsDownload = lazy(() => import('./pages/maintenance/ReportsDownload'));
+const ClientWorkOrderApprovals = lazy(() => import('./pages/maintenance/ClientWorkOrderApprovals'));
 const AdminMaintenanceOverview = lazy(() => import('./pages/maintenance/AdminMaintenanceOverview'));
 const AdminComplianceCenter = lazy(() => import('./pages/maintenance/AdminComplianceCenter'));
 const ClientProfile = lazy(() => import('./pages/ClientProfile'));
@@ -190,6 +191,7 @@ const ClientRoutes = () => {
       <Route path="maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
       <Route path="maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
       <Route path="maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/client-approvals" element={<ClientMaintenanceGuard><ClientWorkOrderApprovals /></ClientMaintenanceGuard>} />
       <Route path="profile" element={<ClientProfile />} />
       <Route path="*" element={<Navigate to="/client/portal" replace />} />
     </Routes>
@@ -222,6 +224,7 @@ const OperationRoutes = () => (
     <Route path="maintenance/safety-detail" element={<ClientMaintenanceGuard><SafetyScoreDetail /></ClientMaintenanceGuard>} />
     <Route path="maintenance/reports" element={<ClientMaintenanceGuard><ClientMaintenanceDashboard /></ClientMaintenanceGuard>} />
     <Route path="maintenance/reports-download" element={<ClientMaintenanceGuard requireDownloadReports><ReportsDownload /></ClientMaintenanceGuard>} />
+    <Route path="maintenance/client-approvals" element={<ClientMaintenanceGuard><ClientWorkOrderApprovals /></ClientMaintenanceGuard>} />
     <Route path="profile" element={<ClientProfile />} />
     <Route path="*" element={<Navigate to="/operation/dashboard" replace />} />
   </Routes>

@@ -1568,6 +1568,35 @@
   border-color: rgba(13, 148, 136, 0.45);
   box-shadow: 0 4px 14px -4px rgba(13, 148, 136, 0.55);
 }
+.vepms-equipment .pms-wo-steps {
+  pointer-events: none;
+}
+.vepms-equipment .pms-wo-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.9;
+}
+.vepms-equipment .pms-wo-step-chip.done {
+  background: #e2fdf8;
+  border-color: #99f6e4;
+  color: #0f766e;
+}
+.vepms-equipment .pms-wo-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.16);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+.vepms-equipment .pms-wo-step-chip.active .pms-wo-step-number {
+  background: rgba(255, 255, 255, 0.24);
+}
 .vepms-equipment .pms-wo-body {
   padding: 20px 22px 22px;
   overflow-y: auto;
@@ -1993,6 +2022,27 @@
 .vepms-equipment .wo-close-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.vepms-equipment .wo-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 118, 110, 0.45);
+  background: rgba(240, 253, 250, 0.95);
+  color: #0f766e;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.vepms-equipment .wo-view-btn:hover {
+  background: #ccfbf1;
+  border-color: rgba(13, 148, 136, 0.55);
 }
 
 /* Shore portal — steps 6–7 (refreshed client / shore UI) */

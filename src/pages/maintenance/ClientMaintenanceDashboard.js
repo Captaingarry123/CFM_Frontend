@@ -16,9 +16,11 @@ import {
     Filter,
     Pencil,
     X,
-    Eye
+    Eye,
+    CheckCircle2,
+    XCircle
 } from 'lucide-react';
-import { Table, Card, Badge, Button, Loading } from '../../components/common';
+import { Table, Card, Badge, Button, Loading, Modal } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import ViewLogsModal from './ViewLogsModal';
 import './maintenance.css';
@@ -55,6 +57,12 @@ const ClientMaintenanceDashboard = () => {
     const [savingEditLog, setSavingEditLog] = useState(false);
     const [viewLogId, setViewLogId] = useState(null);
     const [viewLogDetail, setViewLogDetail] = useState(null);
+    const [approvalRows, setApprovalRows] = useState([]);
+    const [loadingApprovals, setLoadingApprovals] = useState(false);
+    const [selectedApproval, setSelectedApproval] = useState(null);
+    const [decisionModal, setDecisionModal] = useState({ id: '', decision: '', note: '' });
+    const [rejectModal, setRejectModal] = useState({ id: '', note: '' });
+    const [approvalActionLoadingId, setApprovalActionLoadingId] = useState('');
 
     const loadFleetData = async () => {
         try {
@@ -112,6 +120,10 @@ const ClientMaintenanceDashboard = () => {
         if (activeTab === 'downtime') loadClientEngineLogs();
     }, [activeTab]);
 
+    useEffect(() => {
+        if (activeTab === 'approvals') loadClientApprovals();
+    }, [activeTab]);
+
     const loadClientEngineLogs = async () => {
         try {
             setLoadingEngineLogs(true);
@@ -127,6 +139,42 @@ const ClientMaintenanceDashboard = () => {
             }
         } finally {
             setLoadingEngineLogs(false);
+        }
+    };
+
+    const loadClientApprovals = async () => {
+        try {
+            setLoadingApprovals(true);
+            const { data } = await api.get('/maintenance/client/work-order-approvals');
+            setApprovalRows(Array.isArray(data) ? data : []);
+        } catch (e) {
+            setApprovalRows([]);
+            toast.error('Failed to load work order approvals');
+        } finally {
+            setLoadingApprovals(false);
+        }
+    };
+
+    const approvalWorkflow = (row) => {
+        const approval = row?.clientApproval?.status || (row?.priority === 'Critical' ? 'Pending' : 'Not Required');
+        if (approval === 'Pending') return 'Awaiting Shore';
+        if (approval === 'Approved') return row?.status === 'Closed' ? 'Closed' : 'Approved';
+        if (approval === 'Rejected') return 'Rejected';
+        return row?.status || 'Draft';
+    };
+
+    const submitDecision = async (id, decision, note) => {
+        try {
+            setApprovalActionLoadingId(id);
+            await api.patch(`/maintenance/work-orders/${id}/client-decision`, { decision, note });
+            toast.success(`Work order ${decision === 'Approve' ? 'approved' : 'rejected'}`);
+            setDecisionModal({ id: '', decision: '', note: '' });
+            setRejectModal({ id: '', note: '' });
+            await loadClientApprovals();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Decision failed');
+        } finally {
+            setApprovalActionLoadingId('');
         }
     };
 
@@ -793,6 +841,81 @@ const ClientMaintenanceDashboard = () => {
         </div>
     );
 
+    const renderApprovals = () => {
+        const columns = [
+            { key: 'workOrderId', label: 'WO ID', sortable: true },
+            { key: 'vesselName', label: 'Vessel', sortable: true },
+            { key: 'title', label: 'Task', sortable: true },
+            { key: 'priority', label: 'Priority', render: (val) => <Badge variant={val === 'Critical' ? 'danger' : 'default'}>{val}</Badge> },
+            {
+                key: 'workflow',
+                label: 'Workflow',
+                render: (_, row) => {
+                    const st = approvalWorkflow(row);
+                    const variant = st === 'Rejected' ? 'danger' : st === 'Awaiting Shore' ? 'warning' : st === 'Closed' ? 'success' : 'info';
+                    return <Badge variant={variant}>{st}</Badge>;
+                }
+            },
+            {
+                key: 'actions',
+                label: 'Actions',
+                align: 'right',
+                render: (_, row) => {
+                    const pending = row?.clientApproval?.status === 'Pending' || (!row?.clientApproval?.status && row?.priority === 'Critical');
+                    const busy = approvalActionLoadingId === row._id;
+                    return (
+                        <div className="flex items-center justify-end gap-2 flex-wrap">
+                            <Button variant="outline" size="sm" onClick={() => setSelectedApproval(row)} className="gap-1">
+                                <Eye className="h-3.5 w-3.5" /> View
+                            </Button>
+                            <Button
+                                size="sm"
+                                disabled={!pending || busy}
+                                onClick={() => setDecisionModal({ id: row._id, decision: 'Approve', note: '' })}
+                                className="gap-1"
+                            >
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                            </Button>
+                            <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={!pending || busy}
+                                onClick={() => setRejectModal({ id: row._id, note: '' })}
+                                className="gap-1"
+                            >
+                                <XCircle className="h-3.5 w-3.5" /> Reject
+                            </Button>
+                        </div>
+                    );
+                }
+            }
+        ];
+
+        const data = (approvalRows || []).map((r) => ({
+            ...r,
+            vesselName: r.vessel?.name || '—'
+        }));
+
+        return (
+            <div className="maint-incident-card">
+                <div className="maint-incident-header">
+                    <div>
+                        <h2 className="maint-incident-title">Client Work Order Approvals</h2>
+                        <p className="maint-incident-subtitle">Approve/Reject only from client maintenance portal</p>
+                    </div>
+                    <span className="maint-incident-active-badge">{String(data.length).padStart(2, '0')} Pending</span>
+                </div>
+                {loadingApprovals ? (
+                    <div className="p-8 flex justify-center"><Loading /></div>
+                ) : (
+                    <div className="p-0 overflow-x-auto">
+                        <Table variant="client" className="maint-incident-table" columns={columns} data={data} emptyMessage="No approvals pending." />
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const renderPlaceholder = (title, icon) => (
         <Card title={title}>
             <div className="py-20 text-center">
@@ -810,6 +933,7 @@ const ClientMaintenanceDashboard = () => {
             case 'incidents': return renderIncidents();
             case 'surveys': return renderPlaceholder('Upcoming Surveys', Clock);
             case 'downtime': return renderDowntime();
+            case 'approvals': return renderApprovals();
             case 'safety': return renderPlaceholder('Safety Performance', ShieldCheck);
             default: return renderDashboard();
         }
@@ -837,6 +961,78 @@ const ClientMaintenanceDashboard = () => {
                 {/* Main Content */}
                 {loading ? <div className="py-12 flex justify-center"><Loading /></div> : getActiveView()}
             </div>
+            <Modal
+                isOpen={!!selectedApproval}
+                onClose={() => setSelectedApproval(null)}
+                title={selectedApproval ? `Work Order ${selectedApproval.workOrderId}` : 'Work Order'}
+                size="lg"
+            >
+                {selectedApproval ? (
+                    <div className="space-y-3 text-sm">
+                        <p><span className="font-semibold">Vessel:</span> {selectedApproval.vessel?.name || '—'}</p>
+                        <p><span className="font-semibold">Task:</span> {selectedApproval.title}</p>
+                        <p><span className="font-semibold">Priority:</span> {selectedApproval.priority}</p>
+                        <p><span className="font-semibold">Workflow:</span> {approvalWorkflow(selectedApproval)}</p>
+                        <p><span className="font-semibold">Description:</span></p>
+                        <pre className="whitespace-pre-wrap text-xs bg-slate-50 border rounded-lg p-3">{selectedApproval.description || '—'}</pre>
+                    </div>
+                ) : null}
+            </Modal>
+            <Modal
+                isOpen={!!decisionModal.id}
+                onClose={() => setDecisionModal({ id: '', decision: '', note: '' })}
+                title="Approve Work Order"
+                size="md"
+            >
+                <div className="space-y-4">
+                    <label className="block text-sm font-medium text-gray-700">
+                        Superintendent Comment *
+                        <textarea
+                            className="mt-2 w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none min-h-[100px]"
+                            value={decisionModal.note}
+                            onChange={(e) => setDecisionModal((p) => ({ ...p, note: e.target.value }))}
+                            placeholder="Add approval comment..."
+                        />
+                    </label>
+                    <div className="flex gap-2 justify-end">
+                        <Button variant="outline" onClick={() => setDecisionModal({ id: '', decision: '', note: '' })}>Cancel</Button>
+                        <Button
+                            disabled={!decisionModal.note.trim() || approvalActionLoadingId === decisionModal.id}
+                            onClick={() => submitDecision(decisionModal.id, 'Approve', decisionModal.note)}
+                        >
+                            Submit
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
+            <Modal
+                isOpen={!!rejectModal.id}
+                onClose={() => setRejectModal({ id: '', note: '' })}
+                title="Reject Work Order"
+                size="md"
+            >
+                <div className="space-y-4">
+                    <label className="block text-sm font-medium text-gray-700">
+                        Rejection Reason *
+                        <textarea
+                            className="mt-2 w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none min-h-[100px]"
+                            value={rejectModal.note}
+                            onChange={(e) => setRejectModal((p) => ({ ...p, note: e.target.value }))}
+                            placeholder="Add rejection reason..."
+                        />
+                    </label>
+                    <div className="flex gap-2 justify-end">
+                        <Button variant="outline" onClick={() => setRejectModal({ id: '', note: '' })}>Cancel</Button>
+                        <Button
+                            variant="danger"
+                            disabled={!rejectModal.note.trim() || approvalActionLoadingId === rejectModal.id}
+                            onClick={() => submitDecision(rejectModal.id, 'Reject', rejectModal.note)}
+                        >
+                            Reject
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </MaintenanceLayout>
     );
 };

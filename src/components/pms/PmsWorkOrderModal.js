@@ -48,6 +48,12 @@ export default function PmsWorkOrderModal({
   defaultIntervalLabel,
   onSuccess
 }) {
+  const STEP_ORDER = ['details', 'resp', 'class'];
+  const STEP_LABELS = {
+    details: 'Work details',
+    resp: 'Responsibilities',
+    class: 'Class & compliance'
+  };
   const [modalTab, setModalTab] = useState('details');
   const [saving, setSaving] = useState(false);
   const woPreviewCounter = useRef(42);
@@ -122,6 +128,16 @@ export default function PmsWorkOrderModal({
 
   const showShoreAlert = accountable === 'Shore Superintendent' || accountable === 'Management';
   const showMasterAlert = accountable === 'Master';
+  const currentStepIndex = STEP_ORDER.indexOf(modalTab);
+  const isLastStep = currentStepIndex === STEP_ORDER.length - 1;
+
+  const goPrevStep = () => {
+    if (currentStepIndex > 0) setModalTab(STEP_ORDER[currentStepIndex - 1]);
+  };
+
+  const goNextStep = () => {
+    if (currentStepIndex < STEP_ORDER.length - 1) setModalTab(STEP_ORDER[currentStepIndex + 1]);
+  };
 
   const toggleRaci = (rowKey, letter) => {
     setRaciMatrix((prev) => ({
@@ -253,34 +269,16 @@ export default function PmsWorkOrderModal({
             <X size={18} strokeWidth={2} aria-hidden />
           </button>
         </div>
-        <div className="pms-wo-tabs" role="tablist" aria-label="Work order sections">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modalTab === 'details'}
-            className={`pms-wo-tab${modalTab === 'details' ? ' active' : ''}`}
-            onClick={() => setModalTab('details')}
-          >
-            Work details
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modalTab === 'resp'}
-            className={`pms-wo-tab${modalTab === 'resp' ? ' active' : ''}`}
-            onClick={() => setModalTab('resp')}
-          >
-            Responsibilities
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modalTab === 'class'}
-            className={`pms-wo-tab${modalTab === 'class' ? ' active' : ''}`}
-            onClick={() => setModalTab('class')}
-          >
-            Class &amp; compliance
-          </button>
+        <div className="pms-wo-tabs pms-wo-steps" aria-label="Work order steps">
+          {STEP_ORDER.map((stepKey, idx) => (
+            <div
+              key={stepKey}
+              className={`pms-wo-tab pms-wo-step-chip${modalTab === stepKey ? ' active' : ''}${idx < currentStepIndex ? ' done' : ''}`}
+            >
+              <span className="pms-wo-step-number">{idx + 1}</span>
+              <span>{STEP_LABELS[stepKey]}</span>
+            </div>
+          ))}
         </div>
         <div className="pms-wo-body" role="tabpanel">
           {modalTab === 'details' && (
@@ -307,13 +305,46 @@ export default function PmsWorkOrderModal({
                   <label>
                     Priority <span className="pms-wo-req">*</span>
                   </label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={uiPriority} />
+                  <select className="pms-wo-inp" value={uiPriority} onChange={(e) => setUiPriority(e.target.value)}>
+                    <option value="Routine">Routine</option>
+                    <option value="Essential">Essential</option>
+                    <option value="Critical">Critical</option>
+                  </select>
                 </div>
                 <div className="pms-wo-field">
                   <label>
                     Interval <span className="pms-wo-req">*</span>
                   </label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={interval} />
+                  <select
+                    className="pms-wo-inp"
+                    value={interval}
+                    onChange={(e) => setInterval(e.target.value)}
+                  >
+                    {[
+                      'Annual',
+                      'Semi-Annual',
+                      'Quarterly',
+                      'Monthly',
+                      'Weekly',
+                      'Days',
+                      'Hours'
+                    ].map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                    {interval && ![
+                      'Annual',
+                      'Semi-Annual',
+                      'Quarterly',
+                      'Monthly',
+                      'Weekly',
+                      'Days',
+                      'Hours'
+                    ].includes(interval) ? (
+                      <option value={interval}>{interval}</option>
+                    ) : null}
+                  </select>
                 </div>
                 <div className="pms-wo-field">
                   <label>
@@ -596,16 +627,27 @@ export default function PmsWorkOrderModal({
           <button type="button" className="pms-wo-btn" disabled={saving} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="pms-wo-btn pms-wo-btn--primary" disabled={saving} onClick={handleSubmit}>
-            {saving ? (
-              'Saving…'
-            ) : (
-              <>
-                <Check className="pms-wo-btn-icon" size={16} strokeWidth={2.5} aria-hidden />
-                Create work order
-              </>
-            )}
-          </button>
+          {currentStepIndex > 0 && (
+            <button type="button" className="pms-wo-btn" disabled={saving} onClick={goPrevStep}>
+              Back
+            </button>
+          )}
+          {!isLastStep ? (
+            <button type="button" className="pms-wo-btn pms-wo-btn--primary" disabled={saving} onClick={goNextStep}>
+              Next step
+            </button>
+          ) : (
+            <button type="button" className="pms-wo-btn pms-wo-btn--primary" disabled={saving} onClick={handleSubmit}>
+              {saving ? (
+                'Saving…'
+              ) : (
+                <>
+                  <Check className="pms-wo-btn-icon" size={16} strokeWidth={2.5} aria-hidden />
+                  Create work order
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

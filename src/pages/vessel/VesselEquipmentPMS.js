@@ -1,6 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Bell, Calendar, Camera, ScrollText, Search, X, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  Calendar,
+  Camera,
+  Eye,
+  MessageSquare,
+  ScrollText,
+  Search,
+  X,
+  Zap
+} from 'lucide-react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -517,7 +528,11 @@ export default function VesselEquipmentPMS() {
   const [investigateNotes, setInvestigateNotes] = useState('');
   const [investigatePhotoFiles, setInvestigatePhotoFiles] = useState([]);
   const [investigateReportFiles, setInvestigateReportFiles] = useState([]);
+  const [investigateOrbRef, setInvestigateOrbRef] = useState('');
+  const [investigatePtwRef, setInvestigatePtwRef] = useState('');
+  const [investigateClassAttendance, setInvestigateClassAttendance] = useState(false);
   const [investigateSubmitting, setInvestigateSubmitting] = useState(false);
+  const [closureViewWo, setClosureViewWo] = useState(null);
   const [shorePortalOpen, setShorePortalOpen] = useState(false);
   const [shoreQueueWos, setShoreQueueWos] = useState([]);
   const [shoreQueueLoading, setShoreQueueLoading] = useState(false);
@@ -652,12 +667,23 @@ export default function VesselEquipmentPMS() {
     setShoreQueueLoading(true);
     try {
       const { data } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
-        params: { status: 'Open' }
+        params: { status: 'Awaiting Shore Approval' }
       });
-      const list = Array.isArray(data) ? data : [];
+      let list = Array.isArray(data) ? data : [];
+      // Backward compatibility: older Critical WOs might still be 'Open'
+      // while clientApproval is Pending.
+      if (!list.length) {
+        const { data: legacyData } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
+          params: { status: 'Open' }
+        });
+        const legacy = Array.isArray(legacyData) ? legacyData : [];
+        list = legacy.filter((wo) => wo.priority === 'Critical' && wo.clientApproval?.status === 'Pending');
+      }
       const withPms = list.filter((wo) => wo.pmsSfiCode && String(wo.pmsSfiCode).trim());
       const wantsShore = (wo) => {
         const a = (wo.pmsMetadata && wo.pmsMetadata.accountableRole) || '';
+        // Doc rule: Critical risk is escalated to shore regardless of other fields.
+        if (wo.priority === 'Critical') return true;
         return /shore|superintendent|management/i.test(a);
       };
       let queue = withPms.filter(wantsShore);
@@ -844,6 +870,39 @@ export default function VesselEquipmentPMS() {
     }
   }, [curCode]);
 
+  // Live 1-10 tracker: follow one active WO (latest non-closed first),
+  // so steps move one-by-one with Master + Client + Vessel actions.
+  useEffect(() => {
+    if (!curCode || !Array.isArray(apiWorkOrders) || !apiWorkOrders.length) return;
+
+    const isClosedLike = (st) => st === 'Closed' || st === 'Completed' || st === 'Rejected';
+    const toTs = (v) => (v ? new Date(v).getTime() || 0 : 0);
+    const byLatest = (a, b) => {
+      const ta = Math.max(toTs(a?.updatedAt), toTs(a?.createdAt), toTs(a?.plannedDate), toTs(a?.dueDate));
+      const tb = Math.max(toTs(b?.updatedAt), toTs(b?.createdAt), toTs(b?.plannedDate), toTs(b?.dueDate));
+      return tb - ta;
+    };
+
+    const sorted = [...apiWorkOrders].sort(byLatest);
+    const active = sorted.find((wo) => !isClosedLike(wo?.status));
+    const tracked = active || sorted[0];
+    if (!tracked) return;
+
+    const rank = (wo) => {
+      const st = wo?.status;
+      if (st === 'Draft') return 2;
+      if (st === 'Pending Master Review') return 5;
+      if (st === 'Awaiting Shore Approval') return 6;
+      if (st === 'Approved' || st === 'Open') return 8;
+      if (st === 'In Progress' || st === 'Overdue' || st === 'Evidence Required') return 9;
+      if (st === 'Closed' || st === 'Completed') return 10;
+      if (st === 'Rejected') return wo?.clientApproval?.status === 'Rejected' ? 7 : 8;
+      return 2;
+    };
+
+    setFlowStep(rank(tracked));
+  }, [curCode, apiWorkOrders]);
+
   useEffect(() => {
     if (!curCode) return;
     uiStateByCodeRef.current[curCode] = { detailTab, flowStep };
@@ -854,7 +913,29 @@ export default function VesselEquipmentPMS() {
       setFlowStep(n);
       if (n === 6 || n === 7) {
         setShorePortalOpen(true);
-        void loadShoreQueueWos();
+        // Step 05 -> 06: Master countersign should move Critical WOs
+        // from Pending Master Review to Awaiting Shore Approval.
+        // This is best-effort: if user is not Master, backend will reject.
+        if (n === 6 && Array.isArray(apiWorkOrders) && apiWorkOrders.length) {
+          const pendingCritical = apiWorkOrders.filter(
+            (wo) => wo.status === 'Pending Master Review' && wo.priority === 'Critical'
+          );
+          if (pendingCritical.length) {
+            void Promise.all(
+              pendingCritical.map((wo) =>
+                api
+                  .patch(`/maintenance/work-orders/${wo._id || wo.id}/master-countersign`)
+                  .catch(() => null)
+              )
+            ).finally(() => {
+              void loadShoreQueueWos();
+            });
+          } else {
+            void loadShoreQueueWos();
+          }
+        } else {
+          void loadShoreQueueWos();
+        }
       } else {
         setShorePortalOpen(false);
       }
@@ -864,7 +945,7 @@ export default function VesselEquipmentPMS() {
       else if (n === 4 || n === 5) setDetailTab('overview');
       else setDetailTab('workorders');
     },
-    [loadShoreQueueWos]
+    [loadShoreQueueWos, apiWorkOrders]
   );
 
   const leaveShorePortal = useCallback(() => {
@@ -872,33 +953,6 @@ export default function VesselEquipmentPMS() {
     setFlowStep(8);
     setDetailTab('workorders');
   }, []);
-
-  const approveShoreWo = async (wo) => {
-    if (!wo._id) return;
-    try {
-      await api.patch(`/maintenance/work-orders/${wo._id}/status`, { status: 'In Progress' });
-      toast.success(`${wo.workOrderId} approved — vessel crew notified`);
-      await loadShoreQueueWos();
-      await loadPmsWorkOrders();
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'Approve failed');
-    }
-  };
-
-  const rejectShoreWo = async (wo) => {
-    if (!wo._id) return;
-    try {
-      await api.patch(`/maintenance/work-orders/${wo._id}/status`, {
-        status: 'Completed',
-        completionNotes: 'Rejected from shore / client portal (PMS workflow).'
-      });
-      toast.success(`${wo.workOrderId} rejected — vessel notified`);
-      await loadShoreQueueWos();
-      await loadPmsWorkOrders();
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'Reject failed');
-    }
-  };
 
   const maintenanceTaskRows = useMemo(() => {
     if (!curCode || !selectedItem) return [];
@@ -945,6 +999,7 @@ export default function VesselEquipmentPMS() {
   const displayWorkOrders = useMemo(() => {
     const apiRows = (apiWorkOrders || []).map((wo) => ({
       id: wo.workOrderId,
+      workOrderId: wo.workOrderId,
       _id: wo._id,
       title: wo.title,
       date: wo.plannedDate
@@ -953,7 +1008,18 @@ export default function VesselEquipmentPMS() {
           ? new Date(wo.dueDate).toISOString().split('T')[0]
           : '',
       priority: apiPriorityToUiLabel(wo.priority, wo.pmsMetadata),
+      priorityRaw: wo.priority,
       status: wo.status,
+      clientApproval: wo.clientApproval,
+      pmsMetadata: wo.pmsMetadata || {},
+      pmsSfiCode: wo.pmsSfiCode,
+      description: wo.description,
+      completionNotes: wo.completionNotes,
+      completionDate: wo.completionDate,
+      investigationPhotoUrls: wo.investigationPhotoUrls || [],
+      advanceReportUrls: wo.advanceReportUrls || [],
+      closureCompliance: wo.closureCompliance || {},
+      equipment: wo.equipment,
       source: 'database'
     }));
     const local = (ed.workOrders || []).map((w) => ({ ...w, source: w.source || 'local' }));
@@ -1421,14 +1487,50 @@ export default function VesselEquipmentPMS() {
   };
 
   const openInvestigateClose = (w) => {
+    const isCritical = w.priorityRaw === 'Critical' || w.priority === 'Critical';
+    const approvalOk = !isCritical || w.clientApproval?.status === 'Approved';
     const isActive =
-      w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue';
+      approvalOk &&
+      (w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue' || w.status === 'Evidence Required');
     if (!isActive || closingWoKey || investigateSubmitting) return;
     setWoPendingClose(w);
     setInvestigateNotes('');
     setInvestigatePhotoFiles([]);
     setInvestigateReportFiles([]);
+    setInvestigateOrbRef('');
+    setInvestigatePtwRef('');
+    setInvestigateClassAttendance(false);
     setInvestigateModalOpen(true);
+  };
+
+  const handleWoProgressAction = async (w) => {
+    if (!w || !w._id || w.source !== 'database') return;
+    const isCritical = w.priorityRaw === 'Critical' || w.priority === 'Critical';
+    const approvalOk = !isCritical || w.clientApproval?.status === 'Approved';
+    if (!approvalOk) {
+      toast.error('Client approval is pending. Execution is locked.');
+      return;
+    }
+
+    let nextStatus = '';
+    if (w.status === 'Approved' || w.status === 'Open' || w.status === 'Overdue') nextStatus = 'In Progress';
+    else if (w.status === 'In Progress') nextStatus = 'Evidence Required';
+    else if (w.status === 'Evidence Required') {
+      openInvestigateClose(w);
+      return;
+    }
+    if (!nextStatus) return;
+
+    try {
+      setClosingWoKey(w._id || w.id);
+      await api.patch(`/maintenance/work-orders/${w._id}/status`, { status: nextStatus });
+      toast.success(`Work order moved to ${nextStatus}`);
+      await loadPmsWorkOrders();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not update work order status');
+    } finally {
+      setClosingWoKey(null);
+    }
   };
 
   const submitInvestigateClose = async () => {
@@ -1452,10 +1554,13 @@ export default function VesselEquipmentPMS() {
         const photoUrls = await Promise.all((investigatePhotoFiles || []).map((f) => uploadWoClosureFile(f)));
         const reportUrls = await Promise.all((investigateReportFiles || []).map((f) => uploadWoClosureFile(f)));
         await api.patch(`/maintenance/work-orders/${w._id}/status`, {
-          status: 'Completed',
+          status: 'Closed',
           completionNotes: notes,
           investigationPhotoUrls: photoUrls.filter(Boolean),
-          advanceReportUrls: reportUrls.filter(Boolean)
+          advanceReportUrls: reportUrls.filter(Boolean),
+          orbReference: investigateOrbRef || '',
+          ptwReference: investigatePtwRef || '',
+          classSurveyAttendanceConfirmed: !!investigateClassAttendance
         });
         toast.success('Work order closed — client can view details on Maintenance Work Orders.');
         setInvestigateModalOpen(false);
@@ -1469,7 +1574,7 @@ export default function VesselEquipmentPMS() {
             wo.id === w.id
               ? {
                   ...wo,
-                  status: 'Completed',
+                  status: 'Closed',
                   closureInvestigation: {
                     notes,
                     photoCount: investigatePhotoFiles.length,
@@ -2000,20 +2105,7 @@ export default function VesselEquipmentPMS() {
                               </div>
                             </div>
                             <div className="pms-shore-wo-btns">
-                              <button
-                                type="button"
-                                className="pms-shore-btn-approve"
-                                onClick={() => approveShoreWo(wo)}
-                              >
-                                ✓ Approve
-                              </button>
-                              <button
-                                type="button"
-                                className="pms-shore-btn-reject"
-                                onClick={() => rejectShoreWo(wo)}
-                              >
-                                ✕ Reject
-                              </button>
+                              <span className="badge ba">Client Action Required</span>
                             </div>
                           </div>
                         );
@@ -2028,9 +2120,9 @@ export default function VesselEquipmentPMS() {
                     </div>
                     <div className="pms-shore-card-body">
                       <p className="pms-shore-hint">
-                        Approvals set the WO to <strong>In progress</strong> for vessel execution. Rejections mark the WO{' '}
-                        <strong>Completed</strong> with a shore rejection note. Use <strong>Back to Vessel PMS</strong> to
-                        return to the selected equipment (step moves to vessel receives).
+                        Approve/Reject is available only in <strong>Client Portal</strong> (Maintenance Dashboard).
+                        Vessel portal is read-only for shore review queue. Use <strong>Back to Vessel PMS</strong> to
+                        return to the selected equipment.
                       </p>
                     </div>
                   </div>
@@ -2619,9 +2711,20 @@ export default function VesselEquipmentPMS() {
                             Low: '#166534'
                           }[w.priority] || '#6B7894';
                           const key = w._id || w.id;
-                          const statusOpen =
-                            w.status === 'Open' || w.status === 'In Progress' || w.status === 'Overdue';
-                          const statusClosed = w.status === 'Completed' || w.status === 'Closed';
+                          const isCritical = w.priorityRaw === 'Critical' || w.priority === 'Critical';
+                          const approvalOk = !isCritical || w.clientApproval?.status === 'Approved';
+                          const canStart = approvalOk && (w.status === 'Approved' || w.status === 'Open' || w.status === 'Overdue');
+                          const canEvidence = approvalOk && w.status === 'In Progress';
+                          const canClose = approvalOk && w.status === 'Evidence Required';
+                          const hasAction = canStart || canEvidence || canClose;
+                          const statusClosed =
+                            w.status === 'Completed' ||
+                            w.status === 'Closed' ||
+                            w.status === 'Rejected';
+                          const showViewClosure =
+                            statusClosed &&
+                            (w.source === 'database' ||
+                              (w.source === 'local' && w.status === 'Closed'));
                           return (
                             <div key={key} className="svc-row">
                               <div className="svc-date">{w.date}</div>
@@ -2639,17 +2742,28 @@ export default function VesselEquipmentPMS() {
                                 </div>
                               </div>
                               <div className="wo-status-row">
-                                <span className={`badge ${statusOpen ? 'ba' : 'bg'}`}>
-                                  {statusClosed ? 'Closed' : w.status}
+                                <span className={`badge ${hasAction ? 'ba' : 'bg'}`}>
+                                  {statusClosed ? (w.status === 'Rejected' ? 'Rejected' : 'Closed') : w.status}
                                 </span>
-                                {statusOpen ? (
+                                {showViewClosure ? (
+                                  <button
+                                    type="button"
+                                    className="wo-view-btn"
+                                    onClick={() => setClosureViewWo(w)}
+                                    title="View closure details"
+                                  >
+                                    <Eye size={12} strokeWidth={2.2} aria-hidden />
+                                    View
+                                  </button>
+                                ) : null}
+                                {hasAction ? (
                                   <button
                                     type="button"
                                     className="wo-close-btn"
                                     disabled={closingWoKey === key}
-                                    onClick={() => openInvestigateClose(w)}
+                                    onClick={() => handleWoProgressAction(w)}
                                   >
-                                    {closingWoKey === key ? '…' : 'Close'}
+                                    {closingWoKey === key ? '…' : canStart ? 'Start' : canEvidence ? 'Evidence' : 'Close'}
                                   </button>
                                 ) : null}
                               </div>
@@ -3064,6 +3178,67 @@ export default function VesselEquipmentPMS() {
               Add investigation notes and optional evidence. After closure, the owning client can review this on{' '}
               <strong>Maintenance → Work Orders</strong> for this vessel.
             </p>
+            {(() => {
+              const ca = woPendingClose?.clientApproval;
+              const note = String(ca?.decisionNote || '').trim();
+              const st = ca?.status;
+              const hasClientDecision =
+                note &&
+                (st === 'Approved' || st === 'Rejected') &&
+                (ca?.required || woPendingClose?.priorityRaw === 'Critical' || woPendingClose?.priority === 'Critical');
+              if (!hasClientDecision) return null;
+              const when = ca?.decidedAt
+                ? new Date(ca.decidedAt).toLocaleString(undefined, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                  })
+                : '';
+              const label = st === 'Approved' ? 'Approved — shore message' : 'Rejected — shore message';
+              return (
+                <div
+                  className="fg"
+                  style={{
+                    marginBottom: 16,
+                    padding: '12px 12px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(14, 116, 144, 0.35)',
+                    background: 'rgba(14, 116, 144, 0.06)'
+                  }}
+                >
+                  <div className="fl" style={{ marginBottom: 8, gap: 8 }}>
+                    <MessageSquare size={14} strokeWidth={2.2} style={{ color: 'var(--teal)', flexShrink: 0 }} aria-hidden />
+                    <span>View client message</span>
+                    <span
+                      style={{
+                        marginLeft: 'auto',
+                        fontSize: 10,
+                        fontWeight: 600,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: st === 'Approved' ? 'rgba(22, 163, 74, 0.15)' : 'rgba(220, 38, 38, 0.12)',
+                        color: st === 'Approved' ? '#15803d' : '#b91c1c'
+                      }}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                  {when ? (
+                    <div style={{ fontSize: 10, color: 'var(--muted)', marginBottom: 8 }}>{when}</div>
+                  ) : null}
+                  <div
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 1.55,
+                      color: 'var(--text, #0f172a)',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word'
+                    }}
+                  >
+                    {note}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="fg">
               <div className="fl">
                 Notes <span className="req">★</span>
@@ -3113,6 +3288,60 @@ export default function VesselEquipmentPMS() {
                   ))}
                 </ul>
               ) : null}
+            </div>
+            <div className="fg" style={{ marginTop: 14 }}>
+              {(() => {
+                const marpolRef = String(woPendingClose?.pmsMetadata?.marpolRef || '').trim();
+                const confinedRisk = String(woPendingClose?.pmsMetadata?.confinedSpaceRisk || '').trim().toLowerCase();
+                const classRefs = woPendingClose?.pmsMetadata?.classRefs || {};
+                const hasClassRef = !!(classRefs?.dnv || classRefs?.abs || classRefs?.lr || classRefs?.bv);
+                const hasSurveyWindow = !!String(woPendingClose?.pmsMetadata?.surveyWindow || '').trim();
+                return (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
+                    {marpolRef && marpolRef.toUpperCase() !== 'N/A' ? (
+                      <div className="fg" style={{ marginTop: 0 }}>
+                        <div className="fl">
+                          ORB reference <span className="req">★</span>
+                        </div>
+                        <input
+                          className="fi-inp"
+                          type="text"
+                          placeholder="e.g. ORB-I/2026/041"
+                          value={investigateOrbRef}
+                          disabled={investigateSubmitting}
+                          onChange={(e) => setInvestigateOrbRef(e.target.value)}
+                        />
+                      </div>
+                    ) : null}
+                    {confinedRisk === 'high' ? (
+                      <div className="fg" style={{ marginTop: 0 }}>
+                        <div className="fl">
+                          PTW reference <span className="req">★</span>
+                        </div>
+                        <input
+                          className="fi-inp"
+                          type="text"
+                          placeholder="Permit number / link"
+                          value={investigatePtwRef}
+                          disabled={investigateSubmitting}
+                          onChange={(e) => setInvestigatePtwRef(e.target.value)}
+                        />
+                      </div>
+                    ) : null}
+                    {hasClassRef && hasSurveyWindow ? (
+                      <label className="fl" style={{ gap: 8 }}>
+                        <input
+                          type="checkbox"
+                          checked={investigateClassAttendance}
+                          disabled={investigateSubmitting}
+                          onChange={(e) => setInvestigateClassAttendance(e.target.checked)}
+                        />
+                        Confirm class survey attendance
+                      </label>
+                    ) : null}
+                  </div>
+                );
+              })()}
             </div>
             <div className="fg" style={{ marginTop: 14 }}>
               <div className="fl">Advance reports (max 5 files)</div>
@@ -3168,6 +3397,215 @@ export default function VesselEquipmentPMS() {
               onClick={() => void submitInvestigateClose()}
             >
               {investigateSubmitting ? 'Saving…' : 'Close work order'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`overlay${closureViewWo ? ' show' : ''}`}
+        style={{ zIndex: 610 }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setClosureViewWo(null);
+        }}
+      >
+        <div className="modal modal--service" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+          <div className="modal-hdr">
+            <div className="modal-title modal-title--service">
+              <span className="service-title-icon" aria-hidden>
+                <Eye size={14} strokeWidth={2.5} color="#0f172a" />
+              </span>
+              <span>
+                Closure —{' '}
+                {closureViewWo
+                  ? closureViewWo.workOrderId || closureViewWo.id || '—'
+                  : '—'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setClosureViewWo(null)}
+              aria-label="Close"
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
+          </div>
+          <div className="modal-body modal-body--service">
+            {closureViewWo ? (
+              <>
+                <div className="fg" style={{ marginBottom: 12 }}>
+                  <div className="fl" style={{ fontSize: 10, marginBottom: 6 }}>
+                    Task
+                  </div>
+                  <p style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'var(--text, #0f172a)' }}>
+                    {closureViewWo.title || '—'}
+                  </p>
+                  {closureViewWo.pmsSfiCode ? (
+                    <p style={{ fontSize: 11, color: 'var(--muted)', margin: '6px 0 0' }}>
+                      PMS SFI {closureViewWo.pmsSfiCode}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="fg" style={{ marginBottom: 12 }}>
+                  <div className="fl" style={{ fontSize: 10, marginBottom: 6 }}>
+                    Current status
+                  </div>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      background:
+                        closureViewWo.status === 'Rejected'
+                          ? 'rgba(220, 38, 38, 0.12)'
+                          : 'rgba(22, 163, 74, 0.15)',
+                      color: closureViewWo.status === 'Rejected' ? '#b91c1c' : '#15803d'
+                    }}
+                  >
+                    {closureViewWo.status}
+                  </span>
+                </div>
+                {(() => {
+                  const ca = closureViewWo.clientApproval;
+                  const note = String(ca?.decisionNote || '').trim();
+                  if (
+                    !note ||
+                    !(ca?.status === 'Approved' || ca?.status === 'Rejected')
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <div
+                      className="fg"
+                      style={{
+                        marginBottom: 14,
+                        padding: '10px 12px',
+                        borderRadius: 8,
+                        border: '1px solid rgba(14, 116, 144, 0.3)',
+                        background: 'rgba(14, 116, 144, 0.06)'
+                      }}
+                    >
+                      <div className="fl" style={{ marginBottom: 6, gap: 6 }}>
+                        <MessageSquare size={14} style={{ color: 'var(--teal)' }} aria-hidden />
+                        <span style={{ fontSize: 10, fontWeight: 700 }}>Shore / client message</span>
+                      </div>
+                      <p style={{ fontSize: 12, margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{note}</p>
+                    </div>
+                  );
+                })()}
+                <div className="fg" style={{ marginBottom: 12 }}>
+                  <div className="fl" style={{ fontSize: 10, marginBottom: 6 }}>
+                    Notes
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 1.55,
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      background: 'rgba(15, 23, 42, 0.04)',
+                      border: '1px solid rgba(15, 23, 42, 0.08)'
+                    }}
+                  >
+                    {String(
+                      closureViewWo.completionNotes ||
+                        closureViewWo.closureInvestigation?.notes ||
+                        ''
+                    ).trim() || '—'}
+                  </div>
+                </div>
+                {(() => {
+                  const cc = closureViewWo.closureCompliance || {};
+                  const orb = String(cc.orbReference || '').trim();
+                  const ptw = String(cc.ptwReference || '').trim();
+                  const cls = !!cc.classSurveyAttendanceConfirmed;
+                  if (!orb && !ptw && !cls) return null;
+                  return (
+                    <div className="fg" style={{ marginBottom: 14 }}>
+                      <div className="fl" style={{ fontSize: 10, marginBottom: 6 }}>
+                        Closure compliance
+                      </div>
+                      <ul style={{ fontSize: 11, margin: 0, paddingLeft: 18, color: 'var(--muted2)', lineHeight: 1.7 }}>
+                        {orb ? <li>ORB reference: {orb}</li> : null}
+                        {ptw ? <li>PTW reference: {ptw}</li> : null}
+                        {cls ? <li>Class survey attendance confirmed</li> : null}
+                      </ul>
+                    </div>
+                  );
+                })()}
+                {closureViewWo.source === 'local' &&
+                closureViewWo.closureInvestigation &&
+                !closureViewWo.completionNotes ? (
+                  <p style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 12 }}>
+                    Local draft: {closureViewWo.closureInvestigation.photoCount || 0} photo(s),{' '}
+                    {closureViewWo.closureInvestigation.reportCount || 0} report file(s) attached at close (not
+                    uploaded to server).
+                  </p>
+                ) : null}
+                {Array.isArray(closureViewWo.investigationPhotoUrls) &&
+                closureViewWo.investigationPhotoUrls.length > 0 ? (
+                  <div className="fg" style={{ marginBottom: 12 }}>
+                    <div className="fl" style={{ fontSize: 10, marginBottom: 8 }}>
+                      Incident photos
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {closureViewWo.investigationPhotoUrls.map((url, i) => (
+                        <a
+                          key={i}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: '6px 10px',
+                            borderRadius: 8,
+                            background: 'rgba(14, 165, 233, 0.12)',
+                            color: '#0369a1',
+                            border: '1px solid rgba(14, 165, 233, 0.25)',
+                            textDecoration: 'none'
+                          }}
+                        >
+                          Open photo {i + 1}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {Array.isArray(closureViewWo.advanceReportUrls) && closureViewWo.advanceReportUrls.length > 0 ? (
+                  <div className="fg" style={{ marginBottom: 8 }}>
+                    <div className="fl" style={{ fontSize: 10, marginBottom: 8 }}>
+                      Advance reports
+                    </div>
+                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>
+                      {closureViewWo.advanceReportUrls.map((url, i) => (
+                        <li key={i} style={{ marginBottom: 6 }}>
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: 'var(--teal)', fontWeight: 600 }}
+                          >
+                            Report file {i + 1}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+          <div className="modal-footer modal-footer--service">
+            <button type="button" className="save-btn" style={{ width: '100%' }} onClick={() => setClosureViewWo(null)}>
+              Close
             </button>
           </div>
         </div>

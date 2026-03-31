@@ -52,9 +52,14 @@ const WorkOrders = () => {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [completionData, setCompletionData] = useState({
         completionNotes: '',
-        sparePartsUsed: []
+        sparePartsUsed: [],
+        orbReference: '',
+        ptwReference: '',
+        classSurveyAttendanceConfirmed: false
     });
     const [closureViewOrder, setClosureViewOrder] = useState(null);
+    const [approvalViewOrder, setApprovalViewOrder] = useState(null);
+    const [decisionModal, setDecisionModal] = useState({ id: '', decision: '', note: '' });
 
     const [formData, setFormData] = useState({
         title: '',
@@ -70,7 +75,7 @@ const WorkOrders = () => {
         return typeof v === 'string' ? v : (v?._id || v?.id || '');
     })();
     const vesselName = location.state?.vesselName || (selectedVesselId ? (vessels.find(v => v._id === selectedVesselId)?.name || userVesselName) : userVesselName);
-    const activeOrderCount = workOrders.filter(o => ['Open', 'In Progress', 'Overdue'].includes(o.status)).length;
+    const activeOrderCount = workOrders.filter(o => ['Open', 'Draft', 'Pending Master Review', 'Awaiting Shore Approval', 'Approved', 'In Progress', 'Overdue', 'Evidence Required'].includes(o.status)).length;
 
     // Client: use vesselId from URL only; redirect if missing
     useEffect(() => {
@@ -195,26 +200,92 @@ const WorkOrders = () => {
 
     const updateStatus = async (id, status, compData = null) => {
         try {
-            if (status === 'Completed' && !compData) {
+            if ((status === 'Completed' || status === 'Closed') && !compData) {
                 const order = workOrders.find(o => o._id === id);
                 setSelectedOrder(order);
-                setCompletionData({ completionNotes: '', sparePartsUsed: [] });
+                setCompletionData({
+                    completionNotes: '',
+                    sparePartsUsed: [],
+                    orbReference: '',
+                    ptwReference: '',
+                    classSurveyAttendanceConfirmed: false
+                });
                 setShowCompleteModal(true);
                 return;
             }
 
             const payload = { status };
-            if (status === 'Completed' && compData) {
+            if ((status === 'Completed' || status === 'Closed') && compData) {
                 payload.completionNotes = compData.completionNotes;
                 if (compData.sparePartsUsed?.length) payload.sparePartsUsed = compData.sparePartsUsed.filter(u => u.part && u.quantity > 0);
+                payload.orbReference = compData.orbReference || '';
+                payload.ptwReference = compData.ptwReference || '';
+                payload.classSurveyAttendanceConfirmed = !!compData.classSurveyAttendanceConfirmed;
             }
             await api.patch(`/maintenance/work-orders/${id}/status`, payload);
             toast.success(`Job marked as ${status}`);
             setShowCompleteModal(false);
-            setCompletionData({ completionNotes: '', sparePartsUsed: [] });
+            setCompletionData({
+                completionNotes: '',
+                sparePartsUsed: [],
+                orbReference: '',
+                ptwReference: '',
+                classSurveyAttendanceConfirmed: false
+            });
             loadWorkOrders();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to update status');
+        }
+    };
+
+    const handleMasterCountersign = async (id) => {
+        try {
+            await api.patch(`/maintenance/work-orders/${id}/master-countersign`);
+            toast.success('Master countersign completed');
+            loadWorkOrders();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Countersign failed');
+        }
+    };
+
+    const handleResubmit = async (row) => {
+        try {
+            const target = (row.priority === 'Critical' || row.priority === 'High')
+                ? 'Pending Master Review'
+                : 'Approved';
+            await api.patch(`/maintenance/work-orders/${row._id}/status`, { status: target });
+            toast.success('Work order resubmitted');
+            loadWorkOrders();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Resubmit failed');
+        }
+    };
+
+    const getClientApprovalStatus = (row) => {
+        if (row?.priority !== 'Critical') return 'Not Required';
+        return row?.clientApproval?.status || 'Pending';
+    };
+
+    const parseDescription = (desc = '') => {
+        const lines = String(desc || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        const details = {};
+        lines.forEach((line) => {
+            const idx = line.indexOf(':');
+            if (idx > 0) {
+                details[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+            }
+        });
+        return details;
+    };
+
+    const handleClientDecision = async (id, decision, note) => {
+        try {
+            await api.patch(`/maintenance/work-orders/${id}/client-decision`, { decision, note });
+            toast.success(`Work order ${decision === 'Approve' ? 'approved' : 'rejected'}`);
+            setDecisionModal({ id: '', decision: '', note: '' });
+            loadWorkOrders();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Decision failed');
         }
     };
 
@@ -266,10 +337,42 @@ const WorkOrders = () => {
         return workOrders.filter(order => {
             const matchesSearch = order.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 order.workOrderId.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesTab = activeTab === 'All' || order.status === activeTab;
+            const workflow = getWorkflowStatus(order);
+            // Keep existing tab filters and add quick workflow tab.
+            const matchesTab =
+                activeTab === 'All' ||
+                order.status === activeTab ||
+                (activeTab === 'Awaiting Shore Approval' && workflow === 'Awaiting Shore');
             return matchesSearch && matchesTab;
         });
     }, [workOrders, searchQuery, activeTab]);
+
+    function getWorkflowStatus(order) {
+        const isCritical = order?.priority === 'Critical';
+        const approvalStatus = order?.clientApproval?.status || (isCritical ? 'Pending' : 'Not Required');
+        if (order?.status === 'Pending Master Review') return 'Pending Master Review';
+
+        if (isCritical && approvalStatus === 'Pending') return 'Awaiting Shore';
+        if (isCritical && approvalStatus === 'Rejected') return 'Rejected by Client';
+        if (isCritical && approvalStatus !== 'Approved') return 'Awaiting Shore';
+
+        // Canonical statuses first
+        if (order?.status === 'Draft') return 'Draft';
+        if (order?.status === 'Pending Master Review') return 'Pending Master Review';
+        if (order?.status === 'Awaiting Shore Approval') return 'Awaiting Shore';
+        if (order?.status === 'Approved') return 'Approved';
+        if (order?.status === 'Evidence Required') return 'Evidence Required';
+        if (order?.status === 'Rejected') return 'Rejected by Client';
+        if (order?.status === 'Closed') return 'Closed';
+
+        // Legacy statuses (current UI already uses these)
+        if (order?.status === 'Open') return 'Approved';
+        if (order?.status === 'In Progress') return 'In Progress';
+        if (order?.status === 'Completed') return 'Closed';
+        if (order?.status === 'Overdue') return 'Evidence Required';
+
+        return order?.status || 'Draft';
+    }
 
     const columns = [
         {
@@ -282,7 +385,14 @@ const WorkOrders = () => {
             key: 'title',
             label: 'Job Title',
             sortable: true,
-            className: 'font-bold uppercase italic'
+            render: (val) => (
+                <span
+                    className="text-xs font-semibold text-slate-700 block max-w-[260px] truncate"
+                    title={val}
+                >
+                    {val}
+                </span>
+            )
         },
         {
             key: 'pmsSfiCode',
@@ -336,14 +446,24 @@ const WorkOrders = () => {
         },
         {
             key: 'status',
-            label: 'Status',
+            label: 'Workflow',
             sortable: true,
-            render: (val) => {
-                const variants = { 'Open': 'warning', 'In Progress': 'info', 'Completed': 'success', 'Overdue': 'danger' };
+            render: (val, row) => {
+                const display = getWorkflowStatus(row);
+                const variants = {
+                    'Awaiting Shore': 'warning',
+                    'Rejected by Client': 'danger',
+                    'Approved': 'info',
+                    'In Progress': 'warning',
+                    'Evidence Required': 'danger',
+                    'Closed': 'success',
+                    'Draft': 'default',
+                    'Pending Master Review': 'warning'
+                };
                 return (
                     <div className="flex items-center gap-2 font-black text-[10px] uppercase">
-                        {val === 'In Progress' && <Wrench size={12} className="animate-pulse" />}
-                        <Badge variant={variants[val]}>{val}</Badge>
+                        {display === 'In Progress' && <Wrench size={12} className="animate-pulse" />}
+                        <Badge variant={variants[display] || 'default'}>{display}</Badge>
                     </div>
                 );
             }
@@ -357,11 +477,20 @@ const WorkOrders = () => {
                     !!(row.completionNotes?.trim() ||
                         (row.investigationPhotoUrls && row.investigationPhotoUrls.length > 0) ||
                         (row.advanceReportUrls && row.advanceReportUrls.length > 0));
+                const clientApprovalStatus = getClientApprovalStatus(row);
+                const pendingClientAction = userType === 'client' && clientApprovalStatus === 'Pending';
                 const showView =
-                    row.status === 'Completed' &&
+                    (row.status === 'Completed' || row.status === 'Closed' || row.status === 'Rejected') &&
                     (userType === 'client' || hasClosureContent);
+
+                const canStart = row.status === 'Open' || row.status === 'Approved';
+                const canEvidence = row.status === 'In Progress';
+                const canClose = row.status === 'Evidence Required';
+                const canCountersign = row.status === 'Pending Master Review';
+                const canResubmit = row.status === 'Rejected';
+
                 return (
-                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                    <div className="flex items-center gap-1 justify-end whitespace-nowrap">
                         {showView && (
                             <Button
                                 variant="outline"
@@ -376,16 +505,76 @@ const WorkOrders = () => {
                                 View
                             </Button>
                         )}
-                        {row.status !== 'Completed' && userType !== 'client' && (
+                        {pendingClientAction && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setApprovalViewOrder(row);
+                                    }}
+                                    className="gap-1"
+                                >
+                                    <Eye className="h-3.5 w-3.5" />
+                                    View
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDecisionModal({ id: row._id, decision: 'Approve', note: '' });
+                                    }}
+                                >
+                                    Approve
+                                </Button>
+                                <Button
+                                    variant="danger"
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDecisionModal({ id: row._id, decision: 'Reject', note: '' });
+                                    }}
+                                >
+                                    Reject
+                                </Button>
+                            </>
+                        )}
+                        {userType !== 'client' && canCountersign && (
                             <Button
                                 variant="outline"
                                 size="sm"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    updateStatus(row._id, row.status === 'Open' ? 'In Progress' : 'Completed');
+                                    handleMasterCountersign(row._id);
                                 }}
                             >
-                                {row.status === 'Open' ? 'START' : 'DONE'}
+                                COUNTERSIGN
+                            </Button>
+                        )}
+                        {userType !== 'client' && canResubmit && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleResubmit(row);
+                                }}
+                            >
+                                RESUBMIT
+                            </Button>
+                        )}
+                        {userType !== 'client' && (canStart || canEvidence || canClose) && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const next = canStart ? 'In Progress' : canEvidence ? 'Evidence Required' : 'Closed';
+                                    updateStatus(row._id, next);
+                                }}
+                            >
+                                {canStart ? 'START' : canEvidence ? 'EVIDENCE' : 'CLOSE'}
                             </Button>
                         )}
                         <ChevronRight className="h-4 w-4 text-gray-400 hidden sm:block" />
@@ -502,7 +691,7 @@ const WorkOrders = () => {
                     <div className="p-4 border-b border-slate-100 bg-slate-50/80">
                         <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
                             <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                                {['All', 'Open', 'In Progress', 'Overdue', 'Completed'].map(tab => (
+                                {['All', 'Awaiting Shore Approval', 'Open', 'In Progress', 'Overdue', 'Completed'].map(tab => (
                                     <button
                                         key={tab}
                                         type="button"
@@ -724,17 +913,64 @@ const WorkOrders = () => {
                         ))}
                     </div>
 
+                    {(() => {
+                        const marpolRef = String(selectedOrder?.pmsMetadata?.marpolRef || '').trim();
+                        const risk = String(selectedOrder?.pmsMetadata?.confinedSpaceRisk || '').trim().toLowerCase();
+                        const classRefs = selectedOrder?.pmsMetadata?.classRefs || {};
+                        const hasClassRef = !!(classRefs?.dnv || classRefs?.abs || classRefs?.lr || classRefs?.bv);
+                        const hasSurveyWindow = !!String(selectedOrder?.pmsMetadata?.surveyWindow || '').trim();
+                        return (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {marpolRef && marpolRef.toUpperCase() !== 'N/A' && (
+                                    <Input
+                                        label="ORB Reference *"
+                                        placeholder="e.g. ORB-I/2026/041"
+                                        value={completionData.orbReference || ''}
+                                        onChange={(e) => setCompletionData({ ...completionData, orbReference: e.target.value })}
+                                    />
+                                )}
+                                {risk === 'high' && (
+                                    <Input
+                                        label="PTW Reference *"
+                                        placeholder="Permit number / link"
+                                        value={completionData.ptwReference || ''}
+                                        onChange={(e) => setCompletionData({ ...completionData, ptwReference: e.target.value })}
+                                    />
+                                )}
+                                {hasClassRef && hasSurveyWindow && (
+                                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 border rounded-lg px-3 py-2">
+                                        <input
+                                            type="checkbox"
+                                            checked={!!completionData.classSurveyAttendanceConfirmed}
+                                            onChange={(e) => setCompletionData({ ...completionData, classSurveyAttendanceConfirmed: e.target.checked })}
+                                        />
+                                        Confirm class survey attendance
+                                    </label>
+                                )}
+                            </div>
+                        );
+                    })()}
+
                     <div className="p-4 bg-gray-50 rounded-2xl border border-dashed border-gray-200 text-center">
                         <Wrench className="mx-auto h-8 w-8 text-gray-300 mb-2" />
                         <p className="text-[10px] font-black text-gray-400 uppercase italic">After-photos upload (coming soon)</p>
                     </div>
 
                     <div className="flex gap-4 pt-4">
-                        <Button variant="outline" className="flex-1" onClick={() => { setShowCompleteModal(false); setCompletionData({ completionNotes: '', sparePartsUsed: [] }); }}>Cancel</Button>
+                        <Button variant="outline" className="flex-1" onClick={() => {
+                            setShowCompleteModal(false);
+                            setCompletionData({
+                                completionNotes: '',
+                                sparePartsUsed: [],
+                                orbReference: '',
+                                ptwReference: '',
+                                classSurveyAttendanceConfirmed: false
+                            });
+                        }}>Cancel</Button>
                         <Button
                             className="flex-1"
                             disabled={!completionData.completionNotes?.trim()}
-                            onClick={() => selectedOrder && updateStatus(selectedOrder._id, 'Completed', completionData)}
+                            onClick={() => selectedOrder && updateStatus(selectedOrder._id, 'Closed', completionData)}
                         >
                             Finalize Job
                         </Button>
@@ -758,7 +994,9 @@ const WorkOrders = () => {
                         </div>
                         <div>
                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Current status</p>
-                            <Badge variant="success">{closureViewOrder.status}</Badge>
+                        <Badge variant={closureViewOrder.status === 'Rejected' ? 'danger' : closureViewOrder.status === 'Closed' ? 'success' : 'success'}>
+                            {closureViewOrder.status}
+                        </Badge>
                         </div>
                         <div>
                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Notes</p>
@@ -810,6 +1048,113 @@ const WorkOrders = () => {
                         </div>
                     </div>
                 ) : null}
+            </Modal>
+
+            <Modal
+                isOpen={!!approvalViewOrder}
+                onClose={() => setApprovalViewOrder(null)}
+                title={approvalViewOrder ? `Work Order ${approvalViewOrder.workOrderId}` : 'Work Order'}
+                size="lg"
+            >
+                {approvalViewOrder ? (
+                    <div className="space-y-4 text-sm">
+                        {(() => {
+                            const d = parseDescription(approvalViewOrder.description);
+                            const meta = approvalViewOrder.pmsMetadata || {};
+                            const classRefs = meta.classRefs || {};
+                            const approvalStatus = getClientApprovalStatus(approvalViewOrder);
+                            return (
+                                <>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Task</p>
+                                            <p className="font-semibold text-slate-900">{approvalViewOrder.title || '—'}</p>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Vessel</p>
+                                            <p className="font-semibold text-slate-900">{vesselName || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div className="rounded-xl border border-slate-200 p-3">
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Priority</p>
+                                            <Badge variant={approvalViewOrder.priority === 'Critical' ? 'danger' : 'default'}>
+                                                {approvalViewOrder.priority || '—'}
+                                            </Badge>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 p-3">
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Approval</p>
+                                            <Badge variant={approvalStatus === 'Pending' ? 'warning' : approvalStatus === 'Approved' ? 'success' : 'danger'}>
+                                                {approvalStatus}
+                                            </Badge>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 p-3">
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Equipment</p>
+                                            <p className="font-semibold text-slate-900">{approvalViewOrder.equipment?.name || approvalViewOrder.pmsSfiCode || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-200 p-3">
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Responsibility Matrix</p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                            <p><span className="font-semibold text-slate-700">Responsible:</span> {d['Primary responsible (role)'] || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Accountable:</span> {d['Accountable (role)'] || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Consulted:</span> {d['Consulted'] || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Informed:</span> {d['Informed'] || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-200 p-3">
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Create Work Order Data</p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                            <p><span className="font-semibold text-slate-700">WO Preview:</span> {meta.woPreviewNumber || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Job Type:</span> {meta.jobType || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Interval:</span> {meta.interval || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Planned Date:</span> {approvalViewOrder.plannedDate ? new Date(approvalViewOrder.plannedDate).toLocaleDateString() : '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Due Date:</span> {approvalViewOrder.dueDate ? new Date(approvalViewOrder.dueDate).toLocaleDateString() : '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">Survey Window:</span> {meta.surveyWindow || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">ISM Ref:</span> {meta.ismRef || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">MARPOL Ref:</span> {meta.marpolRef || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">DNV:</span> {classRefs.dnv || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">ABS:</span> {classRefs.abs || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">LR:</span> {classRefs.lr || '—'}</p>
+                                            <p><span className="font-semibold text-slate-700">BV:</span> {classRefs.bv || '—'}</p>
+                                        </div>
+                                    </div>
+                                </>
+                            );
+                        })()}
+                    </div>
+                ) : null}
+            </Modal>
+
+            <Modal
+                isOpen={!!decisionModal.id}
+                onClose={() => setDecisionModal({ id: '', decision: '', note: '' })}
+                title={decisionModal.decision === 'Approve' ? 'Approve Work Order' : 'Reject Work Order'}
+                size="md"
+            >
+                <div className="space-y-4">
+                    <label className="block text-sm font-medium text-gray-700">
+                        Superintendent Comment *
+                        <textarea
+                            className="mt-2 w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none min-h-[100px]"
+                            value={decisionModal.note}
+                            onChange={(e) => setDecisionModal((p) => ({ ...p, note: e.target.value }))}
+                            placeholder={decisionModal.decision === 'Approve' ? 'Add approval comment...' : 'Add rejection reason...'}
+                        />
+                    </label>
+                    <div className="flex gap-2 justify-end">
+                        <Button variant="outline" onClick={() => setDecisionModal({ id: '', decision: '', note: '' })}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={decisionModal.decision === 'Reject' ? 'danger' : 'default'}
+                            disabled={!decisionModal.note.trim()}
+                            onClick={() => handleClientDecision(decisionModal.id, decisionModal.decision, decisionModal.note)}
+                        >
+                            Submit
+                        </Button>
+                    </div>
+                </div>
             </Modal>
         </div>
     );
