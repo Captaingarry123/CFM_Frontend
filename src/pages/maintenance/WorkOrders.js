@@ -338,11 +338,13 @@ const WorkOrders = () => {
             const matchesSearch = order.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 order.workOrderId.toLowerCase().includes(searchQuery.toLowerCase());
             const workflow = getWorkflowStatus(order);
-            // Keep existing tab filters and add quick workflow tab.
-            const matchesTab =
-                activeTab === 'All' ||
-                order.status === activeTab ||
-                (activeTab === 'Awaiting Shore Approval' && workflow === 'Awaiting Shore');
+            // Tab filtering is workflow-driven (canonical + legacy compatible).
+            const matchesTab = (() => {
+                if (activeTab === 'All') return true;
+                if (activeTab === 'Awaiting Shore Approval') return workflow === 'Awaiting Shore';
+                if (activeTab === 'Rejected') return String(workflow).toLowerCase().includes('rejected');
+                return workflow === activeTab;
+            })();
             return matchesSearch && matchesTab;
         });
     }, [workOrders, searchQuery, activeTab]);
@@ -656,10 +658,13 @@ const WorkOrders = () => {
                         { label: 'In Progress', count: workOrders.filter(o => o.status === 'In Progress').length, icon: Wrench, color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100' },
                         { label: 'Overdue', count: workOrders.filter(o => o.status === 'Overdue').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
                         {
-                            label: 'Completed This Month',
+                            label: 'Closed This Month',
                             count: workOrders.filter(o => {
-                                if (o.status !== 'Completed' || !o.completionDate) return false;
-                                const d = new Date(o.completionDate);
+                                const workflow = getWorkflowStatus(o);
+                                if (workflow !== 'Closed') return false;
+                                const closedDate = o.completionDate || o.closedAt || o.updatedAt;
+                                if (!closedDate) return false;
+                                const d = new Date(closedDate);
                                 const now = new Date();
                                 return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
                             }).length,
@@ -691,7 +696,10 @@ const WorkOrders = () => {
                     <div className="p-4 border-b border-slate-100 bg-slate-50/80">
                         <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
                             <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                                {['All', 'Awaiting Shore Approval', 'Open', 'In Progress', 'Overdue', 'Completed'].map(tab => (
+                                {(userType === 'client'
+                                    ? ['All', 'Awaiting Shore Approval', 'Approved', 'In Progress', 'Evidence Required', 'Rejected', 'Closed']
+                                    : ['All', 'Awaiting Shore Approval', 'Open', 'In Progress', 'Overdue', 'Closed']
+                                ).map(tab => (
                                     <button
                                         key={tab}
                                         type="button"
@@ -711,11 +719,24 @@ const WorkOrders = () => {
                                     setActiveTab(val || 'All');
                                 }}
                             >
-                                <option value="">All Status</option>
-                                <option value="Open">Open</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Overdue">Overdue</option>
-                                <option value="Completed">Completed</option>
+                                <option value="">All</option>
+                                {userType === 'client' ? (
+                                    <>
+                                        <option value="Awaiting Shore Approval">Awaiting Shore Approval</option>
+                                        <option value="Approved">Approved</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Evidence Required">Evidence Required</option>
+                                        <option value="Rejected">Rejected</option>
+                                        <option value="Closed">Closed</option>
+                                    </>
+                                ) : (
+                                    <>
+                                        <option value="Open">Open</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Overdue">Overdue</option>
+                                        <option value="Closed">Closed</option>
+                                    </>
+                                )}
                             </select>
                             <select
                                 className="work-orders-select flex-shrink-0"

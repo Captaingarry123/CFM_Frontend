@@ -97,7 +97,8 @@ export default function PmsWorkOrderModal({
 
     setModalTab('details');
     setTitle(taskTitle || '');
-    setUiPriority(d?.uiPriority || 'Routine');
+    const nextUiPriority = d?.uiPriority || 'Routine';
+    setUiPriority(nextUiPriority);
     setInterval(defaultIntervalLabel && defaultIntervalLabel !== '—' ? defaultIntervalLabel : 'Annual');
     setJobType('Inspection');
     setPlannedDate(today);
@@ -106,17 +107,26 @@ export default function PmsWorkOrderModal({
     setEvidence(d?.evidence || '');
     setRemarks('');
     setResponsible('Chief Officer');
-    setAccountable('Shore Superintendent');
+    // IMPORTANT: Accountable drives escalation routing (spec). Defaulting to shore would incorrectly
+    // escalate routine WOs. Use priority-based defaults that match CREWDEX-PMS-001.
+    setAccountable(
+      nextUiPriority === 'Critical'
+        ? 'Shore Superintendent'
+        : nextUiPriority === 'Essential'
+          ? 'Master'
+          : 'Chief Officer'
+    );
     setConsulted('HSQE Manager');
     setInformed('Master');
     setRespNotes('');
     setRaciMatrix(cloneRaciDefaults());
-    setDnv(d?.dnv || 'N/A');
-    setAbs(d?.abs || 'N/A');
-    setLr(d?.lr || 'N/A');
-    setBv(d?.bv || 'N/A');
-    setIsm(d?.ism || 'N/A');
-    setMarpol(d?.marpol || 'N/A');
+    // Class/compliance fields must be verifiable/editable per spec (not static N/A).
+    setDnv(d?.dnv || '');
+    setAbs(d?.abs || '');
+    setLr(d?.lr || '');
+    setBv(d?.bv || '');
+    setIsm(d?.ism || '');
+    setMarpol(d?.marpol || '');
     setSurvey(d?.survey || '');
     setConfinedSpace('Low');
     setTankEntry('None');
@@ -198,6 +208,27 @@ export default function PmsWorkOrderModal({
     }
     if (!survey.trim()) {
       toast.error('Survey window is required');
+      setModalTab('class');
+      return;
+    }
+    // Doc: Class & Compliance fields are required (can be N/A if not applicable).
+    // We keep inputs editable so vessel can verify/update.
+    const norm = (v) => String(v || '').trim();
+    const isNA = (v) => norm(v).toUpperCase() === 'N/A';
+    const classVals = [dnv, abs, lr, bv].map(norm);
+    const hasAnyClassRef = classVals.some((v) => v && !isNA(v));
+    if (!hasAnyClassRef) {
+      toast.error('Add at least one Class reference (DNV/ABS/LR/BV) or set applicable value.');
+      setModalTab('class');
+      return;
+    }
+    if (!norm(ism)) {
+      toast.error('ISM code ref is required');
+      setModalTab('class');
+      return;
+    }
+    if (!norm(marpol)) {
+      toast.error('MARPOL ref is required (use N/A if not applicable)');
       setModalTab('class');
       return;
     }
@@ -549,30 +580,34 @@ export default function PmsWorkOrderModal({
               <div className="pms-wo-grid4">
                 <div className="pms-wo-field">
                   <label>DNV</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={dnv} />
+                  <input className="pms-wo-inp" value={dnv} onChange={(e) => setDnv(e.target.value)} placeholder="e.g. Pt.3 Ch.1 (or N/A)" />
                 </div>
                 <div className="pms-wo-field">
                   <label>ABS</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={abs} />
+                  <input className="pms-wo-inp" value={abs} onChange={(e) => setAbs(e.target.value)} placeholder="e.g. Part 3 Hull (or N/A)" />
                 </div>
                 <div className="pms-wo-field">
                   <label>LR</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={lr} />
+                  <input className="pms-wo-inp" value={lr} onChange={(e) => setLr(e.target.value)} placeholder="e.g. ShipRight Hull (or N/A)" />
                 </div>
                 <div className="pms-wo-field">
                   <label>BV</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={bv} />
+                  <input className="pms-wo-inp" value={bv} onChange={(e) => setBv(e.target.value)} placeholder="e.g. NR600 (or N/A)" />
                 </div>
               </div>
               <SectionTitle>Regulatory references</SectionTitle>
               <div className="pms-wo-grid4">
                 <div className="pms-wo-field">
-                  <label>ISM code ref</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={ism} />
+                  <label>
+                    ISM code ref <span className="pms-wo-req">*</span>
+                  </label>
+                  <input className="pms-wo-inp" value={ism} onChange={(e) => setIsm(e.target.value)} placeholder="e.g. ISM 10" />
                 </div>
                 <div className="pms-wo-field">
-                  <label>MARPOL ref</label>
-                  <input className="pms-wo-inp pms-wo-inp--ro" readOnly value={marpol} />
+                  <label>
+                    MARPOL ref <span className="pms-wo-req">*</span>
+                  </label>
+                  <input className="pms-wo-inp" value={marpol} onChange={(e) => setMarpol(e.target.value)} placeholder="e.g. MARPOL I (or N/A)" />
                 </div>
                 <div className="pms-wo-field">
                   <label>
