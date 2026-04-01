@@ -158,7 +158,7 @@
 .vepms-equipment .auto-log-backdrop.show{opacity:1;visibility:visible;pointer-events:auto;}
 .vepms-equipment .auto-log-panel{
   position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:min(520px,94vw);max-width:96vw;max-height:min(420px,88vh);
+  width:min(860px,96vw);max-width:98vw;max-height:min(680px,92vh);
   background:var(--surface);
   border:1px solid var(--border);
   border-radius:var(--radius);

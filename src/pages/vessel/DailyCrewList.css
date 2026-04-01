@@ -319,20 +319,20 @@
 
 /* Custom Scrollbar for the table */
 .overflow-x-auto::-webkit-scrollbar {
-    height: 8px;
+    height: 6px;
 }
 
 .overflow-x-auto::-webkit-scrollbar-track {
-    background: #f1f5f9;
+    background: #f8fafc;
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #e2e8f0;
     border-radius: 4px;
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #cbd5e1;
 }
 
 /* Modal Custom Scrollbar */

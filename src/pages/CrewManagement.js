@@ -1814,60 +1814,48 @@ const CrewManagementContent = () => {
                       const isRequired = requiredDocs.includes(docType);
                       
                       return (
-                    <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
-                      <div className="flex items-start justify-between">
+                    <div key={docType} className={`border-2 rounded-xl px-2.5 py-1 transition-all duration-200 hover:shadow-md ${doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100'}`}>
+                      <div className="flex items-center justify-between min-h-[36px]">
                         <div className="flex-1">
-                          <div className="flex items-center space-x-3 mb-2">
-                            <div className={`p-1.5 rounded-lg flex flex-col items-center justify-center ${doc ? 'bg-red-50 border border-red-100 shadow-sm' : 'bg-red-50 border border-red-100'}`}>
+                          <div className="flex items-center space-x-2">
+                            <div className={`p-0.5 rounded-lg flex flex-col items-center justify-center ${doc ? 'bg-red-50 border border-red-100 shadow-sm' : 'bg-red-50 border border-red-100'}`}>
                               {doc ? (
                                 <>
-                                  <FileText className="h-5 w-5 text-red-500 mb-0.5" strokeWidth={1.5} />
+                                  <FileText className="h-3.5 w-3.5 text-red-500 mb-0.5" strokeWidth={1.5} />
                                   <span className="text-[8px] font-bold text-red-600 leading-none uppercase tracking-wider">PDF</span>
                                 </>
                               ) : (
-                                <AlertCircle className="h-5 w-5 text-red-400" strokeWidth={1.5} />
+                                <AlertCircle className="h-3.5 w-3.5 text-red-400" strokeWidth={1.5} />
                               )}
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               {isRequired ? (
                                 <>
-                                  <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
-                                  <p className="text-xs text-gray-600">
-                                    {doc ? 'Available' : 'Not Available'}
+                                  <p className="text-xs font-semibold text-gray-900 capitalize truncate leading-tight">
+                                    {docType.replace(/([A-Z])/g, ' $1').trim()} · {doc ? 'Available' : 'Not Available'}
                                   </p>
                                 </>
                               ) : (
                                 <>
-                                  <p className="text-sm font-semibold text-gray-900 break-all">
-                                    {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'}
-                                  </p>
-                                  <p className="text-xs text-gray-600">
-                                    {doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available'}
+                                  <p className="text-xs font-semibold text-gray-900 truncate max-w-[260px] leading-tight">
+                                    {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'} · {doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available'}
                                   </p>
                                 </>
                               )}
                             </div>
                           </div>
-                          
-                          {!doc && (
-                            <div className="ml-11">
-                              <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
-                                Missing Document
-                              </p>
-                            </div>
-                          )}
                         </div>
                         
-                        <div className="flex flex-col items-end space-y-2">
+                        <div className="flex items-center">
                           {docType === 'cv' ? (
                             doc ? (
-                              <div className="flex flex-col space-y-2">
+                              <div className="flex flex-col space-y-1.5">
                                 <button
                                   onClick={() => handleDownloadCV(selectedCrew._id)}
-                                  className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                  className="flex items-center space-x-1 px-2 py-0.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-[11px] font-medium"
                                   title="Download CV (Word)"
                                 >
-                                  <Download className="h-3 w-3" />
+                                  <Download className="h-2.5 w-2.5" />
                                   <span>Download</span>
                                 </button>
                                 {/* Raw CV button removed per request */}
@@ -1889,10 +1877,10 @@ const CrewManagementContent = () => {
                                     setShowDetailModal(false);
                                     setShowCVReuploadModal(true);
                                   }}
-                                  className="flex items-center space-x-1 px-3 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-xs font-medium"
+                                  className="flex items-center space-x-1 px-2 py-0.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-[11px] font-medium"
                                   title="Reupload CV"
                                 >
-                                  <Upload className="h-3 w-3" />
+                                  <Upload className="h-2.5 w-2.5" />
                                   <span>Reupload</span>
                                 </button>
                               </div>
@@ -1912,10 +1900,10 @@ const CrewManagementContent = () => {
                                   // Open S3 URL in new tab
                                   window.open(doc.url, '_blank', 'noopener,noreferrer');
                                 }}
-                                className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                className="flex items-center space-x-1 px-2 py-0.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-[11px] font-medium"
                                 title="View File (Opens in new tab)"
                               >
-                                <Eye className="h-3 w-3" />
+                                <Eye className="h-2.5 w-2.5" />
                                 <span>View File</span>
                               </button>
                             ) : (

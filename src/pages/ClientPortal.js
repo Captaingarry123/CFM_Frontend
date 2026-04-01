@@ -2309,45 +2309,41 @@ const ClientPortal = () => {
                                                         const isRestricted = docType !== 'cv' && selectedCrew.status !== 'approved';
 
                                                         return (
-                                                            <div key={docType} className={`border-2 rounded-xl p-4 transition-all duration-200 hover:shadow-md ${isRestricted
+                                                            <div key={docType} className={`border-2 rounded-xl px-2.5 py-1 transition-all duration-200 hover:shadow-md ${isRestricted
                                                                 ? 'border-gray-200 bg-gray-50'
                                                                 : (doc ? 'border-green-200 bg-gradient-to-br from-green-50 to-green-100' : 'border-red-200 bg-gradient-to-br from-red-50 to-red-100')
                                                                 }`}>
-                                                                <div className="flex items-start justify-between">
+                                                                <div className="flex items-center justify-between min-h-[36px]">
                                                                     <div className="flex-1">
-                                                                        <div className="flex items-center space-x-3 mb-2">
-                                                                            <div className={`p-1.5 rounded-lg flex flex-col items-center justify-center ${isRestricted
+                                                                        <div className="flex items-center space-x-2">
+                                                                            <div className={`p-0.5 rounded-lg flex flex-col items-center justify-center ${isRestricted
                                                                                 ? 'bg-gray-200'
                                                                                 : (doc ? 'bg-red-50 border border-red-100 shadow-sm' : 'bg-red-50 border border-red-100')
                                                                                 }`}>
                                                                                 {isRestricted ? (
-                                                                                    <Lock className="h-5 w-5 text-gray-500" />
+                                                                                    <Lock className="h-3.5 w-3.5 text-gray-500" />
                                                                                 ) : doc ? (
                                                                                     <>
-                                                                                        <FileText className="h-5 w-5 text-red-500 mb-0.5" strokeWidth={1.5} />
+                                                                                        <FileText className="h-3.5 w-3.5 text-red-500 mb-0.5" strokeWidth={1.5} />
                                                                                         <span className="text-[8px] font-bold text-red-600 leading-none uppercase tracking-wider">PDF</span>
                                                                                     </>
                                                                                 ) : (
-                                                                                    <AlertCircle className="h-5 w-5 text-red-400" strokeWidth={1.5} />
+                                                                                    <AlertCircle className="h-3.5 w-3.5 text-red-400" strokeWidth={1.5} />
                                                                                 )}
                                                                             </div>
-                                                                            <div>
+                                                                            <div className="min-w-0">
                                                                                 {isRequired ? (
                                                                                     <>
-                                                                                        <p className="text-sm font-semibold text-gray-900 capitalize">{docType.replace(/([A-Z])/g, ' $1').trim()}</p>
-                                                                                        <p className="text-xs text-gray-600">
-                                                                                            {isRestricted
+                                                                                        <p className="text-xs font-semibold text-gray-900 capitalize truncate leading-tight">
+                                                                                            {docType.replace(/([A-Z])/g, ' $1').trim()} · {isRestricted
                                                                                                 ? 'Approval Required'
                                                                                                 : (doc ? 'Available' : 'Not Available')}
                                                                                         </p>
                                                                                     </>
                                                                                 ) : (
                                                                                     <>
-                                                                                        <p className="text-sm font-semibold text-gray-900 break-all">
-                                                                                            {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'}
-                                                                                        </p>
-                                                                                        <p className="text-xs text-gray-600">
-                                                                                            {isRestricted
+                                                                                        <p className="text-xs font-semibold text-gray-900 truncate max-w-[260px] leading-tight">
+                                                                                            {doc ? (doc.fileName || doc.name || docType.replace(/([A-Z])/g, ' $1').trim()) : 'Not Available'} · {isRestricted
                                                                                                 ? 'Approval Required'
                                                                                                 : (doc ? (doc.status === 'available' ? 'Available' : doc.status || 'Optional Document') : 'Not Available')}
                                                                                         </p>
@@ -2355,46 +2351,30 @@ const ClientPortal = () => {
                                                                                 )}
                                                                             </div>
                                                                         </div>
-
-                                                                        {!doc && !isRestricted && (
-                                                                            <div className="ml-11">
-                                                                                <p className="text-xs text-red-600 bg-red-100/50 px-2 py-1 rounded-md inline-block">
-                                                                                    Missing Document
-                                                                                </p>
-                                                                            </div>
-                                                                        )}
-
-                                                                        {isRestricted && doc && (
-                                                                            <div className="ml-11">
-                                                                                <p className="text-xs text-gray-600 bg-gray-200/50 px-2 py-1 rounded-md inline-block">
-                                                                                    View Restricted
-                                                                                </p>
-                                                                            </div>
-                                                                        )}
                                                                     </div>
 
-                                                                    <div className="flex flex-col items-end space-y-2">
+                                                                    <div className="flex items-center">
                                                                         {docType === 'cv' ? (
                                                                             doc ? (
-                                                                                <div className="flex flex-col space-y-2">
+                                                                                <div>
                                                                                     {doc.url ? (
                                                                                         <button
                                                                                             onClick={() => {
                                                                                                 window.open(doc.url, '_blank', 'noopener,noreferrer');
                                                                                             }}
-                                                                                            className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                                                                            className="flex items-center space-x-1 px-2 py-0.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-[11px] font-medium"
                                                                                             title="View CV"
                                                                                         >
-                                                                                            <Eye className="h-3 w-3" />
+                                                                                            <Eye className="h-2.5 w-2.5" />
                                                                                             <span>View CV</span>
                                                                                         </button>
                                                                                     ) : (
                                                                                         <button
                                                                                             onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                                                                            className="flex items-center space-x-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium"
+                                                                                            className="flex items-center space-x-1 px-2 py-0.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-[11px] font-medium"
                                                                                             title="View CV (Watermarked)"
                                                                                         >
-                                                                                            <Eye className="h-3 w-3" />
+                                                                                            <Eye className="h-2.5 w-2.5" />
                                                                                             <span>View CV</span>
                                                                                         </button>
                                                                                     )}
@@ -2411,10 +2391,10 @@ const ClientPortal = () => {
                                                                             isRestricted ? (
                                                                                 <button
                                                                                     disabled
-                                                                                    className="flex items-center space-x-1 px-3 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed text-xs font-medium"
+                                                                                    className="flex items-center space-x-1 px-2 py-0.5 bg-gray-400 text-white rounded-lg cursor-not-allowed text-[11px] font-medium"
                                                                                     title="This document is only available for approved members"
                                                                                 >
-                                                                                    <Lock className="h-3 w-3" />
+                                                                                    <Lock className="h-2.5 w-2.5" />
                                                                                     <span>Restricted</span>
                                                                                 </button>
                                                                             ) : (
@@ -2425,19 +2405,19 @@ const ClientPortal = () => {
                                                                                             // Open S3 URL in new tab
                                                                                             window.open(doc.url, '_blank', 'noopener,noreferrer');
                                                                                         }}
-                                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                                        className="flex items-center space-x-1 px-2 py-0.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-[11px] font-medium"
                                                                                         title="View File (Opens in new tab)"
                                                                                     >
-                                                                                        <Eye className="h-3 w-3" />
+                                                                                        <Eye className="h-2.5 w-2.5" />
                                                                                         <span>View File</span>
                                                                                     </button>
                                                                                 ) : (
                                                                                     <button
                                                                                         onClick={() => handleViewCertificate(selectedCrew._id, docType)}
-                                                                                        className="flex items-center space-x-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                                                                                        className="flex items-center space-x-1 px-2 py-0.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-[11px] font-medium"
                                                                                         title="View Document (Watermarked)"
                                                                                     >
-                                                                                        <Eye className="h-3 w-3" />
+                                                                                        <Eye className="h-2.5 w-2.5" />
                                                                                         <span>View</span>
                                                                                     </button>
                                                                                 )

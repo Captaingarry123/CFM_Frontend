@@ -77,6 +77,7 @@ const WorkOrders = () => {
         return typeof v === 'string' ? v : (v?._id || v?.id || '');
     })();
     const vesselName = location.state?.vesselName || (selectedVesselId ? (vessels.find(v => v._id === selectedVesselId)?.name || userVesselName) : userVesselName);
+    const VESSEL_WO_REQUEST_LABEL = 'Vessel WO Request';
     const activeOrderCount = workOrders.filter(o => ['Open', 'Draft', 'Pending Master Review', 'Awaiting Shore Approval', 'Approved', 'In Progress', 'Overdue', 'Evidence Required'].includes(o.status)).length;
 
     // Client: use vesselId from URL only; redirect if missing
@@ -264,8 +265,10 @@ const WorkOrders = () => {
     };
 
     const getClientApprovalStatus = (row) => {
-        if (row?.priority !== 'Critical') return 'Not Required';
-        return row?.clientApproval?.status || 'Pending';
+        if (row?.clientApproval?.required) {
+            return row?.clientApproval?.status || 'Pending';
+        }
+        return 'Not Required';
     };
 
     const parseDescription = (desc = '') => {
@@ -343,7 +346,9 @@ const WorkOrders = () => {
             // Tab filtering is workflow-driven (canonical + legacy compatible).
             const matchesTab = (() => {
                 if (activeTab === 'All') return true;
-                if (activeTab === 'Awaiting Shore Approval') return workflow === 'Awaiting Shore';
+                if (activeTab === 'Awaiting Shore Approval' || activeTab === VESSEL_WO_REQUEST_LABEL) {
+                    return workflow === VESSEL_WO_REQUEST_LABEL;
+                }
                 if (activeTab === 'Rejected') return String(workflow).toLowerCase().includes('rejected');
                 return workflow === activeTab;
             })();
@@ -354,16 +359,18 @@ const WorkOrders = () => {
     function getWorkflowStatus(order) {
         const isCritical = order?.priority === 'Critical';
         const approvalStatus = order?.clientApproval?.status || (isCritical ? 'Pending' : 'Not Required');
-        if (order?.status === 'Pending Master Review') return 'Pending Master Review';
-
-        if (isCritical && approvalStatus === 'Pending') return 'Awaiting Shore';
+        
+        // Any critical WO stays under Vessel WO Request until explicitly approved/rejected.
+        if (isCritical && approvalStatus === 'Pending') return VESSEL_WO_REQUEST_LABEL;
         if (isCritical && approvalStatus === 'Rejected') return 'Rejected by Client';
-        if (isCritical && approvalStatus !== 'Approved') return 'Awaiting Shore';
+        if (isCritical && approvalStatus !== 'Approved') return VESSEL_WO_REQUEST_LABEL;
+        
+        if (order?.status === 'Pending Master Review') return 'Pending Master Review';
 
         // Canonical statuses first
         if (order?.status === 'Draft') return 'Draft';
         if (order?.status === 'Pending Master Review') return 'Pending Master Review';
-        if (order?.status === 'Awaiting Shore Approval') return 'Awaiting Shore';
+        if (order?.status === 'Awaiting Shore Approval') return VESSEL_WO_REQUEST_LABEL;
         if (order?.status === 'Approved') return 'Approved';
         if (order?.status === 'Evidence Required') return 'Evidence Required';
         if (order?.status === 'Rejected') return 'Rejected by Client';
@@ -376,6 +383,19 @@ const WorkOrders = () => {
         if (order?.status === 'Overdue') return 'Evidence Required';
 
         return order?.status || 'Draft';
+    }
+
+    function getClientWorkflowLabel(order) {
+        const workflow = getWorkflowStatus(order);
+        if (userType === 'client' && order?.priority === 'Critical' && order?.status === 'Awaiting Shore Approval') {
+            return 'Awaiting Shore Approval';
+        }
+        const pendingAfterReview =
+            userType === 'client' &&
+            order?.clientApproval?.status === 'Pending' &&
+            order?.status === 'Awaiting Shore Approval';
+        if (pendingAfterReview) return 'Reviewed';
+        return workflow;
     }
 
     const columns = [
@@ -453,9 +473,11 @@ const WorkOrders = () => {
             label: 'Workflow',
             sortable: true,
             render: (val, row) => {
-                const display = getWorkflowStatus(row);
+                const display = getClientWorkflowLabel(row);
                 const variants = {
-                    'Awaiting Shore': 'warning',
+                    [VESSEL_WO_REQUEST_LABEL]: 'warning',
+                    'Awaiting Shore Approval': 'warning',
+                    'Reviewed': 'info',
                     'Rejected by Client': 'danger',
                     'Approved': 'info',
                     'In Progress': 'warning',
@@ -511,6 +533,7 @@ const WorkOrders = () => {
                         )}
                         {pendingClientAction && (
                             <MenuDropdown
+                                align="right"
                                 trigger={(
                                     <Button variant="outline" size="sm" className="gap-1 min-w-[100px]">
                                         Action <ChevronDown className="h-3.5 w-3.5" />
@@ -649,20 +672,12 @@ const WorkOrders = () => {
                 {/* Stats Summary */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {[
-                        { label: 'Open', count: workOrders.filter(o => o.status === 'Open').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
-                        { label: 'In Progress', count: workOrders.filter(o => o.status === 'In Progress').length, icon: Wrench, color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100' },
-                        { label: 'Overdue', count: workOrders.filter(o => o.status === 'Overdue').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
+                        { label: 'Approved', count: workOrders.filter(o => getWorkflowStatus(o) === 'Approved').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
+                        { label: 'Rejected', count: workOrders.filter(o => getWorkflowStatus(o) === 'Rejected by Client').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
+                        { label: 'Vessel WO Request', count: workOrders.filter(o => getWorkflowStatus(o) === VESSEL_WO_REQUEST_LABEL).length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
                         {
                             label: 'Closed This Month',
-                            count: workOrders.filter(o => {
-                                const workflow = getWorkflowStatus(o);
-                                if (workflow !== 'Closed') return false;
-                                const closedDate = o.completionDate || o.closedAt || o.updatedAt;
-                                if (!closedDate) return false;
-                                const d = new Date(closedDate);
-                                const now = new Date();
-                                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-                            }).length,
+                            count: workOrders.filter(o => getWorkflowStatus(o) === 'Closed').length,
                             icon: CheckCircle,
                             color: 'text-emerald-600',
                             bg: 'bg-emerald-50',
@@ -687,13 +702,13 @@ const WorkOrders = () => {
                 </div>
 
                 {/* Main Content Card */}
-                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
+                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-visible">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/80">
                         <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
                             <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
                                 {(userType === 'client'
-                                    ? ['All', 'Awaiting Shore Approval', 'Approved', 'Evidence Required', 'Rejected', 'Closed']
-                                    : ['All', 'Awaiting Shore Approval', 'Open', 'Overdue', 'Closed']
+                                    ? ['All', VESSEL_WO_REQUEST_LABEL, 'Approved', 'Evidence Required', 'Rejected', 'Closed']
+                                    : ['All', VESSEL_WO_REQUEST_LABEL, 'Open', 'Overdue', 'Closed']
                                 ).map(tab => (
                                     <button
                                         key={tab}
@@ -711,13 +726,14 @@ const WorkOrders = () => {
                                 onChange={(e) => {
                                     const val = e.target.value;
                                     setFilterStatus(val);
-                                    setActiveTab(val || 'All');
+                                    if (val === 'Awaiting Shore Approval') setActiveTab(VESSEL_WO_REQUEST_LABEL);
+                                    else setActiveTab(val || 'All');
                                 }}
                             >
                                 <option value="">All</option>
                                 {userType === 'client' ? (
                                     <>
-                                        <option value="Awaiting Shore Approval">Awaiting Shore Approval</option>
+                                        <option value="Awaiting Shore Approval">{VESSEL_WO_REQUEST_LABEL}</option>
                                         <option value="Approved">Approved</option>
                                         <option value="Evidence Required">Evidence Required</option>
                                         <option value="Rejected">Rejected</option>

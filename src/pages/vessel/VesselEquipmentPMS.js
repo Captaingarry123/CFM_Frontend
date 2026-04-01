@@ -587,9 +587,8 @@ const WO_FLOW_STEPS = [
   { n: 5, label: 'Master review' },
   { n: 6, label: 'Shore escalation' },
   { n: 7, label: 'Shore approval' },
-  { n: 8, label: 'Vessel receives' },
-  { n: 9, label: 'Execute' },
-  { n: 10, label: 'Close WO' }
+  { n: 8, label: 'Execute' },
+  { n: 9, label: 'Close WO' }
 ];
 
 function defaultDeckEngineRole(sfiCode) {
@@ -669,9 +668,16 @@ export default function VesselEquipmentPMS() {
   const [investigateClassAttendance, setInvestigateClassAttendance] = useState(false);
   const [investigateSubmitting, setInvestigateSubmitting] = useState(false);
   const [closureViewWo, setClosureViewWo] = useState(null);
+  const [clientMessageWo, setClientMessageWo] = useState(null);
   const [shorePortalOpen, setShorePortalOpen] = useState(false);
   const [shoreQueueWos, setShoreQueueWos] = useState([]);
   const [shoreQueueLoading, setShoreQueueLoading] = useState(false);
+  const [masterReviewOpen, setMasterReviewOpen] = useState(false);
+  const [masterReviewWos, setMasterReviewWos] = useState([]);
+  const [masterReviewLoading, setMasterReviewLoading] = useState(false);
+  const [masterReviewSelectedId, setMasterReviewSelectedId] = useState('');
+  const [masterReviewSubmittingId, setMasterReviewSubmittingId] = useState('');
+  const [selectedTrackingWoKey, setSelectedTrackingWoKey] = useState('');
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addModalParentCode, setAddModalParentCode] = useState(null);
@@ -838,6 +844,58 @@ export default function VesselEquipmentPMS() {
     }
   }, [vesselId]);
 
+  const loadMasterReviewWos = useCallback(async () => {
+    if (!vesselId) {
+      setMasterReviewWos([]);
+      return;
+    }
+    setMasterReviewLoading(true);
+    try {
+      const { data } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
+        params: { status: 'Pending Master Review' }
+      });
+      const list = Array.isArray(data) ? data : [];
+      const withPms = list.filter((wo) => wo.pmsSfiCode && String(wo.pmsSfiCode).trim());
+      setMasterReviewWos(withPms.length ? withPms : list);
+    } catch (e) {
+      console.error('[VesselEquipmentPMS] loadMasterReviewWos', e);
+      setMasterReviewWos([]);
+    } finally {
+      setMasterReviewLoading(false);
+    }
+  }, [vesselId]);
+
+  const openMasterReviewPanel = useCallback(() => {
+    if (!vesselId) {
+      toast.error('Link a vessel first to load pending reviews.');
+      return;
+    }
+    setMasterReviewOpen(true);
+    void loadMasterReviewWos();
+  }, [vesselId, loadMasterReviewWos]);
+
+  const selectedMasterReviewWo = useMemo(
+    () => masterReviewWos.find((wo) => String(wo._id) === String(masterReviewSelectedId)) || null,
+    [masterReviewWos, masterReviewSelectedId]
+  );
+
+  const handleMasterReviewDone = useCallback(
+    async (wo) => {
+      if (!wo?._id) return;
+      try {
+        setMasterReviewSubmittingId(wo._id);
+        await api.patch(`/maintenance/work-orders/${wo._id}/master-countersign`);
+        toast.success('Review done. Sent to Shore Approval queue.');
+        await Promise.all([loadMasterReviewWos(), loadShoreQueueWos(), loadPmsWorkOrders()]);
+      } catch (e) {
+        toast.error(e.response?.data?.message || 'Review submit failed');
+      } finally {
+        setMasterReviewSubmittingId('');
+      }
+    },
+    [loadMasterReviewWos, loadShoreQueueWos, loadPmsWorkOrders]
+  );
+
   const getItems = useCallback(() => {
     let base = [...SFI];
     if (vtFilter) base = base.concat(SFI_VT.filter((i) => i.vt === vtFilter));
@@ -951,8 +1009,9 @@ export default function VesselEquipmentPMS() {
       setCurCode(item.c);
       if (saved) {
         setDetailTab(saved.detailTab);
-        setFlowStep(saved.flowStep);
-        if (saved.flowStep === 6 || saved.flowStep === 7) {
+        const normalizedStep = Math.min(Math.max(Number(saved.flowStep) || 2, 1), 9);
+        setFlowStep(normalizedStep);
+        if (normalizedStep === 6 || normalizedStep === 7) {
           setShorePortalOpen(true);
           void loadShoreQueueWos();
         } else {
@@ -1026,7 +1085,10 @@ export default function VesselEquipmentPMS() {
 
     const sorted = [...apiWorkOrders].sort(byLatest);
     const active = sorted.find((wo) => !isClosedLike(wo?.status));
-    const tracked = active || sorted[0];
+    const clicked = selectedTrackingWoKey
+      ? sorted.find((wo) => String(wo?._id || wo?.id || wo?.workOrderId) === String(selectedTrackingWoKey))
+      : null;
+    const tracked = clicked || active || sorted[0];
     if (!tracked) return;
 
     const rank = (wo) => {
@@ -1034,15 +1096,18 @@ export default function VesselEquipmentPMS() {
       if (st === 'Draft') return 2;
       if (st === 'Pending Master Review') return 5;
       if (st === 'Awaiting Shore Approval') return 6;
-      if (st === 'Approved' || st === 'Open') return 8;
-      if (st === 'In Progress' || st === 'Overdue' || st === 'Evidence Required') return 9;
-      if (st === 'Closed' || st === 'Completed') return 10;
+      if (st === 'Approved' || st === 'Open') {
+        if (wo?.clientApproval?.required && wo?.clientApproval?.status === 'Approved') return 7;
+        return 8;
+      }
+      if (st === 'In Progress' || st === 'Overdue' || st === 'Evidence Required') return 8;
+      if (st === 'Closed' || st === 'Completed') return 9;
       if (st === 'Rejected') return wo?.clientApproval?.status === 'Rejected' ? 7 : 8;
       return 2;
     };
 
     setFlowStep(rank(tracked));
-  }, [curCode, apiWorkOrders]);
+  }, [curCode, apiWorkOrders, selectedTrackingWoKey]);
 
   useEffect(() => {
     if (!curCode) return;
@@ -1166,6 +1231,22 @@ export default function VesselEquipmentPMS() {
     const local = (ed.workOrders || []).map((w) => ({ ...w, source: w.source || 'local' }));
     return [...apiRows, ...local];
   }, [apiWorkOrders, ed.workOrders]);
+
+  const activeWorkOrderMessageCount = useMemo(() => {
+    const isClosedLike = (st) => st === 'Closed' || st === 'Completed' || st === 'Rejected';
+    return (displayWorkOrders || []).reduce((sum, wo) => {
+      if (!wo || isClosedLike(wo.status)) return sum;
+      if (wo.source !== 'database') return sum;
+      const history = Array.isArray(wo.history) ? wo.history : [];
+      const fromHistory = history.filter((h) => {
+        const action = String(h?.action || '').toLowerCase();
+        const note = String(h?.details?.note || '').trim();
+        return action.startsWith('client ') && !!note;
+      }).length;
+      if (fromHistory > 0) return sum + fromHistory;
+      return sum + (String(wo?.clientApproval?.decisionNote || '').trim() ? 1 : 0);
+    }, 0);
+  }, [displayWorkOrders]);
 
   const appendPredictionAlerts = useCallback((next, allItems, todayStr, predictionAlertsOut, logLinesOut, skipSfi) => {
     allItems.forEach((item) => {
@@ -1680,6 +1761,50 @@ export default function VesselEquipmentPMS() {
     setInvestigateModalOpen(true);
   };
 
+  const getClientMessages = (wo) => {
+    if (!wo || wo.source !== 'database') return [];
+    const history = Array.isArray(wo.history) ? wo.history : [];
+    const fromHistory = history
+      .filter((h) => {
+        const action = String(h?.action || '').toLowerCase();
+        const note = String(h?.details?.note || '').trim();
+        return action.startsWith('client ') && !!note;
+      })
+      .map((h) => {
+        const action = String(h?.action || '').toLowerCase();
+        return {
+          note: String(h?.details?.note || '').trim(),
+          status: action.includes('approved') ? 'Approved' : action.includes('rejected') ? 'Rejected' : 'Client',
+          at: h?.timestamp || null
+        };
+      });
+    if (fromHistory.length > 0) return fromHistory;
+    const fallbackNote = String(wo?.clientApproval?.decisionNote || '').trim();
+    if (!fallbackNote) return [];
+    return [
+      {
+        note: fallbackNote,
+        status: wo?.clientApproval?.status || 'Client',
+        at: wo?.clientApproval?.decidedAt || null
+      }
+    ];
+  };
+
+  const getClientMessageCount = (wo) => {
+    if (!wo || wo.source !== 'database') return 0;
+    return getClientMessages(wo).length;
+  };
+
+  const openClientMessageModal = (wo) => {
+    if (!wo) return;
+    const messages = getClientMessages(wo);
+    if (!messages.length) {
+      toast.error('No client message available for this work order.');
+      return;
+    }
+    setClientMessageWo(wo);
+  };
+
   const handleWoProgressAction = async (w) => {
     if (!w || !w._id || w.source !== 'database') return;
     const isCritical = w.priorityRaw === 'Critical' || w.priority === 'Critical';
@@ -1853,6 +1978,17 @@ export default function VesselEquipmentPMS() {
             className="tb-btn"
             onClick={() => {
               if (topbarActionsLocked) return;
+              openMasterReviewPanel();
+            }}
+            title="Open pending master reviews"
+          >
+            Pending Master Review
+          </button>
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => {
+              if (topbarActionsLocked) return;
               setAutoLogOpen(true);
             }}
             title="View automation log"
@@ -1873,9 +2009,6 @@ export default function VesselEquipmentPMS() {
             >
               🔔
             </button>
-            <div className={`notif-badge${unreadAlerts > 0 ? ' show' : ''}`}>
-              {unreadAlerts > 99 ? '99+' : unreadAlerts}
-            </div>
           </div>
           <button
             type="button"
@@ -2018,6 +2151,135 @@ export default function VesselEquipmentPMS() {
               </div>
             ))
           )}
+        </div>
+      </div>
+
+      <div
+        className={`overlay${masterReviewOpen ? ' show' : ''}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setMasterReviewOpen(false);
+            setMasterReviewSelectedId('');
+          }
+        }}
+      >
+        <div className="modal" style={{ width: 'min(920px, 96vw)', maxHeight: '86vh', overflow: 'hidden' }}>
+          <div className="modal-hdr">
+            <div className="modal-title">Pending Master Review</div>
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => {
+                setMasterReviewOpen(false);
+                setMasterReviewSelectedId('');
+              }}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="modal-body" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 12 }}>
+            <div
+              style={{
+                border: '1px solid var(--line)',
+                borderRadius: 10,
+                minHeight: 240,
+                maxHeight: '66vh',
+                overflowY: 'auto',
+                background: '#fff'
+              }}
+            >
+              {masterReviewLoading ? (
+                <div style={{ padding: 12, fontSize: 12, color: 'var(--muted2)' }}>Loading pending reviews...</div>
+              ) : !masterReviewWos.length ? (
+                <div style={{ padding: 12, fontSize: 12, color: 'var(--muted2)' }}>No pending master review work orders.</div>
+              ) : (
+                masterReviewWos.map((wo) => {
+                  const due = wo?.dueDate ? new Date(wo.dueDate).toLocaleDateString() : '—';
+                  const selected = String(masterReviewSelectedId) === String(wo._id);
+                  const busy = masterReviewSubmittingId === wo._id;
+                  return (
+                    <div
+                      key={wo._id}
+                      style={{
+                        padding: 10,
+                        borderBottom: '1px solid var(--line)',
+                        background: selected ? 'rgba(59,130,246,0.08)' : '#fff'
+                      }}
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
+                        {wo.workOrderId || 'WO'} · {wo.title || 'Untitled'}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--muted2)', marginTop: 3 }}>
+                        SFI {wo.pmsSfiCode || '—'} · Priority {wo.priority || '—'} · Due {due}
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="act-btn"
+                          onClick={() => setMasterReviewSelectedId(wo._id)}
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          className="act-btn primary"
+                          disabled={busy}
+                          onClick={() => handleMasterReviewDone(wo)}
+                          title="Mark review done (Master countersign)"
+                        >
+                          {busy ? 'Submitting...' : 'Review Done'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div
+              style={{
+                border: '1px solid var(--line)',
+                borderRadius: 10,
+                padding: 12,
+                background: '#fff',
+                maxHeight: '66vh',
+                overflowY: 'auto'
+              }}
+            >
+              {!selectedMasterReviewWo ? (
+                <p style={{ fontSize: 12, color: 'var(--muted2)', margin: 0 }}>
+                  Select a work order to view complete review details.
+                </p>
+              ) : (
+                <>
+                  <div style={{ fontSize: 13, fontWeight: 700 }}>
+                    {selectedMasterReviewWo.workOrderId} · {selectedMasterReviewWo.title}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--muted2)', marginTop: 4 }}>
+                    SFI {selectedMasterReviewWo.pmsSfiCode || '—'} · Status {selectedMasterReviewWo.status || '—'}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--muted2)', marginTop: 4 }}>
+                    Responsible: {selectedMasterReviewWo.pmsMetadata?.responsibleRole || '—'} · Accountable:{' '}
+                    {selectedMasterReviewWo.pmsMetadata?.accountableRole || '—'}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted2)' }}>Description</div>
+                    <p style={{ marginTop: 4, fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                      {selectedMasterReviewWo.description || '—'}
+                    </p>
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted2)' }}>Next Step</div>
+                    <p style={{ marginTop: 4, fontSize: 12, lineHeight: 1.5 }}>
+                      Review done ke baad ye work order client side me <strong>View / Accept / Reject</strong> queue me
+                      chala jayega.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2444,7 +2706,29 @@ export default function VesselEquipmentPMS() {
                         if (e.key === 'Enter' || e.key === ' ') setDetailTab(t.id);
                       }}
                     >
-                      {t.label}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        {t.label}
+                        {t.id === 'workorders' && activeWorkOrderMessageCount > 0 ? (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              minWidth: 18,
+                              height: 18,
+                              padding: '0 6px',
+                              borderRadius: 999,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              background: 'rgba(13, 148, 136, 0.14)',
+                              color: '#0f766e'
+                            }}
+                            title={`Total notifications: ${activeWorkOrderMessageCount}`}
+                          >
+                            {activeWorkOrderMessageCount > 99 ? '99+' : activeWorkOrderMessageCount}
+                          </span>
+                        ) : null}
+                      </span>
                     </div>
                   );
                 })}
@@ -2887,7 +3171,10 @@ export default function VesselEquipmentPMS() {
                             Medium: '#92400E',
                             Low: '#166534'
                           }[w.priority] || '#6B7894';
-                          const key = w._id || w.id;
+                          const key = w._id || w.id || w.workOrderId;
+                          const trackKey = String(key || '');
+                          const isTrackingSelected = !!trackKey && String(selectedTrackingWoKey) === trackKey;
+                          const clientMessageCount = getClientMessageCount(w);
                           const isCritical = w.priorityRaw === 'Critical' || w.priority === 'Critical';
                           const approvalOk = !isCritical || w.clientApproval?.status === 'Approved';
                           const canStart = approvalOk && (w.status === 'Approved' || w.status === 'Open' || w.status === 'Overdue');
@@ -2903,7 +3190,19 @@ export default function VesselEquipmentPMS() {
                             (w.source === 'database' ||
                               (w.source === 'local' && w.status === 'Closed'));
                           return (
-                            <div key={key} className="svc-row">
+                            <div
+                              key={key}
+                              className="svc-row"
+                              onClick={() => {
+                                if (trackKey) setSelectedTrackingWoKey(trackKey);
+                              }}
+                              style={{
+                                cursor: 'pointer',
+                                borderLeft: isTrackingSelected ? '3px solid #0d9488' : undefined,
+                                background: isTrackingSelected ? 'rgba(13, 148, 136, 0.05)' : undefined
+                              }}
+                              title="Click to track this work order above"
+                            >
                               <div className="svc-date">{w.date}</div>
                               <div className="svc-info">
                                 <div className="svc-title">
@@ -2926,7 +3225,10 @@ export default function VesselEquipmentPMS() {
                                   <button
                                     type="button"
                                     className="wo-view-btn"
-                                    onClick={() => setClosureViewWo(w)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setClosureViewWo(w);
+                                    }}
                                     title="View closure details"
                                   >
                                     <Eye size={12} strokeWidth={2.2} aria-hidden />
@@ -2938,10 +3240,37 @@ export default function VesselEquipmentPMS() {
                                     type="button"
                                     className="wo-close-btn"
                                     disabled={closingWoKey === key}
-                                    onClick={() => handleWoProgressAction(w)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleWoProgressAction(w);
+                                    }}
                                   >
                                     {closingWoKey === key ? '…' : canStart ? 'Start' : canEvidence ? 'Evidence' : 'Close'}
                                   </button>
+                                ) : null}
+                                {clientMessageCount > 0 ? (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      fontSize: 10,
+                                      fontWeight: 700,
+                                      color: '#0f766e',
+                                      background: 'rgba(13, 148, 136, 0.14)',
+                                      borderRadius: 999,
+                                      padding: '2px 8px',
+                                      cursor: 'pointer'
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openClientMessageModal(w);
+                                    }}
+                                    title={`Client messages: ${clientMessageCount}`}
+                                  >
+                                    <Bell size={11} strokeWidth={2.3} aria-hidden />
+                                    {clientMessageCount}
+                                  </span>
                                 ) : null}
                               </div>
                             </div>
@@ -3000,6 +3329,72 @@ export default function VesselEquipmentPMS() {
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      <div
+        className={`overlay${!!clientMessageWo ? ' show' : ''}`}
+        style={{ zIndex: 620 }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setClientMessageWo(null);
+        }}
+      >
+        <div className="modal modal--service" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+          <div className="modal-hdr">
+            <div className="modal-title modal-title--service">
+              <span className="service-title-icon" aria-hidden>
+                <MessageSquare size={14} strokeWidth={2.4} color="#0f172a" />
+              </span>
+              <span>Client messages</span>
+            </div>
+            <button type="button" className="modal-close" onClick={() => setClientMessageWo(null)} aria-label="Close">
+              <X size={16} strokeWidth={2} />
+            </button>
+          </div>
+          <div className="modal-body modal-body--service">
+            {clientMessageWo ? (
+              <>
+                <p style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10 }}>
+                  {clientMessageWo.workOrderId || 'WO'} — {clientMessageWo.title || 'Work Order'}
+                </p>
+                {getClientMessages(clientMessageWo).map((m, idx) => {
+                  const when = m.at
+                    ? new Date(m.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+                    : '';
+                  const approved = String(m.status || '').toLowerCase().includes('approve');
+                  return (
+                    <div
+                      key={`${clientMessageWo._id || clientMessageWo.id}-msg-${idx}`}
+                      style={{
+                        marginBottom: 10,
+                        border: '1px solid rgba(14, 116, 144, 0.26)',
+                        background: 'rgba(14, 116, 144, 0.06)',
+                        borderRadius: 8,
+                        padding: '10px 12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: approved ? 'rgba(22, 163, 74, 0.15)' : 'rgba(220, 38, 38, 0.12)',
+                            color: approved ? '#15803d' : '#b91c1c'
+                          }}
+                        >
+                          {m.status}
+                        </span>
+                        {when ? <span style={{ fontSize: 10, color: 'var(--muted)' }}>{when}</span> : null}
+                      </div>
+                      <div style={{ fontSize: 12, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{m.note}</div>
+                    </div>
+                  );
+                })}
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -3371,6 +3766,7 @@ export default function VesselEquipmentPMS() {
                   })
                 : '';
               const label = st === 'Approved' ? 'Approved — shore message' : 'Rejected — shore message';
+              const msgCount = getClientMessageCount(woPendingClose);
               return (
                 <div
                   className="fg"
@@ -3385,6 +3781,23 @@ export default function VesselEquipmentPMS() {
                   <div className="fl" style={{ marginBottom: 8, gap: 8 }}>
                     <MessageSquare size={14} strokeWidth={2.2} style={{ color: 'var(--teal)', flexShrink: 0 }} aria-hidden />
                     <span>View client message</span>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: '#0f766e',
+                        background: 'rgba(13, 148, 136, 0.14)',
+                        borderRadius: 999,
+                        padding: '2px 8px'
+                      }}
+                      title={`Client messages: ${msgCount}`}
+                    >
+                      <Bell size={11} strokeWidth={2.3} aria-hidden />
+                      {msgCount}
+                    </span>
                     <span
                       style={{
                         marginLeft: 'auto',
@@ -3650,6 +4063,7 @@ export default function VesselEquipmentPMS() {
                 {(() => {
                   const ca = closureViewWo.clientApproval;
                   const note = String(ca?.decisionNote || '').trim();
+                  const msgCount = getClientMessageCount(closureViewWo);
                   if (
                     !note ||
                     !(ca?.status === 'Approved' || ca?.status === 'Rejected')
@@ -3670,6 +4084,23 @@ export default function VesselEquipmentPMS() {
                       <div className="fl" style={{ marginBottom: 6, gap: 6 }}>
                         <MessageSquare size={14} style={{ color: 'var(--teal)' }} aria-hidden />
                         <span style={{ fontSize: 10, fontWeight: 700 }}>Shore / client message</span>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            color: '#0f766e',
+                            background: 'rgba(13, 148, 136, 0.14)',
+                            borderRadius: 999,
+                            padding: '2px 8px'
+                          }}
+                          title={`Client messages: ${msgCount}`}
+                        >
+                          <Bell size={11} strokeWidth={2.3} aria-hidden />
+                          {msgCount}
+                        </span>
                       </div>
                       <p style={{ fontSize: 12, margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{note}</p>
                     </div>
