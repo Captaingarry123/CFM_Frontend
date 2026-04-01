@@ -51,17 +51,59 @@
 .vepms-equipment .notif-badge.show{display:flex;}
 /* ── ALERT PANEL (dropdown) ── */
 .vepms-equipment .alert-panel{
-  position:fixed;top:64px;right:18px;width:392px;background:var(--surface);
+  position:fixed;
+  top:64px;
+  right:18px;
+  width:min(420px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  background:var(--surface);
   border:1px solid var(--border);border-radius:16px;
   box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,0.6) inset;
-  z-index:500;display:none;flex-direction:column;max-height:520px;overflow:hidden;
+  z-index:500;
+  display:none;
+  flex-direction:column;
+  max-height:min(520px,calc(100vh - 84px));
+  overflow:hidden;
 }
 .vepms-equipment .alert-panel.show{display:flex;}
-.vepms-equipment .alert-panel-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
-.vepms-equipment .alert-panel-title{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--navy);letter-spacing:0.05em;}
+.vepms-equipment .alert-panel-hdr{
+  padding:12px 14px 10px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+  flex-shrink:0;
+  background:linear-gradient(180deg,#fbfdff,#f7fafc);
+}
+.vepms-equipment .alert-panel-title{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--navy);
+  letter-spacing:0.05em;
+  white-space:nowrap;
+}
 .vepms-equipment .alert-panel-title svg{flex-shrink:0;color:var(--teal);}
-.vepms-equipment .alert-tabs{display:flex;gap:4px;}
-.vepms-equipment .alert-tab{padding:3px 10px;border-radius:5px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--muted);transition:all 0.12s;}
+.vepms-equipment .alert-tabs{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.vepms-equipment .alert-tab{
+  padding:4px 11px;
+  border-radius:7px;
+  font-size:10px;
+  font-weight:600;
+  cursor:pointer;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--muted);
+  transition:all 0.12s;
+  white-space:nowrap;
+}
 .vepms-equipment .alert-tab.active{background:var(--teal-bg);border-color:var(--teal);color:var(--teal);}
 .vepms-equipment .alert-list{overflow-y:auto;flex:1;padding:6px 0;}
 .vepms-equipment .alert-item{padding:10px 16px;border-bottom:1px solid #F4F6FB;display:flex;gap:10px;align-items:flex-start;cursor:pointer;transition:background 0.1s;}
@@ -74,12 +116,27 @@
 .vepms-equipment .alert-dot.warning{background:#D97706;}
 .vepms-equipment .alert-dot.info{background:#0A7E8C;}
 .vepms-equipment .alert-dot.prediction{background:#6D28D9;}
+.vepms-equipment .alert-dot.operational{background:#2563EB;}
+.vepms-equipment .alert-dot.expired{background:#991B1B;}
 .vepms-equipment .alert-msg{font-size:11px;font-weight:600;color:var(--navy);line-height:1.4;}
 .vepms-equipment .alert-sub{font-size:10px;color:var(--muted2);margin-top:2px;}
 .vepms-equipment .alert-time{font-size:9px;color:var(--muted2);margin-top:3px;font-family:'JetBrains Mono',monospace;}
 .vepms-equipment .alert-empty{padding:28px;text-align:center;color:var(--muted2);font-size:11px;}
 .vepms-equipment .alert-panel-footer{padding:8px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-shrink:0;}
 .vepms-equipment .mark-all-btn{font-size:10px;font-weight:600;color:var(--teal);background:none;border:none;cursor:pointer;padding:0;}
+@media (max-width:640px){
+  .vepms-equipment .alert-panel{
+    left:12px;
+    right:12px;
+    top:60px;
+    width:auto;
+    max-width:none;
+    max-height:calc(100vh - 72px);
+    border-radius:14px;
+  }
+  .vepms-equipment .alert-panel-hdr{padding:12px 12px 10px;}
+  .vepms-equipment .alert-panel-footer{padding:9px 12px;}
+}
 /* ── AUTO WO badge in WO list ── */
 .vepms-equipment .wo-auto-badge{font-size:9px;font-weight:700;background:#EDE9FE;color:#6D28D9;padding:1px 6px;border-radius:4px;margin-left:6px;letter-spacing:0.04em;}
 /* ── PREDICTION CARD ── */

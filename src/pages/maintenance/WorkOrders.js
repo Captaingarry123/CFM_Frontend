@@ -16,10 +16,12 @@ import {
     Search,
     FileDown,
     FileSpreadsheet,
-    Eye
+    Eye,
+    ChevronDown
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
+import MenuDropdown from '../../components/MenuDropdown';
 import '../vessel/DailyCrewList.css';
 
 const WorkOrders = () => {
@@ -508,39 +510,32 @@ const WorkOrders = () => {
                             </Button>
                         )}
                         {pendingClientAction && (
-                            <>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setApprovalViewOrder(row);
-                                    }}
-                                    className="gap-1"
-                                >
-                                    <Eye className="h-3.5 w-3.5" />
-                                    View
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDecisionModal({ id: row._id, decision: 'Approve', note: '' });
-                                    }}
-                                >
-                                    Approve
-                                </Button>
-                                <Button
-                                    variant="danger"
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDecisionModal({ id: row._id, decision: 'Reject', note: '' });
-                                    }}
-                                >
-                                    Reject
-                                </Button>
-                            </>
+                            <MenuDropdown
+                                trigger={(
+                                    <Button variant="outline" size="sm" className="gap-1 min-w-[100px]">
+                                        Action <ChevronDown className="h-3.5 w-3.5" />
+                                    </Button>
+                                )}
+                                options={[
+                                    {
+                                        label: (
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <Eye className="h-3.5 w-3.5" />
+                                                View
+                                            </span>
+                                        ),
+                                        onClick: () => setApprovalViewOrder(row)
+                                    },
+                                    {
+                                        label: 'Approve',
+                                        onClick: () => setDecisionModal({ id: row._id, decision: 'Approve', note: '' })
+                                    },
+                                    {
+                                        label: 'Reject',
+                                        onClick: () => setDecisionModal({ id: row._id, decision: 'Reject', note: '' })
+                                    }
+                                ]}
+                            />
                         )}
                         {userType !== 'client' && canCountersign && (
                             <Button
@@ -697,8 +692,8 @@ const WorkOrders = () => {
                         <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
                             <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
                                 {(userType === 'client'
-                                    ? ['All', 'Awaiting Shore Approval', 'Approved', 'In Progress', 'Evidence Required', 'Rejected', 'Closed']
-                                    : ['All', 'Awaiting Shore Approval', 'Open', 'In Progress', 'Overdue', 'Closed']
+                                    ? ['All', 'Awaiting Shore Approval', 'Approved', 'Evidence Required', 'Rejected', 'Closed']
+                                    : ['All', 'Awaiting Shore Approval', 'Open', 'Overdue', 'Closed']
                                 ).map(tab => (
                                     <button
                                         key={tab}
@@ -724,7 +719,6 @@ const WorkOrders = () => {
                                     <>
                                         <option value="Awaiting Shore Approval">Awaiting Shore Approval</option>
                                         <option value="Approved">Approved</option>
-                                        <option value="In Progress">In Progress</option>
                                         <option value="Evidence Required">Evidence Required</option>
                                         <option value="Rejected">Rejected</option>
                                         <option value="Closed">Closed</option>
@@ -732,7 +726,6 @@ const WorkOrders = () => {
                                 ) : (
                                     <>
                                         <option value="Open">Open</option>
-                                        <option value="In Progress">In Progress</option>
                                         <option value="Overdue">Overdue</option>
                                         <option value="Closed">Closed</option>
                                     </>

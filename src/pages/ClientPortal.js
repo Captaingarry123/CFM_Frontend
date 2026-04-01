@@ -2316,16 +2316,19 @@ const ClientPortal = () => {
                                                                 <div className="flex items-start justify-between">
                                                                     <div className="flex-1">
                                                                         <div className="flex items-center space-x-3 mb-2">
-                                                                            <div className={`p-2 rounded-lg ${isRestricted
+                                                                            <div className={`p-1.5 rounded-lg flex flex-col items-center justify-center ${isRestricted
                                                                                 ? 'bg-gray-200'
-                                                                                : (doc ? 'bg-green-200' : 'bg-red-200')
+                                                                                : (doc ? 'bg-red-50 border border-red-100 shadow-sm' : 'bg-red-50 border border-red-100')
                                                                                 }`}>
                                                                                 {isRestricted ? (
                                                                                     <Lock className="h-5 w-5 text-gray-500" />
                                                                                 ) : doc ? (
-                                                                                    <CheckCircle className="h-5 w-5 text-green-700" />
+                                                                                    <>
+                                                                                        <FileText className="h-5 w-5 text-red-500 mb-0.5" strokeWidth={1.5} />
+                                                                                        <span className="text-[8px] font-bold text-red-600 leading-none uppercase tracking-wider">PDF</span>
+                                                                                    </>
                                                                                 ) : (
-                                                                                    <AlertCircle className="h-5 w-5 text-red-700" />
+                                                                                    <AlertCircle className="h-5 w-5 text-red-400" strokeWidth={1.5} />
                                                                                 )}
                                                                             </div>
                                                                             <div>

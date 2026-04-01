@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Eye, FileCheck2, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Eye, FileCheck2, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../utils/api';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
+import MenuDropdown from '../../components/MenuDropdown';
 import { Badge, Button, Loading, Modal, Table } from '../../components/common';
 
 const ClientWorkOrderApprovals = () => {
@@ -115,30 +116,45 @@ const ClientWorkOrderApprovals = () => {
                 const pending = row.clientApproval?.status === 'Pending';
                 const busy = processingId === row._id;
                 return (
-                    <div className="flex items-center justify-end gap-2 flex-wrap">
-                        <Button variant="outline" size="sm" onClick={() => setSelected(row)} className="gap-1">
-                            <Eye className="h-3.5 w-3.5" /> View
-                        </Button>
-                        <Button
-                            size="sm"
-                            disabled={!pending || busy}
-                            onClick={() => setDecisionModal({ id: row._id, decision: 'Approve', note: '' })}
-                            className="gap-1"
-                        >
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Approve
-                        </Button>
-                        <Button
-                            variant="danger"
-                            size="sm"
-                            disabled={!pending || busy}
-                            onClick={() => {
-                                setRejectingId(row._id);
-                                setRejectionNote('');
-                            }}
-                            className="gap-1"
-                        >
-                            <XCircle className="h-3.5 w-3.5" /> Reject
-                        </Button>
+                    <div className="flex items-center justify-end">
+                        <MenuDropdown
+                            trigger={(
+                                <Button variant="outline" size="sm" className="gap-1 min-w-[100px]">
+                                    Actions <ChevronDown className="h-3.5 w-3.5" />
+                                </Button>
+                            )}
+                            options={[
+                                {
+                                    label: (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <Eye className="h-3.5 w-3.5" /> View
+                                        </span>
+                                    ),
+                                    onClick: () => setSelected(row)
+                                },
+                                {
+                                    label: (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                                        </span>
+                                    ),
+                                    disabled: !pending || busy,
+                                    onClick: () => setDecisionModal({ id: row._id, decision: 'Approve', note: '' })
+                                },
+                                {
+                                    label: (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <XCircle className="h-3.5 w-3.5" /> Reject
+                                        </span>
+                                    ),
+                                    disabled: !pending || busy,
+                                    onClick: () => {
+                                        setRejectingId(row._id);
+                                        setRejectionNote('');
+                                    }
+                                }
+                            ]}
+                        />
                     </div>
                 );
             }

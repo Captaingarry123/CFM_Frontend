@@ -45,7 +45,27 @@ const EQUIPMENT_TREE_LOCK_FROM_CODE = '';
 const LEFT_SEARCH_AND_SECTION_FILTER_ENABLED = true;
 
 const STATUS_PRIORITY = { over: 'Critical', urgent: 'High', due: 'Medium', good: 'Low', none: 'Low' };
-const STATUS_DOT = { over: 'critical', urgent: 'urgent', due: 'warning', good: 'info', none: 'info' };
+const STATUS_DOT = {
+  over: 'critical',
+  urgent: 'urgent',
+  due: 'warning',
+  good: 'info',
+  none: 'info',
+  critical: 'critical',
+  compliance: 'warning',
+  prediction: 'prediction',
+  expired: 'expired'
+};
+const AUTO_ALERT_CATEGORIES = ['all', 'critical', 'prediction', 'compliance'];
+const CERT_COMPLIANCE_FIELDS = [
+  'policy_expiry_date',
+  'expiry_date',
+  'next_audit_date',
+  'next_inspection_date',
+  'calibration_due_date',
+  'certificate_expiry'
+];
+const OPEN_WO_STATUS_SET = new Set(['Open', 'Approved', 'In Progress', 'Evidence Required', 'Overdue']);
 
 function fieldKey(label) {
   return label.toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -117,6 +137,122 @@ function buildServiceAlertMsg(name, d) {
   if (d.status === 'urgent') return `${name} service due very soon — action required`;
   if (d.status === 'due') return `${name} service due soon — schedule maintenance`;
   return `${name} — review required`;
+}
+
+function nowTimestamp() {
+  return Date.now() + Math.random();
+}
+
+function createAutomationLogEntry({ now, todayStr, sfi, name, action, result = 'success', eventType = 'automation' }) {
+  return {
+    id: nowTimestamp(),
+    time: now.toLocaleTimeString(),
+    date: todayStr,
+    sfi,
+    name,
+    action,
+    result,
+    eventType
+  };
+}
+
+function createSmartAlert({
+  type,
+  category,
+  todayStr,
+  sfi,
+  name,
+  msg,
+  sub = '',
+  severity = type,
+  source = 'automation'
+}) {
+  return {
+    id: nowTimestamp(),
+    type,
+    category,
+    severity,
+    source,
+    sfi,
+    name,
+    msg,
+    sub,
+    time: todayStr,
+    read: false
+  };
+}
+
+function buildCertSeverity(daysRemaining) {
+  if (daysRemaining < 0) return 'critical';
+  if (daysRemaining <= 14) return 'critical';
+  if (daysRemaining <= 30) return 'urgent';
+  if (daysRemaining <= 60) return 'warning';
+  return 'info';
+}
+
+function hasOpenWorkOrder(localWorkOrders = [], apiWorkOrders = [], sfiCode = '') {
+  const localOpen = localWorkOrders.some((w) => OPEN_WO_STATUS_SET.has(w.status));
+  if (localOpen) return true;
+  return (apiWorkOrders || []).some(
+    (wo) => String(wo.pmsSfiCode || '') === String(sfiCode) && OPEN_WO_STATUS_SET.has(wo.status)
+  );
+}
+
+function normalizeDateLike(value) {
+  if (!value || typeof value !== 'string') return value;
+  const raw = value.trim();
+  if (!raw) return raw;
+  // Support manual test entry in DD-MM-YYYY / DD/MM/YYYY format.
+  const dmY = raw.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (dmY) {
+    const [, dd, mm, yyyy] = dmY;
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return raw;
+}
+
+function normalizeEquipmentEntry(entry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return {};
+  const next = { ...entry };
+  const itRaw = (next.intervalType || next.serviceIntervalType || 'days').toString().toLowerCase().trim();
+  if (['day', 'days'].includes(itRaw)) next.intervalType = 'days';
+  else if (['hour', 'hours', 'hr', 'hrs'].includes(itRaw)) next.intervalType = 'hours';
+  else next.intervalType = itRaw;
+  next.intervalVal = String(next.intervalVal ?? next.serviceIntervalValue ?? '')
+    .replace(/[^\d.-]/g, '')
+    .trim();
+  next.lastService = normalizeDateLike(next.lastService || next.lastServiceDate || '');
+  if (next.installDate) next.installDate = normalizeDateLike(next.installDate);
+  if (Array.isArray(next.serviceHistory)) {
+    next.serviceHistory = next.serviceHistory.map((s) => ({
+      ...s,
+      date: normalizeDateLike(s?.date || '')
+    }));
+    // Fallback for mixed legacy states: derive missing service fields from latest history row.
+    if (!next.lastService && next.serviceHistory[0]?.date) {
+      next.lastService = next.serviceHistory[0].date;
+    }
+    if ((next.lastSvcHrs == null || next.lastSvcHrs === '') && next.serviceHistory[0]?.hrs != null) {
+      next.lastSvcHrs = String(next.serviceHistory[0].hrs);
+    }
+  }
+  if (next.extraFields && typeof next.extraFields === 'object') {
+    const ef = { ...next.extraFields };
+    CERT_COMPLIANCE_FIELDS.forEach((k) => {
+      if (ef[k]) ef[k] = normalizeDateLike(ef[k]);
+    });
+    next.extraFields = ef;
+  }
+  next.status = calcStatus(next);
+  return next;
+}
+
+function normalizeEquipmentState(stateObj) {
+  if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) return {};
+  return Object.keys(stateObj).reduce((acc, code) => {
+    acc[code] = normalizeEquipmentEntry(stateObj[code]);
+    return acc;
+  }, {});
 }
 
 function buildInitialEqData() {
@@ -579,8 +715,13 @@ export default function VesselEquipmentPMS() {
         const response = await api.get(`/maintenance/vessel/${vesselId}/pms-equipment-state`);
         const serverState = response.data?.equipmentState;
         if (cancelled) return;
+        const defaults = buildInitialEqData();
         if (serverState && typeof serverState === 'object' && Object.keys(serverState).length > 0) {
-          setEqData(serverState);
+          const normalized = normalizeEquipmentState(serverState);
+          setEqData({ ...defaults, ...normalized });
+        } else {
+          // Keep the 4-item demo seed for deterministic v34 automation testing.
+          setEqData(defaults);
         }
       } catch (error) {
         // Keep default local demo state if server fails/has nothing.
@@ -1056,40 +1197,36 @@ export default function VesselEquipmentPMS() {
       };
       if (daysUntil <= 30 && daysUntil > -30 && !skipSfi.has(item.c)) {
         skipSfi.add(item.c);
-        predictionAlertsOut.push({
-          type: 'prediction',
-          sfi: item.c,
-          name: item.n,
-          msg: `Based on repair history, ${item.n} may need attention in ~${Math.max(0, daysUntil)} days`,
-          sub: `Pattern: every ~${avg} days · Confidence: ${confidence} (${intervals.length} data points)`,
-          time: todayStr,
-          category: 'prediction',
-          id: Date.now() + Math.random(),
-          read: false
-        });
-        logLinesOut.push({
-          time: new Date().toLocaleTimeString(),
-          date: todayStr,
-          sfi: item.c,
-          name: item.n,
-          action: `Maintenance prediction generated — ~${avg} day pattern, ${confidence} confidence`,
-          result: 'success'
-        });
+        predictionAlertsOut.push(
+          createSmartAlert({
+            type: 'prediction',
+            sfi: item.c,
+            name: item.n,
+            msg: `Based on repair history, ${item.n} may need attention in ~${Math.max(0, daysUntil)} days`,
+            sub: `Pattern: every ~${avg} days · Confidence: ${confidence} (${intervals.length} data points)`,
+            todayStr,
+            category: 'prediction',
+            severity: confidence.toLowerCase()
+          })
+        );
+        logLinesOut.push(
+          createAutomationLogEntry({
+            now: new Date(),
+            todayStr,
+            sfi: item.c,
+            name: item.n,
+            action: `Maintenance prediction generated — ~${avg} day pattern, ${confidence} confidence`,
+            result: 'success',
+            eventType: 'prediction'
+          })
+        );
       }
     });
   }, []);
 
   const collectCertAlerts = useCallback((item, d, todayStr, existingAlertKeys, certAlertsOut, logLinesOut) => {
-    const certFields = [
-      'policy_expiry_date',
-      'expiry_date',
-      'next_audit_date',
-      'next_inspection_date',
-      'calibration_due_date',
-      'certificate_expiry'
-    ];
     const extra = d.extraFields || {};
-    certFields.forEach((field) => {
+    CERT_COMPLIANCE_FIELDS.forEach((field) => {
       if (!extra[field]) return;
       const expiry = new Date(extra[field]);
       const days = Math.round((expiry - new Date()) / 86400000);
@@ -1097,43 +1234,42 @@ export default function VesselEquipmentPMS() {
       const key = `${item.c}:${field}`;
       if (existingAlertKeys.has(key)) return;
       existingAlertKeys.add(key);
-      let severity;
+      const severity = buildCertSeverity(days);
       let msg;
-      if (days < 0) {
-        severity = 'critical';
+      if (severity === 'expired') {
         msg = `${item.n} — certificate EXPIRED ${Math.abs(days)} days ago`;
-      } else if (days <= 14) {
-        severity = 'critical';
+      } else if (severity === 'critical') {
         msg = `${item.n} — certificate expires in ${days} days (CRITICAL)`;
-      } else if (days <= 30) {
-        severity = 'urgent';
+      } else if (severity === 'urgent') {
         msg = `${item.n} — certificate expires in ${days} days`;
-      } else if (days <= 60) {
-        severity = 'warning';
+      } else if (severity === 'warning') {
         msg = `${item.n} — certificate expiry approaching (${days} days)`;
       } else {
-        severity = 'info';
         msg = `${item.n} — certificate expires in ${days} days`;
       }
-      certAlertsOut.push({
-        type: severity,
-        sfi: item.c,
-        name: item.n,
-        msg,
-        sub: `Field: ${field}`,
-        time: todayStr,
-        category: 'compliance',
-        id: Date.now() + Math.random(),
-        read: false
-      });
-      logLinesOut.push({
-        time: new Date().toLocaleTimeString(),
-        date: todayStr,
-        sfi: item.c,
-        name: item.n,
-        action: `Certificate expiry alert: ${days} days remaining`,
-        result: 'success'
-      });
+      certAlertsOut.push(
+        createSmartAlert({
+          type: severity,
+          sfi: item.c,
+          name: item.n,
+          msg,
+          sub: `Field: ${field}`,
+          todayStr,
+          category: 'compliance',
+          severity
+        })
+      );
+      logLinesOut.push(
+        createAutomationLogEntry({
+          now: new Date(),
+          todayStr,
+          sfi: item.c,
+          name: item.n,
+          action: `Certificate expiry alert: ${days} days remaining`,
+          result: 'success',
+          eventType: 'compliance'
+        })
+      );
     });
   }, []);
 
@@ -1142,6 +1278,7 @@ export default function VesselEquipmentPMS() {
     const todayStr = now.toISOString().split('T')[0];
     let created = 0;
     let alerted = 0;
+    let skipped = 0;
     const extraAlerts = [];
     const extraLogs = [];
     const skipPredictionSfi = new Set(
@@ -1151,126 +1288,166 @@ export default function VesselEquipmentPMS() {
       smartAlerts.filter((a) => a.category === 'compliance' && a.sub).map((a) => `${a.sfi}:${a.sub.replace('Field: ', '')}`)
     );
 
-    setEqData((prev) => {
-      const next = {};
-      for (const k of Object.keys(prev)) {
-        const o = prev[k];
-        next[k] = {
-          ...o,
-          workOrders: o.workOrders ? o.workOrders.map((w) => ({ ...w })) : undefined,
-          serviceHistory: o.serviceHistory ? o.serviceHistory.map((s) => ({ ...s })) : undefined,
-          extraFields: o.extraFields ? { ...o.extraFields } : undefined
-        };
+    const prev = eqData || {};
+    const next = {};
+    for (const k of Object.keys(prev)) {
+      const o = prev[k];
+      next[k] = {
+        ...o,
+        workOrders: o.workOrders ? o.workOrders.map((w) => ({ ...w })) : undefined,
+        serviceHistory: o.serviceHistory ? o.serviceHistory.map((s) => ({ ...s })) : undefined,
+        extraFields: o.extraFields ? { ...o.extraFields } : undefined
+      };
+    }
+    items.forEach((item) => {
+      const d = next[item.c];
+      if (!d) return;
+      if (!d.lastService && d.serviceHistory?.[0]?.date) d.lastService = d.serviceHistory[0].date;
+      if ((d.lastSvcHrs == null || d.lastSvcHrs === '') && d.serviceHistory?.[0]?.hrs != null) {
+        d.lastSvcHrs = String(d.serviceHistory[0].hrs);
       }
-      items.forEach((item) => {
-        const d = next[item.c];
-        if (!d) return;
-        d.status = calcStatus(d);
-        if (['due', 'urgent', 'over'].includes(d.status)) {
-          const wos = d.workOrders || [];
-          const openWO = wos.find((w) => w.status === 'Open');
-          if (openWO) {
-            const newPri = STATUS_PRIORITY[d.status];
-            if (openWO.priority !== newPri && d.status === 'over') {
-              openWO.priority = newPri;
-              extraLogs.push({
-                time: new Date().toLocaleTimeString(),
-                date: todayStr,
+      d.status = calcStatus(d);
+      if (['due', 'urgent', 'over'].includes(d.status)) {
+        const wos = d.workOrders || [];
+        const openWO = wos.find((w) => OPEN_WO_STATUS_SET.has(w.status));
+        if (openWO) {
+          const newPri = STATUS_PRIORITY[d.status];
+          if (openWO.priority !== newPri && d.status === 'over') {
+            openWO.priority = newPri;
+            extraLogs.push(
+              createAutomationLogEntry({
+                now: new Date(),
+                todayStr,
                 sfi: item.c,
                 name: item.n,
                 action: `WO priority escalated to ${newPri}`,
-                result: 'success'
-              });
-            }
+                result: 'success',
+                eventType: 'workorder'
+              })
+            );
           } else {
-            if (!d.workOrders) d.workOrders = [];
-            woCounterRef.current += 1;
-            const wo = {
-              id: `AUTO-${now.getFullYear()}-${String(woCounterRef.current).padStart(4, '0')}`,
-              title: item.n,
-              date: todayStr,
-              priority: STATUS_PRIORITY[d.status],
-              status: 'Open',
-              source: 'auto'
-            };
-            d.workOrders = [wo, ...d.workOrders];
-            created++;
-            extraLogs.push({
-              time: new Date().toLocaleTimeString(),
-              date: todayStr,
+            skipped++;
+            extraLogs.push(
+              createAutomationLogEntry({
+                now: new Date(),
+                todayStr,
+                sfi: item.c,
+                name: item.n,
+                action: `Skipped auto WO — existing open WO (${openWO.id || openWO.workOrderId || 'open'})`,
+                result: 'skipped',
+                eventType: 'workorder'
+              })
+            );
+          }
+        } else if (!hasOpenWorkOrder(d.workOrders || [], apiWorkOrders, item.c)) {
+          if (!d.workOrders) d.workOrders = [];
+          woCounterRef.current += 1;
+          const wo = {
+            id: `AUTO-${now.getFullYear()}-${String(woCounterRef.current).padStart(4, '0')}`,
+            title: item.n,
+            date: todayStr,
+            priority: STATUS_PRIORITY[d.status],
+            status: 'Open',
+            source: 'auto'
+          };
+          d.workOrders = [wo, ...d.workOrders];
+          created++;
+          extraLogs.push(
+            createAutomationLogEntry({
+              now: new Date(),
+              todayStr,
               sfi: item.c,
               name: item.n,
               action: `Auto WO created — ${wo.id} · Priority: ${wo.priority}`,
-              result: 'success'
-            });
-            extraAlerts.push({
+              result: 'success',
+              eventType: 'workorder'
+            })
+          );
+          extraAlerts.push(
+            createSmartAlert({
               type: d.status === 'over' ? 'critical' : 'urgent',
               sfi: item.c,
               name: item.n,
               msg: buildServiceAlertMsg(item.n, d),
               sub: `Auto Work Order created: ${wo.id}`,
-              time: todayStr,
+              todayStr,
               category: 'critical',
-              id: Date.now() + Math.random(),
-              read: false
-            });
-            alerted++;
-          }
-        }
-        const hist = d.serviceHistory || [];
-        if (hist.length >= 2) {
-          const keywords = [
-            'vibration',
-            'abnormal',
-            'unusual',
-            'excessive',
-            'noise',
-            'overheat',
-            'seized',
-            'leaking',
-            'crack'
-          ];
-          const flagged = hist.slice(0, 3).filter((s) =>
-            keywords.some((k) => (s.notes || '').toLowerCase().includes(k))
+              severity: d.status
+            })
           );
-          if (flagged.length >= 2 && !skipPredictionSfi.has(item.c)) {
-            skipPredictionSfi.add(item.c);
-            const kw =
-              keywords.find((k) => flagged.some((s) => (s.notes || '').toLowerCase().includes(k))) || 'abnormal';
-            alerted++;
-            extraLogs.push({
-              time: new Date().toLocaleTimeString(),
-              date: todayStr,
+          alerted++;
+        } else {
+          skipped++;
+          extraLogs.push(
+            createAutomationLogEntry({
+              now: new Date(),
+              todayStr,
+              sfi: item.c,
+              name: item.n,
+              action: 'Skipped auto WO — existing database open WO',
+              result: 'skipped',
+              eventType: 'workorder'
+            })
+          );
+        }
+      }
+      const hist = d.serviceHistory || [];
+      if (hist.length >= 2) {
+        const keywords = [
+          'vibration',
+          'abnormal',
+          'unusual',
+          'excessive',
+          'noise',
+          'overheat',
+          'seized',
+          'leaking',
+          'crack'
+        ];
+        const flagged = hist.slice(0, 3).filter((s) =>
+          keywords.some((k) => (s.notes || '').toLowerCase().includes(k))
+        );
+        if (flagged.length >= 2 && !skipPredictionSfi.has(item.c)) {
+          skipPredictionSfi.add(item.c);
+          const kw =
+            keywords.find((k) => flagged.some((s) => (s.notes || '').toLowerCase().includes(k))) || 'abnormal';
+          alerted++;
+          extraLogs.push(
+            createAutomationLogEntry({
+              now: new Date(),
+              todayStr,
               sfi: item.c,
               name: item.n,
               action: `Abnormal frequency detected: ${kw}`,
-              result: 'success'
-            });
-            extraAlerts.push({
+              result: 'success',
+              eventType: 'prediction'
+            })
+          );
+          extraAlerts.push(
+            createSmartAlert({
               type: 'prediction',
               sfi: item.c,
               name: item.n,
               msg: `${item.n} showing ${kw} pattern — ${flagged.length} consecutive entries flagged`,
               sub: 'Review recommended · Chief Engineer notified',
-              time: todayStr,
+              todayStr,
               category: 'prediction',
-              id: Date.now() + Math.random(),
-              read: false
-            });
-          }
+              severity: 'warning'
+            })
+          );
         }
-        collectCertAlerts(item, d, todayStr, existingCertKeys, extraAlerts, extraLogs);
-      });
-
-      const predAlerts = [];
-      const predLogs = [];
-      appendPredictionAlerts(next, items, todayStr, predAlerts, predLogs, skipPredictionSfi);
-      alerted += predAlerts.length;
-      extraAlerts.push(...predAlerts);
-      extraLogs.push(...predLogs);
-
-      return next;
+      }
+      collectCertAlerts(item, d, todayStr, existingCertKeys, extraAlerts, extraLogs);
     });
+
+    const predAlerts = [];
+    const predLogs = [];
+    appendPredictionAlerts(next, items, todayStr, predAlerts, predLogs, skipPredictionSfi);
+    alerted += predAlerts.length;
+    extraAlerts.push(...predAlerts);
+    extraLogs.push(...predLogs);
+
+    setEqData(next);
 
     if (extraAlerts.length) {
       setSmartAlerts((prev) => [...extraAlerts, ...prev]);
@@ -1281,9 +1458,9 @@ export default function VesselEquipmentPMS() {
     toast.success(
       `Automation check complete — ${created} WO${created !== 1 ? 's' : ''} created, ${alerted} alert${
         alerted !== 1 ? 's' : ''
-      } generated`
+      } generated, ${skipped} skipped`
     );
-  }, [items, smartAlerts, collectCertAlerts, appendPredictionAlerts]);
+  }, [items, smartAlerts, collectCertAlerts, appendPredictionAlerts, apiWorkOrders, eqData]);
 
   useEffect(() => {
     const t = setTimeout(() => runAutoCheck(), 800);
@@ -1731,7 +1908,7 @@ export default function VesselEquipmentPMS() {
             SMART ALERTS
           </span>
           <div className="alert-tabs">
-            {['all', 'critical', 'prediction', 'compliance'].map((f) => (
+            {AUTO_ALERT_CATEGORIES.map((f) => (
               <button
                 key={f}
                 type="button"

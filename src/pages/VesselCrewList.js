@@ -4034,8 +4034,9 @@ const VesselCrewList = () => {
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center space-x-3 mb-2">
-                                  <div className="p-2 rounded-lg bg-green-200 flex-shrink-0">
-                                    <CheckCircle className="h-5 w-5 text-green-700" />
+                                  <div className="p-1.5 rounded-lg flex flex-col items-center justify-center bg-red-50 border border-red-100 shadow-sm flex-shrink-0">
+                                    <FileText className="h-5 w-5 text-red-500 mb-0.5" strokeWidth={1.5} />
+                                    <span className="text-[8px] font-bold text-red-600 leading-none uppercase tracking-wider">PDF</span>
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <p className="text-sm font-semibold text-gray-900">{label}</p>
