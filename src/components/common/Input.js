@@ -32,9 +32,9 @@ const Input = ({
   return (
     <div className={className}>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label className="block text-sm font-bold text-slate-700 mb-1.5 ml-0.5">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-rose-500 ml-1">*</span>}
         </label>
       )}
       
@@ -54,13 +54,14 @@ const Input = ({
           placeholder={placeholder}
           disabled={disabled}
           className={`
-            w-full px-3 py-2 border rounded-lg
-            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+            w-full px-4 py-2.5 border rounded-xl bg-white shadow-sm
+            focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600
             disabled:bg-gray-100 disabled:cursor-not-allowed
-            ${icon ? 'pl-10' : ''}
-            ${rightIcon ? 'pr-10' : ''}
-            ${error ? 'border-red-500' : 'border-gray-300'}
-            ${disabled ? 'text-gray-400' : 'text-gray-900'}
+            transition-all duration-200
+            ${icon ? 'pl-11' : ''}
+            ${rightIcon ? 'pr-11' : ''}
+            ${error ? 'border-rose-500' : 'border-slate-300'}
+            ${disabled ? 'text-gray-400' : 'text-slate-900'}
           `}
           {...props}
         />
