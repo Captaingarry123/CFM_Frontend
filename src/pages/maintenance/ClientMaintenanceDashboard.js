@@ -26,6 +26,7 @@ import ViewLogsModal from './ViewLogsModal';
 import './maintenance.css';
 
 const ClientMaintenanceDashboard = () => {
+    const VESSEL_WO_REQUEST_LABEL = 'Vessel WO Request';
     const { user, logout } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
     const location = useLocation();
@@ -157,7 +158,7 @@ const ClientMaintenanceDashboard = () => {
 
     const approvalWorkflow = (row) => {
         const approval = row?.clientApproval?.status || (row?.priority === 'Critical' ? 'Pending' : 'Not Required');
-        if (approval === 'Pending') return 'Awaiting Shore';
+        if (approval === 'Pending') return VESSEL_WO_REQUEST_LABEL;
         if (approval === 'Approved') return row?.status === 'Closed' ? 'Closed' : 'Approved';
         if (approval === 'Rejected') return 'Rejected';
         return row?.status || 'Draft';
@@ -852,7 +853,7 @@ const ClientMaintenanceDashboard = () => {
                 label: 'Workflow',
                 render: (_, row) => {
                     const st = approvalWorkflow(row);
-                    const variant = st === 'Rejected' ? 'danger' : st === 'Awaiting Shore' ? 'warning' : st === 'Closed' ? 'success' : 'info';
+                    const variant = st === 'Rejected' ? 'danger' : st === VESSEL_WO_REQUEST_LABEL ? 'warning' : st === 'Closed' ? 'success' : 'info';
                     return <Badge variant={variant}>{st}</Badge>;
                 }
             },

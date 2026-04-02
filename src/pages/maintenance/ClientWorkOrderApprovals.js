@@ -7,6 +7,7 @@ import MenuDropdown from '../../components/MenuDropdown';
 import { Badge, Button, Loading, Modal, Table } from '../../components/common';
 
 const ClientWorkOrderApprovals = () => {
+    const VESSEL_WO_REQUEST_LABEL = 'Vessel WO Request';
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
@@ -51,10 +52,14 @@ const ClientWorkOrderApprovals = () => {
     const getWorkflowStatus = (row) => {
         const isCritical = row?.priority === 'Critical';
         const approval = row?.clientApproval?.status || (isCritical ? 'Pending' : 'Not Required');
-        if (approval === 'Pending') return 'Awaiting Shore';
+        if (row?.status === 'Awaiting Shore Approval' && approval === 'Pending') {
+            return isCritical ? 'Awaiting Shore Approval' : 'Reviewed';
+        }
+        if (row?.status === 'Pending Master Review') return 'Pending Master Review';
+        if (approval === 'Pending') return VESSEL_WO_REQUEST_LABEL;
         if (approval === 'Approved') return row?.status === 'Completed' ? 'Closed' : 'Approved';
         if (approval === 'Rejected') return 'Rejected by Client';
-        if (isCritical && approval !== 'Approved') return 'Awaiting Shore';
+        if (isCritical && approval !== 'Approved') return VESSEL_WO_REQUEST_LABEL;
         if (row?.status === 'In Progress') return 'In Progress';
         if (row?.status === 'Completed') return 'Closed';
         return 'Draft';
@@ -102,7 +107,7 @@ const ClientWorkOrderApprovals = () => {
                     ? 'success'
                     : status === 'Rejected by Client'
                         ? 'danger'
-                        : status === 'Awaiting Shore'
+                        : status === VESSEL_WO_REQUEST_LABEL
                             ? 'warning'
                             : 'info';
                 return <Badge variant={variant}>{status}</Badge>;
@@ -230,7 +235,7 @@ const ClientWorkOrderApprovals = () => {
                                             <div className="mt-1">
                                                 <Badge
                                                     size="sm"
-                                                    variant={getWorkflowStatus(selected) === 'Rejected by Client' ? 'danger' : (getWorkflowStatus(selected) === 'Awaiting Shore' ? 'warning' : 'success')}
+                                                    variant={getWorkflowStatus(selected) === 'Rejected by Client' ? 'danger' : (getWorkflowStatus(selected) === VESSEL_WO_REQUEST_LABEL ? 'warning' : 'success')}
                                                 >
                                                     {getWorkflowStatus(selected)}
                                                 </Badge>
