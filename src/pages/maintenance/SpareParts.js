@@ -8,9 +8,50 @@ import {
     Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart, 
     ShoppingCart, Download, Activity, HardDrive, Anchor, ChevronDown, Clock
 } from 'lucide-react';
-import { Button, Modal, Input } from '../../components/common';
+import Modal from '../../components/common/Modal';
+import Input from '../../components/common/Input';
 import '../vessel/DailyCrewList.css'; 
 import './SparePartsAnimations.css';
+
+const SFI_SYSTEMS = [
+    { code: '301', name: 'Hatch Covers', defaultCriticality: 'Essential' },
+    { code: '331', name: 'Deck Cranes', defaultCriticality: 'Essential' },
+    { code: '351', name: 'Cargo Pumps', defaultCriticality: 'Critical' },
+    { code: '401', name: 'Steering Gear', defaultCriticality: 'Critical' },
+    { code: '404', name: 'Thrusters', defaultCriticality: 'Critical' },
+    { code: '411', name: 'Radar & Navigation', defaultCriticality: 'Critical' },
+    { code: '421', name: 'GMDSS', defaultCriticality: 'Critical' },
+    { code: '431', name: 'Anchors & Chains', defaultCriticality: 'Essential' },
+    { code: '432', name: 'Windlass & Mooring', defaultCriticality: 'Essential' },
+    { code: '501', name: 'Lifesaving', defaultCriticality: 'Critical' },
+    { code: '571', name: 'HVAC', defaultCriticality: 'Essential' },
+    { code: '581', name: 'Sanitary', defaultCriticality: 'Essential' },
+    { code: '601', name: 'Main Engine', defaultCriticality: 'Critical' },
+    { code: '631', name: 'Fixed Propeller', defaultCriticality: 'Critical' },
+    { code: '634', name: 'CPP', defaultCriticality: 'Critical' },
+    { code: '641', name: 'Boilers', defaultCriticality: 'Essential' },
+    { code: '651', name: 'Generators', defaultCriticality: 'Critical' },
+    { code: '701', name: 'Fuel Oil', defaultCriticality: 'Essential' },
+    { code: '711', name: 'Lube Oil', defaultCriticality: 'Essential' },
+    { code: '721', name: 'Cooling', defaultCriticality: 'Essential' },
+    { code: '731', name: 'Starting Air', defaultCriticality: 'Essential' },
+    { code: '761', name: 'Fresh Water Generator', defaultCriticality: 'Essential' },
+    { code: '791', name: 'Automation', defaultCriticality: 'Essential' },
+    { code: '801', name: 'Ballast & Bilge', defaultCriticality: 'Critical' },
+    { code: '811', name: 'Fire Detection', defaultCriticality: 'Critical' },
+    { code: '866', name: 'Batteries & Chargers', defaultCriticality: 'Critical' },
+    { code: '871', name: 'Switchboards', defaultCriticality: 'Critical' }
+];
+
+const VESSEL_TYPES = [
+    'ALL VESSELS',
+    'OIL TANKER',
+    'LNG/LPG CARRIER',
+    'BULK CARRIER',
+    'CONTAINER VESSEL',
+    'PASSENGER/CRUISE',
+    'OFFSHORE VESSEL'
+];
 
 const SpareParts = () => {
     const { user, userType } = useAuth();
@@ -28,14 +69,19 @@ const SpareParts = () => {
     // Filtering & Form
     const [searchQuery, setSearchQuery] = useState('');
     const [filterCategory, setFilterCategory] = useState('all'); // all, Critical, Essential, Routine, low, out
+    const [activeSfi, setActiveSfi] = useState('');
+    const [sfiSidebarOpen, setSfiSidebarOpen] = useState(false);
+    const [sideSearch, setSideSearch] = useState('');
+    const [vesselFilter, setVesselFilter] = useState('');
+    const [sortConfig, setSortConfig] = useState({ key: '', direction: 'asc' });
     const [isEditing, setIsEditing] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
 
     const [formData, setFormData] = useState({
-        name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'pcs',
+        name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'Pcs',
         minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '', 
         location: '', equipment: '', sfiDescription: '', remarks: '',
-        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: ''
+        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
     });
 
     const [sentNotifications, setSentNotifications] = useState([]);
@@ -86,6 +132,7 @@ const SpareParts = () => {
                 ...item,
                 sfi: item.sfi || 'UNK',
                 criticality: item.criticality || 'Routine',
+                vesselType: item.vesselType || 'ALL VESSELS',
                 leadTimeDays: item.leadTimeDays || 14,
                 leadTimeDisplay: item.leadTimeDisplay || '2-4 wks',
                 reorderQty: item.reorderQty || 5,
@@ -154,7 +201,7 @@ const SpareParts = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const finalSfi = [formData.sfiGroup, formData.sfiSystem, formData.sfiComponent].filter(Boolean).join('.');
+            const finalSfi = (formData.sfi || '').trim() || [formData.sfiGroup, formData.sfiSystem, formData.sfiComponent].filter(Boolean).join('.');
             const payload = { ...formData, sfi: finalSfi };
             delete payload.sfiGroup;
             delete payload.sfiSystem;
@@ -179,7 +226,8 @@ const SpareParts = () => {
             setModalOpen(false);
             loadSpareParts();
         } catch (error) {
-            toast.error('Failed to save part');
+            const backendMsg = error?.response?.data?.message || error?.response?.data?.errorCode;
+            toast.error(backendMsg ? `Failed to save part: ${backendMsg}` : 'Failed to save part');
         }
     };
 
@@ -333,6 +381,12 @@ const SpareParts = () => {
                 p.sfi?.toLowerCase().includes(lowerQuery)
             );
         }
+        if (activeSfi) {
+            filtered = filtered.filter(p => (p.sfi || '').startsWith(activeSfi));
+        }
+        if (vesselFilter) {
+            filtered = filtered.filter(p => (p.vesselType || 'ALL VESSELS') === vesselFilter);
+        }
         if (filterCategory !== 'all') {
             if (['Critical', 'Essential', 'Routine'].includes(filterCategory)) {
                 filtered = filtered.filter(p => p.criticality === filterCategory);
@@ -342,19 +396,26 @@ const SpareParts = () => {
                 filtered = filtered.filter(p => p.alertStatus === 'out');
             }
         }
+        if (sortConfig.key) {
+            const { key, direction } = sortConfig;
+            filtered.sort((a, b) => {
+                const av = key === 'onBoardQty' ? Number(a[key] || 0) : (a[key] || '').toString().toLowerCase();
+                const bv = key === 'onBoardQty' ? Number(b[key] || 0) : (b[key] || '').toString().toLowerCase();
+                if (av < bv) return direction === 'asc' ? -1 : 1;
+                if (av > bv) return direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
         return filtered;
-    }, [computedParts, searchQuery, filterCategory]);
+    }, [computedParts, searchQuery, filterCategory, activeSfi, vesselFilter, sortConfig]);
 
     const openEditModal = (part) => {
-        const sfiParts = (part.sfi || '').split('.');
         setFormData({
             name: part.name || '',
             partNumber: part.partNumber || '',
-            sfiGroup: sfiParts[0] || '',
-            sfiSystem: sfiParts[1] || '',
-            sfiComponent: sfiParts[2] || '',
+            sfi: part.sfi || '',
             criticality: part.criticality || 'Routine',
-            unit: part.unit || 'pcs',
+            unit: part.unit || 'Pcs',
             minStock: part.minStock || 5,
             onBoardQty: part.onBoardQty || 0,
             leadTimeDays: part.leadTimeDays || 14,
@@ -366,7 +427,8 @@ const SpareParts = () => {
             remarks: part.remarks || '',
             reorderQty: part.reorderQty || 5,
             unitPriceUSD: part.unitPriceUSD || 0,
-            lastOrderedDate: part.lastOrderedDate ? new Date(part.lastOrderedDate).toISOString().split('T')[0] : ''
+            lastOrderedDate: part.lastOrderedDate ? new Date(part.lastOrderedDate).toISOString().split('T')[0] : '',
+            vesselType: part.vesselType || 'ALL VESSELS'
         });
         setSelectedId(part._id);
         setIsEditing(true);
@@ -375,10 +437,10 @@ const SpareParts = () => {
 
     const openAddModal = () => {
         setFormData({
-            name: '', partNumber: '', sfiGroup: '', sfiSystem: '', sfiComponent: '', criticality: 'Routine', unit: 'pcs',
+            name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'Pcs',
             minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '', 
             location: '', equipment: '', sfiDescription: '', remarks: '',
-            reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: ''
+            reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
         });
         setIsEditing(false);
         setModalOpen(true);
@@ -389,6 +451,36 @@ const SpareParts = () => {
         if (status === 'Critical' || status === 'OUT') return 'text-[#DC2626] bg-[#DC2626]/10 border-[#DC2626]/20';
         if (status === 'Essential' || status === 'LOW') return 'text-[#D97706] bg-[#D97706]/10 border-[#D97706]/20';
         return 'text-[#16A34A] bg-[#16A34A]/10 border-[#16A34A]/20';
+    };
+
+    const sfiSidebarStats = useMemo(() => {
+        const initial = {};
+        SFI_SYSTEMS.forEach(({ code, name }) => {
+            initial[code] = { name, total: 0, critical: 0, essential: 0, routine: 0 };
+        });
+        computedParts.forEach((p) => {
+            const code = (p.sfi || '').split('.')[0];
+            if (!initial[code]) {
+                initial[code] = { name: 'Other', total: 0, critical: 0, essential: 0, routine: 0 };
+            }
+            initial[code].total += 1;
+            if (p.criticality === 'Critical') initial[code].critical += 1;
+            if (p.criticality === 'Essential') initial[code].essential += 1;
+            if (p.criticality === 'Routine') initial[code].routine += 1;
+        });
+        return Object.entries(initial)
+            .filter(([, v]) => v.total > 0)
+            .map(([code, v]) => ({ code, ...v }))
+            .sort((a, b) => a.code.localeCompare(b.code));
+    }, [computedParts]);
+
+    const handleSort = (key) => {
+        setSortConfig((prev) => {
+            if (prev.key === key) {
+                return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
+            }
+            return { key, direction: 'asc' };
+        });
     };
 
     const renderAlertBanners = () => {
@@ -459,7 +551,40 @@ const SpareParts = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <button className="h-10 px-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors" onClick={() => toast.success("Exported CSV")}>
+                    <button
+                        onClick={() => setSfiSidebarOpen((prev) => !prev)}
+                        className="h-10 px-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors"
+                        title="Toggle SFI Sidebar"
+                    >
+                        <Filter className="h-4 w-4" />
+                        SFI Sidebar
+                    </button>
+                    <button className="h-10 px-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors" onClick={() => {
+                        const headers = ['SFI', 'Part Name', 'Part Number', 'Criticality', 'On Board', 'Min Stock', 'Unit', 'Lead Time', 'Supplier', 'Location', 'Vessel Type'];
+                        const rows = filteredParts.map((p) => [
+                            p.sfi || '',
+                            p.name || '',
+                            p.partNumber || '',
+                            p.criticality || '',
+                            p.onBoardQty ?? '',
+                            p.minStock ?? '',
+                            p.unit || '',
+                            p.leadTimeDisplay || '',
+                            p.supplier || '',
+                            p.location || '',
+                            p.vesselType || ''
+                        ]);
+                        const csv = [headers, ...rows]
+                            .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                            .join('\n');
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = 'spare-parts-inventory.csv';
+                        link.click();
+                        URL.revokeObjectURL(link.href);
+                        toast.success('CSV exported');
+                    }}>
                         <Download className="h-4 w-4" /> Export
                     </button>
                     <div className="relative">
@@ -483,7 +608,14 @@ const SpareParts = () => {
                     </div>
                     <div className="flex border-b border-slate-100 bg-white">
                         {['alerts', 'sent', 'orders'].map(tab => (
-                            <button key={tab} onClick={() => setNpTab(tab)} className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors ${npTab === tab ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>{tab}</button>
+                            <button
+                                key={tab}
+                                className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-default ${npTab === tab ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                                title="Tabs are view-only"
+                                onClick={(e) => e.preventDefault()}
+                            >
+                                {tab}
+                            </button>
                         ))}
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
@@ -500,9 +632,9 @@ const SpareParts = () => {
                                         <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                                             <div className="text-xs font-medium text-slate-600">Stock: <span className={part.onBoardQty===0?'text-rose-600':'text-amber-600'}>{part.onBoardQty}</span> / {part.minStock}</div>
                                             <button 
-                                                disabled={!canModify || part.pendingOrder}
-                                                onClick={() => handleOrderPart(part._id)}
-                                                className="px-3 py-1.5 bg-indigo-50 text-indigo-600 text-[10px] font-bold uppercase rounded-lg hover:bg-indigo-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                disabled
+                                                className="px-3 py-1.5 bg-indigo-50 text-indigo-600 text-[10px] font-bold uppercase rounded-lg opacity-60 cursor-not-allowed"
+                                                title="Read-only in notification panel"
                                             >
                                                 {part.pendingOrder ? 'Ordered' : 'Order Now'}
                                             </button>
@@ -545,9 +677,9 @@ const SpareParts = () => {
                                         <div className="mt-4 flex items-center justify-between gap-3">
                                             <div className="text-[11px] font-bold text-slate-700">Req: {part.reorderQty || 5} {part.unit}</div>
                                             <button 
-                                                disabled={!canModify}
-                                                onClick={() => handleReceivePart(part._id, part.reorderQty || 1)}
-                                                className="px-4 py-2 bg-emerald-600 text-white text-[10px] font-black rounded-xl hover:bg-emerald-700 transition-colors uppercase tracking-widest disabled:opacity-50 shadow-sm"
+                                                disabled
+                                                className="px-4 py-2 bg-emerald-600 text-white text-[10px] font-black rounded-xl uppercase tracking-widest opacity-60 cursor-not-allowed shadow-sm"
+                                                title="Read-only in notification panel"
                                             >
                                                 Confirm Receipt
                                             </button>
@@ -571,9 +703,9 @@ const SpareParts = () => {
                             onChange={(e) => setCustomShoreNote(e.target.value)}
                         ></textarea>
                         <button 
-                            disabled={!canModify || lowOrOutParts.length === 0}
-                            className={`w-full mt-2 py-3 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20 disabled:opacity-50 disabled:cursor-not-allowed`} 
-                            onClick={() => handleNotifyShore(lowOrOutParts)}
+                            disabled
+                            className="w-full mt-2 py-3 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl opacity-60 cursor-not-allowed shadow-lg shadow-slate-900/20" 
+                            title="Read-only in notification panel"
                         >
                             Transmit to Office
                         </button>
@@ -587,35 +719,78 @@ const SpareParts = () => {
 
             {renderAlertBanners()}
 
-            {/* Stat Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory('all')}>
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-indigo-100 transition-colors"></div>
-                    <div className="relative z-10 flex flex-col h-full justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">Total Inventory</span>
-                        <div className="flex items-end justify-between">
-                            <span className="text-3xl font-black text-slate-900 leading-none">{stats.total}</span>
-                            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><HardDrive className="h-4 w-4" /></div>
+            <div className="flex gap-4 flex-1 min-h-0">
+                <aside className={`${sfiSidebarOpen ? 'hidden md:flex' : 'hidden'} w-72 flex-col bg-[#1A2E52] text-white rounded-3xl border border-[#1A2E52]/80 shadow-lg overflow-hidden`}>
+                    <div className="p-3 border-b border-white/10">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                            <input
+                                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white/10 border border-white/10 text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-400"
+                                placeholder="Filter SFI systems..."
+                                value={sideSearch}
+                                onChange={(e) => setSideSearch(e.target.value)}
+                            />
                         </div>
                     </div>
-                </div>
-                {[
-                    { label: 'Critical Spares', val: stats.critical, icon: <AlertTriangle className="h-4 w-4" />, color: 'rose', filter: 'Critical' },
-                    { label: 'Essential Spares', val: stats.essential, icon: <Target className="h-4 w-4" />, color: 'amber', filter: 'Essential' },
-                    { label: 'Routine Maint.', val: stats.routine, icon: <CheckCircle className="h-4 w-4" />, color: 'emerald', filter: 'Routine' }
-                ].map(stat => (
-                    <div key={stat.label} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory(stat.filter)}>
-                        <div className={`absolute top-0 right-0 w-24 h-24 bg-${stat.color}-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-${stat.color}-100 transition-colors`}></div>
-                        <div className="relative z-10 flex flex-col h-full justify-between">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">{stat.label}</span>
-                            <div className="flex items-end justify-between">
-                                <span className="text-3xl font-black text-slate-900 leading-none">{stat.val}</span>
-                                <div className={`p-2 bg-${stat.color}-50 text-${stat.color}-600 rounded-lg`}>{stat.icon}</div>
+                    <div className="px-4 pt-3 pb-1 text-[10px] font-black tracking-[0.15em] uppercase text-white/40">
+                        SFI Systems
+                    </div>
+                    <div className="flex-1 overflow-auto px-2 pb-2">
+                        {sfiSidebarStats
+                            .filter((s) => `${s.code} ${s.name}`.toLowerCase().includes(sideSearch.toLowerCase()))
+                            .map((s) => (
+                                <button
+                                    key={s.code}
+                                    onClick={() => setActiveSfi((prev) => (prev === s.code ? '' : s.code))}
+                                    className={`w-full text-left px-3 py-2 mb-1 rounded-xl transition-colors border ${
+                                        activeSfi === s.code
+                                            ? 'bg-cyan-500/20 border-cyan-400/60 text-white'
+                                            : 'bg-transparent border-transparent text-white/70 hover:bg-white/10 hover:text-white'
+                                    }`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-mono text-[11px] text-cyan-300">{s.code}</span>
+                                        <span className="text-[10px] font-bold">{s.total}</span>
+                                    </div>
+                                    <div className="text-[11px] mt-0.5 truncate">{s.name}</div>
+                                </button>
+                            ))}
+                    </div>
+                </aside>
+
+                <div className="flex-1 min-w-0 flex flex-col">
+                    {/* Stat Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory('all')}>
+                            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-indigo-100 transition-colors"></div>
+                            <div className="relative z-10 flex flex-col h-full justify-between">
+                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">Total Inventory</span>
+                                <div className="flex items-end justify-between">
+                                    <span className="text-3xl font-black text-slate-900 leading-none">{stats.total}</span>
+                                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><HardDrive className="h-4 w-4" /></div>
+                                </div>
                             </div>
                         </div>
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
+                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">SFI Systems</span>
+                            <div className="mt-3 text-3xl font-black text-slate-900">{sfiSidebarStats.length}</div>
+                        </div>
+                        {[
+                            { label: 'Critical Spares', val: stats.critical, icon: <AlertTriangle className="h-4 w-4" />, colorClass: 'text-rose-600 bg-rose-50', filter: 'Critical' },
+                            { label: 'Essential Spares', val: stats.essential, icon: <Target className="h-4 w-4" />, colorClass: 'text-amber-600 bg-amber-50', filter: 'Essential' },
+                            { label: 'Routine Maint.', val: stats.routine, icon: <CheckCircle className="h-4 w-4" />, colorClass: 'text-emerald-600 bg-emerald-50', filter: 'Routine' }
+                        ].map(stat => (
+                            <div key={stat.label} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory(stat.filter)}>
+                                <div className="relative z-10 flex flex-col h-full justify-between">
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">{stat.label}</span>
+                                    <div className="flex items-end justify-between">
+                                        <span className="text-3xl font-black text-slate-900 leading-none">{stat.val}</span>
+                                        <div className={`p-2 rounded-lg ${stat.colorClass}`}>{stat.icon}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                ))}
-            </div>
 
             {/* Dynamic Views */}
             <div className="bg-white rounded-3xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex-1 flex flex-col relative z-10 overflow-hidden">
@@ -645,6 +820,32 @@ const SpareParts = () => {
                                         </button>
                                     ))}
                                 </div>
+                                <button
+                                    onClick={() => setSfiSidebarOpen((prev) => !prev)}
+                                    className="h-9 px-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap"
+                                >
+                                    <Filter className="h-3.5 w-3.5" />
+                                    {sfiSidebarOpen ? 'Hide SFI' : 'Show SFI'}
+                                </button>
+                                <select
+                                    value={activeSfi}
+                                    onChange={(e) => setActiveSfi(e.target.value)}
+                                    className="h-9 px-2 min-w-[170px] bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600"
+                                >
+                                    <option value="">All SFI Systems</option>
+                                    {sfiSidebarStats.map((s) => (
+                                        <option key={s.code} value={s.code}>{s.code} - {s.name}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={vesselFilter}
+                                    onChange={(e) => setVesselFilter(e.target.value)}
+                                    className="h-9 px-2 min-w-[170px] bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600"
+                                >
+                                    <option value="">All Vessel Types</option>
+                                    {VESSEL_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
+                                </select>
+                                <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap">{filteredParts.length} parts</span>
                                 <button 
                                     className={`h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center gap-2 flex-shrink-0 ${!canModify ? 'opacity-50 cursor-not-allowed' : ''}`} 
                                     disabled={!canModify}
@@ -660,10 +861,10 @@ const SpareParts = () => {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-white sticky top-0 z-20 shadow-sm shadow-slate-200/50">
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Part Identification</th>
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Code / No.</th>
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 text-center">Class</th>
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Stock Status</th>
+                                        <th onClick={() => handleSort('name')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Part Identification</th>
+                                        <th onClick={() => handleSort('sfi')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Code / No.</th>
+                                        <th onClick={() => handleSort('criticality')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 text-center">Class</th>
+                                        <th onClick={() => handleSort('onBoardQty')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Stock Status</th>
                                         <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 min-w-[200px]">Location & Supplier</th>
                                         <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 text-right">Actions</th>
                                     </tr>
@@ -871,6 +1072,8 @@ const SpareParts = () => {
                     </div>
                 )}
             </div>
+                </div>
+            </div>
 
             {/* Audit History Modal */}
             <Modal
@@ -996,39 +1199,30 @@ const SpareParts = () => {
                             
                             <div className="space-y-3">
                                 <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">SFI Target Code <span className="text-rose-500">*</span></label>
-                                <div className="flex items-center gap-3">
-                                    <div className="relative flex-1">
-                                        <select className="w-full px-5 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm appearance-none cursor-pointer" required value={formData.sfiGroup} onChange={e => setFormData({...formData, sfiGroup: e.target.value})}>
-                                            <option value="">Group...</option>
-                                            <option value="601">601 - Main Engine</option>
-                                            <option value="631">631 - Propeller System</option>
-                                            <option value="651">651 - Generator</option>
-                                            <option value="641">641 - Boilers</option>
-                                            <option value="701">701 - Fuel Oil System</option>
-                                            <option value="711">711 - Lube Oil System</option>
-                                            <option value="721">721 - Cooling System</option>
-                                            <option value="731">731 - Compressed Air</option>
-                                            <option value="761">761 - Fresh Water Gen</option>
-                                            <option value="791">791 - Automation / PMS</option>
-                                            <option value="401">401 - Steering Gear</option>
-                                            <option value="404">404 - Bow/Stern Thruster</option>
-                                            <option value="411">411 - Radar & Navigation</option>
-                                            <option value="421">421 - GMDSS</option>
-                                            <option value="501">501 - Lifesaving Eqpt</option>
-                                            <option value="811">811 - Fire Detection</option>
-                                            <option value="801">801 - Ballast & Bilge</option>
-                                            <option value="351">351 - Cargo Pumps</option>
-                                            <option value="301">301 - Hatch Covers</option>
-                                            <option value="331">331 - Deck Cranes</option>
-                                        </select>
-                                        <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                            <ChevronDown className="h-4 w-4 text-slate-400" />
-                                        </div>
+                                <div className="relative flex-1">
+                                    <select
+                                        className="w-full px-5 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm appearance-none cursor-pointer"
+                                        required
+                                        value={formData.sfi}
+                                        onChange={(e) => {
+                                            const nextSfi = e.target.value;
+                                            const sfiMeta = SFI_SYSTEMS.find((x) => x.code === nextSfi);
+                                            setFormData({
+                                                ...formData,
+                                                sfi: nextSfi,
+                                                sfiDescription: sfiMeta?.name || '',
+                                                criticality: sfiMeta?.defaultCriticality || formData.criticality
+                                            });
+                                        }}
+                                    >
+                                        <option value="">Select SFI System...</option>
+                                        {SFI_SYSTEMS.map((s) => (
+                                            <option key={s.code} value={s.code}>{s.code} - {s.name}</option>
+                                        ))}
+                                    </select>
+                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                        <ChevronDown className="h-4 w-4 text-slate-400" />
                                     </div>
-                                    <span className="text-slate-300 font-black">.</span>
-                                    <input className="w-24 px-2 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-center text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm" placeholder="Sys" maxLength="2" required value={formData.sfiSystem} onChange={e => setFormData({...formData, sfiSystem: e.target.value})} />
-                                    <span className="text-slate-300 font-black">.</span>
-                                    <input className="w-24 px-2 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-center text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm" placeholder="Cmp" maxLength="2" required value={formData.sfiComponent} onChange={e => setFormData({...formData, sfiComponent: e.target.value})} />
                                 </div>
                             </div>
 
@@ -1063,15 +1257,16 @@ const SpareParts = () => {
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 p-10 bg-white rounded-[32px] border border-slate-200 shadow-md">
-                            <Input label="On Board" type="number" required value={formData.onBoardQty} onChange={e => setFormData({...formData, onBoardQty: parseInt(e.target.value)})} />
-                            <Input label="Min Limit" type="number" required value={formData.minStock} onChange={e => setFormData({...formData, minStock: parseInt(e.target.value)})} />
-                            <Input label="Reorder Qty" type="number" value={formData.reorderQty} onChange={e => setFormData({...formData, reorderQty: parseInt(e.target.value)})} />
+                            <Input label="On Board" type="number" required value={formData.onBoardQty} onChange={e => setFormData({...formData, onBoardQty: Number(e.target.value || 0)})} />
+                            <Input label="Min Limit" type="number" required value={formData.minStock} onChange={e => setFormData({...formData, minStock: Number(e.target.value || 0)})} />
+                            <Input label="Reorder Qty" type="number" value={formData.reorderQty} onChange={e => setFormData({...formData, reorderQty: Number(e.target.value || 0)})} />
                             <div className="space-y-3">
                                 <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Unit Type</label>
                                 <div className="relative">
                                     <select className="w-full px-5 py-3.5 bg-slate-50/50 border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 transition-all shadow-sm appearance-none cursor-pointer" value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})}>
                                         <option value="Pcs">Pieces (Pcs)</option>
                                         <option value="Set">Set</option>
+                                        <option value="Mtr">Meter (Mtr)</option>
                                         <option value="Kg">Kilograms (Kg)</option>
                                         <option value="Ltr">Liters (Ltr)</option>
                                     </select>
@@ -1118,6 +1313,21 @@ const SpareParts = () => {
                                 value={formData.supplier} 
                                 onChange={e => setFormData({...formData, supplier: e.target.value})} 
                             />
+                            <div className="space-y-3">
+                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Vessel Type</label>
+                                <div className="relative">
+                                    <select
+                                        className="w-full px-5 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-600 transition-all shadow-sm appearance-none cursor-pointer"
+                                        value={formData.vesselType}
+                                        onChange={(e) => setFormData({ ...formData, vesselType: e.target.value })}
+                                    >
+                                        {VESSEL_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
+                                    </select>
+                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1134,8 +1344,8 @@ const SpareParts = () => {
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10 p-10 bg-slate-50/80 rounded-[32px] border border-slate-200 backdrop-blur-md">
-                            <Input label="Unit Price (USD)" type="number" icon={<span className="text-emerald-600 font-black">$</span>} value={formData.unitPriceUSD} onChange={e => setFormData({...formData, unitPriceUSD: parseInt(e.target.value)})} />
-                            <Input label="Lead Time (Days)" type="number" icon={<Activity className="h-4 w-4" />} required value={formData.leadTimeDays} onChange={e => setFormData({...formData, leadTimeDays: parseInt(e.target.value)})} />
+                            <Input label="Unit Price (USD)" type="number" icon={<span className="text-emerald-600 font-black">$</span>} value={formData.unitPriceUSD} onChange={e => setFormData({...formData, unitPriceUSD: Number(e.target.value || 0)})} />
+                            <Input label="Lead Time (Days)" type="number" icon={<Activity className="h-4 w-4" />} required value={formData.leadTimeDays} onChange={e => setFormData({...formData, leadTimeDays: Number(e.target.value || 0)})} />
                             <Input label="Lead Time Text" placeholder="e.g. 2-4 wks" value={formData.leadTimeDisplay} onChange={e => setFormData({...formData, leadTimeDisplay: e.target.value})} />
                             <Input label="Last Transaction Date" type="date" value={formData.lastOrderedDate} onChange={e => setFormData({...formData, lastOrderedDate: e.target.value})} />
                             
@@ -1159,11 +1369,11 @@ const SpareParts = () => {
 
                 {/* Tabs */}
                 <div className="flex border-b border-slate-200">
-                    <button onClick={() => setNpTab('alerts')} className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 ${npTab === 'alerts' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'alerts' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>
                         Alerts <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-rose-100 text-rose-600">{lowOrOutParts.length}</span>
                     </button>
-                    <button onClick={() => setNpTab('sent')} className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 ${npTab === 'sent' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>Sent</button>
-                    <button onClick={() => setNpTab('orders')} className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 ${npTab === 'orders' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'sent' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>Sent</button>
+                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'orders' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>
                         Orders <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-indigo-100 text-indigo-600">{parts.filter(p=>p.pendingOrder).length}</span>
                     </button>
                 </div>
