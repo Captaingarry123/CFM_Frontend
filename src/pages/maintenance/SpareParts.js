@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
@@ -6,12 +7,14 @@ import toast from 'react-hot-toast';
 import {
     Package, Target, AlertTriangle, CheckCircle, Bell, Search,
     Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart, 
-    ShoppingCart, Download, Activity, HardDrive, Anchor, ChevronDown, Clock
+    ShoppingCart, Download, Activity, HardDrive, Anchor, ChevronDown, Clock,
+    LayoutDashboard, ChevronRight
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import '../vessel/DailyCrewList.css'; 
 import './SparePartsAnimations.css';
+import './maintenance.css';
 
 const SFI_SYSTEMS = [
     { code: '301', name: 'Hatch Covers', defaultCriticality: 'Essential' },
@@ -93,7 +96,10 @@ const SpareParts = () => {
     const [activeHistoryPart, setActiveHistoryPart] = useState(null);
 
 
-    const vesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
+    const location = useLocation();
+    const queryParams = new URLSearchParams(location.search);
+    const vesselIdFromQuery = queryParams.get('vesselId');
+    const vesselId = vesselIdFromQuery || (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
 
     useEffect(() => {
         if (vesselId) {
@@ -339,6 +345,13 @@ const SpareParts = () => {
         return parts.map(p => ({ ...p, ...computeAlertStatus(p) }));
     }, [parts]);
 
+    const handleSfiClick = (sfiCode) => {
+        setSearchQuery(sfiCode);
+        setFilterCategory('all');
+        setCurrentView('inventory');
+        toast.success(`Showing parts for SFI: ${sfiCode}`);
+    };
+
     const stats = useMemo(() => {
         let critical = 0, essential = 0, routine = 0;
         let totalValue = 0;
@@ -352,20 +365,31 @@ const SpareParts = () => {
             // Value calculation
             totalValue += (p.onBoardQty * (p.unitPriceUSD || 0));
 
-            // SFI grouping
-            const group = p.sfi ? p.sfi.split('.')[0] : 'UNK';
-            if (!sfiGroups[group]) sfiGroups[group] = { count: 0, value: 0 };
-            sfiGroups[group].count += 1;
-            sfiGroups[group].value += (p.onBoardQty * (p.unitPriceUSD || 0));
+            // SFI grouping by the first 3 digits
+            const fullSfi = p.sfi || 'UNK';
+            const groupCode = fullSfi.split('.')[0];
+            
+            if (!sfiGroups[groupCode]) {
+                sfiGroups[groupCode] = { 
+                    code: groupCode,
+                    name: p.sfiDescription || p.equipment?.name || 'Uncategorized System',
+                    critical: 0, 
+                    essential: 0, 
+                    routine: 0, 
+                    total: 0,
+                    vesselType: p.vesselType || 'ALL'
+                };
+            }
+            
+            sfiGroups[groupCode].total += 1;
+            if (p.criticality === 'Critical') sfiGroups[groupCode].critical++;
+            else if (p.criticality === 'Essential') sfiGroups[groupCode].essential++;
+            else sfiGroups[groupCode].routine++;
         });
 
-        // Sort top 5 SFI groups by count for analytics mapping
-        const topSfi = Object.entries(sfiGroups)
-            .sort((a, b) => b[1].count - a[1].count)
-            .slice(0, 5)
-            .map(([grp, data]) => ({ grp, ...data }));
+        const sfiList = Object.values(sfiGroups).sort((a, b) => a.code.localeCompare(b.code));
 
-        return { total: computedParts.length, critical, essential, routine, totalValue, topSfi };
+        return { total: computedParts.length, critical, essential, routine, totalValue, sfiList };
     }, [computedParts]);
 
     const lowOrOutParts = useMemo(() => computedParts.filter(p => p.alertStatus === 'out' || p.alertStatus === 'low'), [computedParts]);
@@ -532,34 +556,34 @@ const SpareParts = () => {
     };
 
     const mainContent = (
-        <div className="w-full flex flex-col min-h-[calc(100vh-80px)] font-sans antialiased text-slate-800 px-2 lg:px-4">
+        <div className="maintenance-hub w-full flex flex-col min-h-[calc(100vh-80px)] font-sans antialiased text-slate-800 px-2 lg:px-4 space-y-6">
             {/* Topbar Reimagined */}
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 py-4">
                 <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-                        <Box className="h-7 w-7 text-indigo-600" /> Spare Parts Register
+                    <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                        <Box className="h-6 w-6 text-indigo-600" /> Spare Parts Register
                     </h1>
-                    <p className="text-[11px] font-bold text-slate-400 mt-0.5 flex items-center gap-2 uppercase tracking-wider">
-                        <Layers className="h-3.5 w-3.5 opacity-70" /> SFI Interactive System • Sea Hercules 
+                    <p className="text-[10px] font-bold text-slate-400 mt-0.5 flex items-center gap-1.5 uppercase tracking-wider">
+                        <Layers className="h-3 w-3 opacity-70" /> SFI Interactive System • Sea Hercules 
                     </p>
                 </div>
                 
-                <div className="flex items-center gap-4 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/60">
-                    <button onClick={() => setCurrentView('inventory')} className={`px-5 py-2 rounded-xl text-sm font-bold transition-all ${currentView==='inventory'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Inventory</button>
-                    <button onClick={() => setCurrentView('critical')} className={`px-5 py-2 rounded-xl text-sm font-bold transition-all ${currentView==='critical'?'bg-rose-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Critical Spares</button>
-                    <button onClick={() => setCurrentView('summary')} className={`px-5 py-2 rounded-xl text-sm font-bold transition-all ${currentView==='summary'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}><BarChart className="h-4 w-4 inline mr-1" />Summary</button>
+                <div className="flex items-center gap-3 bg-white p-1 rounded-2xl shadow-sm border border-slate-200/60">
+                    <button onClick={() => setCurrentView('inventory')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='inventory'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Inventory</button>
+                    <button onClick={() => setCurrentView('critical')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='critical'?'bg-rose-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Critical Spares</button>
+                    <button onClick={() => setCurrentView('summary')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='summary'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}><BarChart className="h-3.5 w-3.5 inline mr-1" />Summary</button>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                     <button
                         onClick={() => setSfiSidebarOpen((prev) => !prev)}
-                        className="h-10 px-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors"
+                        className="h-9 px-3.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold shadow-sm hover:bg-slate-50 transition-colors"
                         title="Toggle SFI Sidebar"
                     >
-                        <Filter className="h-4 w-4" />
+                        <Filter className="h-3.5 w-3.5" />
                         SFI Sidebar
                     </button>
-                    <button className="h-10 px-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors" onClick={() => {
+                    <button className="h-9 px-3.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold shadow-sm hover:bg-slate-50 transition-colors" onClick={() => {
                         const headers = ['SFI', 'Part Name', 'Part Number', 'Criticality', 'On Board', 'Min Stock', 'Unit', 'Lead Time', 'Supplier', 'Location', 'Vessel Type'];
                         const rows = filteredParts.map((p) => [
                             p.sfi || '',
@@ -574,21 +598,18 @@ const SpareParts = () => {
                             p.location || '',
                             p.vesselType || ''
                         ]);
-                        const csv = [headers, ...rows]
-                            .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-                            .join('\n');
-                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                        const link = document.createElement('a');
-                        link.href = URL.createObjectURL(blob);
-                        link.download = 'spare-parts-inventory.csv';
-                        link.click();
-                        URL.revokeObjectURL(link.href);
-                        toast.success('CSV exported');
+                        const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                        const blob = new Blob([csvContent], { type: 'text/csv' });
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `spare_parts_inventory_${new Date().toISOString().split('T')[0]}.csv`;
+                        a.click();
                     }}>
-                        <Download className="h-4 w-4" /> Export
+                        <Download className="h-3.5 w-3.5" /> Export
                     </button>
                     <div className="relative">
-                        <button className="h-10 w-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 transition-colors" onClick={() => setNotifyOpen(!notifyOpen)}>
+                        <button className="h-9 w-9 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 transition-colors" onClick={() => setNotifyOpen(!notifyOpen)}>
                             <Bell className="h-4 w-4" />
                             {lowOrOutParts.length > 0 && <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white border-2 border-white">{lowOrOutParts.length}</span>}
                         </button>
@@ -719,78 +740,80 @@ const SpareParts = () => {
 
             {renderAlertBanners()}
 
-            <div className="flex gap-4 flex-1 min-h-0">
-                <aside className={`${sfiSidebarOpen ? 'hidden md:flex' : 'hidden'} w-72 flex-col bg-[#1A2E52] text-white rounded-3xl border border-[#1A2E52]/80 shadow-lg overflow-hidden`}>
-                    <div className="p-3 border-b border-white/10">
+            <div className="flex gap-3 flex-1 min-h-0">
+                <aside className={`${sfiSidebarOpen ? 'hidden md:flex' : 'hidden'} w-64 flex-col bg-[#1A2E52] text-white rounded-[20px] border border-[#1A2E52]/80 shadow-lg overflow-hidden`}>
+                    <div className="p-2.5 border-b border-white/10">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/40" />
                             <input
-                                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white/10 border border-white/10 text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-400"
-                                placeholder="Filter SFI systems..."
+                                className="w-full pl-8 pr-3 py-1.5 text-[11px] rounded-lg bg-white/10 border border-white/10 text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-400"
+                                placeholder="Filter SFI..."
                                 value={sideSearch}
                                 onChange={(e) => setSideSearch(e.target.value)}
                             />
                         </div>
                     </div>
-                    <div className="px-4 pt-3 pb-1 text-[10px] font-black tracking-[0.15em] uppercase text-white/40">
+                    <div className="px-3 pt-3 pb-1 text-[9px] font-black tracking-[0.1em] uppercase text-white/40">
                         SFI Systems
                     </div>
-                    <div className="flex-1 overflow-auto px-2 pb-2">
+                    <div className="flex-1 overflow-auto px-1.5 pb-2">
                         {sfiSidebarStats
                             .filter((s) => `${s.code} ${s.name}`.toLowerCase().includes(sideSearch.toLowerCase()))
                             .map((s) => (
                                 <button
                                     key={s.code}
                                     onClick={() => setActiveSfi((prev) => (prev === s.code ? '' : s.code))}
-                                    className={`w-full text-left px-3 py-2 mb-1 rounded-xl transition-colors border ${
+                                    className={`w-full text-left px-2.5 py-1.5 mb-0.5 rounded-lg transition-colors border ${
                                         activeSfi === s.code
                                             ? 'bg-cyan-500/20 border-cyan-400/60 text-white'
                                             : 'bg-transparent border-transparent text-white/70 hover:bg-white/10 hover:text-white'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between">
-                                        <span className="font-mono text-[11px] text-cyan-300">{s.code}</span>
-                                        <span className="text-[10px] font-bold">{s.total}</span>
+                                        <span className="font-mono text-[10px] text-cyan-300">{s.code}</span>
+                                        <span className="text-[9px] font-bold">{s.total}</span>
                                     </div>
-                                    <div className="text-[11px] mt-0.5 truncate">{s.name}</div>
+                                    <div className="text-[10px] mt-0.5 truncate">{s.name}</div>
                                 </button>
                             ))}
                     </div>
                 </aside>
 
                 <div className="flex-1 min-w-0 flex flex-col">
-                    {/* Stat Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
-                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory('all')}>
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-indigo-100 transition-colors"></div>
-                            <div className="relative z-10 flex flex-col h-full justify-between">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">Total Inventory</span>
-                                <div className="flex items-end justify-between">
-                                    <span className="text-3xl font-black text-slate-900 leading-none">{stats.total}</span>
-                                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><HardDrive className="h-4 w-4" /></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">SFI Systems</span>
-                            <div className="mt-3 text-3xl font-black text-slate-900">{sfiSidebarStats.length}</div>
-                        </div>
-                        {[
-                            { label: 'Critical Spares', val: stats.critical, icon: <AlertTriangle className="h-4 w-4" />, colorClass: 'text-rose-600 bg-rose-50', filter: 'Critical' },
-                            { label: 'Essential Spares', val: stats.essential, icon: <Target className="h-4 w-4" />, colorClass: 'text-amber-600 bg-amber-50', filter: 'Essential' },
-                            { label: 'Routine Maint.', val: stats.routine, icon: <CheckCircle className="h-4 w-4" />, colorClass: 'text-emerald-600 bg-emerald-50', filter: 'Routine' }
-                        ].map(stat => (
-                            <div key={stat.label} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory(stat.filter)}>
+                    {/* Stat Cards - Only show in non-summary views */}
+                    {currentView !== 'summary' && (
+                        <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 mb-4 animate-in fade-in slide-in-from-top-4 duration-500">
+                            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory('all')}>
+                                <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-full blur-2xl -mr-6 -mt-6 group-hover:bg-indigo-100 transition-colors"></div>
                                 <div className="relative z-10 flex flex-col h-full justify-between">
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-3">{stat.label}</span>
+                                    <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-2">Total Inventory</span>
                                     <div className="flex items-end justify-between">
-                                        <span className="text-3xl font-black text-slate-900 leading-none">{stat.val}</span>
-                                        <div className={`p-2 rounded-lg ${stat.colorClass}`}>{stat.icon}</div>
+                                        <span className="text-2xl font-black text-slate-900 leading-none">{stats.total}</span>
+                                        <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><HardDrive className="h-3.5 w-3.5" /></div>
                                     </div>
                                 </div>
                             </div>
-                        ))}
-                    </div>
+                            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)]">
+                                <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">SFI Systems</span>
+                                <div className="mt-2 text-2xl font-black text-slate-900">{sfiSidebarStats.length}</div>
+                            </div>
+                            {[
+                                { label: 'Critical Spares', val: stats.critical, icon: <AlertTriangle className="h-3.5 w-3.5" />, colorClass: 'text-rose-600 bg-rose-50', filter: 'Critical' },
+                                { label: 'Essential Spares', val: stats.essential, icon: <Target className="h-3.5 w-3.5" />, colorClass: 'text-amber-600 bg-amber-50', filter: 'Essential' },
+                                { label: 'Routine Maint.', val: stats.routine, icon: <CheckCircle className="h-3.5 w-3.5" />, colorClass: 'text-emerald-600 bg-emerald-50', filter: 'Routine' }
+                            ].map(stat => (
+                                <div key={stat.label} className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory(stat.filter)}>
+                                    <div className="relative z-10 flex flex-col h-full justify-between">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-2">{stat.label}</span>
+                                        <div className="flex items-end justify-between">
+                                            <span className="text-2xl font-black text-slate-900 leading-none">{stat.val}</span>
+                                            <div className={`p-1.5 rounded-lg ${stat.colorClass}`}>{stat.icon}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
             {/* Dynamic Views */}
             <div className="bg-white rounded-3xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex-1 flex flex-col relative z-10 overflow-hidden">
@@ -798,12 +821,12 @@ const SpareParts = () => {
                 {/* View: Inventory */}
                 {currentView === 'inventory' && (
                     <div className="flex flex-col h-full">
-                        <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-50/50">
+                        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-3 bg-slate-50/50">
                             <div className="relative w-full md:max-w-md">
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
                                 <input 
-                                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
-                                    placeholder="Search by part name, part no, or SFI code..."
+                                    className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
+                                    placeholder="Search inventory..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                 />
@@ -973,12 +996,12 @@ const SpareParts = () => {
 
                 {/* View: Critical */}
                 {currentView === 'critical' && (
-                    <div className="p-6 h-full flex flex-col">
-                        <div className="mb-6 p-6 rounded-3xl bg-rose-50 border border-rose-100 flex items-start gap-4">
-                            <div className="p-3 bg-white rounded-xl shadow-sm text-rose-500"><AlertTriangle className="h-6 w-6"/></div>
+                    <div className="p-4 h-full flex flex-col">
+                        <div className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-100 flex items-start gap-3">
+                            <div className="p-2 bg-white rounded-xl shadow-sm text-rose-500"><AlertTriangle className="h-5 w-5"/></div>
                             <div>
-                                <h2 className="text-lg font-extrabold text-rose-900 tracking-tight">Critical Mandatory Spares</h2>
-                                <p className="text-sm font-medium text-rose-700/80 mt-1 max-w-2xl">These parts are strictly required by classification societies. Immediate action must be taken to notify the shore office if any falls below the minimum required quantity.</p>
+                                <h2 className="text-base font-black text-rose-900 tracking-tight">Critical Mandatory Spares</h2>
+                                <p className="text-xs font-bold text-rose-700/80 mt-0.5 max-w-2xl">These parts are strictly required by classification societies. Immediate action must be taken if any fall below minimum.</p>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 overflow-y-auto">
@@ -1006,68 +1029,89 @@ const SpareParts = () => {
                     </div>
                 )}
 
-                {/* View: Summary */}
+                {/* View: Summary Dashboard (Premium Image Match) */}
                 {currentView === 'summary' && (
-                    <div className="p-4 h-full flex flex-col gap-4 bg-slate-50/20 overflow-y-auto">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            
-                            {/* Inventory Value Card */}
-                            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group hover:border-indigo-200 transition-all">
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-indigo-100 transition-colors"></div>
-                                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Total Inventory Valuation</h3>
-                                <div className="text-3xl font-black text-slate-900 overflow-hidden text-ellipsis">${stats.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                                <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">Capital locked on board</p>
+                    <div className="p-6 h-full flex flex-col gap-8 bg-slate-50/20 overflow-y-auto animate-in fade-in duration-500">
+                        {/* Top Summary Metrics */}
+                        <div className="summary-metrics-grid">
+                            <div className="metric-card total">
+                                <span className="metric-label">Total Parts</span>
+                                <span className="metric-value">{stats.total}</span>
+                                <span className="metric-subtext">Across {stats.sfiList.length} SFI systems</span>
                             </div>
-
-                            {/* Alert Distribution */}
-                            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group hover:border-amber-200 transition-all">
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-amber-50 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-amber-100 transition-colors"></div>
-                                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Compliance Overview</h3>
-                                <div className="flex items-center gap-3 mt-1">
-                                    <div className="flex-1">
-                                        <div className="flex justify-between text-[10px] mb-1 font-black text-slate-500"><span>HEALTHY</span> <span className="text-emerald-500">{stats.total - lowOrOutParts.length}</span></div>
-                                        <div className="w-full h-1.5 bg-slate-100 rounded-full"><div className="h-full bg-emerald-500 rounded-full transition-all" style={{width: `${((stats.total-lowOrOutParts.length)/Math.max(stats.total,1))*100}%`}}></div></div>
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex justify-between text-[10px] mb-1 font-black text-slate-500"><span>ALERTS</span> <span className="text-amber-500">{lowOrOutParts.filter(p=>p.priority!=='URGENT').length}</span></div>
-                                        <div className="w-full h-1.5 bg-slate-100 rounded-full"><div className="h-full bg-amber-400 rounded-full transition-all" style={{width: `${(lowOrOutParts.filter(p=>p.priority!=='URGENT').length/Math.max(stats.total,1))*100}%`}}></div></div>
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex justify-between text-[10px] mb-1 font-black text-slate-500"><span>URGENT</span> <span className="text-rose-500">{lowOrOutParts.filter(p=>p.priority==='URGENT').length}</span></div>
-                                        <div className="w-full h-1.5 bg-slate-100 rounded-full"><div className="h-full bg-rose-500 rounded-full transition-all" style={{width: `${(lowOrOutParts.filter(p=>p.priority==='URGENT').length/Math.max(stats.total,1))*100}%`}}></div></div>
-                                    </div>
-                                </div>
+                            <div className="metric-card critical">
+                                <span className="metric-label">Critical</span>
+                                <span className="metric-value">{stats.critical}</span>
+                                <span className="metric-subtext">Class / ISM mandatory</span>
+                            </div>
+                            <div className="metric-card essential">
+                                <span className="metric-label">Essential</span>
+                                <span className="metric-value">{stats.essential}</span>
+                                <span className="metric-subtext">Major system parts</span>
+                            </div>
+                            <div className="metric-card routine">
+                                <span className="metric-label">Routine</span>
+                                <span className="metric-value">{stats.routine}</span>
+                                <span className="metric-subtext">Maintenance items</span>
+                            </div>
+                            <div className="metric-card systems">
+                                <span className="metric-label">SFI Systems</span>
+                                <span className="metric-value">{stats.sfiList.length}</span>
+                                <span className="metric-subtext">View dashboard →</span>
                             </div>
                         </div>
 
-                        {/* Top SFI Systems */}
-                        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative">
-                            <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest mb-6 opacity-60">SFI Classification Insights</h3>
-                            <div className="space-y-4">
-                                {stats.topSfi.map(sfi => (
-                                    <div key={sfi.grp} className="flex items-center gap-4">
-                                        <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xs font-black text-slate-700 font-mono tracking-tighter">
-                                            {sfi.grp}
+                        {/* SFI Cards Grid */}
+                        <div className="sfi-summary-grid">
+                            {stats.sfiList.map(sfi => (
+                                <div key={sfi.code} className="sfi-card" onClick={() => handleSfiClick(sfi.code)}>
+                                    <div className="sfi-card-header">
+                                        <div className="sfi-badge">SFI {sfi.code}</div>
+                                        <div className="vessel-tag">{sfi.vesselType}</div>
+                                    </div>
+                                    <h3 className="sfi-card-title">{sfi.name}</h3>
+                                    <p className="sfi-card-desc">{sfi.name.toUpperCase()} SYSTEM GROUP</p>
+                                    
+                                    <div className="sfi-progress-labels">
+                                        <span className="progress-label critical">Critical</span>
+                                        <span className="progress-label essential text-center">Essential</span>
+                                        <span className="progress-label routine text-right">Routine</span>
+                                    </div>
+
+                                    <div className="sfi-progress-container">
+                                        <div className="progress-segment critical" style={{ width: `${(sfi.critical / sfi.total) * 100}%` }}></div>
+                                        <div className="progress-segment essential" style={{ width: `${(sfi.essential / sfi.total) * 100}%` }}></div>
+                                        <div className="progress-segment routine" style={{ width: `${(sfi.routine / sfi.total) * 100}%` }}></div>
+                                    </div>
+
+                                    <div className="sfi-stats-row">
+                                        <div className="sfi-stat-box">
+                                            <span className="stat-value critical">{sfi.critical}</span>
+                                            <span className="stat-label">CRIT</span>
                                         </div>
-                                        <div className="flex-1">
-                                            <div className="flex justify-between items-end mb-1">
-                                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-tight">Main Group {sfi.grp}</span>
-                                                <span className="text-[10px] font-bold text-slate-400">{sfi.count} units</span>
-                                            </div>
-                                            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                <div className="h-full bg-indigo-500 rounded-full" style={{width: `${(sfi.count / Math.max(stats.total, 1)) * 100}%`}}></div>
-                                            </div>
+                                        <div className="sfi-stat-box">
+                                            <span className="stat-value">{sfi.essential}</span>
+                                            <span className="stat-label">ESS</span>
                                         </div>
-                                        <div className="w-20 text-right">
-                                            <div className="text-xs font-black text-slate-900">${sfi.value.toLocaleString(undefined, { maximumFractionDigits:0 })}</div>
-                                            <div className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Value</div>
+                                        <div className="sfi-stat-box">
+                                            <span className="stat-value">{sfi.routine}</span>
+                                            <span className="stat-label">RTN</span>
+                                        </div>
+                                        <div className="sfi-stat-box total">
+                                            <span className="stat-value">{sfi.total}</span>
+                                            <span className="stat-label">TOTAL</span>
                                         </div>
                                     </div>
-                                ))}
-                                {stats.topSfi.length === 0 && (
-                                    <div className="text-center py-6 text-slate-400 font-bold text-[11px] uppercase tracking-wider">No SFI insights available</div>
-                                )}
-                            </div>
+                                </div>
+                            ))}
+
+                            {stats.sfiList.length === 0 && (
+                                <div className="col-span-full py-20 bg-white rounded-[32px] border border-dashed border-slate-200 flex flex-col items-center justify-center">
+                                    <Box className="h-12 w-12 text-slate-200 mb-4" />
+                                    <h3 className="text-base font-black text-slate-400 uppercase tracking-widest">No Systems Registered</h3>
+                                    <p className="text-xs font-bold text-slate-300 mt-1 uppercase">SFI Classification data will appear here</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

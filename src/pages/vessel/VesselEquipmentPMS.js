@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
   Bell,
+  Briefcase,
   Calendar,
   Camera,
   Eye,
@@ -623,6 +625,7 @@ const SERVICE_TYPES = [
 
 export default function VesselEquipmentPMS() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const vesselRaw = user?.vessel;
   const vesselId = !vesselRaw
     ? ''
@@ -1962,6 +1965,18 @@ export default function VesselEquipmentPMS() {
           className={`top-right${interactionLocked || topbarActionsLocked ? ' vepms-interaction-locked' : ''}`}
           {...(interactionLocked ? lockShell : topbarLockShell)}
         >
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => {
+              if (topbarActionsLocked) return;
+              navigate(`/vessel/pms/job-management${curCode ? `?sfi=${curCode}` : ''}`);
+            }}
+            title="Manage Maintenance Jobs"
+          >
+            <Briefcase size={15} strokeWidth={2.25} className="tb-btn-icon" aria-hidden />
+            Job Management
+          </button>
           <button
             type="button"
             className="tb-btn"

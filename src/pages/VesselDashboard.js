@@ -27,6 +27,7 @@ import SpareParts from './maintenance/SpareParts';
 import ComplianceTracker from './maintenance/ComplianceTracker';
 
 const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
+const JobManagement = lazy(() => import('./vessel/JobManagement'));
 
 const VesselDashboard = () => {
   const { user, logout } = useAuth();
@@ -181,6 +182,20 @@ const VesselDashboard = () => {
                     <VesselEquipmentPMS />
                   </Suspense>
                 </div>
+              }
+            />
+            <Route
+              path="pms/job-management"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
+                      Loading Job Management Module…
+                    </div>
+                  }
+                >
+                  <JobManagement />
+                </Suspense>
               }
             />
             <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />

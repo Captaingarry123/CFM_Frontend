@@ -18,9 +18,10 @@ import {
     X,
     Eye,
     CheckCircle2,
-    XCircle
+    XCircle,
+    Package
 } from 'lucide-react';
-import { Table, Card, Badge, Button, Loading, Modal } from '../../components/common';
+import { Table, Card, Badge, Button, Loading, Modal, TableFooter } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import ViewLogsModal from './ViewLogsModal';
 import './maintenance.css';
@@ -34,6 +35,14 @@ const ClientMaintenanceDashboard = () => {
     const [vessels, setVessels] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [vesselPage, setVesselPage] = useState(1);
+    const [partsPage, setPartsPage] = useState(1);
+    const itemsPerPage = 5;
+
+    useEffect(() => {
+        setVesselPage(1);
+        setPartsPage(1);
+    }, [searchQuery]);
     const [activeTab, setActiveTab] = useState('dashboard');
 
     // Parse tab from URL
@@ -510,13 +519,145 @@ const ClientMaintenanceDashboard = () => {
                                     )
                                 }
                             ]}
-                            data={(stats.vesselStatus || filteredVessels).map(v => ({
-                                ...v,
-                                complianceScore: v.complianceScore ?? 0,
-                                openWorkOrders: v.openWorkOrders ?? 0,
-                                health: v.health || 'Optimal'
-                            }))}
+                            data={(stats.vesselStatus || filteredVessels)
+                                .map(v => ({
+                                    ...v,
+                                    complianceScore: v.complianceScore ?? 0,
+                                    openWorkOrders: v.openWorkOrders ?? 0,
+                                    health: v.health || 'Optimal'
+                                }))
+                                .filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                                .slice((vesselPage - 1) * itemsPerPage, vesselPage * itemsPerPage)
+                            }
                             emptyMessage="No vessels found matching your search."
+                            footer={
+                                <TableFooter
+                                    currentPage={vesselPage}
+                                    totalPages={Math.ceil(((stats.vesselStatus || filteredVessels).filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase())).length) / itemsPerPage)}
+                                    totalItems={(stats.vesselStatus || filteredVessels).filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase())).length}
+                                    itemsPerPage={itemsPerPage}
+                                    onPageChange={(page) => setVesselPage(page)}
+                                />
+                            }
+                        />
+                    </div>
+                </div>
+
+                {/* Spare Parts Inventory Status Table */}
+                <div className="maint-table-card bg-white mt-8">
+                    <div className="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3 bg-gray-50/50">
+                        <h3 className="maint-table-title">Spare Parts Inventory Status</h3>
+                        <div className="flex items-center gap-3 w-full sm:w-auto">
+                            <div className="relative flex-1 sm:flex-initial sm:w-72 maint-search-wrap">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    placeholder="Search vessels..."
+                                    className="w-full pl-10 pr-4 py-2.5 bg-white"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <Table
+                            variant="client"
+                            columns={[
+                                {
+                                    key: 'name',
+                                    label: 'Vessel',
+                                    sortable: true,
+                                    render: (val) => (
+                                        <div className="flex items-center gap-3">
+                                            <div className="maint-vessel-icon bg-indigo-50 text-indigo-600">
+                                                <Package size={16} />
+                                            </div>
+                                            <span className="maint-vessel-cell">{val || '—'}</span>
+                                        </div>
+                                    )
+                                },
+                                { 
+                                    key: 'totalParts', 
+                                    label: 'Total Items', 
+                                    align: 'center',
+                                    render: (_, row) => (
+                                        <span className="font-bold text-gray-700 font-mono">
+                                            {(row.spareParts?.total ?? 0).toString().padStart(2, '0')}
+                                        </span>
+                                    )
+                                },
+                                { 
+                                    key: 'criticalLow', 
+                                    label: 'Critical Low', 
+                                    align: 'center',
+                                    render: (_, row) => {
+                                        const count = row.spareParts?.criticalLow ?? 0;
+                                        return (
+                                            <Badge variant={count > 0 ? 'danger' : 'default'} size="sm">
+                                                {count.toString().padStart(2, '0')}
+                                            </Badge>
+                                        );
+                                    }
+                                },
+                                { 
+                                    key: 'lowStock', 
+                                    label: 'Low Stock', 
+                                    align: 'center',
+                                    render: (_, row) => {
+                                        const count = row.spareParts?.lowStock ?? 0;
+                                        return (
+                                            <Badge variant={count > 0 ? 'warning' : 'default'} size="sm">
+                                                {count.toString().padStart(2, '0')}
+                                            </Badge>
+                                        );
+                                    }
+                                },
+                                {
+                                    key: 'health',
+                                    label: 'Health',
+                                    render: (_, row) => {
+                                        const isCritical = (row.spareParts?.criticalLow ?? 0) > 0;
+                                        const isLow = (row.spareParts?.lowStock ?? 0) > 0;
+                                        if (isCritical) return <Badge variant="danger" size="sm">Critical</Badge>;
+                                        if (isLow) return <Badge variant="warning" size="sm">At Risk</Badge>;
+                                        return <span className="maint-health-optimal">Optimal</span>;
+                                    }
+                                },
+                                {
+                                    key: 'action',
+                                    label: '',
+                                    align: 'right',
+                                    render: (val, row) => (
+                                        <button
+                                            type="button"
+                                            className="maint-portal-btn flex items-center gap-1.5"
+                                            onClick={() => navigate(`/client/maintenance/inventory?vesselId=${row._id}`, { state: { vesselName: row.name } })}
+                                        >
+                                            Portal
+                                            <ChevronRight className="h-4 w-4" />
+                                        </button>
+                                    )
+                                }
+                            ]}
+                            data={(stats.vesselStatus || filteredVessels)
+                                .map(v => ({
+                                    ...v,
+                                    spareParts: v.spareParts || { total: 0, lowStock: 0, criticalLow: 0 }
+                                }))
+                                .filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                                .slice((partsPage - 1) * itemsPerPage, partsPage * itemsPerPage)
+                            }
+                            emptyMessage="No vessels found matching your search."
+                            footer={
+                                <TableFooter
+                                    currentPage={partsPage}
+                                    totalPages={Math.ceil(((stats.vesselStatus || filteredVessels).filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase())).length) / itemsPerPage)}
+                                    totalItems={(stats.vesselStatus || filteredVessels).filter(v => v.name.toLowerCase().includes(searchQuery.toLowerCase())).length}
+                                    itemsPerPage={itemsPerPage}
+                                    onPageChange={(page) => setPartsPage(page)}
+                                />
+                            }
                         />
                     </div>
                 </div>
