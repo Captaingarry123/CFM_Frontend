@@ -2,10 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
+import { useNavigate } from 'react-router-dom';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
 import toast from 'react-hot-toast';
 import {
     CalendarDays,
+    Briefcase,
     Plus,
     Search,
     ChevronRight,
@@ -18,6 +20,7 @@ import '../vessel/DailyCrewList.css';
 
 const MaintenanceScheduler = () => {
     const { user, userType } = useAuth();
+    const navigate = useNavigate();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
     const [tasks, setTasks] = useState([]);
     const [equipmentList, setEquipmentList] = useState([]);
@@ -157,87 +160,36 @@ const MaintenanceScheduler = () => {
     ];
 
     const mainContent = (
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <div className="space-y-6">
-                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/80">
-                        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Maintenance Mix</h3>
+        <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row gap-4 items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Upcoming Routines</h2>
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                    <div className="relative flex-1 md:w-64">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="Filter routines..."
+                            className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
                     </div>
-                    <div className="divide-y divide-slate-100">
-                        <div className="p-4 flex items-center justify-between bg-sky-50/50">
-                            <div className="flex items-center gap-2">
-                                <CalendarDays size={16} className="text-sky-600" />
-                                <span className="text-xs font-semibold text-slate-600 uppercase">Calendar</span>
-                            </div>
-                            <span className="text-xl font-extrabold text-sky-600">
-                                {tasks.filter(t => t.frequencyType === 'Calendar').length}
-                            </span>
-                        </div>
-                        <div className="p-4 flex items-center justify-between bg-amber-50/50">
-                            <div className="flex items-center gap-2">
-                                <Gauge size={16} className="text-amber-600" />
-                                <span className="text-xs font-semibold text-slate-600 uppercase">Hour Based</span>
-                            </div>
-                            <span className="text-xl font-extrabold text-amber-600">
-                                {tasks.filter(t => t.frequencyType === 'Running Hours').length}
-                            </span>
-                        </div>
-                        <div className="p-4 flex items-center justify-between bg-rose-50/50">
-                            <div className="flex items-center gap-2">
-                                <AlertTriangle size={16} className="text-rose-600" />
-                                <span className="text-xs font-semibold text-rose-600 uppercase">Overdue</span>
-                            </div>
-                            <span className="text-xl font-extrabold text-rose-600">
-                                {tasks.filter(t => new Date(t.nextDueDate) < new Date()).length}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-800 to-slate-900 text-white shadow-[0_18px_45px_rgba(15,23,42,0.12)] overflow-hidden p-5">
-                    <div className="flex items-center gap-2 mb-3">
-                        <Info size={16} className="text-sky-400" />
-                        <h4 className="font-bold uppercase text-xs tracking-wide text-slate-300">System Logic</h4>
-                    </div>
-                    <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                        Pre-emptive work orders are generated automatically 14 days prior to due date for effective planning.
-                    </p>
+                    <Button variant="outline" size="sm" icon={Search}>Filter</Button>
                 </div>
             </div>
 
-            <div className="lg:col-span-3">
-                <div className="rounded-3xl border border-slate-100 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.08)] overflow-hidden">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row gap-4 items-center justify-between">
-                        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Upcoming Routines</h2>
-                        <div className="flex items-center gap-2 w-full md:w-auto">
-                            <div className="relative flex-1 md:w-64">
-                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                                <input
-                                    type="text"
-                                    placeholder="Filter routines..."
-                                    className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                            <Button variant="outline" size="sm" icon={Search}>Filter</Button>
-                        </div>
-                    </div>
-
-                    {loading ? (
-                        <div className="py-20 flex flex-col items-center justify-center"><Loading /><p className="mt-4 text-slate-500 font-medium text-sm">Loading routines...</p></div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <Table
-                                columns={columns}
-                                data={filteredTasks}
-                                emptyMessage="No recurring routines scheduled for this vessel."
-                                variant={userType === 'vessel' ? 'vessel' : 'default'}
-                            />
-                        </div>
-                    )}
+            {loading ? (
+                <div className="py-20 flex flex-col items-center justify-center"><Loading /><p className="mt-4 text-slate-500 font-medium text-sm">Loading routines...</p></div>
+            ) : (
+                <div className="overflow-x-auto">
+                    <Table
+                        columns={columns}
+                        data={filteredTasks}
+                        emptyMessage="No recurring routines scheduled for this vessel."
+                        variant={userType === 'vessel' ? 'vessel' : 'default'}
+                    />
                 </div>
-            </div>
+            )}
         </div>
     );
 
@@ -256,16 +208,25 @@ const MaintenanceScheduler = () => {
                                 </div>
                                 <p className="text-slate-400 font-medium">Planned maintenance system management</p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowModal(true)}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-600 shadow-lg transition-colors"
-                            >
-                                <Plus className="h-4 w-4" /> Schedule Routine
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/vessel/pms/job-management')}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-semibold border border-white/20 hover:bg-white/15 shadow-lg transition-colors"
+                                >
+                                    <Briefcase className="h-4 w-4" /> Job Management
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowModal(true)}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold hover:bg-sky-600 shadow-lg transition-colors"
+                                >
+                                    <Plus className="h-4 w-4" /> Schedule Routine
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    {mainContent}
+                    {false && mainContent}
                 </div>
                 <Modal
                     isOpen={showModal}
@@ -356,7 +317,7 @@ const MaintenanceScheduler = () => {
                     <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Planned Maintenance System Management</p>
                     <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>Schedule Routine</Button>
                 </div>
-                {mainContent}
+                {false && mainContent}
                 <Modal
                     isOpen={showModal}
                     onClose={() => setShowModal(false)}

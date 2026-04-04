@@ -514,9 +514,471 @@
   background: rgba(59,130,246,0.2);
 }
 
+/* ─── EXTRA TABS / NEW MODULE SECTIONS ───────────────────── */
+.jm-pill-count {
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.4;
+}
+
+.jm-pill-count.orange { background: #f97316; }
+.jm-pill-count.blue { background: #3b82f6; }
+.jm-pill-count.green { background: #22c55e; }
+
+.jm-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.jm-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jm-section-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.jm-section-header p {
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.jm-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.jm-flow-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jm-flow-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.jm-flow-card {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.jm-flow-card h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.jm-flow-card p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.jm-job-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.jm-job-flow-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.jm-job-flow-node {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jm-job-flow-node.start {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.jm-job-flow-node.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.jm-job-flow-node.defer {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+}
+
+.jm-job-flow-node.dmo {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.jm-job-flow-arrow {
+  color: #94a3b8;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.jm-job-flow-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jm-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+}
+
+.jm-status-badge.critical { background: #fee2e2; color: #991b1b; }
+.jm-status-badge.essential { background: #fef3c7; color: #92400e; }
+.jm-status-badge.routine { background: #dcfce7; color: #166534; }
+.jm-status-badge.orange { background: #ffedd5; color: #c2410c; }
+.jm-status-badge.blue { background: #dbeafe; color: #1d4ed8; }
+.jm-status-badge.neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+.jm-clamp {
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── POPUP FORMS ─────────────────────────────────────────── */
+.jm-upload-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.jm-upload-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.jm-upload-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.jm-upload-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.jm-upload-list button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jm-upload-zone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafbff;
+  display: block;
+}
+
+.jm-upload-zone:hover {
+  border-color: #3b82f6;
+  background: #f0f6ff;
+}
+
+.jm-upload-zone p {
+  font-size: 12.5px;
+  color: #64748b;
+  margin-top: 6px;
+}
+
+.jm-report-head {
+  margin-bottom: 14px;
+}
+
+.jm-report-head p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.jm-report-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jm-upload-zone.compact {
+  padding: 14px;
+  border-style: dashed;
+}
+
+.jm-upload-zone-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.jm-upload-zone-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.jm-upload-list.modern {
+  margin-top: 10px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.jm-upload-list.modern li {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: white;
+}
+
+.jm-file-pill {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+}
+
+.jm-file-pill.pdf {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.jm-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jm-upload-summary {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.jm-evidence-strip {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.jm-evidence-img {
+  width: 110px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.jm-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.jm-footer-btn {
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  padding: 8px 16px;
+  cursor: pointer;
+  background: #fff;
+  color: #334155;
+}
+
+.jm-footer-btn.primary {
+  background: #1e40af;
+  border-color: #1e40af;
+  color: #fff;
+}
+
+.jm-footer-btn.success {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.jm-footer-btn.warning {
+  background: #f97316;
+  border-color: #f97316;
+  color: #fff;
+}
+
+.jm-footer-btn.danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.jm-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.jm-choice-card {
+  border: 2px solid #e2e8f0;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.jm-choice-card.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.jm-toggle-box {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jm-toggle-box.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.jm-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.jm-severity-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.jm-severity-btn {
+  border: 2px solid #e2e8f0;
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.jm-severity-btn.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.jm-severity-btn small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.jm-severity-btn.active small {
+  color: #475569;
+}
+
 /* ─── RESPONSIVE ─────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .jm-page-create-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .jm-flow-grid,
+  .jm-flow-grid.two,
+  .jm-flow-grid.four {
+    grid-template-columns: 1fr;
+  }
+
+  .jm-two-col {
     grid-template-columns: 1fr;
   }
 }

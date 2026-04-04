@@ -196,7 +196,7 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
             className={`jm-tab ${activeTab === 'schedule' ? 'active' : ''}`} 
             onClick={() => setActiveTab('schedule')}
           >
-            <Calendar size={16} /> Schedule Jobs
+            <Calendar size={16} /> Maintainance Planner
           </button>
         </div>
 
