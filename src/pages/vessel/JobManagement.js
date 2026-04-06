@@ -116,11 +116,11 @@ const closedDefectsSeed = [
 const formatPriorityLabel = (priority) =>
   priority === 'High' ? 'CRITICAL' : priority === 'Medium' ? 'ESSENTIAL' : 'ROUTINE';
 
-const JobManagement = () => {
+export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const vesselRaw = user?.vessel;
+  const vesselRaw = vesselIdParam || user?.vessel;
   const vesselId = !vesselRaw
     ? ''
     : typeof vesselRaw === 'string'
@@ -177,6 +177,9 @@ const JobManagement = () => {
   const [createDmoCost, setCreateDmoCost] = useState('');
   const [createDmoShipyard, setCreateDmoShipyard] = useState('');
   const [createDmoNotes, setCreateDmoNotes] = useState('');
+  
+  // Sub-tab for Due Jobs section
+  const [dueSubTab, setDueSubTab] = useState('due'); // 'due' or 'deferred'
   
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -668,24 +671,26 @@ const JobManagement = () => {
     closeModal();
   }, [defectLocation, defectDescription, createDefectPhotos, defectSeverity, defectReportedBy, defectDateFound, closeModal]);
 
-  return (
+  const content = (
     <div className="job-management-page">
-      <div className="jm-page-header">
-        <div className="jm-page-title">
-          <div className="icon-bg">
-            <Briefcase size={22} />
-          </div>
-          <div>
-            <h1>Job Management Module</h1>
-            <div style={{ fontSize: '10px', color: 'rgba(148,163,184,0.85)', fontWeight: 700, letterSpacing: '0.12em', marginTop: '3px', textTransform: 'uppercase' }}>
-              Centralized Maintenance Engine
+      {!embedded && (
+        <div className="jm-page-header">
+          <div className="jm-page-title">
+            <div className="icon-bg">
+              <Briefcase size={22} />
+            </div>
+            <div>
+              <h1>Job Management Module</h1>
+              <div style={{ fontSize: '10px', color: 'rgba(148,163,184,0.85)', fontWeight: 700, letterSpacing: '0.12em', marginTop: '3px', textTransform: 'uppercase' }}>
+                Centralized Maintenance Engine
+              </div>
             </div>
           </div>
+          <button className="jm-back-btn" onClick={() => navigate(-1)}>
+            <ArrowLeft size={18} /> Back to PMS
+          </button>
         </div>
-        <button className="jm-back-btn" onClick={() => navigate(-1)}>
-          <ArrowLeft size={18} /> Back to PMS
-        </button>
-      </div>
+      )}
 
       <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
         <div className="jm-page-tabs">
@@ -869,165 +874,210 @@ const JobManagement = () => {
 
             {activeTab === 'due' && (
               <div className="jm-section-stack">
-                <div className="jm-due-table-wrapper">
-                  <table className="jm-due-table">
-                  <thead>
-                    <tr>
-                      <th>SFI Code</th>
-                      <th>Job Description</th>
-                      <th>Priority</th>
-                      <th>Status</th>
-                      <th>Due Date</th>
-                      <th style={{ textAlign: 'right' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedWorkOrders.length === 0 ? (
-                      <tr>
-                        <td colSpan="6" style={{ textAlign: 'center', padding: '100px 0', color: '#94a3b8' }}>
-                          <CheckCircle size={48} style={{ marginBottom: '16px', opacity: 0.2 }} />
-                          <p>No pending jobs at this moment.</p>
-                        </td>
-                      </tr>
-                    ) : (
-                      paginatedWorkOrders.map(wo => (
-                        <tr key={wo._id} className="jm-due-row">
-                          <td>
-                            <div className="jm-due-tag"><Wrench size={12} /> {wo.pmsSfiCode}</div>
-                          </td>
-                          <td className="jm-due-title" style={{ fontWeight: 700 }}>{wo.title}</td>
-                          <td>
-                            <span style={{ 
-                              padding: '4px 10px', 
-                              borderRadius: '6px', 
-                              fontSize: '11px', 
-                              fontWeight: 700,
-                              background: wo.priority === 'High' ? '#fee2e2' : wo.priority === 'Medium' ? '#fef3c7' : '#ecfdf5',
-                              color: wo.priority === 'High' ? '#991b1b' : wo.priority === 'Medium' ? '#92400e' : '#065f46'
-                            }}>
-                              {wo.priority === 'High' ? 'CRITICAL' : wo.priority === 'Medium' ? 'ESSENTIAL' : 'ROUTINE'}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="jm-due-tag">{wo.status}</div>
-                          </td>
-                          <td style={{ fontWeight: 700, color: '#334155' }}>
-                            {wo.dueDate ? new Date(wo.dueDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '---'}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button className="jm-view-btn" style={{ marginRight: '6px' }} onClick={(e) => { e.stopPropagation(); setViewingJob({ ...wo, enableReportUpload: true }); }}>
-                              View
-                            </button>
-                            <button
-                              className="jm-view-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedClosingJob(wo);
-                                openModal('closeJob');
-                              }}
-                            >
-                              Close Job
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-
-                  {activeWorkOrders.length > itemsPerPage && (
-                    <div className="jm-pagination">
-                      <button
-                        className="jm-pg-btn"
-                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                        disabled={currentPage === 1}
-                      >
-                        <ChevronLeft size={20} />
-                      </button>
-                      <div className="jm-pg-number">
-                        Page {currentPage} of {totalPages}
-                      </div>
-                      <button
-                        className="jm-pg-btn"
-                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                        disabled={currentPage === totalPages}
-                      >
-                        <ChevronRight size={20} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="jm-section-header">
-                  <div>
-                    <h3 style={{ marginBottom: '4px' }}>
-                      <Hourglass size={17} style={{ marginRight: '8px', verticalAlign: 'text-bottom' }} />
+                <div className="jm-sub-tabs-container">
+                  <div className="jm-sub-tabs">
+                    <button 
+                      className={`jm-sub-tab ${dueSubTab === 'due' ? 'active' : ''}`}
+                      onClick={() => setDueSubTab('due')}
+                    >
+                      <List size={16} />
+                      Due Maintenance Jobs
+                      <span className={`jm-pill-count ${dueSubTab === 'due' ? 'white' : 'blue'}`}>{activeWorkOrders.length}</span>
+                    </button>
+                    <button 
+                      className={`jm-sub-tab ${dueSubTab === 'deferred' ? 'active' : ''}`}
+                      onClick={() => setDueSubTab('deferred')}
+                    >
+                      <Hourglass size={16} />
                       Deferred Jobs
-                      <span className="jm-pill-count orange" style={{ marginLeft: '10px' }}>{deferredCount}</span>
-                    </h3>
-                    <p>Subcomponent of Due Jobs: postponed work requiring review and reschedule.</p>
+                      <span className={`jm-pill-count ${dueSubTab === 'deferred' ? 'white' : 'orange'}`}>{deferredCount}</span>
+                    </button>
                   </div>
                 </div>
-                <div className="jm-due-table-wrapper">
-                  <table className="jm-due-table">
-                    <thead>
-                      <tr>
-                        <th>SFI Code</th>
-                        <th>Job Description</th>
-                        <th>Priority</th>
-                        <th>Deferred On</th>
-                        <th>New Target Date</th>
-                        <th>Reason</th>
-                        <th>DMO?</th>
-                        <th style={{ textAlign: 'right' }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {deferredJobs.map((job) => (
-                        <tr key={job.id} className="jm-due-row">
-                          <td>{job.sfiCode}</td>
-                          <td className="jm-due-title">{job.title}</td>
-                          <td><span className={`jm-status-badge ${job.priority === 'High' ? 'critical' : job.priority === 'Medium' ? 'essential' : 'routine'}`}>{formatPriorityLabel(job.priority)}</span></td>
-                          <td>{new Date(job.deferredOn).toLocaleDateString()}</td>
-                          <td>{job.targetDate}</td>
-                          <td className="jm-clamp">{job.reason}</td>
-                          <td>{job.isDmo ? <span className="jm-status-badge blue">DMO</span> : '-'}</td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              className="jm-view-btn"
-                              style={{ marginRight: '6px' }}
-                              onClick={() =>
-                                openReadOnlyView({
-                                  title: job.title,
-                                  priority: job.priority,
-                                  status: job.isDmo ? 'Deferred (DMO)' : 'Deferred',
-                                  dueDate: null,
-                                  dueDateLabel: job.targetDate,
-                                  description: job.reason,
-                                  pmsSfiCode: job.sfiCode,
-                                  assignedTo: ['Chief Engineer']
-                                })
-                              }
-                            >
-                              View
-                            </button>
-                            <button
-                              className="jm-view-btn"
-                              onClick={() => {
-                                setSelectedRescheduleJob(job);
-                                setRescheduleDate(new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]);
-                                setRescheduleNotes('');
-                                openModal('rescheduleDeferred');
-                              }}
-                            >
-                              Reschedule
-                            </button>
-                          </td>
+
+                {dueSubTab === 'due' ? (
+                  <>
+                    <div className="jm-section-header">
+                      <div>
+                        <h3 style={{ marginBottom: '4px' }}>
+                          Due Maintenance Jobs
+                        </h3>
+                        <p>Current active work orders requiring vessel attention and completion.</p>
+                      </div>
+                    </div>
+                    <div className="jm-due-table-wrapper">
+                      <table className="jm-due-table">
+                      <thead>
+                        <tr>
+                          <th>SFI Code</th>
+                          <th>Job Description</th>
+                          <th>Priority</th>
+                          <th>Status</th>
+                          <th>Due Date</th>
+                          <th style={{ textAlign: 'right' }}>Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {paginatedWorkOrders.length === 0 ? (
+                          <tr>
+                            <td colSpan="6" style={{ textAlign: 'center', padding: '100px 0', color: '#94a3b8' }}>
+                              <CheckCircle size={48} style={{ marginBottom: '16px', opacity: 0.2 }} />
+                              <p>No pending jobs at this moment.</p>
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedWorkOrders.map(wo => (
+                            <tr key={wo._id} className="jm-due-row">
+                              <td>
+                                <div className="jm-due-tag"><Wrench size={12} /> {wo.pmsSfiCode}</div>
+                              </td>
+                              <td className="jm-due-title" style={{ fontWeight: 700 }}>{wo.title}</td>
+                              <td>
+                                <span style={{ 
+                                  padding: '4px 10px', 
+                                  borderRadius: '6px', 
+                                  fontSize: '11px', 
+                                  fontWeight: 700,
+                                  background: wo.priority === 'High' ? '#fee2e2' : wo.priority === 'Medium' ? '#fef3c7' : '#ecfdf5',
+                                  color: wo.priority === 'High' ? '#991b1b' : wo.priority === 'Medium' ? '#92400e' : '#065f46'
+                                }}>
+                                  {wo.priority === 'High' ? 'CRITICAL' : wo.priority === 'Medium' ? 'ESSENTIAL' : 'ROUTINE'}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="jm-due-tag">{wo.status}</div>
+                              </td>
+                              <td style={{ fontWeight: 700, color: '#334155' }}>
+                                {wo.dueDate ? new Date(wo.dueDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '---'}
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <div className="jm-action-cell">
+                                  <button className="jm-view-btn" onClick={(e) => { e.stopPropagation(); setViewingJob({ ...wo, enableReportUpload: true }); }}>
+                                    View
+                                  </button>
+                                  <button
+                                    className="jm-view-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedClosingJob(wo);
+                                      openModal('closeJob');
+                                    }}
+                                  >
+                                    Close Job
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+
+                      {activeWorkOrders.length > itemsPerPage && (
+                        <div className="jm-pagination">
+                          <button
+                            className="jm-pg-btn"
+                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                            disabled={currentPage === 1}
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <div className="jm-pg-number">
+                            Page {currentPage} of {totalPages}
+                          </div>
+                          <button
+                            className="jm-pg-btn"
+                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                            disabled={currentPage === totalPages}
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="jm-section-header">
+                      <div>
+                        <h3 style={{ marginBottom: '4px' }}>
+                          Deferred Jobs
+                        </h3>
+                        <p>Subcomponent of Due Jobs: postponed work requiring review and reschedule.</p>
+                      </div>
+                    </div>
+                    <div className="jm-due-table-wrapper">
+                      <table className="jm-due-table">
+                        <thead>
+                          <tr>
+                            <th>SFI Code</th>
+                            <th>Job Description</th>
+                            <th>Priority</th>
+                            <th>Deferred On</th>
+                            <th>New Target Date</th>
+                            <th>Reason</th>
+                            <th>DMO?</th>
+                            <th style={{ textAlign: 'right' }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {deferredJobs.length === 0 ? (
+                            <tr>
+                              <td colSpan="8" style={{ textAlign: 'center', padding: '100px 0', color: '#94a3b8' }}>
+                                <Hourglass size={48} style={{ marginBottom: '16px', opacity: 0.2 }} />
+                                <p>No deferred jobs at this moment.</p>
+                              </td>
+                            </tr>
+                          ) : (
+                            deferredJobs.map((job) => (
+                              <tr key={job.id} className="jm-due-row">
+                                <td>{job.sfiCode}</td>
+                                <td className="jm-due-title">{job.title}</td>
+                                <td><span className={`jm-status-badge ${job.priority === 'High' ? 'critical' : job.priority === 'Medium' ? 'essential' : 'routine'}`}>{formatPriorityLabel(job.priority)}</span></td>
+                                <td>{new Date(job.deferredOn).toLocaleDateString()}</td>
+                                <td>{job.targetDate}</td>
+                                <td className="jm-clamp">{job.reason}</td>
+                                <td>{job.isDmo ? <span className="jm-status-badge blue">DMO</span> : '-'}</td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <div className="jm-action-cell">
+                                    <button
+                                      className="jm-view-btn"
+                                      onClick={() =>
+                                        openReadOnlyView({
+                                          title: job.title,
+                                          priority: job.priority,
+                                          status: job.isDmo ? 'Deferred (DMO)' : 'Deferred',
+                                          dueDate: null,
+                                          dueDateLabel: job.targetDate,
+                                          description: job.reason,
+                                          pmsSfiCode: job.sfiCode,
+                                          assignedTo: ['Chief Engineer']
+                                        })
+                                      }
+                                    >
+                                      View
+                                    </button>
+                                    <button
+                                      className="jm-view-btn"
+                                      onClick={() => {
+                                        setSelectedRescheduleJob(job);
+                                        setRescheduleDate(new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]);
+                                        setRescheduleNotes('');
+                                        openModal('rescheduleDeferred');
+                                      }}
+                                    >
+                                      Reschedule
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -2025,6 +2075,12 @@ const JobManagement = () => {
 
     </div>
   );
+
+  return content;
+};
+
+const JobManagement = () => {
+    return <JobManagementContent embedded={false} />;
 };
 
 export default JobManagement;

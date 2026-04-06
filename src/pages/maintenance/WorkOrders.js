@@ -17,10 +17,16 @@ import {
     FileDown,
     FileSpreadsheet,
     Eye,
-    ChevronDown
+    ChevronDown,
+    LayoutGrid,
+    GitBranch,
+    BarChart3
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
+import EquipmentTreeContent from './EquipmentTree';
+import { JobManagementContent } from '../vessel/JobManagement';
+import DmoComparison from './DmoComparison';
 import MenuDropdown from '../../components/MenuDropdown';
 import '../vessel/DailyCrewList.css';
 
@@ -29,6 +35,9 @@ const WorkOrders = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    
+    const [activeModuleTab, setActiveModuleTab] = useState('equipment');
+
     // Ensure we always get a string ID (backend may return vessel as object; avoid [object Object] in URLs)
     const userVesselId = (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
     const userVesselName = typeof user?.vessel === 'object' ? user?.vessel?.name : undefined;
@@ -62,6 +71,8 @@ const WorkOrders = () => {
     const [closureViewOrder, setClosureViewOrder] = useState(null);
     const [approvalViewOrder, setApprovalViewOrder] = useState(null);
     const [decisionModal, setDecisionModal] = useState({ id: '', decision: '', note: '' });
+    const [activeModal, setActiveModal] = useState(''); // 'equipment-tree', etc.
+
 
     const [formData, setFormData] = useState({
         title: '',
@@ -613,12 +624,22 @@ const WorkOrders = () => {
                         <div className="header-title-section">
                             <div className="flex items-center gap-3 mb-2">
                                 <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
-                                    <ClipboardList className="h-7 w-7 text-sky-400" />
+                                    {activeModuleTab === 'job' ? <LayoutGrid className="h-7 w-7 text-sky-400" /> : 
+                                     activeModuleTab === 'equipment' ? <GitBranch className="h-7 w-7 text-sky-400" /> : 
+                                     <BarChart3 className="h-7 w-7 text-sky-400" />}
                                 </div>
-                                <h1 className="text-white">MAINTENANCE WORK ORDERS</h1>
+                                <h1 className="text-white">
+                                    {activeModuleTab === 'job' && 'JOB MANAGEMENT MODULE'}
+                                    {activeModuleTab === 'equipment' && 'MAINTENANCE WORK ORDERS'}
+                                    {activeModuleTab === 'comparison' && 'COMPARISON'}
+                                </h1>
                             </div>
-                            <p className="text-slate-400 font-medium">Job scheduling and execution</p>
-                            {vesselId && (
+                            <p className="text-slate-400 font-medium">
+                                {activeModuleTab === 'job' && 'Centralized Maintenance Engine'}
+                                {activeModuleTab === 'equipment' && 'Manage Vessel Machinery & Systems'}
+                                {activeModuleTab === 'comparison' && 'Compare equipment and jobs'}
+                            </p>
+                            {vesselId && activeModuleTab === 'equipment' && (
                                 <p className="text-sm font-semibold text-sky-300 mt-2">
                                     {vesselName || 'Vessel'} — {activeOrderCount} active orders
                                 </p>
@@ -640,7 +661,7 @@ const WorkOrders = () => {
                                     </select>
                                 </div>
                             )}
-                            {getMaintenanceRole(user, userType) !== MAINT_ROLES.CLIENT && vesselId && (
+                            {getMaintenanceRole(user, userType) !== MAINT_ROLES.CLIENT && vesselId && activeModuleTab === 'equipment' && (
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <button
                                         type="button"
@@ -667,137 +688,181 @@ const WorkOrders = () => {
                             )}
                         </div>
                     </div>
-                </div>
-
-                {/* Stats Summary */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {[
-                        { label: 'Approved', count: workOrders.filter(o => getWorkflowStatus(o) === 'Approved').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
-                        { label: 'Rejected', count: workOrders.filter(o => getWorkflowStatus(o) === 'Rejected by Client').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
-                        { label: 'Vessel WO Request', count: workOrders.filter(o => getWorkflowStatus(o) === VESSEL_WO_REQUEST_LABEL).length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
-                        {
-                            label: 'Closed This Month',
-                            count: workOrders.filter(o => getWorkflowStatus(o) === 'Closed').length,
-                            icon: CheckCircle,
-                            color: 'text-emerald-600',
-                            bg: 'bg-emerald-50',
-                            border: 'border-emerald-100'
-                        }
-                    ].map((stat, i) => (
-                        <div
-                            key={i}
-                            className={`${stat.bg} ${stat.border} border rounded-2xl p-5 shadow-[0_4px_14px_rgba(15,23,42,0.06)]`}
-                        >
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{stat.label}</p>
-                                    <p className={`text-2xl font-extrabold ${stat.color}`}>{stat.count}</p>
-                                </div>
-                                <div className="p-2.5 bg-white rounded-xl shadow-sm">
-                                    <stat.icon className={`h-6 w-6 ${stat.color}`} />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Main Content Card */}
-                <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-visible">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50/80">
-                        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
-                            <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                                {(userType === 'client'
-                                    ? ['All', VESSEL_WO_REQUEST_LABEL, 'Approved', 'Evidence Required', 'Rejected', 'Closed']
-                                    : ['All', VESSEL_WO_REQUEST_LABEL, 'Open', 'Overdue', 'Closed']
-                                ).map(tab => (
-                                    <button
-                                        key={tab}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab)}
-                                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide transition-all whitespace-nowrap ${activeTab === tab ? 'bg-sky-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}
-                                    >
-                                        {tab}
-                                    </button>
-                                ))}
-                            </div>
-                            <select
-                                className="work-orders-select flex-shrink-0"
-                                value={filterStatus}
-                                onChange={(e) => {
-                                    const val = e.target.value;
-                                    setFilterStatus(val);
-                                    if (val === 'Awaiting Shore Approval') setActiveTab(VESSEL_WO_REQUEST_LABEL);
-                                    else setActiveTab(val || 'All');
-                                }}
+                    
+                    {/* Tab Navigation */}
+                    <div className="flex items-center gap-1 mt-8 bg-slate-900/30 p-1 rounded-xl w-fit border border-slate-700/50">
+                        {[
+                            { id: 'equipment', label: 'Equipment Tree', icon: GitBranch },
+                            { id: 'job', label: 'Job Management', icon: LayoutGrid },
+                            { id: 'comparison', label: 'Comparison', icon: BarChart3 }
+                        ].map(tab => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveModuleTab(tab.id)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeModuleTab === tab.id ? 'bg-sky-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
                             >
-                                <option value="">All</option>
-                                {userType === 'client' ? (
-                                    <>
-                                        <option value="Awaiting Shore Approval">{VESSEL_WO_REQUEST_LABEL}</option>
-                                        <option value="Approved">Approved</option>
-                                        <option value="Evidence Required">Evidence Required</option>
-                                        <option value="Rejected">Rejected</option>
-                                        <option value="Closed">Closed</option>
-                                    </>
-                                ) : (
-                                    <>
-                                        <option value="Open">Open</option>
-                                        <option value="Overdue">Overdue</option>
-                                        <option value="Closed">Closed</option>
-                                    </>
-                                )}
-                            </select>
-                            <select
-                                className="work-orders-select flex-shrink-0"
-                                value={filterPriority}
-                                onChange={(e) => setFilterPriority(e.target.value)}
-                            >
-                                <option value="">All Priority</option>
-                                <option value="Critical">Critical</option>
-                                <option value="High">High</option>
-                                <option value="Medium">Medium</option>
-                                <option value="Low">Low</option>
-                            </select>
-                            <select
-                                className="work-orders-select flex-shrink-0"
-                                value={filterEquipment}
-                                onChange={(e) => setFilterEquipment(e.target.value)}
-                            >
-                                <option value="">All Equipment</option>
-                                {equipmentList.map(e => (
-                                    <option key={e._id} value={e._id}>{e.name}</option>
-                                ))}
-                            </select>
-                            <div className="relative flex-1 min-w-[140px] flex-shrink-0">
-                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                                <input
-                                    type="text"
-                                    placeholder="Filter by ID or Job Title..."
-                                    className="work-orders-search w-full pl-9 pr-3 py-2 text-sm"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                        </div>
+                                <tab.icon className="h-4 w-4" /> {tab.label}
+                            </button>
+                        ))}
                     </div>
-
-                    {loading ? (
-                        <div className="py-20 flex flex-col items-center justify-center">
-                            <Loading />
-                            <p className="mt-4 text-slate-500 font-medium">Loading work orders...</p>
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <Table
-                                columns={columns}
-                                data={filteredOrders}
-                                emptyMessage="No work orders match the current criteria."
-                                variant="vessel"
-                            />
-                        </div>
-                    )}
                 </div>
+
+                {activeModuleTab === 'job' && (
+                    <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 p-6">
+                        <JobManagementContent embedded={true} vesselIdParam={vesselId} />
+                    </div>
+                )}
+
+                {activeModuleTab === 'equipment' && (
+                    <>
+                        {/* Stats Summary */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {[
+                                { label: 'Approved', count: workOrders.filter(o => getWorkflowStatus(o) === 'Approved').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
+                                { label: 'Rejected', count: workOrders.filter(o => getWorkflowStatus(o) === 'Rejected by Client').length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
+                                { label: 'Vessel WO Request', count: workOrders.filter(o => getWorkflowStatus(o) === VESSEL_WO_REQUEST_LABEL).length, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
+                                {
+                                    label: 'Closed This Month',
+                                    count: workOrders.filter(o => getWorkflowStatus(o) === 'Closed').length,
+                                    icon: CheckCircle,
+                                    color: 'text-emerald-600',
+                                    bg: 'bg-emerald-50',
+                                    border: 'border-emerald-100'
+                                }
+                            ].map((stat, i) => (
+                                <div
+                                    key={i}
+                                    className={`${stat.bg} ${stat.border} border rounded-2xl p-5 shadow-[0_4px_14px_rgba(15,23,42,0.06)]`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{stat.label}</p>
+                                            <p className={`text-2xl font-extrabold ${stat.color}`}>{stat.count}</p>
+                                        </div>
+                                        <div className="p-2.5 bg-white rounded-xl shadow-sm">
+                                            <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Main Content Card (Work Orders List) */}
+                        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-visible mt-6">
+                            <div className="p-4 border-b border-slate-100 bg-slate-50/80">
+                                <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+                                    <div className="flex flex-shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                                        {(userType === 'client'
+                                            ? ['All', VESSEL_WO_REQUEST_LABEL, 'Approved', 'Evidence Required', 'Rejected', 'Closed']
+                                            : ['All', VESSEL_WO_REQUEST_LABEL, 'Open', 'Overdue', 'Closed']
+                                        ).map(tab => (
+                                            <button
+                                                key={tab}
+                                                type="button"
+                                                onClick={() => setActiveTab(tab)}
+                                                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide transition-all whitespace-nowrap ${activeTab === tab ? 'bg-sky-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}
+                                            >
+                                                {tab}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <select
+                                        className="work-orders-select flex-shrink-0"
+                                        value={filterStatus}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFilterStatus(val);
+                                            if (val === 'Awaiting Shore Approval') setActiveTab(VESSEL_WO_REQUEST_LABEL);
+                                            else setActiveTab(val || 'All');
+                                        }}
+                                    >
+                                        <option value="">All</option>
+                                        {userType === 'client' ? (
+                                            <>
+                                                <option value="Awaiting Shore Approval">{VESSEL_WO_REQUEST_LABEL}</option>
+                                                <option value="Approved">Approved</option>
+                                                <option value="Evidence Required">Evidence Required</option>
+                                                <option value="Rejected">Rejected</option>
+                                                <option value="Closed">Closed</option>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <option value="Open">Open</option>
+                                                <option value="Overdue">Overdue</option>
+                                                <option value="Closed">Closed</option>
+                                            </>
+                                        )}
+                                    </select>
+                                    <select
+                                        className="work-orders-select flex-shrink-0"
+                                        value={filterPriority}
+                                        onChange={(e) => setFilterPriority(e.target.value)}
+                                    >
+                                        <option value="">All Priority</option>
+                                        <option value="Critical">Critical</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                    <select
+                                        className="work-orders-select flex-shrink-0"
+                                        value={filterEquipment}
+                                        onChange={(e) => setFilterEquipment(e.target.value)}
+                                    >
+                                        <option value="">All Equipment</option>
+                                        {equipmentList.map(e => (
+                                            <option key={e._id} value={e._id}>{e.name}</option>
+                                        ))}
+                                    </select>
+                                    <div className="relative flex-1 min-w-[140px] flex-shrink-0">
+                                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                                        <input
+                                            type="text"
+                                            placeholder="Filter by ID or Job Title..."
+                                            className="work-orders-search w-full pl-9 pr-3 py-2 text-sm"
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {loading ? (
+                                <div className="py-20 flex flex-col items-center justify-center">
+                                    <Loading />
+                                    <p className="mt-4 text-slate-500 font-medium">Loading work orders...</p>
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <Table
+                                        columns={columns}
+                                        data={filteredOrders}
+                                        emptyMessage="No work orders match the current criteria."
+                                        variant="vessel"
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </>
+                )}
+
+
+                {activeModuleTab === 'comparison' && (
+                    <DmoComparison vesselName={vesselName} clientName="Siddhu Marine Services" />
+                )}
             </div>
+
+            {/* Equipment Tree Modal */}
+            <Modal
+                isOpen={activeModal === 'equipment-tree'}
+                onClose={() => setActiveModal('')}
+                title="Machinery & Equipment Hierarchy"
+                size="lg"
+            >
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                    <EquipmentTreeContent embedded={true} vesselIdParam={vesselId} />
+                </div>
+            </Modal>
 
             {/* Create Modal */}
             <Modal

@@ -152,6 +152,65 @@
   color: #93c5fd;
 }
 
+/* ─── SUB-TABS (Within Sections) ─────────────────────────── */
+.jm-sub-tabs-container {
+  margin-bottom: 20px;
+}
+
+.jm-sub-tabs {
+  display: flex;
+  gap: 10px;
+  background: #f1f5f9;
+  padding: 6px;
+  border-radius: 15px;
+  width: fit-content;
+  border: 1px solid #e2e8f0;
+}
+
+.jm-sub-tab {
+  padding: 10px 18px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.jm-sub-tab svg {
+  opacity: 0.7;
+}
+
+.jm-sub-tab:hover:not(.active) {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.jm-sub-tab.active {
+  background: white;
+  color: #1e40af;
+  box-shadow: 
+    0 4px 12px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.jm-sub-tab.active svg {
+  color: #3b82f6;
+  opacity: 1;
+}
+
+.jm-pill-count.white {
+  background: #1e40af;
+  color: white;
+}
+
 /* ─── MAIN CONTENT WRAPPER ───────────────────────────────── */
 .jm-page-content {
   background: white;
@@ -233,14 +292,15 @@
 
 .jm-due-table th {
   text-align: left;
-  padding: 14px 18px;
-  font-size: 10.5px;
+  padding: 16px 18px;
+  font-size: 11px;
   font-weight: 800;
-  color: #64748b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   background: #f8fafc;
   border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap;
 }
 
 .jm-due-row {
@@ -250,11 +310,12 @@
 }
 
 .jm-due-row td {
-  padding: 14px 18px;
+  padding: 16px 18px;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 13px;
-  color: #334155;
+  font-size: 13.5px;
+  color: #1e293b;
   vertical-align: middle;
+  line-height: 1.4;
 }
 
 .jm-due-row:last-child td {
@@ -281,22 +342,36 @@
 
 /* Action Button */
 .jm-view-btn {
-  padding: 6px 14px;
+  padding: 7px 15px;
   background: white;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #2563eb;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .jm-view-btn:hover {
-  background: #3b82f6;
+  background: #2563eb;
   color: white;
-  border-color: #3b82f6;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  border-color: #2563eb;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+/* Action Cell Wrapper */
+.jm-action-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 160px;
 }
 
 /* ─── CALENDAR HEADER ────────────────────────────────────── */
