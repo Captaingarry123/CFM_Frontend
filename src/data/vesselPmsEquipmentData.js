@@ -4247,7 +4247,7 @@ export const SFI=[{c:"1",l:1,n:"SHIP GENERAL",p:null,vt:""}
 ,{c:"46F.3.02",l:4,n:"Gutting & heading machines",p:"46F",vt:"FISHING VESSEL"}
 ,{c:"46F.3.03",l:4,n:"Plate freezers / block freezers",p:"46F",vt:"FISHING VESSEL"}
 ];
-export const SFI_VT=[{c:"35T",l:2,n:"CRUDE/PRODUCT TANKER SPECIFIC CARGO SYSTEMS",p:"3",vt:"OIL TANKER"}
+const SFI_VT_BASE=[{c:"35T",l:2,n:"CRUDE/PRODUCT TANKER SPECIFIC CARGO SYSTEMS",p:"3",vt:"OIL TANKER"}
 ,{c:"35T.1",l:3,n:"CRUDE OIL WASHING (COW) SYSTEM",p:"35T",vt:"OIL TANKER"}
 ,{c:"35T.1.01",l:4,n:"COW machines fixed",p:"35T.1",vt:"OIL TANKER"}
 ,{c:"35T.1.02",l:4,n:"COW machines portable",p:"35T.1",vt:"OIL TANKER"}
@@ -4443,6 +4443,45 @@ export const SFI_VT=[{c:"35T",l:2,n:"CRUDE/PRODUCT TANKER SPECIFIC CARGO SYSTEMS
 ,{c:"46F.3.02",l:4,n:"Gutting & heading machines",p:"46F.3",vt:"FISHING VESSEL"}
 ,{c:"46F.3.03",l:4,n:"Plate freezers / block freezers",p:"46F.3",vt:"FISHING VESSEL"}
 ];
+
+const AUTO_SUBCHILD_TEMPLATES = [
+  { code: '1', name: '↳ Technical specification reference' },
+  { code: '2', name: '↳ Capacity / rating' },
+  { code: '3', name: '↳ Compliance / certificate reference' }
+];
+
+const VESSEL_SPECIFIC_MAJOR_CODES = [
+  '35T', '35L', '35P', '35C',
+  '31B', '31CV',
+  '38R', '59P',
+  '48O', '48D',
+  '47N', '46F'
+];
+
+function isVesselSpecificDetailItem(entry) {
+  if (!entry || entry.l !== 4 || !entry.c || !entry.vt) return false;
+  return VESSEL_SPECIFIC_MAJOR_CODES.some((code) => entry.c.startsWith(`${code}.`));
+}
+
+function buildVesselTypeSubItems(list) {
+  const out = [];
+  list.forEach((entry) => {
+    out.push(entry);
+    if (!isVesselSpecificDetailItem(entry)) return;
+    AUTO_SUBCHILD_TEMPLATES.forEach((tpl) => {
+      out.push({
+        c: `${entry.c}.${tpl.code}`,
+        l: 5,
+        n: tpl.name,
+        p: entry.c,
+        vt: entry.vt
+      });
+    });
+  });
+  return out;
+}
+
+export const SFI_VT = buildVesselTypeSubItems(SFI_VT_BASE);
 
 // ═══════════════════════════════════════════════════════════════
 // SECTION-SPECIFIC FORM DEFINITIONS
@@ -4771,6 +4810,66 @@ export const SUBGROUP_FORMS = {
     {l:'Review Date',t:'date',r:false},
     {l:'Risk Level',t:'select',r:false,opts:['Low','Medium','High','Critical']},
     {l:'Status',t:'select',r:true,opts:['Draft','Active','Under Review','Superseded','Archived']},
+  ]},
+  '35T': {icon:'🛢️',color:'blue',title:'35T — Oil Tanker Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '35L': {icon:'🧊',color:'teal',title:'35L — LNG Carrier Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '35P': {icon:'🔥',color:'amber',title:'35P — LPG Carrier Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '35C': {icon:'⚗️',color:'purple',title:'35C — Chemical Tanker Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '31B': {icon:'⛴️',color:'green',title:'31B — Bulk Carrier Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '31CV': {icon:'📦',color:'blue',title:'31CV — Container Vessel Cargo Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '38R': {icon:'🚚',color:'red',title:'38R — Ro-Ro / Car Carrier Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '59P': {icon:'🛳️',color:'purple',title:'59P — Passenger / Cruise Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '48O': {icon:'🧭',color:'teal',title:'48O — Offshore Vessel Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '48D': {icon:'🏗️',color:'amber',title:'48D — Dredger Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '47N': {icon:'🛰️',color:'blue',title:'47N — Naval Vessel Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
+  ]},
+  '46F': {icon:'🐟',color:'green',title:'46F — Fishing Vessel Sub-Child Attributes',fields:[
+    {l:'Technical specification reference',t:'text',r:false,p:'Code / standard / design basis'},
+    {l:'Capacity / rating',t:'text',r:false,p:'Capacity, duty or design rating'},
+    {l:'Compliance / certificate reference',t:'text',r:false,p:'Class / statutory / certificate reference'},
   ]},
 };
 

@@ -67,6 +67,94 @@ const CERT_COMPLIANCE_FIELDS = [
   'certificate_expiry'
 ];
 const OPEN_WO_STATUS_SET = new Set(['Open', 'Approved', 'In Progress', 'Evidence Required', 'Overdue']);
+const VESSEL_SPEC_DEFAULTS = {
+  '35T': {
+    spec: 'OCIMF / MARPOL Annex I tanker cargo standard',
+    capacity: 'Typical design basis per approved Cargo Handling Manual',
+    compliance: 'Class + Flag statutory compliance (IGS/COW as applicable)'
+  },
+  '35L': {
+    spec: 'IGC Code compliant LNG containment and cargo handling',
+    capacity: 'Typical LNG service basis per approved loading manual',
+    compliance: 'Class + Flag + IGC Code compliance'
+  },
+  '35P': {
+    spec: 'IGC Code compliant LPG cargo containment and handling',
+    capacity: 'Typical LPG service basis per approved cargo manual',
+    compliance: 'Class + Flag + IGC Code compliance'
+  },
+  '35C': {
+    spec: 'IBC Code compliant chemical tanker cargo arrangement',
+    capacity: 'Per approved cargo compatibility and pump arrangement',
+    compliance: 'Class + Flag + IBC Code compliance'
+  },
+  '31B': {
+    spec: 'Bulk carrier hatch and cargo gear standard arrangement',
+    capacity: 'Per approved loading manual and hold limits',
+    compliance: 'Class + Load Line + Cargo Securing compliance'
+  },
+  '31CV': {
+    spec: 'Container vessel lashing and stowage arrangement',
+    capacity: 'Per approved bay plan and stack load limits',
+    compliance: 'Class + CSC + Cargo Securing Manual compliance'
+  },
+  '38R': {
+    spec: 'Ro-Ro ramp and vehicle deck arrangement standard',
+    capacity: 'Per approved lane meter and ramp SWL data',
+    compliance: 'Class + SOLAS Ro-Ro safety compliance'
+  },
+  '59P': {
+    spec: 'Passenger safety and accommodation systems standard',
+    capacity: 'Per approved passenger capacity and zoning plan',
+    compliance: 'Class + SOLAS passenger ship compliance'
+  },
+  '48O': {
+    spec: 'Offshore vessel DP and deck handling arrangement',
+    capacity: 'Per approved deck load and DP capability statement',
+    compliance: 'Class + DP notation + Flag compliance'
+  },
+  '48D': {
+    spec: 'Dredger suction/cutter system standard arrangement',
+    capacity: 'Per approved dredging production design basis',
+    compliance: 'Class + Flag + applicable dredging regulations'
+  },
+  '47N': {
+    spec: 'Naval mission equipment arrangement per owner spec',
+    capacity: 'Per platform mission profile and operating doctrine',
+    compliance: 'Authority acceptance and class (if applicable)'
+  },
+  '46F': {
+    spec: 'Fishing gear and processing line standard arrangement',
+    capacity: 'Per approved catch handling and freezing throughput',
+    compliance: 'Class + Flag + food safety compliance'
+  }
+};
+
+const DEFAULT_SUB_COMPONENT_TEMPLATES = [
+  '↳ Technical specification reference',
+  '↳ Capacity / rating',
+  '↳ Compliance / certificate reference'
+];
+
+function withAutoSubComponents(list) {
+  if (!Array.isArray(list) || !list.length) return [];
+  const result = [...list];
+  const hasChild = new Set(list.map((entry) => entry?.p).filter(Boolean));
+  list.forEach((entry) => {
+    if (!entry || entry.l !== 4 || !entry.c) return;
+    if (hasChild.has(entry.c)) return;
+    DEFAULT_SUB_COMPONENT_TEMPLATES.forEach((label, idx) => {
+      result.push({
+        c: `${entry.c}.${idx + 1}`,
+        l: 5,
+        n: label,
+        p: entry.c,
+        vt: entry.vt || ''
+      });
+    });
+  });
+  return result;
+}
 
 function fieldKey(label) {
   return label.toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -75,6 +163,8 @@ function fieldKey(label) {
 function getForm(item) {
   if (!item) return null;
   const c = item.c;
+  const root = c.includes('.') ? c.split('.')[0] : c;
+  if (SUBGROUP_FORMS[root]) return SUBGROUP_FORMS[root];
   const sg = c.length >= 3 ? c.substring(0, 3) : c;
   if (SUBGROUP_FORMS[sg]) return SUBGROUP_FORMS[sg];
   if (SUBGROUP_FORMS[c]) return SUBGROUP_FORMS[c];
@@ -296,6 +386,24 @@ function buildInitialEqData() {
     intervalVal: '365',
     lastService: '2025-03-22',
     extraFields: { expiry_date: '2026-04-05' }
+  });
+  const allTreeItems = [...SFI, ...SFI_VT];
+  allTreeItems.forEach((it) => {
+    if (!it || it.l !== 5 || !it.c || !it.vt) return;
+    const parts = it.c.split('.');
+    const major = parts[0];
+    const leaf = parts[parts.length - 1];
+    const defaults = VESSEL_SPEC_DEFAULTS[major];
+    if (!defaults) return;
+    const existing = eq[it.c] || {};
+    const nextExtra = { ...(existing.extraFields || {}) };
+    if (leaf === '1') nextExtra.technical_specification_reference = defaults.spec;
+    if (leaf === '2') nextExtra.capacity_rating = defaults.capacity;
+    if (leaf === '3') nextExtra.compliance_certificate_reference = defaults.compliance;
+    eq[it.c] = {
+      ...existing,
+      extraFields: nextExtra
+    };
   });
   Object.keys(eq).forEach((c) => {
     if (eq[c]) eq[c].status = calcStatus(eq[c]);
@@ -901,7 +1009,7 @@ export default function VesselEquipmentPMS() {
   const getItems = useCallback(() => {
     let base = [...SFI];
     if (vtFilter) base = base.concat(SFI_VT.filter((i) => i.vt === vtFilter));
-    return base;
+    return withAutoSubComponents(base);
   }, [vtFilter]);
 
   const items = getItems();
