@@ -7,8 +7,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Select from 'react-select';
-import { SFI } from '../../data/vesselPmsEquipmentData';
+import SfiEquipmentPicker from '../../components/pms/SfiEquipmentPicker';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
@@ -228,28 +227,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     loadWorkOrders();
   }, [loadWorkOrders]);
 
-  // SFI Options
-  const sfiOptions = useMemo(() => {
-    const uniqueCodes = new Set();
-    return SFI
-      .filter((item) => item?.c && item?.n)
-      .sort((a, b) => a.c.localeCompare(b.c, undefined, { numeric: true }))
-      .filter((item) => {
-        if (uniqueCodes.has(item.c)) return false;
-        uniqueCodes.add(item.c);
-        return true;
-      })
-      .map((item) => ({
-        value: item.c,
-        label: `${item.c} - ${item.n}`
-      }));
-  }, []);
-
   const selectMenuPortalTarget = typeof document !== 'undefined' ? document.body : null;
-
-  const handleSfiChange = (option) => {
-    setForm(prev => ({ ...prev, sfi: option ? option.value : '' }));
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -754,17 +732,10 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
                 <form className="jm-form-section" onSubmit={handleSubmit}>
                   <div className="jm-input-group">
                     <label className="jm-label">Equipment / SFI Code</label>
-                    <Select
-                      className="jm-select-container"
-                      classNamePrefix="jm-select"
-                      options={sfiOptions}
-                      value={sfiOptions.find(opt => opt.value === form.sfi)}
-                      onChange={handleSfiChange}
-                      placeholder="Select or search SFI Code..."
-                      isClearable
+                    <SfiEquipmentPicker
+                      value={form.sfi}
+                      onChange={(code) => setForm((prev) => ({ ...prev, sfi: code || '' }))}
                       menuPortalTarget={selectMenuPortalTarget}
-                      maxMenuHeight={320}
-                      styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
                     />
                   </div>
 
@@ -1858,17 +1829,10 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
                 <div className="jm-form-section" style={{ gap: '12px' }}>
                 <div className="jm-input-group">
                   <label className="jm-label">Equipment / SFI Code</label>
-                  <Select
-                    className="jm-select-container"
-                    classNamePrefix="jm-select"
-                    options={sfiOptions}
-                    value={sfiOptions.find((opt) => opt.value === createDmoSfi) || null}
-                    onChange={(option) => setCreateDmoSfi(option ? option.value : '')}
-                    placeholder="Select or search SFI Code..."
-                    isClearable
+                  <SfiEquipmentPicker
+                    value={createDmoSfi}
+                    onChange={(code) => setCreateDmoSfi(code || '')}
                     menuPortalTarget={selectMenuPortalTarget}
-                    maxMenuHeight={320}
-                    styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
                   />
                 </div>
                 <div className="jm-input-group"><label className="jm-label">Job Description</label><input className="jm-input" placeholder="e.g. Underwater Hull Cleaning and Inspection" value={createDmoTitle} onChange={(e) => setCreateDmoTitle(e.target.value)} /></div>
