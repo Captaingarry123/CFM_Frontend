@@ -5,10 +5,21 @@ import {
   Info, ChevronLeft, ChevronRight, 
   Send, Briefcase, Wrench, Shield
 } from 'lucide-react';
-import Select from 'react-select';
-import { SFI } from '../../data/vesselPmsEquipmentData';
+import { SfiTreePicker } from './SfiTreePicker';
 import toast from 'react-hot-toast';
 import './JobManagementModal.css';
+
+function compareDueMaintenanceJobs(a, b) {
+  const plannerA = a?.pmsMetadata?.plannerOnly === true;
+  const plannerB = b?.pmsMetadata?.plannerOnly === true;
+  if (plannerA !== plannerB) return plannerA ? -1 : 1;
+  if (plannerA && plannerB) {
+    const tA = new Date(a.createdAt || a.updatedAt || 0).getTime();
+    const tB = new Date(b.createdAt || b.updatedAt || 0).getTime();
+    if (tB !== tA) return tB - tA;
+  }
+  return new Date(a.dueDate || 0) - new Date(b.dueDate || 0);
+}
 
 const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders, workOrders = [], selectedSfi = '' }) => {
   const [activeTab, setActiveTab] = useState('create');
@@ -35,18 +46,6 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
       }));
     }
   }, [isOpen, selectedSfi]);
-
-  // SFI Options for Select
-  const sfiOptions = useMemo(() => {
-    return SFI.map(item => ({
-      value: item.c,
-      label: `${item.c} - ${item.n}`
-    }));
-  }, []);
-
-  const handleSfiChange = (option) => {
-    setForm(prev => ({ ...prev, sfi: option ? option.value : '' }));
-  };
 
   const handlePriorityChange = (p) => {
     setForm(prev => ({ ...prev, priority: p }));
@@ -78,6 +77,7 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
         assignedTo: form.assignedTo,
         pmsMetadata: {
           source: 'manual',
+          plannerOnly: true,
           jobType: 'Maintenance',
           triggerReason: 'Manual job creation from Management Module',
           remarks: form.notes,
@@ -149,7 +149,7 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
   };
 
   const activeWorkOrders = useMemo(() => {
-    return workOrders.filter(wo => wo.status !== 'Closed').sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+    return workOrders.filter(wo => wo.status !== 'Closed').sort(compareDueMaintenanceJobs);
   }, [workOrders]);
 
   if (!isOpen) return null;
@@ -206,19 +206,14 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
               <form className="jm-form-section" onSubmit={handleSubmit}>
                 <div className="jm-input-group">
                   <label className="jm-label">Equipment / SFI Code</label>
-                  <Select
-                    className="jm-select-container"
-                    classNamePrefix="jm-select"
-                    options={sfiOptions}
-                    value={sfiOptions.find(opt => opt.value === form.sfi)}
-                    onChange={handleSfiChange}
-                    placeholder="Select or search SFI Code..."
-                    isClearable
-                    styles={{
-                      menuPortal: base => ({ ...base, zIndex: 9999 })
-                    }}
-                    menuPortalTarget={document.body}
+                  <SfiTreePicker
+                    value={form.sfi}
+                    onChange={(code) => setForm((prev) => ({ ...prev, sfi: code }))}
+                    maxHeight={300}
                   />
+                  <p style={{ marginTop: '6px', fontSize: '10px', color: '#64748b' }}>
+                    Arrow expands sub-codes; click the line to select (same as Equipment Tree).
+                  </p>
                 </div>
 
                 <div className="jm-input-group">

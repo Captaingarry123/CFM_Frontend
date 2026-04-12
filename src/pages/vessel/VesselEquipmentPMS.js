@@ -281,11 +281,18 @@ function buildCertSeverity(daysRemaining) {
   return 'info';
 }
 
+function isPlannerOnlyWorkOrder(wo) {
+  return !!(wo && wo.pmsMetadata && wo.pmsMetadata.plannerOnly === true);
+}
+
 function hasOpenWorkOrder(localWorkOrders = [], apiWorkOrders = [], sfiCode = '') {
   const localOpen = localWorkOrders.some((w) => OPEN_WO_STATUS_SET.has(w.status));
   if (localOpen) return true;
   return (apiWorkOrders || []).some(
-    (wo) => String(wo.pmsSfiCode || '') === String(sfiCode) && OPEN_WO_STATUS_SET.has(wo.status)
+    (wo) =>
+      !isPlannerOnlyWorkOrder(wo) &&
+      String(wo.pmsSfiCode || '') === String(sfiCode) &&
+      OPEN_WO_STATUS_SET.has(wo.status)
   );
 }
 
@@ -898,9 +905,10 @@ export default function VesselEquipmentPMS() {
     }
     try {
       const { data } = await api.get(`/maintenance/vessel/${vesselId}/work-orders`, {
-        params: { pmsSfiCode: curCode }
+        params: { pmsSfiCode: curCode, excludePlannerOnly: true }
       });
-      setApiWorkOrders(Array.isArray(data) ? data : []);
+      const rows = Array.isArray(data) ? data : [];
+      setApiWorkOrders(rows);
     } catch (e) {
       console.error('[VesselEquipmentPMS] loadPmsWorkOrders', e);
       setApiWorkOrders([]);

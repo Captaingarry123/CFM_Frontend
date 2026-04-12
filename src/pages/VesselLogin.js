@@ -172,7 +172,7 @@ const VesselLogin = () => {
       console.error('[FRONTEND VESSEL LOGIN] Error:', error);
       console.error('[FRONTEND VESSEL LOGIN] Error response:', error.response);
       console.error('[FRONTEND VESSEL LOGIN] Error data:', error.response?.data);
-      toast.error(error.response?.data?.message || 'Login failed. Please check vessel name.');
+      toast.error(error.response?.data?.message || 'Login failed. Check vessel name or user ID and password.');
     } finally {
       setIsLoading(false);
     }
@@ -212,7 +212,7 @@ const VesselLogin = () => {
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div>
               <label htmlFor="vesselName" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
-                VESSEL NAME *
+                VESSEL NAME OR USER ID *
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -220,12 +220,12 @@ const VesselLogin = () => {
                 </div>
                 <input
                   {...register('vesselName', {
-                    required: 'Vessel name is required'
+                    required: 'Vessel name or user ID is required'
                   })}
                   type="text"
                   autoComplete="off"
                   className="appearance-none block w-full pl-10 pr-3 py-2.5 border-0 border-b-2 border-gray-300 focus:border-primary-500 focus:outline-none text-sm text-gray-700 bg-transparent placeholder-gray-400 transition-all duration-200 hover:border-gray-400"
-                  placeholder="Enter vessel name"
+                  placeholder="Vessel name or user ID"
                 />
               </div>
               {errors.vesselName && (

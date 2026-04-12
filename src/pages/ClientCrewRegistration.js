@@ -364,7 +364,7 @@ const ClientCrewRegistration = () => {
   const { user, logout, loading: authLoading } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const vesselId = location.state?.vesselId;
-  const { register, handleSubmit, formState: { errors }, watch, reset, trigger } = useForm({
+  const { register, handleSubmit, formState: { errors }, watch, reset, trigger, setValue } = useForm({
     mode: 'onChange', // Validate on change for real-time validation
     reValidateMode: 'onChange' // Re-validate on change
   });
@@ -554,6 +554,58 @@ const ClientCrewRegistration = () => {
     if (currentSection > 0) {
       setCurrentSection(currentSection - 1);
     }
+  };
+
+  const formatDateForInput = (date) => {
+    return date.toISOString().split('T')[0];
+  };
+
+  const handleAutoFillDetails = () => {
+    const now = new Date();
+    const joinDate = new Date(now);
+    joinDate.setDate(joinDate.getDate() + 7);
+    const dob = new Date(now);
+    dob.setFullYear(dob.getFullYear() - 30);
+
+    const uniqueSeed = Date.now().toString().slice(-6);
+    const autoData = {
+      fullName: `Test Crew ${uniqueSeed}`,
+      email: `test.crew.${uniqueSeed}@example.com`,
+      phoneCountryCode: '+91',
+      phone: `98${uniqueSeed}12`,
+      rank: 'Chief Officer',
+      nationality: 'India',
+      vesselType: 'AHTS',
+      dateOfBirth: formatDateForInput(dob),
+      bloodType: 'O+',
+      religion: 'Hindu',
+      availabilityDate: formatDateForInput(joinDate),
+      nextOfKinFullName: `NOK ${uniqueSeed}`,
+      nextOfKinRelationship: 'Brother',
+      nextOfKinPhoneCountryCode: '+91',
+      nextOfKinPhone: `97${uniqueSeed}34`,
+      nextOfKinEmail: `nok.${uniqueSeed}@example.com`,
+      nextOfKinBloodType: 'B+',
+      nextOfKinReligion: 'Hindu',
+      nextOfKinAddress: 'Mumbai, Maharashtra, India',
+      coverallSize: 'L',
+      shoeSize: '42',
+      bankAccountHolderName: `Test Crew ${uniqueSeed}`,
+      bankAccountNumber: `100200${uniqueSeed}`,
+      bankSwiftCode: 'HDFCINBB',
+      bankName: 'HDFC Bank',
+      bankAddress: 'Andheri East, Mumbai',
+      crewType: 'reliever'
+    };
+
+    Object.entries(autoData).forEach(([field, value]) => {
+      setValue(field, value, { shouldDirty: true, shouldTouch: true });
+    });
+
+    setIsGeneralCrew(false);
+    setIsAssignVessel(false);
+    setSelectedAssignVessel('');
+    toast.success('Auto details filled. Upload required docs before submit.');
   };
 
 
@@ -1498,9 +1550,18 @@ const ClientCrewRegistration = () => {
                         <div className="space-y-4">
                           <Card
                             title={
-                              <div className="flex items-center">
-                                <User className="h-5 w-5 mr-2 text-blue-600" />
-                                <span>Personal Information</span>
+                              <div className="flex items-center justify-between w-full gap-3">
+                                <div className="flex items-center">
+                                  <User className="h-5 w-5 mr-2 text-blue-600" />
+                                  <span>Personal Information</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={handleAutoFillDetails}
+                                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                                >
+                                  Auto Details
+                                </button>
                               </div>
                             }
                             className="mb-4"

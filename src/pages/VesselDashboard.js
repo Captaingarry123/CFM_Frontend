@@ -23,7 +23,7 @@ import WorkOrders from './maintenance/WorkOrders';
 import EngineLogs from './maintenance/EngineLogs';
 import IncidentReports from './maintenance/IncidentReports';
 import MaintenanceScheduler from './maintenance/MaintenanceScheduler';
-import SpareParts from './maintenance/SpareParts';
+const SpareParts = lazy(() => import('./maintenance/SpareParts'));
 import ComplianceTracker from './maintenance/ComplianceTracker';
 
 const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
@@ -199,7 +199,14 @@ const VesselDashboard = () => {
               }
             />
             <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
-            <Route path="pms/spare-parts" element={<SpareParts />} />
+            <Route 
+              path="pms/spare-parts" 
+              element={
+                <Suspense fallback={<div className="p-8 text-slate-500">Loading inventory module...</div>}>
+                  <SpareParts />
+                </Suspense>
+              } 
+            />
             <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
             <Route
               path="dashboard"

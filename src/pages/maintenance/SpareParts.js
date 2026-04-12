@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -6,44 +6,152 @@ import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
 import toast from 'react-hot-toast';
 import {
     Package, Target, AlertTriangle, CheckCircle, Bell, Search,
-    Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart, 
-    ShoppingCart, Download, Activity, HardDrive, Anchor, ChevronDown, Clock,
-    LayoutDashboard, ChevronRight
+    Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart,
+    RefreshCw, Info, Download, Save, ShoppingCart, Activity, 
+    HardDrive, Anchor, ChevronDown, Clock, LayoutDashboard, 
+    ChevronRight, BookOpen, ExternalLink, ClipboardList
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import '../vessel/DailyCrewList.css'; 
 import './SparePartsAnimations.css';
 import './maintenance.css';
+import './SparePartsPremium.css';
+import { computeAlertStatus as evalPartAlert } from '../../utils/sparePartAlert';
+
+/** PMS Spare Parts REST API v1 (Crewdex spec) */
+const SPARE_PARTS_V1 = '/v1/spare-parts';
+
+const SFI_GROUPS = [
+    { code: '300', name: 'Equipment for Cargo' },
+    { code: '400', name: 'Ship Equipment' },
+    { code: '500', name: 'Crew & Passenger Equipment' },
+    { code: '600', name: 'Machinery Main Components' },
+    { code: '700', name: 'Systems for Machinery Main Components' },
+    { code: '800', name: 'Ship Common Systems' }
+];
 
 const SFI_SYSTEMS = [
-    { code: '301', name: 'Hatch Covers', defaultCriticality: 'Essential' },
-    { code: '331', name: 'Deck Cranes', defaultCriticality: 'Essential' },
-    { code: '351', name: 'Cargo Pumps', defaultCriticality: 'Critical' },
-    { code: '401', name: 'Steering Gear', defaultCriticality: 'Critical' },
-    { code: '404', name: 'Thrusters', defaultCriticality: 'Critical' },
-    { code: '411', name: 'Radar & Navigation', defaultCriticality: 'Critical' },
-    { code: '421', name: 'GMDSS', defaultCriticality: 'Critical' },
-    { code: '431', name: 'Anchors & Chains', defaultCriticality: 'Essential' },
-    { code: '432', name: 'Windlass & Mooring', defaultCriticality: 'Essential' },
-    { code: '501', name: 'Lifesaving', defaultCriticality: 'Critical' },
-    { code: '571', name: 'HVAC', defaultCriticality: 'Essential' },
-    { code: '581', name: 'Sanitary', defaultCriticality: 'Essential' },
-    { code: '601', name: 'Main Engine', defaultCriticality: 'Critical' },
-    { code: '631', name: 'Fixed Propeller', defaultCriticality: 'Critical' },
-    { code: '634', name: 'CPP', defaultCriticality: 'Critical' },
-    { code: '641', name: 'Boilers', defaultCriticality: 'Essential' },
-    { code: '651', name: 'Generators', defaultCriticality: 'Critical' },
-    { code: '701', name: 'Fuel Oil', defaultCriticality: 'Essential' },
-    { code: '711', name: 'Lube Oil', defaultCriticality: 'Essential' },
-    { code: '721', name: 'Cooling', defaultCriticality: 'Essential' },
-    { code: '731', name: 'Starting Air', defaultCriticality: 'Essential' },
-    { code: '761', name: 'Fresh Water Generator', defaultCriticality: 'Essential' },
-    { code: '791', name: 'Automation', defaultCriticality: 'Essential' },
-    { code: '801', name: 'Ballast & Bilge', defaultCriticality: 'Critical' },
-    { code: '811', name: 'Fire Detection', defaultCriticality: 'Critical' },
-    { code: '866', name: 'Batteries & Chargers', defaultCriticality: 'Critical' },
-    { code: '871', name: 'Switchboards', defaultCriticality: 'Critical' }
+    /* 300 SERIES - CARGO */
+    { code: '301', name: 'Cargo Hatch Covers', group: '300', defaultCriticality: 'Essential', sub: [
+        { code: '301.01', name: 'Hatch cover rubber packing (m)' }, { code: '301.02', name: 'Hatch cover hydraulic cylinder seal' },
+        { code: '301.03', name: 'Hatch cover roller & wheel' }, { code: '301.04', name: 'Hatch cover cleating mechanism' }
+    ]},
+    { code: '331', name: 'Rotating Cranes', group: '300', defaultCriticality: 'Essential', sub: [
+        { code: '331.01', name: 'Crane wire rope (main hoist)' }, { code: '331.02', name: 'Crane hook block complete' },
+        { code: '331.03', name: 'Crane slew ring bearing' }, { code: '331.04', name: 'Crane hydraulic motor seal kit' }
+    ]},
+    { code: '351', name: 'Loading/Discharging Pumps', group: '300', defaultCriticality: 'Critical', sub: [
+        { code: '351.01', name: 'Cargo pump mechanical seal' }, { code: '351.02', name: 'Cargo pump impeller' },
+        { code: '351.03', name: 'Cargo pump wear ring set' }, { code: '351.04', name: 'Cargo pump bearing set' }
+    ]},
+
+    /* 400 SERIES - SHIP EQUIPMENT */
+    { code: '401', name: 'Rudder & Steering', group: '400', defaultCriticality: 'Critical', sub: [
+        { code: '401.01', name: 'Steering gear hydraulic pump' }, { code: '401.02', name: 'Steering gear solenoid valve' },
+        { code: '401.03', name: 'Rudder stock sealing set' }, { code: '401.04', name: 'Steering gear actuator ram seal' }
+    ]},
+    { code: '404', name: 'Side Thrusters', group: '400', defaultCriticality: 'Critical', sub: [
+        { code: '404.01', name: 'Bow thruster propeller blade set' }, { code: '404.02', name: 'Bow thruster shaft seal' },
+        { code: '404.03', name: 'Bow thruster motor VFD' }
+    ]},
+    { code: '411', name: 'Radar Plants & Nav', group: '400', defaultCriticality: 'Critical', sub: [
+        { code: '411.01', name: 'Radar scanner unit' }, { code: '411.02', name: 'Radar transceiver / magnetron' },
+        { code: '411.03', name: 'GPS/GNSS receiver' }, { code: '411.04', name: 'ECDIS display unit' }
+    ]},
+    { code: '421', name: 'Radio Plant, GMDSS', group: '400', defaultCriticality: 'Critical', sub: [
+        { code: '421.01', name: 'MF/HF DSC radio' }, { code: '421.02', name: 'VHF DSC radio portable' },
+        { code: '421.03', name: 'EPIRB (406 MHz)' }, { code: '421.04', name: 'SART unit' }
+    ]},
+    { code: '431', name: 'Anchors & Chains', group: '400', defaultCriticality: 'Essential', sub: [
+        { code: '431.01', name: 'Anchor chain joining shackle' }, { code: '431.02', name: 'Anchor chain swivel' },
+        { code: '431.03', name: 'Kenter shackle set' }
+    ]},
+    { code: '432', name: 'Windlasses & Winches', group: '400', defaultCriticality: 'Essential', sub: [
+        { code: '432.01', name: 'Windlass brake lining' }, { code: '432.02', name: 'Windlass hydraulic motor seal kit' },
+        { code: '432.03', name: 'Mooring winch brake lining' }
+    ]},
+
+    /* 500 SERIES - CREW */
+    { code: '501', name: 'Lifeboats w/Equipment', group: '500', defaultCriticality: 'Critical', sub: [
+        { code: '501.01', name: 'Lifeboat engine impeller kit' }, { code: '501.02', name: 'Lifeboat release hook wire' },
+        { code: '501.03', name: 'Hydrostatic release unit (HRU)' }, { code: '501.04', name: 'Immersion suit (spare)' }
+    ]},
+    { code: '571', name: 'Ventilation & AC', group: '500', defaultCriticality: 'Routine', sub: [
+        { code: '571.01', name: 'AC compressor (split type)' }, { code: '571.02', name: 'AC fan motor' },
+        { code: '571.03', name: 'AC air filter element' }
+    ]},
+    { code: '581', name: 'Sanitary Supply Systems', group: '500', defaultCriticality: 'Routine', sub: [
+        { code: '581.01', name: 'Sewage treatment plant UV lamp' }, { code: '581.02', name: 'Sewage pump mechanical seal' },
+        { code: '581.03', name: 'Vacuum toilet system valve' }
+    ]},
+
+    /* 600 SERIES - MACHINERY */
+    { code: '601', name: 'Diesel Engines (Main)', group: '600', defaultCriticality: 'Critical', sub: [
+        { code: '601.01', name: 'Piston ring set (complete)' }, { code: '601.02', name: 'Piston crown assembly' },
+        { code: '601.03', name: 'Cylinder liner' }, { code: '601.04', name: 'Cylinder cover complete' },
+        { code: '601.05', name: 'Fuel injection valve' }, { code: '601.06', name: 'Turbocharger rotor assembly' }
+    ]},
+    { code: '631', name: 'Propeller Plants (Fixed)', group: '600', defaultCriticality: 'Critical', sub: [
+        { code: '631.01', name: 'Propeller blade (spare)' }, { code: '631.02', name: 'Propeller shaft seal set' },
+        { code: '631.03', name: 'Stern tube bearing' }
+    ]},
+    { code: '634', name: 'Propeller Plants (CPP)', group: '600', defaultCriticality: 'Critical', sub: [
+        { code: '634.01', name: 'CPP blade set' }, { code: '634.02', name: 'CPP hub seal set' },
+        { code: '634.03', name: 'CPP hydraulic oil pump' }
+    ]},
+    { code: '641', name: 'Main Boilers', group: '600', defaultCriticality: 'Essential', sub: [
+        { code: '641.01', name: 'Burner tip set' }, { code: '641.02', name: 'Boiler safety valve' },
+        { code: '641.03', name: 'Boiler feed pump seal' }
+    ]},
+    { code: '651', name: 'Motor Aggregates (Gen)', group: '600', defaultCriticality: 'Critical', sub: [
+        { code: '651.01', name: 'Generator AVR' }, { code: '651.02', name: 'Generator bearing set' },
+        { code: '651.03', name: 'AE fuel injection pump' }, { code: '651.04', name: 'Circuit breaker (ACB)' }
+    ]},
+
+    /* 700 SERIES - SYSTEMS */
+    { code: '701', name: 'Fuel Oil Systems', group: '700', defaultCriticality: 'Essential', sub: [
+        { code: '701.01', name: 'Purifier disc stack' }, { code: '701.02', name: 'Separator bowl complete' },
+        { code: '701.03', name: 'FO booster pump seal' }, { code: '701.04', name: 'FO filter element' }
+    ]},
+    { code: '711', name: 'Lube Oil Systems', group: '700', defaultCriticality: 'Essential', sub: [
+        { code: '711.01', name: 'LO purifier disc stack' }, { code: '711.02', name: 'LO pump mechanical seal' },
+        { code: '711.03', name: 'LO cooler plate pack' }
+    ]},
+    { code: '721', name: 'Sea Water Cooling', group: '700', defaultCriticality: 'Critical', sub: [
+        { code: '721.01', name: 'SW pump mechanical seal' }, { code: '721.02', name: 'SW pump impeller' },
+        { code: '721.03', name: 'Central cooler plate pack' }, { code: '721.04', name: 'Zinc anodes' }
+    ]},
+    { code: '731', name: 'Starting Air Systems', group: '700', defaultCriticality: 'Essential', sub: [
+        { code: '731.01', name: 'Air compressor piston ring set' }, { code: '731.02', name: 'Air compressor valve set' },
+        { code: '731.03', name: 'Safety valve (air vessel)' }
+    ]},
+    { code: '761', name: 'Distilled Water (FWG)', group: '700', defaultCriticality: 'Essential', sub: [
+        { code: '761.01', name: 'FWG evaporator plates' }, { code: '761.02', name: 'FWG salinometer sensor' },
+        { code: '761.03', name: 'FWG brine pump seal' }
+    ]},
+    { code: '791', name: 'Automation & Consoles', group: '700', defaultCriticality: 'Essential', sub: [
+        { code: '791.01', name: 'PLC CPU module' }, { code: '791.02', name: 'PLC I/O module' },
+        { code: '791.03', name: 'HMI touch panel' }, { code: '791.04', name: 'Pressure transmitter' }
+    ]},
+
+    /* 800 SERIES - COMMON */
+    { code: '801', name: 'Ballast & Bilge', group: '800', defaultCriticality: 'Critical', sub: [
+        { code: '801.01', name: 'Ballast pump seal' }, { code: '801.02', name: 'Ballast pump impeller' },
+        { code: '801.03', name: 'ODMCS 15 PPM bilge sensor' }
+    ]},
+    { code: '811', name: 'Fire Detection & Alarm', group: '800', defaultCriticality: 'Critical', sub: [
+        { code: '811.01', name: 'Smoke detector head' }, { code: '811.02', name: 'Fire alarm control card' },
+        { code: '811.03', name: 'CO2 flooding cylinder valve' }, { code: '811.04', name: 'SCBA cylinder' }
+    ]},
+    { code: '866', name: 'Batteries & Chargers', group: '800', defaultCriticality: 'Critical', sub: [
+        { code: '866.01', name: 'Emergency battery 24V' }, { code: '866.02', name: 'UPS battery module' },
+        { code: '866.03', name: 'Battery charger PCB' }
+    ]},
+    { code: '871', name: 'Main Switchboards', group: '800', defaultCriticality: 'Critical', sub: [
+        { code: '871.01', name: 'Switchboard contactor' }, { code: '871.02', name: 'Emergency switchboard MCB' },
+        { code: '871.03', name: 'Power factor capacitor' }
+    ]}
 ];
 
 const VESSEL_TYPES = [
@@ -55,6 +163,45 @@ const VESSEL_TYPES = [
     'PASSENGER/CRUISE',
     'OFFSHORE VESSEL'
 ];
+
+const VESSEL_LOCATIONS = [
+    'ER Store Rack A',
+    'ER Store Rack B',
+    'ER Store Rack C',
+    'ER Spare Parts Cabinet',
+    'ER Store Self B1',
+    'ER Store Self B2',
+    'Bridge Equipment Room',
+    'Deck Store Locker 1',
+    'Deck Store Locker 2',
+    'Safety Equipment Locker',
+    'Bosun Store',
+    'CO2 Room',
+    'Battery Room',
+    'Main Switchboard Room',
+    'Refrigeration Room',
+    'Paint Storeroom'
+];
+
+/** Static assets in `public/` (flow diagram + recommended catalog TSV). */
+const sparePartsPublicUrl = (filename) => {
+    const base = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+    return `${base}/${filename}`.replace(/([^:])\/{2,}/g, '$1/');
+};
+
+function parseRecommendedCatalogTsv(text) {
+    const lines = text.trim().split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return [];
+    const headers = lines[0].split('\t');
+    return lines.slice(1).map((line) => {
+        const cells = line.split('\t');
+        const row = {};
+        headers.forEach((h, i) => {
+            row[h] = cells[i] ?? '';
+        });
+        return row;
+    });
+}
 
 const SpareParts = () => {
     const { user, userType } = useAuth();
@@ -80,11 +227,15 @@ const SpareParts = () => {
     const [isEditing, setIsEditing] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
 
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 20;
+
     const [formData, setFormData] = useState({
         name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'Pcs',
         minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '', 
-        location: '', equipment: '', sfiDescription: '', remarks: '',
-        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
+        location: '', sfi: '', sfiDescription: '', remarks: '',
+        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: null, vesselType: 'ALL VESSELS'
     });
 
     const [sentNotifications, setSentNotifications] = useState([]);
@@ -95,11 +246,48 @@ const SpareParts = () => {
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [activeHistoryPart, setActiveHistoryPart] = useState(null);
 
+    const [flowDocsModalOpen, setFlowDocsModalOpen] = useState(false);
+    const [catalogRows, setCatalogRows] = useState([]);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [catalogError, setCatalogError] = useState('');
 
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
     const vesselIdFromQuery = queryParams.get('vesselId');
     const vesselId = vesselIdFromQuery || (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
+    const [sfiBrowserOpen, setSfiBrowserOpen] = useState(false);
+    const [sfiSearch, setSfiSearch] = useState('');
+    const [activeSfiGroup, setActiveSfiGroup] = useState(null);
+    const [activeSfiSystem, setActiveSfiSystem] = useState(null);
+    const [expandedSfiGroup, setExpandedSfiGroup] = useState(null);
+    const [expandedSfiSys, setExpandedSfiSys] = useState(null);
+
+    const stockSaveTimers = useRef({});
+    const [pendingMinStock, setPendingMinStock] = useState({});
+    const [bannerDismiss, setBannerDismiss] = useState(() => {
+        try {
+            const raw = sessionStorage.getItem('sparePartsBannerDismiss');
+            return raw ? JSON.parse(raw) : { out: false, low: false };
+        } catch {
+            return { out: false, low: false };
+        }
+    });
+
+    const persistBannerDismiss = (next) => {
+        setBannerDismiss(next);
+        try {
+            sessionStorage.setItem('sparePartsBannerDismiss', JSON.stringify(next));
+        } catch { /* ignore */ }
+    };
+
+    const SaveIcon = Save; // Floppy icon
+
+    const daysToNextPortForAlert = useMemo(() => {
+        const v = queryParams.get('daysToNextPort');
+        if (v === null || v === '') return undefined;
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? n : undefined;
+    }, [location.search]);
 
     useEffect(() => {
         if (vesselId) {
@@ -108,40 +296,132 @@ const SpareParts = () => {
             loadSentNotifications();
             loadPendingOrders();
         }
-    }, [vesselId]);
+    }, [vesselId, daysToNextPortForAlert]);
 
-    const canModify = useMemo(() => {
-        const role = (user?.role || '').toLowerCase();
-        const type = (userType || '').toLowerCase();
-        
-        const authorizedRoles = [
-            'vessel master', 
-            'vessel admin', 
-            'super_admin', 
-            'super admin',
-            'admin', 
-            'chief engineer',
-            'master'
-        ];
-        
-        return authorizedRoles.includes(role) || type === 'admin' || type === 'super_admin';
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery, filterCategory, activeSfi, vesselFilter, currentView]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            setCatalogLoading(true);
+            setCatalogError('');
+            try {
+                const res = await fetch(sparePartsPublicUrl('spare-parts-recommended-catalog.tsv'), {
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error(`Could not load catalog (${res.status})`);
+                const text = await res.text();
+                if (cancelled) return;
+                setCatalogRows(parseRecommendedCatalogTsv(text));
+            } catch (e) {
+                if (!cancelled) setCatalogError(e.message || 'Failed to load recommended catalog');
+            } finally {
+                if (!cancelled) setCatalogLoading(false);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    /** Same TSV rows, filtered by main inventory toolbar (search, vessel, SFI, class). */
+    const inlineFilteredCatalogRows = useMemo(() => {
+        let rows = catalogRows;
+        if (vesselFilter) {
+            rows = rows.filter((r) => (r.vessel_type || '') === vesselFilter);
+        }
+        if (activeSfi) {
+            rows = rows.filter((r) => String(r.sfi_code || '').trim() === String(activeSfi).trim());
+        }
+        const q = searchQuery.trim().toLowerCase();
+        if (q) {
+            rows = rows.filter((r) => {
+                const hay = [
+                    r.vessel_type,
+                    r.sfi_code,
+                    r.system_equipment,
+                    r.part_name,
+                    r.part_no,
+                    r.criticality
+                ]
+                    .map((x) => String(x || '').toLowerCase())
+                    .join(' ');
+                return hay.includes(q);
+            });
+        }
+        if (['Critical', 'Essential', 'Routine'].includes(filterCategory)) {
+            rows = rows.filter((r) => (r.criticality || '') === filterCategory);
+        }
+        return rows;
+    }, [catalogRows, vesselFilter, activeSfi, searchQuery, filterCategory]);
+
+    /** Catalog rows not already on board (same SFI + part no.), for the main table. */
+    const catalogRowsForTable = useMemo(() => {
+        const invKeys = new Set(
+            parts.map((p) => {
+                const sfi = String((p.sfi || '').split('.')[0]).trim();
+                const pn = String(p.partNumber || '').trim().toLowerCase();
+                return `${sfi}|${pn}`;
+            })
+        );
+        return inlineFilteredCatalogRows.filter((row) => {
+            const k = `${String(row.sfi_code || '').trim()}|${String(row.part_no || '').trim().toLowerCase()}`;
+            return !invKeys.has(k);
+        });
+    }, [parts, inlineFilteredCatalogRows]);
+
+    /** Align with backend maintenance.js: canCreateOrEditPart — substring match on role */
+    const canCreateOrEditPart = useMemo(() => {
+        const role = String(user?.role || '').toLowerCase().trim();
+        const type = String(userType || '').toLowerCase().trim();
+        if (['admin', 'super_admin', 'super admin'].includes(type)) return true;
+        if (type !== 'vessel') return false;
+        return role.includes('master') || role.includes('chief') || role.includes('admin');
     }, [user, userType]);
+
+    /** Backend isMasterOrChief — order, notify shore */
+    const canOrderOrNotify = useMemo(() => {
+        const role = String(user?.role || '').toLowerCase().trim();
+        const type = String(userType || '').toLowerCase().trim();
+        if (['admin', 'super_admin', 'super admin'].includes(type)) return true;
+        if (type !== 'vessel') return false;
+        return role.includes('master') || role.includes('chief');
+    }, [user, userType]);
+
+    /** Backend canDeletePart — admin only */
+    const canDeletePart = useMemo(() => {
+        const type = String(userType || '').toLowerCase().trim();
+        return ['admin', 'super_admin', 'super admin'].includes(type);
+    }, [userType]);
+
+    /** View history / confirm receipt — any vessel user on that vessel (backend: hasVesselAccess) */
+    const canVesselInventoryActions = useMemo(() => {
+        const type = String(userType || '').toLowerCase().trim();
+        return type === 'vessel' || ['admin', 'super_admin', 'super admin'].includes(type);
+    }, [userType]);
+
+    /** Legacy name: add/edit modals, top-bar actions that need editor role */
+    const canModify = canCreateOrEditPart;
 
 
 
     const loadSpareParts = async () => {
         try {
             setLoading(true);
-            const response = await api.get(`/maintenance/vessel/${vesselId}/spare-parts`);
-            // Augment real data with default UI fields if backend lacks them
+            const params = { vesselId };
+            if (daysToNextPortForAlert !== undefined) params.daysToNextPort = daysToNextPortForAlert;
+            const response = await api.get(SPARE_PARTS_V1, { params });
             const enrichedData = response.data.map(item => ({
                 ...item,
-                sfi: item.sfi || 'UNK',
+                name: item.partName || item.name,
+                sfi: item.sfiCode || item.sfi || 'UNK',
                 criticality: item.criticality || 'Routine',
                 vesselType: item.vesselType || 'ALL VESSELS',
-                leadTimeDays: item.leadTimeDays || 14,
+                leadTimeDays: item.leadTimeDays ?? 14,
                 leadTimeDisplay: item.leadTimeDisplay || '2-4 wks',
-                reorderQty: item.reorderQty || 5,
+                reorderQty: item.reorderQty ?? item.minStock ?? 5,
                 unitPriceUSD: item.unitPriceUSD || 0,
                 lastOrderedDate: item.lastOrderedDate ? new Date(item.lastOrderedDate).toISOString().split('T')[0] : ''
             }));
@@ -159,7 +439,12 @@ const SpareParts = () => {
             const flatten = (nodes) => {
                 let result = [];
                 nodes.forEach(node => {
-                    result.push({ _id: node._id, name: node.name });
+                    result.push({ 
+                        _id: node._id, 
+                        name: node.name, 
+                        equipmentTag: node.equipmentTag || '',
+                        critical: node.critical || false
+                    });
                     if (node.children) result = result.concat(flatten(node.children));
                 });
                 return result;
@@ -182,7 +467,10 @@ const SpareParts = () => {
     const loadPendingOrders = async () => {
         try {
             const response = await api.get(`/maintenance/vessel/${vesselId}/spare-parts/orders`);
-            setPendingOrdersList(response.data);
+            setPendingOrdersList((response.data || []).map((p) => ({
+                ...p,
+                name: p.partName || p.name
+            })));
         } catch (error) {
             console.error('Error loading orders:', error);
         }
@@ -193,7 +481,7 @@ const SpareParts = () => {
         setHistoryModalOpen(true);
         setLoadingHistory(true);
         try {
-            const response = await api.get(`/maintenance/spare-parts/${part._id}/transactions`);
+            const response = await api.get(`${SPARE_PARTS_V1}/${part._id}/transactions`);
             setSelectedPartHistory(response.data);
         } catch (error) {
             toast.error('Failed to load transaction history');
@@ -223,10 +511,10 @@ const SpareParts = () => {
             if (isNaN(payload.unitPriceUSD) || payload.unitPriceUSD === '') payload.unitPriceUSD = 0;
 
             if (isEditing) {
-                await api.patch(`/maintenance/spare-parts/${selectedId}`, payload);
+                await api.put(`${SPARE_PARTS_V1}/${selectedId}`, payload);
                 toast.success('Part updated successfully');
             } else {
-                await api.post('/maintenance/spare-parts', { ...payload, vessel: vesselId });
+                await api.post(SPARE_PARTS_V1, { ...payload, vesselId, vessel: vesselId });
                 toast.success('Part added to inventory');
             }
             setModalOpen(false);
@@ -240,7 +528,7 @@ const SpareParts = () => {
     const handleDelete = async (id) => {
         if (window.confirm('Are you sure you want to remove this part?')) {
             try {
-                await api.delete(`/maintenance/spare-parts/${id}`);
+                await api.delete(`${SPARE_PARTS_V1}/${id}`);
                 toast.success('Part removed');
                 loadSpareParts();
             } catch (error) {
@@ -249,26 +537,32 @@ const SpareParts = () => {
         }
     };
 
-    const handleStockUpdate = async (id, newQty) => {
-        const parsedQty = parseInt(newQty);
-        if (isNaN(parsedQty)) return;
-        
-        // Optimistic UI update
+    const handleStockUpdate = (id, newQty) => {
+        const parsedQty = parseInt(newQty, 10);
+        if (Number.isNaN(parsedQty) || parsedQty < 0) return;
+
         setParts(prev => prev.map(p => p._id === id ? { ...p, onBoardQty: parsedQty } : p));
-        
-        try {
-            await api.patch(`/maintenance/spare-parts/${id}`, { onBoardQty: parsedQty });
-            toast.success('Stock updated');
-        } catch (error) {
-            toast.error('Failed to update stock');
-            loadSpareParts(); // Revert on failure
-        }
+
+        if (stockSaveTimers.current[id]) clearTimeout(stockSaveTimers.current[id]);
+        stockSaveTimers.current[id] = setTimeout(async () => {
+            try {
+                await api.patch(`${SPARE_PARTS_V1}/${id}/stock`, {
+                    onBoardQty: parsedQty,
+                    transactionType: 'adjustment'
+                });
+                toast.success('Stock updated');
+                loadSpareParts();
+            } catch (error) {
+                toast.error('Failed to update stock');
+                loadSpareParts();
+            }
+        }, 450);
     };
 
     const handleOrderPart = async (id) => {
-        if (!canModify) return toast.error('Unauthorized: Only Master/Chief Engineer can initiate orders');
+        if (!canOrderOrNotify) return toast.error('Unauthorized: Only Master/Chief Engineer can initiate orders');
         try {
-            await api.post(`/maintenance/spare-parts/${id}/order`);
+            await api.post(`${SPARE_PARTS_V1}/${id}/create-order`);
             toast.success('Purchase order created & sent to shore');
             loadSpareParts();
             loadPendingOrders();
@@ -278,7 +572,7 @@ const SpareParts = () => {
     };
 
     const handleReceivePart = async (id, qty) => {
-        if (!canModify) return toast.error('Unauthorized');
+        if (!canVesselInventoryActions) return toast.error('Unauthorized');
         try {
             await api.post(`/maintenance/spare-parts/${id}/receive`, { receivedQty: qty });
             toast.success('Parts received and inventory updated');
@@ -291,7 +585,7 @@ const SpareParts = () => {
 
 
     const handleNotifyShore = async (partsList) => {
-        if (!canModify) return toast.error('Unauthorized');
+        if (!canOrderOrNotify) return toast.error('Unauthorized');
         try {
             const formattedAlerts = partsList.map(p => ({
                 partId: p._id,
@@ -302,7 +596,8 @@ const SpareParts = () => {
                 urgency: p.priority || 'NORMAL'
             }));
 
-            await api.post(`/maintenance/vessel/${vesselId}/spare-parts/notify-shore`, {
+            await api.post(`${SPARE_PARTS_V1}/notify-all`, {
+                vesselId,
                 type: 'SPARE_PART_BULK_ALERT',
                 alerts: formattedAlerts,
                 customNote: customShoreNote,
@@ -319,31 +614,9 @@ const SpareParts = () => {
     };
 
 
-    // Derived Data & Smart Alert Engine (Section 3)
-    const computeAlertStatus = (p) => {
-        const onBoardQty = Number(p.onBoardQty || 0);
-        const minStock = Number(p.minStock || 0);
-        const leadTimeDays = Number(p.leadTimeDays || 0);
-        const daysToNextPort = 14; // Simulated static voyage plan
-
-        if (onBoardQty === 0) {
-            return { alertStatus: 'out', priority: 'URGENT', message: 'ZERO STOCK' };
-        }
-        if (onBoardQty <= minStock) {
-            const leadTimeRisk = leadTimeDays > daysToNextPort;
-            return { 
-                alertStatus: 'low', 
-                priority: leadTimeRisk ? 'URGENT' : 'NORMAL', 
-                message: `Low stock`,
-                leadTimeRisk
-            };
-        }
-        return { alertStatus: 'ok', priority: null, message: 'Adequate' };
-    };
-
     const computedParts = useMemo(() => {
-        return parts.map(p => ({ ...p, ...computeAlertStatus(p) }));
-    }, [parts]);
+        return parts.map((p) => ({ ...p, ...evalPartAlert(p, daysToNextPortForAlert) }));
+    }, [parts, daysToNextPortForAlert]);
 
     const handleSfiClick = (sfiCode) => {
         setSearchQuery(sfiCode);
@@ -357,9 +630,12 @@ const SpareParts = () => {
         let totalValue = 0;
         let sfiGroups = {};
         
+        let criticalAlert = 0;
         computedParts.forEach(p => {
-            if (p.criticality === 'Critical') critical++;
-            else if (p.criticality === 'Essential') essential++;
+            if (p.criticality === 'Critical') {
+                critical++;
+                if (p.alertStatus === 'low' || p.alertStatus === 'out') criticalAlert++;
+            } else if (p.criticality === 'Essential') essential++;
             else routine++;
 
             // Value calculation
@@ -389,10 +665,49 @@ const SpareParts = () => {
 
         const sfiList = Object.values(sfiGroups).sort((a, b) => a.code.localeCompare(b.code));
 
-        return { total: computedParts.length, critical, essential, routine, totalValue, sfiList };
+        return { total: computedParts.length, critical, criticalAlert, essential, routine, totalValue, sfiList };
     }, [computedParts]);
 
     const lowOrOutParts = useMemo(() => computedParts.filter(p => p.alertStatus === 'out' || p.alertStatus === 'low'), [computedParts]);
+
+    const outBannerParts = useMemo(() => computedParts.filter((p) => p.alertStatus === 'out'), [computedParts]);
+    const lowBannerParts = useMemo(() => computedParts.filter((p) => p.alertStatus === 'low'), [computedParts]);
+
+    const handleNotifyOnePart = async (part) => {
+        if (!canOrderOrNotify) return toast.error('Unauthorized');
+        try {
+            await api.post(`${SPARE_PARTS_V1}/${part._id}/notify-shore`, { customNote: customShoreNote || undefined });
+            toast.success('Shore office notified');
+            loadSentNotifications();
+        } catch (e) {
+            toast.error('Notify shore failed');
+        }
+    };
+
+    const saveMinStockBatch = async () => {
+        if (!canCreateOrEditPart) return toast.error('Unauthorized');
+        const updates = Object.entries(pendingMinStock).filter(([id, raw]) => {
+            const n = parseInt(String(raw), 10);
+            const prev = parts.find((p) => p._id === id)?.minStock;
+            return !Number.isNaN(n) && n !== prev;
+        });
+        if (!updates.length) {
+            setPendingMinStock({});
+            return;
+        }
+        try {
+            await Promise.all(updates.map(([id, raw]) => {
+                const n = parseInt(String(raw), 10);
+                if (Number.isNaN(n) || n < 0 || n > 999) throw new Error('minStock 0–999');
+                return api.patch(`${SPARE_PARTS_V1}/${id}`, { minStock: n });
+            }));
+            toast.success('Minimum stock levels saved');
+            setPendingMinStock({});
+            loadSpareParts();
+        } catch (e) {
+            toast.error(e.message || 'Save failed');
+        }
+    };
 
     // Filtering
     const filteredParts = useMemo(() => {
@@ -433,6 +748,32 @@ const SpareParts = () => {
         return filtered;
     }, [computedParts, searchQuery, filterCategory, activeSfi, vesselFilter, sortConfig]);
 
+    const allDisplayRows = useMemo(() => {
+        const partsWithSource = filteredParts.map(p => ({ ...p, _rowType: 'inventory' }));
+        const catalogWithSource = catalogRowsForTable.map(r => ({ ...r, _rowType: 'catalog' }));
+        return [...partsWithSource, ...catalogWithSource];
+    }, [filteredParts, catalogRowsForTable]);
+
+    const totalPages = Math.ceil(allDisplayRows.length / ITEMS_PER_PAGE) || 1;
+    const paginatedRows = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return allDisplayRows.slice(start, start + ITEMS_PER_PAGE);
+    }, [allDisplayRows, currentPage]);
+
+    const criticalPartsList = useMemo(() => parts.filter(p => p.criticality === 'Critical'), [parts]);
+    const totalCriticalPages = Math.ceil(criticalPartsList.length / ITEMS_PER_PAGE) || 1;
+    const paginatedCriticalParts = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return criticalPartsList.slice(start, start + ITEMS_PER_PAGE);
+    }, [criticalPartsList, currentPage]);
+
+    const dashboardSfiList = stats.sfiList;
+    const totalDashboardPages = Math.ceil(dashboardSfiList.length / ITEMS_PER_PAGE) || 1;
+    const paginatedDashboardSfi = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return dashboardSfiList.slice(start, start + ITEMS_PER_PAGE);
+    }, [dashboardSfiList, currentPage]);
+
     const openEditModal = (part) => {
         setFormData({
             name: part.name || '',
@@ -466,6 +807,35 @@ const SpareParts = () => {
             location: '', equipment: '', sfiDescription: '', remarks: '',
             reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
         });
+        setIsEditing(false);
+        setModalOpen(true);
+    };
+
+    const openAddFromCatalogRow = (row) => {
+        if (!canModify) return;
+        const min = parseInt(String(row.min_stock), 10);
+        const minStock = Number.isFinite(min) && min >= 0 ? min : 5;
+        setFormData({
+            name: row.part_name || '',
+            partNumber: row.part_no || '',
+            sfi: String(row.sfi_code || '').replace(/\..*$/, '').slice(0, 3),
+            criticality: row.criticality || 'Routine',
+            unit: row.unit || 'Pcs',
+            minStock,
+            onBoardQty: 0,
+            leadTimeDays: 14,
+            leadTimeDisplay: '2-4 wks',
+            supplier: '',
+            location: '',
+            equipment: '',
+            sfiDescription: row.system_equipment || '',
+            remarks: '',
+            reorderQty: Math.max(minStock, 5),
+            unitPriceUSD: 0,
+            lastOrderedDate: '',
+            vesselType: row.vessel_type || 'ALL VESSELS'
+        });
+        setSelectedId(null);
         setIsEditing(false);
         setModalOpen(true);
     };
@@ -507,1034 +877,915 @@ const SpareParts = () => {
         });
     };
 
-    const renderAlertBanners = () => {
-        const urgentParts = lowOrOutParts.filter(p => p.priority === 'URGENT');
-        const lowParts = lowOrOutParts.filter(p => p.priority !== 'URGENT');
-
-        return (
-            <div className="flex flex-col gap-3 mb-6 px-1">
-                {urgentParts.length > 0 && (
-                    <div className="flex items-center justify-between p-4 bg-[#DC2626] text-white rounded-2xl shadow-lg shadow-[#DC2626]/20 backdrop-blur-md animate-slide-in">
-                        <div className="flex items-center gap-4">
-                            <div className="p-2 bg-white/20 rounded-xl"><AlertTriangle className="h-6 w-6 relative z-10 animate-pulse" /></div>
-                            <div>
-                                <h3 className="font-black text-sm uppercase tracking-wider">Urgent Restock Required: {urgentParts.length} Parts</h3>
-                                <p className="text-[11px] text-rose-100 mt-0.5 font-medium leading-relaxed max-w-lg">{urgentParts.map(p => p.name).slice(0, 3).join(', ')}{urgentParts.length > 3 ? '...' : ''} (Lead time exceeds voyage constraints)</p>
-                            </div>
-                        </div>
-                        <button 
-                            disabled={!canModify}
-                            onClick={() => setNotifyAllModalOpen(true)} 
-                            className={`px-5 py-2.5 bg-white text-rose-600 font-bold text-xs uppercase tracking-wide rounded-xl shadow-sm hover:scale-105 transition-transform flex items-center gap-2 ${!canModify ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        >
-                            <Bell className="h-4 w-4" /> Notify Shore
-                        </button>
-
-                    </div>
-                )}
-                {lowParts.length > 0 && (
-                    <div className="flex items-center justify-between p-4 bg-[#D97706] text-white rounded-2xl shadow-lg shadow-[#D97706]/20 backdrop-blur-md animate-slide-in">
-                        <div className="flex items-center gap-4">
-                            <div className="p-2 bg-white/30 rounded-xl"><Target className="h-6 w-6" /></div>
-                            <div>
-                                <h3 className="font-bold text-sm">LOW STOCK: {lowParts.length} Parts Below Minimum</h3>
-                                <p className="text-xs text-amber-800 mt-0.5">{lowParts.map(p => p.name).slice(0, 3).join(', ')}{lowParts.length > 3 ? '...' : ''}</p>
-                            </div>
-                        </div>
-                        <button 
-                            disabled={!canModify}
-                            onClick={() => setNotifyAllModalOpen(true)} 
-                            className={`px-5 py-2 bg-amber-950 text-amber-400 font-bold text-xs rounded-xl shadow-sm hover:scale-105 transition-transform ${!canModify ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        >
-                            Create Orders
-                        </button>
-
-                    </div>
-                )}
-            </div>
-        );
-    };
-
     const mainContent = (
-        <div className="maintenance-hub w-full flex flex-col min-h-[calc(100vh-80px)] font-sans antialiased text-slate-800 px-2 lg:px-4 space-y-6">
-            {/* Topbar Reimagined */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 py-4">
-                <div>
-                    <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                        <Box className="h-6 w-6 text-indigo-600" /> Spare Parts Register
-                    </h1>
-                    <p className="text-[10px] font-bold text-slate-400 mt-0.5 flex items-center gap-1.5 uppercase tracking-wider">
-                        <Layers className="h-3 w-3 opacity-70" /> SFI Interactive System • Sea Hercules 
-                    </p>
-                </div>
-                
-                <div className="flex items-center gap-3 bg-white p-1 rounded-2xl shadow-sm border border-slate-200/60">
-                    <button onClick={() => setCurrentView('inventory')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='inventory'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Inventory</button>
-                    <button onClick={() => setCurrentView('critical')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='critical'?'bg-rose-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}>Critical Spares</button>
-                    <button onClick={() => setCurrentView('summary')} className={`px-4 py-1.5 rounded-xl text-[13px] font-bold transition-all ${currentView==='summary'?'bg-indigo-600 text-white shadow-md':'text-slate-500 hover:bg-slate-50'}`}><BarChart className="h-3.5 w-3.5 inline mr-1" />Summary</button>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                    <button
-                        onClick={() => setSfiSidebarOpen((prev) => !prev)}
-                        className="h-9 px-3.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold shadow-sm hover:bg-slate-50 transition-colors"
-                        title="Toggle SFI Sidebar"
-                    >
-                        <Filter className="h-3.5 w-3.5" />
-                        SFI Sidebar
-                    </button>
-                    <button className="h-9 px-3.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold shadow-sm hover:bg-slate-50 transition-colors" onClick={() => {
-                        const headers = ['SFI', 'Part Name', 'Part Number', 'Criticality', 'On Board', 'Min Stock', 'Unit', 'Lead Time', 'Supplier', 'Location', 'Vessel Type'];
-                        const rows = filteredParts.map((p) => [
-                            p.sfi || '',
-                            p.name || '',
-                            p.partNumber || '',
-                            p.criticality || '',
-                            p.onBoardQty ?? '',
-                            p.minStock ?? '',
-                            p.unit || '',
-                            p.leadTimeDisplay || '',
-                            p.supplier || '',
-                            p.location || '',
-                            p.vesselType || ''
-                        ]);
-                        const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-                        const blob = new Blob([csvContent], { type: 'text/csv' });
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = `spare_parts_inventory_${new Date().toISOString().split('T')[0]}.csv`;
-                        a.click();
-                    }}>
-                        <Download className="h-3.5 w-3.5" /> Export
-                    </button>
-                    <div className="relative">
-                        <button className="h-9 w-9 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 transition-colors" onClick={() => setNotifyOpen(!notifyOpen)}>
-                            <Bell className="h-4 w-4" />
-                            {lowOrOutParts.length > 0 && <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white border-2 border-white">{lowOrOutParts.length}</span>}
-                        </button>
+        <div className="spare-parts-premium">
+            {/* Topbar */}
+            <div className="topbar">
+                <div className="logo"><Box className="h-4 w-4" style={{strokeWidth:"3px"}} /></div>
+                <div className="brand">Crewdex <span className="brand-sub">PMS</span></div>
+                <div className="topbar-center">
+                    <div className={`nav-pill ${currentView === 'inventory' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('inventory')}>
+                        <ClipboardList className="h-4 w-4 mr-2" /> Inventory
                     </div>
+                    <div className={`nav-pill ${currentView === 'critical' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('critical')}>
+                        <AlertTriangle className="h-4 w-4 mr-2" /> Critical Parts
+                    </div>
+                    <div className={`nav-pill ${currentView === 'summary' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('summary')}>
+                        <BarChart className="h-4 w-4 mr-2" /> Dashboard
+                    </div>
+                </div>
+                <div className="topbar-right">
+                    <button className="bell-btn" onClick={() => setNotifyOpen(!notifyOpen)}>
+                        <Bell className="h-4 w-4" />
+                        {lowOrOutParts.length > 0 && <span className="bell-dot">{lowOrOutParts.length}</span>}
+                    </button>
+                    <button className="export-btn" onClick={async () => {
+                        try {
+                            const r = await api.get(`${SPARE_PARTS_V1}/export/csv`, {
+                                params: { vesselId },
+                                responseType: 'blob'
+                            });
+                            const url = window.URL.createObjectURL(r.data);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `spare-parts-export-${new Date().toISOString().slice(0, 10)}.csv`;
+                            a.click();
+                            window.URL.revokeObjectURL(url);
+                            toast.success('CSV downloaded');
+                        } catch (e) {
+                            toast.error('Export failed');
+                        }
+                    }}>Export CSV</button>
+                    <button className="add-btn" onClick={openAddModal}>+ Add Part</button>
                 </div>
             </div>
 
-            {/* Shore Notification Sidebar Drawer */}
-            <div className={`fixed inset-y-0 right-0 w-96 bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out border-l border-slate-100 ${notifyOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                <div className="flex flex-col h-full">
-                    <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2"><Anchor className="h-5 w-5 text-indigo-600" /> Shore Operations</h2>
-                            <p className="text-xs font-medium text-slate-500 mt-1">Alerts & Purchase Orders</p>
+            <div className="layout">
+                {/* Sidebar */}
+                <div className="sidebar" style={{display: sfiSidebarOpen ? 'flex' : 'none'}}>
+                    <div className="side-search-wrap">
+                        <Search className="side-search-icon" />
+                        <div className="side-search">
+                            <input placeholder="Filter SFI system..." value={sideSearch} onChange={e => setSideSearch(e.target.value)} />
                         </div>
-                        <button onClick={() => setNotifyOpen(false)} className="p-2 hover:bg-slate-200 rounded-lg text-slate-500"><X className="h-5 w-5" /></button>
                     </div>
-                    <div className="flex border-b border-slate-100 bg-white">
-                        {['alerts', 'sent', 'orders'].map(tab => (
-                            <button
-                                key={tab}
-                                className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-default ${npTab === tab ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-                                title="Tabs are view-only"
-                                onClick={(e) => e.preventDefault()}
-                            >
-                                {tab}
-                            </button>
+                    <div className="side-section">Classification</div>
+                    <div style={{ flex: 1, overflowY: 'auto' }}>
+                        {sfiSidebarStats.filter(s => `${s.code} ${s.name}`.toLowerCase().includes(sideSearch.toLowerCase())).map(s => (
+                            <div key={s.code} className={`side-item ${activeSfi === s.code ? 'active' : ''}`} onClick={() => setActiveSfi(prev => prev === s.code ? '' : s.code)}>
+                                <div className="side-item-left">
+                                    <div className="side-item-code">{s.code}</div>
+                                    <div className="side-item-name">{s.name}</div>
+                                </div>
+                                <div className="side-badge">{s.total}</div>
+                            </div>
                         ))}
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
-                        {npTab === 'alerts' ? (
-                            <div className="space-y-3">
-                                {lowOrOutParts.map(part => (
-                                    <div key={part._id} className="p-4 bg-white rounded-2xl border border-slate-100 shadow-sm hover:border-indigo-200 transition-colors group">
-                                        <div className="flex items-center gap-3 mb-2">
-                                            <div className={`w-2 h-2 rounded-full ${part.onBoardQty === 0 ? 'bg-rose-500' : 'bg-amber-400'}`}></div>
-                                            <span className="text-[10px] font-bold tracking-wider uppercase text-slate-500">{part.onBoardQty === 0 ? 'Out of Stock' : 'Low Stock'}</span>
-                                        </div>
-                                        <h4 className="font-bold text-sm text-slate-900 leading-tight">{part.name}</h4>
-                                        <p className="text-xs text-slate-500 mt-1 font-mono">{part.partNumber}</p>
-                                        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                                            <div className="text-xs font-medium text-slate-600">Stock: <span className={part.onBoardQty===0?'text-rose-600':'text-amber-600'}>{part.onBoardQty}</span> / {part.minStock}</div>
-                                            <button 
-                                                disabled
-                                                className="px-3 py-1.5 bg-indigo-50 text-indigo-600 text-[10px] font-bold uppercase rounded-lg opacity-60 cursor-not-allowed"
-                                                title="Read-only in notification panel"
-                                            >
-                                                {part.pendingOrder ? 'Ordered' : 'Order Now'}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                                {lowOrOutParts.length === 0 && <div className="text-center py-10 text-slate-400 flex flex-col items-center"><CheckCircle className="h-8 w-8 mb-3 opacity-50"/> <span className="text-sm font-medium">All systems green</span></div>}
+                    <div className="side-footer">
+                        <div className="side-stats">
+                            <div className="side-stat">
+                                <div className="side-stat-val c">{sfiSidebarStats.reduce((a,b)=>a+b.critical,0)}</div>
+                                <div className="side-stat-lbl">CRIT</div>
                             </div>
-                        ) : npTab === 'sent' ? (
-                            <div className="space-y-3">
-                                {sentNotifications.map(notification => (
-                                    <div key={notification._id} className="p-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                                        <div className="flex justify-between items-start mb-2">
-                                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded uppercase tracking-wider">Transmitted</span>
-                                            <span className="text-[10px] font-bold text-slate-400">{new Date(notification.createdAt).toLocaleDateString()}</span>
-                                        </div>
-                                        <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{notification.title}</h4>
-                                        <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 italic">"{notification.message}"</p>
-                                        <div className="mt-3 pt-3 border-t border-slate-50 flex items-center gap-2">
-                                            <span className="text-[10px] font-black text-indigo-600">{notification.metadata?.alerts?.length || 0} Parts included</span>
-                                        </div>
-                                    </div>
-                                ))}
-                                {sentNotifications.length === 0 && (
-                                    <div className="text-center py-10 text-slate-400">
-                                        <CheckCircle className="h-8 w-8 mb-3 opacity-50 mx-auto"/> 
-                                        <span className="text-sm font-medium">No previous transmissions</span>
-                                    </div>
-                                )}
+                            <div className="side-stat">
+                                <div className="side-stat-val e">{sfiSidebarStats.reduce((a,b)=>a+b.essential,0)}</div>
+                                <div className="side-stat-lbl">ESS</div>
                             </div>
-                        ) : (
-                            <div className="space-y-4">
-                                {pendingOrdersList.map(part => (
-                                    <div key={part._id} className="p-4 bg-white rounded-2xl border-l-4 border-l-indigo-500 border border-slate-100 shadow-sm">
-                                        <div className="flex justify-between items-start mb-2">
-                                            <h4 className="font-bold text-sm text-slate-900 leading-tight">{part.name}</h4>
-                                            <span className="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2 py-1 rounded">PO PENDING</span>
-                                        </div>
-                                        <p className="text-[10px] text-slate-500 font-mono italic">Expected: {part.leadTimeDays || 14} days lead time</p>
-                                        <div className="mt-4 flex items-center justify-between gap-3">
-                                            <div className="text-[11px] font-bold text-slate-700">Req: {part.reorderQty || 5} {part.unit}</div>
-                                            <button 
-                                                disabled
-                                                className="px-4 py-2 bg-emerald-600 text-white text-[10px] font-black rounded-xl uppercase tracking-widest opacity-60 cursor-not-allowed shadow-sm"
-                                                title="Read-only in notification panel"
-                                            >
-                                                Confirm Receipt
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                                {pendingOrdersList.length === 0 && (
-                                    <div className="text-center py-10 text-slate-400">
-                                        <ShoppingCart className="h-8 w-8 mb-3 opacity-50 mx-auto"/> 
-                                        <span className="text-sm font-medium">No pending orders</span>
-                                    </div>
-                                )}
+                            <div className="side-stat">
+                                <div className="side-stat-val r">{sfiSidebarStats.reduce((a,b)=>a+b.routine,0)}</div>
+                                <div className="side-stat-lbl">RTN</div>
                             </div>
-                        )}
-                    </div>
-                    <div className="p-4 border-t border-slate-100 bg-white">
-                        <textarea 
-                            className="w-full h-20 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs resize-none focus:ring-2 focus:ring-indigo-500 outline-none" 
-                            placeholder="Add custom message for shore office..."
-                            value={customShoreNote}
-                            onChange={(e) => setCustomShoreNote(e.target.value)}
-                        ></textarea>
-                        <button 
-                            disabled
-                            className="w-full mt-2 py-3 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl opacity-60 cursor-not-allowed shadow-lg shadow-slate-900/20" 
-                            title="Read-only in notification panel"
-                        >
-                            Transmit to Office
-                        </button>
-                    </div>
-
-                </div>
-            </div>
-
-            {/* Notification backdrop */}
-            {notifyOpen && <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 transition-opacity" onClick={() => setNotifyOpen(false)}></div>}
-
-            {renderAlertBanners()}
-
-            <div className="flex gap-3 flex-1 min-h-0">
-                <aside className={`${sfiSidebarOpen ? 'hidden md:flex' : 'hidden'} w-64 flex-col bg-[#1A2E52] text-white rounded-[20px] border border-[#1A2E52]/80 shadow-lg overflow-hidden`}>
-                    <div className="p-2.5 border-b border-white/10">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/40" />
-                            <input
-                                className="w-full pl-8 pr-3 py-1.5 text-[11px] rounded-lg bg-white/10 border border-white/10 text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-400"
-                                placeholder="Filter SFI..."
-                                value={sideSearch}
-                                onChange={(e) => setSideSearch(e.target.value)}
-                            />
                         </div>
                     </div>
-                    <div className="px-3 pt-3 pb-1 text-[9px] font-black tracking-[0.1em] uppercase text-white/40">
-                        SFI Systems
-                    </div>
-                    <div className="flex-1 overflow-auto px-1.5 pb-2">
-                        {sfiSidebarStats
-                            .filter((s) => `${s.code} ${s.name}`.toLowerCase().includes(sideSearch.toLowerCase()))
-                            .map((s) => (
-                                <button
-                                    key={s.code}
-                                    onClick={() => setActiveSfi((prev) => (prev === s.code ? '' : s.code))}
-                                    className={`w-full text-left px-2.5 py-1.5 mb-0.5 rounded-lg transition-colors border ${
-                                        activeSfi === s.code
-                                            ? 'bg-cyan-500/20 border-cyan-400/60 text-white'
-                                            : 'bg-transparent border-transparent text-white/70 hover:bg-white/10 hover:text-white'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-mono text-[10px] text-cyan-300">{s.code}</span>
-                                        <span className="text-[9px] font-bold">{s.total}</span>
-                                    </div>
-                                    <div className="text-[10px] mt-0.5 truncate">{s.name}</div>
-                                </button>
-                            ))}
-                    </div>
-                </aside>
+                </div>
 
-                <div className="flex-1 min-w-0 flex flex-col">
-                    {/* Stat Cards - Only show in non-summary views */}
-                    {currentView !== 'summary' && (
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 mb-4 animate-in fade-in slide-in-from-top-4 duration-500">
-                            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory('all')}>
-                                <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-full blur-2xl -mr-6 -mt-6 group-hover:bg-indigo-100 transition-colors"></div>
-                                <div className="relative z-10 flex flex-col h-full justify-between">
-                                    <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-2">Total Inventory</span>
-                                    <div className="flex items-end justify-between">
-                                        <span className="text-2xl font-black text-slate-900 leading-none">{stats.total}</span>
-                                        <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><HardDrive className="h-3.5 w-3.5" /></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)]">
-                                <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">SFI Systems</span>
-                                <div className="mt-2 text-2xl font-black text-slate-900">{sfiSidebarStats.length}</div>
-                            </div>
-                            {[
-                                { label: 'Critical Spares', val: stats.critical, icon: <AlertTriangle className="h-3.5 w-3.5" />, colorClass: 'text-rose-600 bg-rose-50', filter: 'Critical' },
-                                { label: 'Essential Spares', val: stats.essential, icon: <Target className="h-3.5 w-3.5" />, colorClass: 'text-amber-600 bg-amber-50', filter: 'Essential' },
-                                { label: 'Routine Maint.', val: stats.routine, icon: <CheckCircle className="h-3.5 w-3.5" />, colorClass: 'text-emerald-600 bg-emerald-50', filter: 'Routine' }
-                            ].map(stat => (
-                                <div key={stat.label} className="bg-white p-3 rounded-2xl border border-slate-200 shadow-[0_2px_15px_rgb(0,0,0,0.02)] hover:shadow-md transition-all cursor-pointer relative overflow-hidden group" onClick={() => setFilterCategory(stat.filter)}>
-                                    <div className="relative z-10 flex flex-col h-full justify-between">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-2">{stat.label}</span>
-                                        <div className="flex items-end justify-between">
-                                            <span className="text-2xl font-black text-slate-900 leading-none">{stat.val}</span>
-                                            <div className={`p-1.5 rounded-lg ${stat.colorClass}`}>{stat.icon}</div>
+                {/* Main */}
+                <div className="main">
+                    <div className="page-hdr">
+                        <div className="ph-breadcrumb">Maintenance / Registration / {user?.vessel?.name || 'Sea Hercules'}</div>
+                        <div className="ph-title">Spare Parts & Inventory</div>
+                        <div className="ph-sub">Manage vessel components, alerts, and classification purchase orders.</div>
+                        <div className="ph-right">
+                            <button className="ph-btn ph-btn-outline" onClick={() => setSfiSidebarOpen(!sfiSidebarOpen)}>{sfiSidebarOpen ? 'Hide' : 'Show'} Modules</button>
+                            <button className="ph-btn ph-btn-primary" onClick={() => setNotifyAllModalOpen(true)}>Transmit Alert</button>
+                        </div>
+                    </div>
+
+                    {currentView === 'inventory' && (
+                        <div className="content">
+                            {/* Alert Banners */}
+                            <div className="alert-bar mb-6 space-y-3">
+                                {outBannerParts.length > 0 && !bannerDismiss.out && (
+                                    <div className="alert-item critical animate-slide-in">
+                                        <div className="alert-icon"><AlertTriangle className="h-5 w-5" /></div>
+                                        <div className="alert-text">
+                                            <div className="alert-title">OUT OF STOCK: {outBannerParts.length} part(s) at zero stock</div>
+                                            <div className="alert-desc">
+                                                {outBannerParts.slice(0, 4).map(p => `${p.name} (SFI ${p.sfi})`).join(' · ')}
+                                                {outBannerParts.length > 4 ? '…' : ''}
+                                            </div>
+                                        </div>
+                                        <div className="alert-act">
+                                            <button type="button" className="alert-btn red" disabled={!canOrderOrNotify} onClick={() => setNotifyAllModalOpen(true)}>Notify Shore</button>
+                                            <button type="button" className="alert-btn ghost" onClick={() => persistBannerDismiss({ ...bannerDismiss, out: true })}>Dismiss</button>
                                         </div>
                                     </div>
+                                )}
+                                {lowBannerParts.length > 0 && !bannerDismiss.low && (
+                                    <div className="alert-item warning animate-slide-in">
+                                        <div className="alert-icon"><AlertTriangle className="h-5 w-5" /></div>
+                                        <div className="alert-text">
+                                            <div className="alert-title">LOW STOCK: {lowBannerParts.length} part(s) at or below minimum</div>
+                                            <div className="alert-desc">
+                                                {lowBannerParts.slice(0, 3).map((p) => `${p.name}: ${p.onBoardQty}/${p.minStock}`).join(' · ')}
+                                                {lowBannerParts.length > 3 ? '…' : ''}
+                                            </div>
+                                        </div>
+                                        <div className="alert-act">
+                                            <button type="button" className="alert-btn amb" onClick={() => setNotifyOpen(true)}>Create Orders</button>
+                                            <button type="button" className="alert-btn ghost ghost-on-warn" onClick={() => persistBannerDismiss({ ...bannerDismiss, low: true })}>Dismiss</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+
+                            {/* Stat Row */}
+                            <div className="stat-row">
+                                <div className="stat-card s-total" onClick={() => setFilterCategory('all')}>
+                                    <div className="stat-label">Total Inventory</div>
+                                    <div className="stat-val">{stats.total}</div>
+                                    <div className="stat-sub">Tracked components</div>
+                                    <HardDrive className="stat-icon" />
                                 </div>
-                            ))}
+                                <div className="stat-card s-critical" onClick={() => setFilterCategory('Critical')}>
+                                    <div className="stat-label">Critical Parts</div>
+                                    <div className="stat-val">{stats.critical}</div>
+                                    <div className="stat-sub">{stats.criticalAlert ? `${stats.criticalAlert} with alerts` : 'Class / ISM'}</div>
+                                    <AlertTriangle className="stat-icon" />
+                                </div>
+                                <div className="stat-card s-essential" onClick={() => setFilterCategory('Essential')}>
+                                    <div className="stat-label">Essential Parts</div>
+                                    <div className="stat-val">{stats.essential}</div>
+                                    <div className="stat-sub">Major systems</div>
+                                    <Target className="stat-icon" />
+                                </div>
+                                <div className="stat-card s-routine" onClick={() => setFilterCategory('Routine')}>
+                                    <div className="stat-label">Routine Maint.</div>
+                                    <div className="stat-val">{stats.routine}</div>
+                                    <div className="stat-sub">Consumables</div>
+                                    <CheckCircle className="stat-icon" />
+                                </div>
+                                <div className="stat-card s-systems">
+                                    <div className="stat-label">SFI Systems</div>
+                                    <div className="stat-val">{stats.sfiList.length}</div>
+                                    <div className="stat-sub">Active modules</div>
+                                    <Layers className="stat-icon" />
+                                </div>
+                            </div>
+
+                            {/* Toolbar */}
+                            <div className="toolbar">
+                                <div className="search-wrap">
+                                    <Search className="search-icon" />
+                                    <input placeholder="Search parts by name, SFI or NO..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                                </div>
+                                <div className="filters">
+                                    <div className={`filter-chip ${filterCategory === 'all' ? 'active' : ''}`} onClick={() => setFilterCategory('all')}>All</div>
+                                    <div className={`filter-chip fc-critical ${filterCategory === 'Critical' ? 'active' : ''}`} onClick={() => setFilterCategory('Critical')}>Critical</div>
+                                    <div className={`filter-chip fc-essential ${filterCategory === 'Essential' ? 'active' : ''}`} onClick={() => setFilterCategory('Essential')}>Essential</div>
+                                    <div className={`filter-chip fc-routine ${filterCategory === 'Routine' ? 'active' : ''}`} onClick={() => setFilterCategory('Routine')}>Routine</div>
+                                    <div className={`filter-chip ${filterCategory === 'low' ? 'active' : ''}`} onClick={() => setFilterCategory('low')}>Low Stock</div>
+                                    <div className={`filter-chip ${filterCategory === 'out' ? 'active' : ''}`} onClick={() => setFilterCategory('out')}>Stockout</div>
+                                </div>
+                                <div className="tb-right">
+                                    <select className="tb-select" value={vesselFilter} onChange={e => setVesselFilter(e.target.value)}>
+                                        <option value="">All Vessel Types</option>
+                                        {VESSEL_TYPES.map(v => <option key={v} value={v}>{v}</option>)}
+                                    </select>
+                                    <div className="row-count">{filteredParts.length} visible</div>
+                                </div>
+                            </div>
+
+                            {/* Table Panel */}
+                            <div className="table-panel">
+                                <div className="table-wrap">
+                                    <table className="parts-table">
+                                        <thead>
+                                            <tr>
+                                                <th onClick={() => handleSort('name')}>Part name <span className={`sort-arr ${sortConfig.key==='name'?sortConfig.direction:''}`}>▼</span></th>
+                                                <th>SFI</th>
+                                                <th>Criticality</th>
+                                                <th onClick={() => handleSort('onBoardQty')}>On board <span className={`sort-arr ${sortConfig.key==='onBoardQty'?sortConfig.direction:''}`}>▼</span></th>
+                                                <th>Min stock</th>
+                                                <th>Unit</th>
+                                                <th>Supplier</th>
+                                                <th>Lead time</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {paginatedRows.map((row, idx) => {
+                                                if (row._rowType === 'inventory') {
+                                                    const part = row;
+                                                    const isOut = part.onBoardQty === 0;
+                                                    const isLow = part.onBoardQty > 0 && part.onBoardQty <= part.minStock;
+                                                    return (
+                                                        <tr key={part._id} className={`${isOut ? 'part-row-out' : isLow ? 'part-row-low' : ''}`}>
+                                                            <td>
+                                                                <div className="pname-cell">
+                                                                    <div className={`pname-icon ${part.criticality}`}>
+                                                                        <Package className="h-4 w-4" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="pname-name">{part.name}</div>
+                                                                        <div className="pname-system font-mono">{part.partNumber}</div>
+                                                                        <div className="pname-desc">{part.sfiDescription || '—'}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="sfi-badge">{part.sfi}</div>
+                                                            </td>
+                                                            <td>
+                                                                <div className={`crit-pill ${part.criticality}`}>{part.criticality}</div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="stock-cell">
+                                                                    <input type="number" min={0} className="editable qty" value={part.onBoardQty} onChange={e => handleStockUpdate(part._id, e.target.value)} />
+                                                                    {isOut && <span className="stock-alert out-pill">OUT</span>}
+                                                                    {isLow && <span className="stock-alert low-pill">LOW</span>}
+                                                                </div>
+                                                                <div className="stock-bar-bg" style={{ marginTop: '4px', maxWidth: '50px' }}>
+                                                                    <div className={`stock-bar-fill ${isOut ? 'out' : isLow ? 'low' : 'ok'}`} style={{ width: `${Math.min((part.onBoardQty / Math.max(part.minStock, 1)) * 100, 100)}%` }}></div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    min={0}
+                                                                    max={999}
+                                                                    className="min-inline-input"
+                                                                    disabled={!canCreateOrEditPart}
+                                                                    value={pendingMinStock[part._id] !== undefined ? pendingMinStock[part._id] : part.minStock}
+                                                                    onChange={(e) => setPendingMinStock((prev) => ({ ...prev, [part._id]: e.target.value }))}
+                                                                />
+                                                            </td>
+                                                            <td className="text-[11px]">{part.unit || '—'}</td>
+                                                            <td className="text-[11px]">{part.supplier || '—'}</td>
+                                                            <td className="text-[11px] font-mono">{part.leadTimeDisplay || (part.leadTimeDays != null ? `${part.leadTimeDays}d` : '—')}</td>
+                                                            <td>
+                                                                <div className="row-actions">
+                                                                    {part.alertStatus !== 'ok' && canOrderOrNotify && (
+                                                                        <button type="button" className="ra-btn" onClick={() => handleNotifyOnePart(part)} title="Notify shore"><Bell className="h-3 w-3" /></button>
+                                                                    )}
+                                                                    {part.alertStatus !== 'ok' && !part.pendingOrder && canOrderOrNotify && (
+                                                                        <button type="button" className="ra-btn order" onClick={() => handleOrderPart(part._id)} title="Create order"><ShoppingCart className="h-3 w-3" /></button>
+                                                                    )}
+                                                                    {part.pendingOrder && <button type="button" className="ra-btn pending" title="Ordered" disabled><Activity className="h-3 w-3" /></button>}
+                                                                    {canVesselInventoryActions && (
+                                                                        <button type="button" className="ra-btn" onClick={() => loadPartHistory(part)} title="History"><Clock className="h-3 w-3" /></button>
+                                                                    )}
+                                                                    {canCreateOrEditPart && (
+                                                                        <button type="button" className="ra-btn" onClick={() => openEditModal(part)} title="Edit"><Edit className="h-3 w-3" /></button>
+                                                                    )}
+                                                                    {canDeletePart && (
+                                                                        <button type="button" className="ra-btn danger" onClick={() => handleDelete(part._id)} title="Delete"><Trash2 className="h-3 w-3" /></button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                } else {
+                                                    const catalogRow = row;
+                                                    return (
+                                                        <tr key={`cat-${idx}`} style={{ opacity: 0.7 }}>
+                                                            <td>
+                                                                <div className="pname-cell">
+                                                                    <div className={`pname-icon ${catalogRow.criticality}`}><Package className="h-4 w-4" /></div>
+                                                                    <div>
+                                                                        <div className="pname-name">{catalogRow.part_name}</div>
+                                                                        <div className="pname-system font-mono">{catalogRow.part_no} <span className="text-indigo-600 font-bold ml-1">(Catalog)</span></div>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td><div className="sfi-badge">{catalogRow.sfi_code}</div></td>
+                                                            <td><div className={`crit-pill ${catalogRow.criticality}`}>{catalogRow.criticality}</div></td>
+                                                            <td colSpan="5" className="text-[11px] text-slate-500">
+                                                                Recommended catalog · min {catalogRow.min_stock} {catalogRow.unit} · {catalogRow.vessel_type || '—'}
+                                                            </td>
+                                                            <td>
+                                                                {canModify && (
+                                                                    <button className="ra-btn order" onClick={() => openAddFromCatalogRow(catalogRow)} title="Add to vessel inventory"><Plus className="h-3 w-3" /></button>
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                }
+                                            })}
+                                            {paginatedRows.length === 0 && (
+                                                <tr>
+                                                    <td colSpan="9">
+                                                        <div className="empty-state">
+                                                            <div className="empty-icon"><Search /></div>
+                                                            <div className="empty-title">No matching inventory</div>
+                                                            <div className="empty-sub">Try expanding your search or select a different system.</div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {Object.keys(pendingMinStock).length > 0 && (
+                                    <div className="table-save-bar">
+                                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>{Object.keys(pendingMinStock).length} minimum stock edit(s) pending</span>
+                                        <button type="button" className="add-btn" onClick={saveMinStockBatch}>Save Changes</button>
+                                    </div>
+                                )}
+
+                                {/* Pagination Controls */}
+                                <div className="pagination-wrap">
+                                    <div className="pg-status">
+                                        Showing <b>{Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, allDisplayRows.length)}</b> to <b>{Math.min(currentPage * ITEMS_PER_PAGE, allDisplayRows.length)}</b> of <b>{allDisplayRows.length}</b> parts
+                                    </div>
+                                    <div className="pg-controls">
+                                        <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
+                                        
+                                        <div className="pg-pages">
+                                            {[...Array(totalPages)].map((_, i) => {
+                                                const p = i + 1;
+                                                // Show first, last, and current +/- 2
+                                                if (p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)) {
+                                                    return (
+                                                        <button key={p} className={`pg-btn ${currentPage === p ? 'active' : ''}`} onClick={() => setCurrentPage(p)}>{p}</button>
+                                                    );
+                                                } else if (p === currentPage - 3 || p === currentPage + 3) {
+                                                    return <span key={p} className="pg-dots">...</span>;
+                                                }
+                                                return null;
+                                            })}
+                                        </div>
+
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>Last</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     )}
 
-            {/* Dynamic Views */}
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex-1 flex flex-col relative z-10 overflow-hidden">
-                
-                {/* View: Inventory */}
-                {currentView === 'inventory' && (
-                    <div className="flex flex-col h-full">
-                        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-3 bg-slate-50/50">
-                            <div className="relative w-full md:max-w-md">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-                                <input 
-                                    className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[13px] font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
-                                    placeholder="Search inventory..."
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                            <div className="flex items-center gap-3 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto mt-2 md:mt-0 hide-scrollbar">
-                                <div className="flex bg-white rounded-xl shadow-sm border border-slate-200 p-1">
-                                    {['all', 'Critical', 'Essential', 'Routine', 'low', 'out'].map(cat => (
-                                        <button 
-                                            key={cat} 
-                                            onClick={() => setFilterCategory(cat)}
-                                            className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors ${filterCategory === cat ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
-                                        >
-                                            {cat}
-                                        </button>
-                                    ))}
-                                </div>
-                                <button
-                                    onClick={() => setSfiSidebarOpen((prev) => !prev)}
-                                    className="h-9 px-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap"
-                                >
-                                    <Filter className="h-3.5 w-3.5" />
-                                    {sfiSidebarOpen ? 'Hide SFI' : 'Show SFI'}
-                                </button>
-                                <select
-                                    value={activeSfi}
-                                    onChange={(e) => setActiveSfi(e.target.value)}
-                                    className="h-9 px-2 min-w-[170px] bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600"
-                                >
-                                    <option value="">All SFI Systems</option>
-                                    {sfiSidebarStats.map((s) => (
-                                        <option key={s.code} value={s.code}>{s.code} - {s.name}</option>
-                                    ))}
-                                </select>
-                                <select
-                                    value={vesselFilter}
-                                    onChange={(e) => setVesselFilter(e.target.value)}
-                                    className="h-9 px-2 min-w-[170px] bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600"
-                                >
-                                    <option value="">All Vessel Types</option>
-                                    {VESSEL_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
-                                </select>
-                                <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap">{filteredParts.length} parts</span>
-                                <button 
-                                    className={`h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center gap-2 flex-shrink-0 ${!canModify ? 'opacity-50 cursor-not-allowed' : ''}`} 
-                                    disabled={!canModify}
-                                    onClick={openAddModal}
-                                >
-                                    <Plus className="h-4 w-4" /> Add Part
-                                </button>
-
-                            </div>
-                        </div>
-
-                        <div className="flex-1 overflow-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="bg-white sticky top-0 z-20 shadow-sm shadow-slate-200/50">
-                                        <th onClick={() => handleSort('name')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Part Identification</th>
-                                        <th onClick={() => handleSort('sfi')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Code / No.</th>
-                                        <th onClick={() => handleSort('criticality')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 text-center">Class</th>
-                                        <th onClick={() => handleSort('onBoardQty')} className="cursor-pointer py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100">Stock Status</th>
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 min-w-[200px]">Location & Supplier</th>
-                                        <th className="py-4 px-6 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 whitespace-nowrap border-b border-slate-100 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-50">
-                                    {filteredParts.length > 0 ? filteredParts.map(part => {
-                                        const isOut = part.onBoardQty === 0;
-                                        const isLow = part.onBoardQty > 0 && part.onBoardQty <= part.minStock;
-                                        const statBadge = getStatColor(part.criticality);
-                                        
-                                        return (
-                                            <tr key={part._id} className={`transition-colors group ${isOut ? 'bg-[#FFF5F5] hover:bg-[#FFEBEB]' : isLow ? 'bg-[#FFFBEB] hover:bg-[#FFF4D6]' : 'hover:bg-slate-50/50'}`}>
-                                                <td className="py-4 px-6">
-                                                    <div className="flex items-center gap-4">
-                                                        <div className={`p-2.5 rounded-xl border ${statBadge}`}>
-                                                            <Package className="h-5 w-5" />
-                                                        </div>
-                                                        <div>
-                                                            <div className="font-bold text-sm text-slate-900">{part.name}</div>
-                                                            <div className="text-[11px] font-medium text-slate-500 mt-0.5 max-w-[250px] truncate">{part.description || 'General Machine Part'}</div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="py-4 px-6">
-                                                    <div className="flex flex-col gap-1.5">
-                                                        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-bold tracking-wider font-mono self-start border border-slate-200">SFI: {part.sfi}</span>
-                                                        <span className="text-[11px] font-bold font-mono text-slate-700">{part.partNumber}</span>
-                                                    </div>
-                                                </td>
-                                                <td className="py-4 px-6 text-center">
-                                                    <span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${statBadge}`}>
-                                                        {part.criticality}
-                                                    </span>
-                                                </td>
-                                                <td className="py-4 px-6">
-                                                    <div className="flex items-center gap-3">
-                                                        <input 
-                                                            type="number" 
-                                                            className={`w-16 h-8 text-center bg-transparent border rounded-lg text-sm font-bold shadow-sm focus:bg-white focus:outline-none focus:ring-2 transition-all 
-                                                            ${isOut ? 'border-rose-300 text-[#DC2626] focus:ring-[#DC2626]/20' : isLow ? 'border-amber-300 text-[#D97706] focus:ring-[#D97706]/20' : 'border-slate-200 text-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
-                                                            value={part.onBoardQty}
-                                                            onChange={(e) => handleStockUpdate(part._id, e.target.value)}
-                                                            min="0"
-                                                        />
-                                                        <div className="flex flex-col">
-                                                            <span className="text-[10px] font-extrabold text-slate-400">/ {part.minStock} {part.unit}</span>
-                                                            <div className="w-16 h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
-                                                                <div className={`h-full rounded-full transition-all duration-500 ${isOut ? 'bg-[#DC2626]' : isLow ? 'bg-[#D97706]' : 'bg-[#16A34A]'}`} style={{width: Math.min((part.onBoardQty / Math.max(1, part.minStock))*100, 100) + '%'}}></div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="py-4 px-6">
-                                                    <div className="text-xs font-medium text-slate-800">{part.location || '—'}</div>
-                                                    <div className="text-[10px] text-slate-500 mt-1 uppercase tracking-wider">{part.supplier || 'Generic Supply'}</div>
-                                                </td>
-                                                <td className="py-4 px-6 text-right">
-                                                    <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        {part.alertStatus !== 'ok' && !part.pendingOrder && canModify && (
-                                                            <button onClick={() => handleOrderPart(part._id)} className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors border border-transparent hover:border-rose-100" title="Order Part">
-                                                                <ShoppingCart className="h-4 w-4" />
-                                                            </button>
-                                                        )}
-                                                        {part.pendingOrder && (
-                                                            <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">ORDERED</span>
-                                                        )}
-                                                        {canModify && (
-                                                            <button onClick={() => loadPartHistory(part)} className="p-2 text-slate-400 hover:bg-slate-50 hover:text-indigo-600 rounded-lg transition-colors border border-transparent hover:border-slate-200" title="View Audit Log">
-                                                                <Clock className="h-4 w-4" />
-                                                            </button>
-                                                        )}
-                                                        {canModify && (
-                                                            <button onClick={() => openEditModal(part)} className="p-2 text-slate-400 hover:bg-slate-50 hover:text-indigo-600 rounded-lg transition-colors border border-transparent hover:border-slate-200" title="Edit">
-                                                                <Edit className="h-4 w-4" />
-                                                            </button>
-                                                        )}
-
-                                                        {canModify && (
-                                                            <button onClick={() => handleDelete(part._id)} className="p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition-colors border border-transparent hover:border-rose-100" title="Delete">
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </button>
-                                                        )}
-                                                    </div>
-
-                                                </td>
-                                            </tr>
-                                        )
-                                    }) : (
-                                        <tr>
-                                            <td colSpan="6">
-                                                <div className="flex flex-col items-center justify-center py-20 bg-slate-50/50">
-                                                    <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-slate-300 shadow-sm border border-slate-100 mb-4">
-                                                        <Search className="h-8 w-8" />
-                                                    </div>
-                                                    <h3 className="font-bold text-slate-700 mb-1">No parts found</h3>
-                                                    <p className="text-xs font-medium text-slate-500">Try adjusting your filters or search query.</p>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
-                {/* View: Critical */}
-                {currentView === 'critical' && (
-                    <div className="p-4 h-full flex flex-col">
-                        <div className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-100 flex items-start gap-3">
-                            <div className="p-2 bg-white rounded-xl shadow-sm text-rose-500"><AlertTriangle className="h-5 w-5"/></div>
-                            <div>
-                                <h2 className="text-base font-black text-rose-900 tracking-tight">Critical Mandatory Spares</h2>
-                                <p className="text-xs font-bold text-rose-700/80 mt-0.5 max-w-2xl">These parts are strictly required by classification societies. Immediate action must be taken if any fall below minimum.</p>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 overflow-y-auto">
-                            {parts.filter(p => p.criticality === 'Critical').map(part => (
-                                <div key={part._id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between hover:border-rose-200 transition-colors cursor-pointer relative overflow-hidden">
-                                    {part.onBoardQty === 0 && <div className="absolute top-0 inset-x-0 h-1 bg-[#DC2626]"></div>}
-                                    <div>
-                                        <div className="flex justify-between items-start mb-4">
-                                            <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-extrabold tracking-widest uppercase border border-slate-200">{part.sfi}</span>
-                                            {part.onBoardQty <= part.minStock && <span className="bg-rose-100 text-[#DC2626] px-2.5 py-1 rounded-lg text-[10px] font-extrabold tracking-widest uppercase flex items-center gap-1.5"><AlertTriangle className="h-3 w-3"/> Action Required</span>}
-                                        </div>
-                                        <h3 className="font-bold text-slate-900 text-base">{part.name}</h3>
-                                        <p className="text-xs text-slate-500 font-mono mt-1 mb-6">{part.partNumber}</p>
+                    {currentView === 'critical' && (
+                        <div className="content">
+                            <div className="alert-bar" style={{padding:'0'}}><div className="alert-item critical" style={{margin:'0'}}><div className="alert-icon"><AlertTriangle className="h-5 w-5" /></div><div className="alert-text"><div className="alert-title">Critical Class Mandated Spares</div><div className="alert-desc">These components are strictly required by classification societies. Ensure they maintain minimum levels.</div></div></div></div>
+                            <div className="summary-grid">
+                            {paginatedCriticalParts.map(part => (
+                                <div key={part._id} className="sys-card border border-red-200">
+                                    <div className="sc-header">
+                                        <div className="sc-sfi" style={{color:'var(--red)'}}>{part.sfi}</div>
+                                        <div className="sc-vessels">CRITICAL</div>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                                        <div>
-                                            <div className="text-[10px] font-extrabold uppercase text-slate-400 mb-0.5 tracking-wider">Stock Level</div>
-                                            <div className="font-black text-lg text-slate-900">{part.onBoardQty} <span className="text-xs font-bold text-slate-400">/ {part.minStock} {part.unit}</span></div>
-                                        </div>
-                                        <button className="h-10 w-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-indigo-600 shadow-sm hover:scale-105 transition-transform" onClick={() => openEditModal(part)}><Edit className="h-4 w-4" /></button>
+                                    <div className="sc-name text-red-900">{part.name}</div>
+                                    <div className="sc-key">{part.partNumber}</div>
+                                    <div className="sc-nums" style={{marginTop:'15px'}}>
+                                        <div className="sc-num"><div className={`sc-num-val ${part.onBoardQty===0?'c':part.onBoardQty<=part.minStock?'e':''}`}>{part.onBoardQty}</div><div className="sc-num-lbl">ON BOARD</div></div>
+                                        <div className="sc-num"><div className="sc-num-val">{part.minStock}</div><div className="sc-num-lbl">MINUMUM</div></div>
+                                        {canCreateOrEditPart && <div className="sc-num cursor-pointer hover:bg-slate-100 transition-colors" onClick={()=>openEditModal(part)}><div className="sc-num-val text-indigo-600"><Edit className="h-4 w-4 mx-auto" /></div><div className="sc-num-lbl">EDIT</div></div>}
                                     </div>
+                                    {part.onBoardQty <= part.minStock && <div className="mt-3 bg-red-50 text-red-700 text-[10px] font-bold p-2 rounded-md text-center">ACTION REQUIRED IMMEDIATELY</div>}
                                 </div>
                             ))}
-                        </div>
-                    </div>
-                )}
+                            </div>
 
-                {/* View: Summary Dashboard (Premium Image Match) */}
-                {currentView === 'summary' && (
-                    <div className="p-6 h-full flex flex-col gap-8 bg-slate-50/20 overflow-y-auto animate-in fade-in duration-500">
-                        {/* Top Summary Metrics */}
-                        <div className="summary-metrics-grid">
-                            <div className="metric-card total">
-                                <span className="metric-label">Total Parts</span>
-                                <span className="metric-value">{stats.total}</span>
-                                <span className="metric-subtext">Across {stats.sfiList.length} SFI systems</span>
-                            </div>
-                            <div className="metric-card critical">
-                                <span className="metric-label">Critical</span>
-                                <span className="metric-value">{stats.critical}</span>
-                                <span className="metric-subtext">Class / ISM mandatory</span>
-                            </div>
-                            <div className="metric-card essential">
-                                <span className="metric-label">Essential</span>
-                                <span className="metric-value">{stats.essential}</span>
-                                <span className="metric-subtext">Major system parts</span>
-                            </div>
-                            <div className="metric-card routine">
-                                <span className="metric-label">Routine</span>
-                                <span className="metric-value">{stats.routine}</span>
-                                <span className="metric-subtext">Maintenance items</span>
-                            </div>
-                            <div className="metric-card systems">
-                                <span className="metric-label">SFI Systems</span>
-                                <span className="metric-value">{stats.sfiList.length}</span>
-                                <span className="metric-subtext">View dashboard →</span>
-                            </div>
-                        </div>
-
-                        {/* SFI Cards Grid */}
-                        <div className="sfi-summary-grid">
-                            {stats.sfiList.map(sfi => (
-                                <div key={sfi.code} className="sfi-card" onClick={() => handleSfiClick(sfi.code)}>
-                                    <div className="sfi-card-header">
-                                        <div className="sfi-badge">SFI {sfi.code}</div>
-                                        <div className="vessel-tag">{sfi.vesselType}</div>
-                                    </div>
-                                    <h3 className="sfi-card-title">{sfi.name}</h3>
-                                    <p className="sfi-card-desc">{sfi.name.toUpperCase()} SYSTEM GROUP</p>
-                                    
-                                    <div className="sfi-progress-labels">
-                                        <span className="progress-label critical">Critical</span>
-                                        <span className="progress-label essential text-center">Essential</span>
-                                        <span className="progress-label routine text-right">Routine</span>
-                                    </div>
-
-                                    <div className="sfi-progress-container">
-                                        <div className="progress-segment critical" style={{ width: `${(sfi.critical / sfi.total) * 100}%` }}></div>
-                                        <div className="progress-segment essential" style={{ width: `${(sfi.essential / sfi.total) * 100}%` }}></div>
-                                        <div className="progress-segment routine" style={{ width: `${(sfi.routine / sfi.total) * 100}%` }}></div>
-                                    </div>
-
-                                    <div className="sfi-stats-row">
-                                        <div className="sfi-stat-box">
-                                            <span className="stat-value critical">{sfi.critical}</span>
-                                            <span className="stat-label">CRIT</span>
+                            {totalCriticalPages > 1 && (
+                                <div className="pagination-wrap">
+                                    <div className="pg-status">Showing <b>{(currentPage-1)*ITEMS_PER_PAGE + 1}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, criticalPartsList.length)}</b> of <b>{criticalPartsList.length}</b> critical items</div>
+                                    <div className="pg-controls">
+                                        <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
+                                        <div className="pg-pages">
+                                            {[...Array(totalCriticalPages)].map((_, i) => {
+                                                const p = i + 1;
+                                                if (totalCriticalPages > 5 && Math.abs(p - currentPage) > 2 && p !== 1 && p !== totalCriticalPages) {
+                                                    if (Math.abs(p - currentPage) === 3) return <span key={p} className="pg-dots">...</span>;
+                                                    return null;
+                                                }
+                                                return <button key={p} className={`pg-btn ${currentPage === p ? 'active' : ''}`} onClick={() => setCurrentPage(p)}>{p}</button>;
+                                            })}
                                         </div>
-                                        <div className="sfi-stat-box">
-                                            <span className="stat-value">{sfi.essential}</span>
-                                            <span className="stat-label">ESS</span>
-                                        </div>
-                                        <div className="sfi-stat-box">
-                                            <span className="stat-value">{sfi.routine}</span>
-                                            <span className="stat-label">RTN</span>
-                                        </div>
-                                        <div className="sfi-stat-box total">
-                                            <span className="stat-value">{sfi.total}</span>
-                                            <span className="stat-label">TOTAL</span>
-                                        </div>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.min(totalCriticalPages, p + 1))} disabled={currentPage === totalCriticalPages}>Next</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(totalCriticalPages)} disabled={currentPage === totalCriticalPages}>Last</button>
                                     </div>
-                                </div>
-                            ))}
-
-                            {stats.sfiList.length === 0 && (
-                                <div className="col-span-full py-20 bg-white rounded-[32px] border border-dashed border-slate-200 flex flex-col items-center justify-center">
-                                    <Box className="h-12 w-12 text-slate-200 mb-4" />
-                                    <h3 className="text-base font-black text-slate-400 uppercase tracking-widest">No Systems Registered</h3>
-                                    <p className="text-xs font-bold text-slate-300 mt-1 uppercase">SFI Classification data will appear here</p>
                                 </div>
                             )}
                         </div>
-                    </div>
-                )}
-            </div>
+                    )}
+
+                    {currentView === 'summary' && (
+                        <div className="content">
+                            <div className="summary-grid">
+                                {paginatedDashboardSfi.map(sfi => (
+                                    <div key={sfi.code} className="sys-card" onClick={() => handleSfiClick(sfi.code)}>
+                                        <div className="sc-header">
+                                            <div className="sc-sfi">SFI {sfi.code}</div>
+                                            <div className="sc-vessels">{sfi.vesselType}</div>
+                                        </div>
+                                        <div className="sc-name">{sfi.name}</div>
+                                        <div className="sc-key">System Breakdown Snapshot</div>
+                                        
+                                        <div className="sc-bars">
+                                            <div className="sc-bar-wrap"><div className="sc-bar-label c">C</div><div className="sc-bar-bg"><div className="sc-bar-fill c" style={{width:`${(sfi.critical/sfi.total)*100}%`}}></div></div></div>
+                                            <div className="sc-bar-wrap"><div className="sc-bar-label e">E</div><div className="sc-bar-bg"><div className="sc-bar-fill e" style={{width:`${(sfi.essential/sfi.total)*100}%`}}></div></div></div>
+                                            <div className="sc-bar-wrap"><div className="sc-bar-label r">R</div><div className="sc-bar-bg"><div className="sc-bar-fill r" style={{width:`${(sfi.routine/sfi.total)*100}%`}}></div></div></div>
+                                        </div>
+
+                                        <div className="sc-nums">
+                                            <div className="sc-num"><div className="sc-num-val c">{sfi.critical}</div><div className="sc-num-lbl">CRIT</div></div>
+                                            <div className="sc-num"><div className="sc-num-val e">{sfi.essential}</div><div className="sc-num-lbl">ESS</div></div>
+                                            <div className="sc-num"><div className="sc-num-val r">{sfi.routine}</div><div className="sc-num-lbl">RTN</div></div>
+                                            <div className="sc-num"><div className="sc-num-val" style={{color:'var(--navy)'}}>{sfi.total}</div><div className="sc-num-lbl">TOT</div></div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {totalDashboardPages > 1 && (
+                                <div className="pagination-wrap">
+                                    <div className="pg-status">Showing <b>{(currentPage-1)*ITEMS_PER_PAGE + 1}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, dashboardSfiList.length)}</b> of <b>{dashboardSfiList.length}</b> systems</div>
+                                    <div className="pg-controls">
+                                        <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
+                                        <div className="pg-pages">
+                                            {[...Array(totalDashboardPages)].map((_, i) => {
+                                                const p = i + 1;
+                                                return <button key={p} className={`pg-btn ${currentPage === p ? 'active' : ''}`} onClick={() => setCurrentPage(p)}>{p}</button>;
+                                            })}
+                                        </div>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(p => Math.min(totalDashboardPages, p + 1))} disabled={currentPage === totalDashboardPages}>Next</button>
+                                        <button className="pg-btn" onClick={() => setCurrentPage(totalDashboardPages)} disabled={currentPage === totalDashboardPages}>Last</button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
+
+            {/* Notify Panel Drawer */}
+            <div className={`notify-panel ${notifyOpen ? 'open' : ''}`}>
+                <div className="np-hdr">
+                    <div className="np-title">Client (Shore) Ops & Alerts</div>
+                    <button className="np-close" onClick={() => setNotifyOpen(false)}><X className="h-5 w-5" /></button>
+                </div>
+                <div className="np-tabs">
+                    <div className={`np-tab ${npTab === 'alerts' ? 'active' : ''}`} onClick={() => setNpTab('alerts')}>Alerts{lowOrOutParts.length ? ` (${lowOrOutParts.length})` : ''}</div>
+                    <div className={`np-tab ${npTab === 'sent' ? 'active' : ''}`} onClick={() => setNpTab('sent')}>Sent</div>
+                    <div className={`np-tab ${npTab === 'orders' ? 'active' : ''}`} onClick={() => setNpTab('orders')}>Orders{pendingOrdersList.length ? ` (${pendingOrdersList.length})` : ''}</div>
+                </div>
+                <div className="np-body">
+                    {npTab === 'alerts' && (
+                        <>
+                            {lowOrOutParts.map(part => (
+                                <div key={part._id} className="np-item">
+                                    <div className="np-item-hdr">
+                                        <div className={`np-dot ${part.onBoardQty === 0 ? 'c' : 'w'}`}></div>
+                                        <div className="np-item-title">{part.name}</div>
+                                    </div>
+                                    <div className="np-item-desc">{part.partNumber} • Stock Limit: {part.onBoardQty}/{part.minStock}</div>
+                                    <div className="np-item-footer">
+                                        <div className="np-meta">{part.priority === 'URGENT' ? 'Urgent Response Requested' : ''}</div>
+                                        <div className="np-action-row">
+                                            <button
+                                                type="button"
+                                                disabled={!canOrderOrNotify}
+                                                className={`np-btn ${!canOrderOrNotify ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                onClick={() => handleNotifyOnePart(part)}
+                                            >
+                                                Notify Shore
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={!canOrderOrNotify || part.pendingOrder}
+                                                className={`np-btn order ${!canOrderOrNotify || part.pendingOrder ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                onClick={() => handleOrderPart(part._id)}
+                                            >
+                                                {part.pendingOrder ? 'Ordered' : 'Order'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            {lowOrOutParts.length > 0 && (
+                                <div className="np-compose">
+                                    <textarea placeholder="Urgent message or reason for immediate restock..." value={customShoreNote} onChange={e => setCustomShoreNote(e.target.value)}></textarea>
+                                    <button type="button" className="np-send-btn" disabled={!canOrderOrNotify} onClick={() => handleNotifyShore(lowOrOutParts)}>Send to Shore Office</button>
+                                </div>
+                            )}
+                            {lowOrOutParts.length === 0 && <div className="empty-state text-center mt-10"><CheckCircle className="h-8 w-8 text-slate-300 mx-auto" /><div className="mt-2 text-xs font-bold text-slate-400">All inventory limits satisfied</div></div>}
+                        </>
+                    )}
+                    {npTab === 'sent' && sentNotifications.map(n => (
+                        <div key={n._id} className="np-item border-l-4 border-l-teal-500">
+                            <div className="np-item-hdr">
+                                <div className="np-dot i"></div>
+                                <div className="np-item-title">{n.title}</div>
+                            </div>
+                            <div className="np-item-desc">{n.message}</div>
+                            <div className="np-meta font-mono">{new Date(n.createdAt).toLocaleDateString()} • {n.metadata?.alerts?.length || 0} parts</div>
+                        </div>
+                    ))}
+                    {npTab === 'orders' && pendingOrdersList.map(part => (
+                        <div key={part._id} className="np-item border-l-4 border-l-indigo-500 bg-indigo-50">
+                            <div className="np-item-hdr">
+                                <div className="np-item-title">{part.name} - PO PENDING</div>
+                            </div>
+                            <div className="np-item-desc text-indigo-800">Req: {part.reorderQty || 5} {part.unit} • ETA ~{part.leadTimeDays || 14}d</div>
+                            <button 
+                                disabled={!canVesselInventoryActions}
+                                onClick={() => handleReceivePart(part._id, part.reorderQty || 1)}
+                                className={`np-send-btn mt-2 bg-indigo-600 hover:bg-indigo-700 ${!canVesselInventoryActions ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            >
+                                Confirm Receipt
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Modals */}
+            {modalOpen && (
+                <div className="overlay" style={{zIndex: 400}}>
+                    <div className="modal">
+                        <div className="modal-hdr">
+                            <div>
+                                <div className="modal-title">
+                                    {isEditing ? <Edit className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
+                                    <span>{isEditing ? 'Update Part Record' : 'Add Spare Part'}</span>
+                                </div>
+                                <div className="modal-sub">SFI Standard Parts Register</div>
+                            </div>
+                            <button className="modal-close" type="button" onClick={() => setModalOpen(false)}><X className="h-5 w-5"/></button>
+                        </div>
+                        <div className="modal-body hide-scrollbar">
+                            <form id="spare-parts-form" onSubmit={handleSubmit}>
+                                <div className="form-sec">
+                                    <div className="form-sec-title">Part Identification</div>
+                                    <div className="form-grid">
+                                        <div className="form-group">
+                                            <div className="form-label">Part Name <span className="req">*</span></div>
+                                            <input type="text" required className="form-input" placeholder="e.g. Piston ring set (complete)" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">OEM Part No. <span className="req">*</span></div>
+                                            <input type="text" required className="form-input" placeholder="e.g. ME-PR-001" value={formData.partNumber} onChange={e => setFormData({...formData, partNumber: e.target.value})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">SFI Code <span className="req">*</span></div>
+                                            <div className="sfi-selector-btn" onClick={() => setSfiBrowserOpen(true)}>
+                                                <div className="sfi-selector-info">
+                                                    {formData.sfi ? (
+                                                        <>
+                                                            <span className="sfi-sel-code">{formData.sfi}</span>
+                                                            <span className="sfi-sel-name">{formData.sfiDescription || 'Custom Code'}</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="sfi-sel-placeholder">— Select SFI System —</span>
+                                                    )}
+                                                </div>
+                                                <ChevronDown className="h-4 w-4 opacity-50" />
+                                            </div>
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Criticality <span className="req">*</span></div>
+                                            <select className="form-select" value={formData.criticality} onChange={e => setFormData({...formData, criticality: e.target.value})}>
+                                                <option value="">— Select —</option>
+                                                <option value="Critical">Critical</option>
+                                                <option value="Essential">Essential</option>
+                                                <option value="Routine">Routine</option>
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Unit</div>
+                                            <select className="form-select" value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})}>
+                                                <option value="Pcs">Pcs</option>
+                                                <option value="Set">Set</option>
+                                                <option value="Mtr">Mtr</option>
+                                                <option value="Kg">Kg</option>
+                                                <option value="Ltr">Ltr</option>
+                                                <option value="Box">Box</option>
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Vessel Type</div>
+                                            <select className="form-select" value={formData.vesselType} onChange={e => setFormData({...formData, vesselType: e.target.value})}>
+                                                {VESSEL_TYPES.map(v => <option key={v} value={v}>{v}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="form-sec">
+                                    <div className="form-sec-title">Stock & Thresholds</div>
+                                    <div className="form-grid g3">
+                                        <div className="form-group">
+                                            <div className="form-label">Min Stock <span className="req">*</span></div>
+                                            <input type="number" required className="form-input" placeholder="Minimum required" value={formData.minStock} onChange={e => setFormData({...formData, minStock: Number(e.target.value || 0)})} />
+                                            <div className="text-[9px] text-slate-400 mt-1 font-bold">⚠ Alert fires when ≤ this</div>
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Reorder Qty</div>
+                                            <input type="number" className="form-input" placeholder="Order quantity" value={formData.reorderQty} onChange={e => setFormData({...formData, reorderQty: Number(e.target.value || 0)})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">On Board Qty</div>
+                                            <input type="number" required className="form-input" placeholder="Current stock" value={formData.onBoardQty} onChange={e => setFormData({...formData, onBoardQty: Number(e.target.value || 0)})} />
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="stock-preview-box mt-6">
+                                        <div className="flex justify-between items-center">
+                                            <div className="form-label opacity-50">Stock Level Preview</div>
+                                            {formData.leadTimeDays > 10 && formData.onBoardQty <= formData.minStock && (
+                                                <div className="flex items-center gap-1 text-[10px] text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                                    <AlertTriangle className="h-3 w-3" />
+                                                    <span>LEAD TIME RISK: URGENT</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="preview-bars space-y-2 mt-3">
+                                            <div className="preview-row">
+                                                <div className="preview-tag text-red-600">OUT OF STOCK</div>
+                                                <div className="preview-bar-bg">
+                                                    <div className="bar out" style={{
+                                                        width: formData.onBoardQty === 0 ? '100%' : '0%',
+                                                        opacity: formData.onBoardQty === 0 ? 1 : 0.2
+                                                    }}></div>
+                                                </div>
+                                                <div className="preview-val">{formData.onBoardQty === 0 ? '0' : '—'}</div>
+                                            </div>
+                                            <div className="preview-row">
+                                                <div className="preview-tag text-amber-600">LOW STOCK</div>
+                                                <div className="preview-bar-bg">
+                                                    <div className="bar low" style={{
+                                                        width: (formData.onBoardQty > 0 && formData.onBoardQty <= formData.minStock) 
+                                                            ? `${(formData.onBoardQty / (formData.minStock || 1)) * 100}%` 
+                                                            : '0%',
+                                                        opacity: (formData.onBoardQty > 0 && formData.onBoardQty <= formData.minStock) ? 1 : 0.2
+                                                    }}></div>
+                                                </div>
+                                                <div className="preview-val">{(formData.onBoardQty > 0 && formData.onBoardQty <= formData.minStock) ? formData.onBoardQty : '—'}</div>
+                                            </div>
+                                            <div className="preview-row">
+                                                <div className="preview-tag text-emerald-600">ADEQUATE</div>
+                                                <div className="preview-bar-bg">
+                                                    <div className="bar ok" style={{
+                                                        width: formData.onBoardQty > formData.minStock 
+                                                            ? '100%' 
+                                                            : '0%',
+                                                        opacity: formData.onBoardQty > formData.minStock ? 1 : 0.2
+                                                    }}></div>
+                                                </div>
+                                                <div className="preview-val">{formData.onBoardQty > formData.minStock ? formData.onBoardQty : '—'}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="form-sec">
+                                    <div className="form-sec-title">Logistics</div>
+                                    <div className="form-grid">
+                                        <div className="form-group">
+                                            <div className="form-label">Location on Vessel</div>
+                                            <select className="form-select" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})}>
+                                                <option value="">— Select Location —</option>
+                                                {VESSEL_LOCATIONS.map(loc => (
+                                                    <option key={loc} value={loc}>{loc}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Preferred Supplier</div>
+                                            <input type="text" className="form-input" placeholder="e.g. MAN / Wärtsilä" value={formData.supplier} onChange={e => setFormData({...formData, supplier: e.target.value})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Lead Time</div>
+                                            <input type="text" className="form-input" placeholder="e.g. 8-12 wks" value={formData.leadTimeDisplay} onChange={e => setFormData({...formData, leadTimeDisplay: e.target.value})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Unit Price (USD)</div>
+                                            <input type="number" className="form-input" placeholder="0.00" value={formData.unitPriceUSD} onChange={e => setFormData({...formData, unitPriceUSD: Number(e.target.value || 0)})} />
+                                        </div>
+                                        <div className="form-group">
+                                            <div className="form-label">Last Ordered Date</div>
+                                            <input type="date" className="form-input" value={formData.lastOrderedDate || ''} onChange={e => setFormData({...formData, lastOrderedDate: e.target.value})} />
+                                        </div>
+                                        <div className="form-group full">
+                                            <div className="form-label">Remarks / Alternatives</div>
+                                            <textarea className="form-textarea" placeholder="Alternative part numbers, compatibility notes..." value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})}></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div className="modal-footer" style={{padding:'20px', background: '#f8fafc', borderTop: '1px solid #e2e8f0'}}>
+                            <button className="btn btn-secondary" style={{borderRadius:'10px', padding:'10px 24px', fontWeight:'700'}} type="button" onClick={() => setModalOpen(false)}>Cancel</button>
+                            <button className="btn btn-primary" style={{borderRadius:'10px', padding:'10px 24px', fontWeight:'700', gap:'8px'}} type="submit" form="spare-parts-form">
+                                <Save className="h-4 w-4" />
+                                <span>{isEditing ? 'Update Part' : 'Save Part'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Notify Modal Overlay */}
+            {notifyAllModalOpen && (
+                <div className="overlay" style={{zIndex:450}}>
+                    <div className="modal" style={{width:'480px'}}>
+                        <div className="modal-hdr" style={{background:'var(--amber)'}}>
+                            <div className="modal-title text-amber-950">Transmit Alert to Client (Shore)</div>
+                            <button className="modal-close" onClick={() => setNotifyAllModalOpen(false)}><X className="h-4 w-4"/></button>
+                        </div>
+                        <div className="modal-body">
+                            <p className="text-sm mb-4">This will dispatch an urgent procurement request for <strong>{lowOrOutParts.length} parts</strong> sitting below their minimum threshold limits.</p>
+                            <div className="form-group mb-4">
+                                <div className="form-label">Urgency Override Notes</div>
+                                <textarea className="form-textarea" placeholder="Provide reason..." value={customShoreNote} onChange={e => setCustomShoreNote(e.target.value)}></textarea>
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="btn btn-secondary" onClick={() => setNotifyAllModalOpen(false)}>Cancel</button>
+                            <button className="btn btn-amber" onClick={() => handleNotifyShore(lowOrOutParts)}>Confirm Transmission</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Audit History Modal */}
-            <Modal
-                isOpen={historyModalOpen}
-                onClose={() => setHistoryModalOpen(false)}
-                title={`Audit Log: ${activeHistoryPart?.name}`}
-                size="lg"
-            >
-                <div className="p-2">
-                    <div className="bg-slate-50 p-4 rounded-2xl mb-6 flex justify-between items-center border border-slate-100">
-                        <div>
-                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Current Stock</div>
-                            <div className="text-xl font-black text-slate-900">{activeHistoryPart?.onBoardQty} {activeHistoryPart?.unit}</div>
+            {historyModalOpen && (
+                <div className="overlay" style={{zIndex:450}}>
+                    <div className="modal">
+                        <div className="modal-hdr">
+                            <div className="modal-title">Audit Log: {activeHistoryPart?.name}</div>
+                            <button className="modal-close" onClick={() => setHistoryModalOpen(false)}><X className="h-4 w-4"/></button>
                         </div>
-                        <div className="text-right">
-                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">SFI Code</div>
-                            <div className="text-sm font-mono font-bold text-indigo-600">{activeHistoryPart?.sfi}</div>
-                        </div>
-                    </div>
-
-                    {loadingHistory ? (
-                        <div className="py-20 text-center flex flex-col items-center">
-                            <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Retrieving transactions...</span>
-                        </div>
-                    ) : (
-                        <div className="space-y-6 relative ml-3">
-                            <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-slate-200"></div>
-                            
-                            {selectedPartHistory.map((tx, idx) => (
-                                <div key={tx._id} className="relative pl-10 animate-in fade-in slide-in-from-left-4 duration-300" style={{ animationDelay: `${idx * 50}ms` }}>
-                                    <div className={`absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-white shadow-sm z-10 
-                                        ${tx.action === 'Procurement' ? 'bg-emerald-500' : 
-                                          tx.action === 'Deduction' ? 'bg-amber-500' : 
-                                          tx.action === 'Adjustment' ? 'bg-indigo-500' : 'bg-slate-400'}`}>
-                                    </div>
-                                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
-                                        <div className="flex items-center gap-3">
-                                            <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded 
-                                                ${tx.action === 'Procurement' ? 'bg-emerald-50 text-emerald-600' : 
-                                                  tx.action === 'Deduction' ? 'bg-amber-50 text-amber-600' : 
-                                                  'bg-slate-100 text-slate-600'}`}>
-                                                {tx.action}
-                                            </span>
-                                            <span className="text-xs font-bold text-slate-900">
-                                                {tx.quantityChange > 0 ? '+' : ''}{tx.quantityChange} units
-                                            </span>
+                        <div className="modal-body">
+                            {loadingHistory ? (
+                                <div className="text-center py-10 opacity-50">Loading history...</div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {selectedPartHistory.map(tx => (
+                                        <div key={tx._id} className="p-3 border border-slate-200 rounded-xl bg-slate-50 flex justify-between items-center gap-4">
+                                            <div className="flex-1">
+                                                <div className="font-bold text-xs">{tx.action} <span className="text-slate-500 font-normal">({tx.quantityChange > 0 ? '+' : ''}{tx.quantityChange})</span></div>
+                                                <div className="text-[10px] text-slate-500 mt-1">{tx.notes || 'No remarks provided'} • {tx.userModel?.[0]}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-[10px] font-bold text-slate-600">
+                                                    <span className="opacity-50">Before:</span> {tx.quantityBefore || 0} → <span className="opacity-50">After:</span> {tx.quantityAfter || 0}
+                                                </div>
+                                                <div className="text-[10px] text-slate-400 mt-1">{new Date(tx.timestamp).toLocaleString()}</div>
+                                            </div>
                                         </div>
-                                        <span className="text-[10px] font-bold text-slate-400">
-                                            {new Date(tx.timestamp).toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-slate-500 font-medium italic mb-2">"{tx.notes || 'No remarks provided'}"</p>
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center text-[8px] font-black text-slate-500">
-                                            {tx.userModel?.[0]}
-                                        </div>
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">System Action Log • Ref: {tx._id.slice(-6).toUpperCase()}</span>
-                                    </div>
-                                </div>
-                            ))}
-                            
-                            {selectedPartHistory.length === 0 && (
-                                <div className="text-center py-10">
-                                    <CheckCircle className="h-10 w-10 text-slate-200 mx-auto mb-4" />
-                                    <h4 className="text-sm font-black text-slate-400 uppercase tracking-widest">Initial Inventory State</h4>
-                                    <p className="text-[10px] font-bold text-slate-300 mt-1 uppercase">No movements logged for this component yet</p>
+                                    ))}
+                                    {selectedPartHistory.length === 0 && <div className="text-center py-10 opacity-50 text-xs font-bold uppercase">No entries logged</div>}
                                 </div>
                             )}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {flowDocsModalOpen && (
+                <div className="overlay" style={{zIndex:500}}>
+                    <div className="modal" style={{width: '900px'}}>
+                        <div className="modal-hdr">
+                            <div className="modal-title">Spare parts — flow & documentation</div>
+                            <button className="modal-close" onClick={() => setFlowDocsModalOpen(false)}><X className="h-4 w-4"/></button>
+                        </div>
+                        <div className="modal-body p-0" style={{padding: 0, height: '600px'}}>
+                            <iframe title="Spare parts system flow" src={sparePartsPublicUrl('spare-parts-system-flow.html')} className="w-full h-full border-0 bg-white" />
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* SFI BROWSER DRAWER (SLIDER) */}
+            <div className={`sfi-slider ${sfiBrowserOpen ? 'open' : ''}`}>
+                <div className="sfi-drawer-header">
+                    <div className="sfi-hdr-top">
+                        <div className="flex items-center gap-3">
+                            <BookOpen className="h-5 w-5 text-indigo-400" />
+                            <h3 className="text-white font-bold tracking-wider">SFI Hierarchical Catalog</h3>
+                        </div>
+                        <button className="sfi-close-btn" onClick={() => setSfiBrowserOpen(false)}><X className="h-5 w-5" /></button>
+                    </div>
+                    <div className="sfi-search-wrap">
+                        <Search className="sfi-search-icon" />
+                        <input 
+                            type="text" 
+                            className="sfi-search-input" 
+                            placeholder="Search SFI codes or description..." 
+                            value={sfiSearch}
+                            onChange={e => setSfiSearch(e.target.value)}
+                        />
+                    </div>
+                </div>
+
+                <div className="sfi-drawer-body">
+                    {/* Breadcrumbs for drill-down */}
+                    {(activeSfiGroup || activeSfiSystem) && (
+                        <div className="sfi-breadcrumb">
+                            <span className="sfi-bc-item link" onClick={() => {setActiveSfiGroup(null); setActiveSfiSystem(null);}}>Main Catalog</span>
+                            {activeSfiGroup && (
+                                <>
+                                    <ChevronRight className="h-3 w-3 opacity-30" />
+                                    <span className={`sfi-bc-item ${!activeSfiSystem ? 'active' : 'link'}`} onClick={() => setActiveSfiSystem(null)}>{activeSfiGroup.code} {activeSfiGroup.name}</span>
+                                </>
+                            )}
+                            {activeSfiSystem && (
+                                <>
+                                    <ChevronRight className="h-3 w-3 opacity-30" />
+                                    <span className="sfi-bc-item active">{activeSfiSystem.code} {activeSfiSystem.name}</span>
+                                </>
+                            )}
+                        </div>
                     )}
-                </div>
-            </Modal>
 
-            {/* Modals Form Replacement */}
-
-            <Modal 
-                isOpen={modalOpen} 
-                onClose={() => setModalOpen(false)} 
-                title={isEditing ? 'Update Part Record' : 'Register New Spare Part'} 
-                size="xl"
-                footer={(
-                    <div className="flex gap-4 w-full px-2">
-                        <button type="button" className="flex-1 py-4 bg-slate-50 border border-slate-200 text-slate-500 font-black rounded-2xl hover:bg-slate-100 transition-all text-[11px] uppercase tracking-widest" onClick={() => setModalOpen(false)}>
-                            Cancel
-                        </button>
-                        <button type="submit" form="spare-parts-form" className="flex-[2] py-4 bg-indigo-600 text-white font-black rounded-2xl shadow-xl shadow-indigo-200 hover:bg-indigo-700 hover:shadow-indigo-300 transition-all text-[11px] uppercase tracking-widest flex items-center justify-center gap-2">
-                            <CheckCircle className="h-4 w-4" /> {isEditing ? 'Commit Changes' : 'Finalize Registration'}
-                        </button>
-                    </div>
-                )}
-            >
-                <form id="spare-parts-form" onSubmit={handleSubmit} className="space-y-12 py-4">
-                    {/* Section 1: Core Identity */}
-                    <div className="animate-in fade-in slide-in-from-bottom-6 duration-700">
-                        <div className="flex items-center gap-5 mb-8">
-                            <div className="w-14 h-14 rounded-3xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-xl shadow-indigo-100 ring-4 ring-indigo-50/50">
-                                <Box className="h-7 w-7" />
-                            </div>
-                            <div>
-                                <h4 className="text-xl font-black text-slate-900 tracking-tight">Core Identification</h4>
-                                <p className="text-xs text-slate-400 font-bold tracking-tight mt-0.5">Primary OEM details and SFI system categorization</p>
-                            </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 p-10 bg-slate-50/80 rounded-[32px] border border-slate-200 backdrop-blur-md">
-                            <Input 
-                                label="Part Name" 
-                                required 
-                                icon={<Package className="h-4 w-4" />}
-                                placeholder="e.g. Fuel Injection Valve" 
-                                value={formData.name} 
-                                onChange={e => setFormData({...formData, name: e.target.value})} 
-                            />
-                            <Input 
-                                label="Part Number" 
-                                required 
-                                icon={<Activity className="h-4 w-4" />}
-                                placeholder="Reference / Drawing No." 
-                                value={formData.partNumber} 
-                                onChange={e => setFormData({...formData, partNumber: e.target.value})} 
-                            />
-                            
-                            <div className="space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">SFI Target Code <span className="text-rose-500">*</span></label>
-                                <div className="relative flex-1">
-                                    <select
-                                        className="w-full px-5 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm appearance-none cursor-pointer"
-                                        required
-                                        value={formData.sfi}
-                                        onChange={(e) => {
-                                            const nextSfi = e.target.value;
-                                            const sfiMeta = SFI_SYSTEMS.find((x) => x.code === nextSfi);
-                                            setFormData({
-                                                ...formData,
-                                                sfi: nextSfi,
-                                                sfiDescription: sfiMeta?.name || '',
-                                                criticality: sfiMeta?.defaultCriticality || formData.criticality
-                                            });
-                                        }}
-                                    >
-                                        <option value="">Select SFI System...</option>
-                                        {SFI_SYSTEMS.map((s) => (
-                                            <option key={s.code} value={s.code}>{s.code} - {s.name}</option>
-                                        ))}
-                                    </select>
-                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <ChevronDown className="h-4 w-4 text-slate-400" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Criticality Assessment <span className="text-rose-500">*</span></label>
-                                <div className="relative">
-                                    <Target className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-indigo-500 opacity-60" />
-                                    <select className="w-full pl-14 pr-12 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-600 transition-all shadow-sm appearance-none cursor-pointer" required value={formData.criticality} onChange={e => setFormData({...formData, criticality: e.target.value})}>
-                                        <option value="Critical">Critical (Class/ISM)</option>
-                                        <option value="Essential">Essential</option>
-                                        <option value="Routine">Routine</option>
-                                    </select>
-                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <ChevronDown className="h-4 w-4 text-slate-400" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Section 2: Storage & Logistics */}
-                    <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 delay-150 relative">
-                        <div className="absolute -left-6 top-4 bottom-4 w-1 bg-amber-400 rounded-full opacity-60"></div>
-                        <div className="flex items-center gap-5 mb-8">
-                            <div className="w-14 h-14 rounded-2xl bg-amber-500 flex items-center justify-center text-white shadow-lg shadow-amber-200">
-                                <Layers className="h-7 w-7" />
-                            </div>
-                            <div>
-                                <h4 className="text-base font-black text-slate-900 tracking-tight">Stock & Storage</h4>
-                                <p className="text-xs text-slate-400 font-bold tracking-tight mt-0.5">Inventory thresholds and vessel compartment management</p>
-                            </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 p-10 bg-white rounded-[32px] border border-slate-200 shadow-md">
-                            <Input label="On Board" type="number" required value={formData.onBoardQty} onChange={e => setFormData({...formData, onBoardQty: Number(e.target.value || 0)})} />
-                            <Input label="Min Limit" type="number" required value={formData.minStock} onChange={e => setFormData({...formData, minStock: Number(e.target.value || 0)})} />
-                            <Input label="Reorder Qty" type="number" value={formData.reorderQty} onChange={e => setFormData({...formData, reorderQty: Number(e.target.value || 0)})} />
-                            <div className="space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Unit Type</label>
-                                <div className="relative">
-                                    <select className="w-full px-5 py-3.5 bg-slate-50/50 border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 transition-all shadow-sm appearance-none cursor-pointer" value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})}>
-                                        <option value="Pcs">Pieces (Pcs)</option>
-                                        <option value="Set">Set</option>
-                                        <option value="Mtr">Meter (Mtr)</option>
-                                        <option value="Kg">Kilograms (Kg)</option>
-                                        <option value="Ltr">Liters (Ltr)</option>
-                                    </select>
-                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <ChevronDown className="h-4 w-4 text-slate-400" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 mt-12">
-                            <div className="space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Vessel Location Compartment</label>
-                                <div className="relative">
-                                    <Anchor className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-amber-600 opacity-60" />
-                                    <select className="w-full pl-14 pr-12 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-600 transition-all shadow-sm appearance-none cursor-pointer" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})}>
-                                        <option value="">Select storage location...</option>
-                                        <option value="Engine Control Room">Engine Control Room</option>
-                                        <option value="Main Engine Room">Main Engine Room</option>
-                                        <option value="Purifier Room">Purifier Room</option>
-                                        <option value="Generator Room">Generator Room</option>
-                                        <option value="Boiler Room">Boiler Room</option>
-                                        <option value="Steering Gear Room">Steering Gear Room</option>
-                                        <option value="Aft Store">Aft Store</option>
-                                        <option value="Forward Store">Forward Store</option>
-                                        <option value="Deck Store">Deck Store</option>
-                                        <option value="Paint Locker">Paint Locker</option>
-                                        <option value="Chemical Store">Chemical Store</option>
-                                        <option value="Electrical Workshop">Electrical Workshop</option>
-                                        <option value="Mechanical Workshop">Mechanical Workshop</option>
-                                        <option value="Bridge">Bridge</option>
-                                        <option value="Radio Room">Radio Room</option>
-                                        <option value="Hospital">Hospital</option>
-                                    </select>
-                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <ChevronDown className="h-4 w-4 text-slate-400" />
-                                    </div>
-                                </div>
-                            </div>
-                            <Input 
-                                label="OEM Preferred Supplier" 
-                                icon={<HardDrive className="h-4 w-4" />}
-                                placeholder="e.g. Wartsila Services" 
-                                value={formData.supplier} 
-                                onChange={e => setFormData({...formData, supplier: e.target.value})} 
-                            />
-                            <div className="space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Vessel Type</label>
-                                <div className="relative">
-                                    <select
-                                        className="w-full px-5 py-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-600 transition-all shadow-sm appearance-none cursor-pointer"
-                                        value={formData.vesselType}
-                                        onChange={(e) => setFormData({ ...formData, vesselType: e.target.value })}
-                                    >
-                                        {VESSEL_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
-                                    </select>
-                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                        <ChevronDown className="h-4 w-4 text-slate-400" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Section 3: Financial & Meta */}
-                    <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300 pb-6">
-                        <div className="flex items-center gap-5 mb-8">
-                            <div className="w-14 h-14 rounded-2xl bg-emerald-500 flex items-center justify-center text-white shadow-lg shadow-emerald-200">
-                                <ShoppingCart className="h-7 w-7" />
-                            </div>
-                            <div>
-                                <h4 className="text-base font-black text-slate-900 tracking-tight">Procurement & Meta</h4>
-                                <p className="text-xs text-slate-400 font-bold tracking-tight mt-0.5">Budget tracking, lead times and technical notes</p>
-                            </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10 p-10 bg-slate-50/80 rounded-[32px] border border-slate-200 backdrop-blur-md">
-                            <Input label="Unit Price (USD)" type="number" icon={<span className="text-emerald-600 font-black">$</span>} value={formData.unitPriceUSD} onChange={e => setFormData({...formData, unitPriceUSD: Number(e.target.value || 0)})} />
-                            <Input label="Lead Time (Days)" type="number" icon={<Activity className="h-4 w-4" />} required value={formData.leadTimeDays} onChange={e => setFormData({...formData, leadTimeDays: Number(e.target.value || 0)})} />
-                            <Input label="Lead Time Text" placeholder="e.g. 2-4 wks" value={formData.leadTimeDisplay} onChange={e => setFormData({...formData, leadTimeDisplay: e.target.value})} />
-                            <Input label="Last Transaction Date" type="date" value={formData.lastOrderedDate} onChange={e => setFormData({...formData, lastOrderedDate: e.target.value})} />
-                            
-                            <div className="md:col-span-2 space-y-3">
-                                <label className="block text-sm font-bold text-slate-800 mb-1.5 ml-1">Additional Technical Remarks</label>
-                                <textarea className="w-full p-6 bg-white border border-slate-300 rounded-2xl text-sm font-bold text-slate-800 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 min-h-[160px] shadow-sm resize-none" placeholder="Enter technical drawing numbers, alternate vendor notes, etc..." value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})}></textarea>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </Modal>
-
-            {/* Notify Shore Sidebar */}
-            <div className={`fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ${notifyAllModalOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setNotifyAllModalOpen(false)}></div>
-            <div className={`fixed top-0 right-0 h-full w-full max-w-[380px] bg-white shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${notifyAllModalOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                {/* Header */}
-                <div className="flex bg-slate-900 text-white items-center justify-between p-6">
-                    <h3 className="text-lg font-black tracking-tight flex items-center gap-2"><Bell className="h-5 w-5 text-indigo-400"/> Shore Comms</h3>
-                    <button onClick={() => setNotifyAllModalOpen(false)} className="p-2 text-slate-400 hover:text-white rounded-full transition-colors"><X className="h-5 w-5"/></button>
-                </div>
-
-                {/* Tabs */}
-                <div className="flex border-b border-slate-200">
-                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'alerts' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>
-                        Alerts <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-rose-100 text-rose-600">{lowOrOutParts.length}</span>
-                    </button>
-                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'sent' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>Sent</button>
-                    <button className={`flex-1 py-3 text-xs font-black tracking-widest uppercase transition-colors border-b-2 cursor-default ${npTab === 'orders' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`} title="Tabs are view-only" onClick={(e) => e.preventDefault()}>
-                        Orders <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-indigo-100 text-indigo-600">{parts.filter(p=>p.pendingOrder).length}</span>
-                    </button>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6 bg-slate-50 flex flex-col items-stretch">
-                    {npTab === 'alerts' && (
-                        <div className="flex flex-col flex-1 h-full w-full">
-                            <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 mb-6 flex gap-4">
-                                <AlertTriangle className="h-8 w-8 text-amber-500 shrink-0" />
-                                <div>
-                                    <h4 className="font-bold text-amber-900 text-sm">Automated Supply Manifest</h4>
-                                    <p className="text-xs text-amber-800 mt-1 font-medium leading-relaxed">This will dispatch an urgent procurement request for <strong>{lowOrOutParts.length} parts</strong> currently out of stock or sitting below their minimum threshold limits to the shoreside superintendency.</p>
-                                </div>
-                            </div>
-                            <div className="space-y-4 mb-6">
-                                <div>
-                                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5 ml-1">Distribution Matrix</label>
-                                    <input className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-500 cursor-not-allowed" disabled value="Procurement Dept, Tech Supt" />
-                                </div>
-                                <div>
-                                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5 ml-1">Urgency Override Notes</label>
-                                    <textarea 
-                                        className="w-full p-4 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 min-h-[100px] shadow-sm resize-none" 
-                                        placeholder="Provide reason for immediate dispatch..."
-                                        value={customShoreNote}
-                                        onChange={(e) => setCustomShoreNote(e.target.value)}
-                                    ></textarea>
-                                </div>
-                            </div>
-                            <div className="mt-auto pt-6">
-                                <button 
-                                    disabled={!canModify || lowOrOutParts.length === 0}
-                                    onClick={() => handleNotifyShore(lowOrOutParts) } 
-                                    className={`w-full py-4 bg-amber-500 text-amber-950 font-black rounded-xl shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition-transform hover:-translate-y-0.5 uppercase tracking-wider text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}
+                    <div className="sfi-tree">
+                        {SFI_GROUPS.map(group => (
+                            <div key={group.code} className="sfi-tree-node">
+                                <div 
+                                    className={`sfi-node-hdr ${expandedSfiGroup === group.code ? 'expanded' : ''}`}
+                                    onClick={() => setExpandedSfiGroup(expandedSfiGroup === group.code ? null : group.code)}
                                 >
-                                    <Bell className="h-4 w-4" /> Transmit to Office
-                                </button>
+                                    <div className="flex items-center gap-2">
+                                        <ChevronRight className={`h-3 w-3 transition-transform ${expandedSfiGroup === group.code ? 'rotate-90' : ''}`} />
+                                        <span>{group.code} - {group.name}</span>
+                                    </div>
+                                </div>
+                                
+                                {expandedSfiGroup === group.code && (
+                                    <div className="sfi-node-children">
+                                        {SFI_SYSTEMS.filter(sys => sys.group === group.code).map(sys => (
+                                            <div key={sys.code} className="sfi-tree-subnode">
+                                                <div 
+                                                    className={`sfi-subnode-hdr ${expandedSfiSys === sys.code ? 'expanded' : ''}`}
+                                                    onClick={() => setExpandedSfiSys(expandedSfiSys === sys.code ? null : sys.code)}
+                                                >
+                                                    <ChevronRight className={`h-3 w-3 transition-transform ${expandedSfiSys === sys.code ? 'rotate-90' : ''}`} />
+                                                    <span>{sys.code} - {sys.name}</span>
+                                                </div>
+
+                                                {expandedSfiSys === sys.code && (
+                                                    <div className="sfi-leaf-container">
+                                                        {sys.sub?.map(leaf => (
+                                                            <div 
+                                                                key={leaf.code} 
+                                                                className="sfi-leaf-item indent"
+                                                                onClick={() => {
+                                                                    setFormData({
+                                                                        ...formData,
+                                                                        sfi: leaf.code,
+                                                                        sfiDescription: leaf.name,
+                                                                        criticality: sys.defaultCriticality || formData.criticality
+                                                                    });
+                                                                    setSfiBrowserOpen(false);
+                                                                }}
+                                                            >
+                                                                <span className="leaf-dot"></span>
+                                                                <span className="leaf-code">{leaf.code}</span>
+                                                                <span className="leaf-name">{leaf.name}</span>
+                                                            </div>
+                                                        ))}
+                                                        <div 
+                                                            className="sfi-leaf-item indent main"
+                                                            onClick={() => {
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    sfi: sys.code,
+                                                                    sfiDescription: sys.name,
+                                                                    criticality: sys.defaultCriticality || formData.criticality
+                                                                });
+                                                                setSfiBrowserOpen(false);
+                                                            }}
+                                                        >
+                                                            <span className="leaf-dot main"></span>
+                                                            <span className="leaf-code">{sys.code}</span>
+                                                            <span className="leaf-name">General {sys.name}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                    )}
-                    {npTab === 'sent' && (
-                        <div className="space-y-4">
-                             {sentNotifications.map(notification => (
-                                <div key={notification._id} className="p-4 bg-white rounded-2xl border border-slate-100 shadow-sm relative group overflow-hidden">
-                                     <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-50 rounded-full blur-2xl -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                    <div className="flex justify-between items-start mb-2 relative z-10">
-                                        <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded uppercase tracking-widest border border-emerald-100">Transmitted</span>
-                                        <span className="text-[10px] font-bold text-slate-400">{new Date(notification.createdAt).toLocaleDateString()}</span>
-                                    </div>
-                                    <h4 className="font-bold text-sm text-slate-900 leading-snug relative z-10">{notification.title}</h4>
-                                    <p className="text-[11px] text-slate-500 mt-2 font-medium italic relative z-10 line-clamp-3">"{notification.message}"</p>
-                                    <div className="mt-4 flex items-center justify-between relative z-10">
-                                        <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{notification.metadata?.alerts?.length || 0} Components</span>
-                                        <div className="flex -space-x-2">
-                                            {[0,1,2].slice(0, notification.metadata?.alerts?.length).map((_, i) => (
-                                                <div key={i} className="w-5 h-5 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-[7px] font-black text-slate-500 uppercase">{notification.metadata?.alerts?.[i]?.name?.[0] || '?'}</div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                            {sentNotifications.length === 0 && (
-                                <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
-                                    <CheckCircle className="h-10 w-10 text-slate-200 mx-auto mb-4" />
-                                    <h4 className="text-sm font-black text-slate-400 uppercase tracking-widest">No Transmissions</h4>
-                                    <p className="text-[10px] font-bold text-slate-300 mt-1 uppercase">ISM Manifest History is empty</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    {npTab === 'orders' && (
-                        <div className="space-y-4">
-                            {pendingOrdersList.map(part => (
-                                <div key={part._id} className="p-5 bg-white rounded-[24px] border-l-4 border-l-indigo-600 border border-slate-100 shadow-sm group hover:shadow-md transition-all relative overflow-hidden">
-                                     <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full blur-2xl -mr-12 -mt-12 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                    <div className="flex justify-between items-start mb-3 relative z-10">
-                                        <div>
-                                            <h4 className="font-black text-sm text-slate-900 leading-tight">{part.name}</h4>
-                                            <p className="text-[10px] text-slate-400 font-bold mt-0.5 font-mono">PO-TEMP-{part._id.slice(-6).toUpperCase()}</p>
-                                        </div>
-                                        <div className="flex flex-col items-end">
-                                            <span className="text-[9px] font-black bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full uppercase tracking-widest">In Procurement</span>
-                                            <span className="text-[8px] font-bold text-slate-400 mt-1 uppercase">ETA ~{part.leadTimeDays || 14}d</span>
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 mb-4 relative z-10">
-                                        <div className="flex justify-between text-[10px] font-bold">
-                                            <span className="text-slate-400 uppercase">Req Qty</span>
-                                            <span className="text-slate-900">{part.reorderQty || 5} {part.unit}</span>
-                                        </div>
-                                    </div>
-
-                                    <button 
-                                        disabled={!canModify}
-                                        onClick={() => handleReceivePart(part._id, part.reorderQty || 1)}
-                                        className="w-full py-3.5 bg-emerald-600 text-white text-[11px] font-black rounded-2xl hover:bg-emerald-700 transition-all uppercase tracking-widest disabled:opacity-50 shadow-lg shadow-emerald-600/20 active:scale-95 relative z-10 flex items-center justify-center gap-2"
-                                    >
-                                        <CheckCircle className="h-4 w-4" /> Confirm Receipt
-                                    </button>
-                                </div>
-                            ))}
-                            {pendingOrdersList.length === 0 && (
-                                <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
-                                    <ShoppingCart className="h-10 w-10 text-slate-200 mx-auto mb-4" />
-                                    <h4 className="text-sm font-black text-slate-400 uppercase tracking-widest">No Open Orders</h4>
-                                    <p className="text-[10px] font-bold text-slate-300 mt-1 uppercase">Fleet Supply Chain is quiet</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
+                        ))}
+                    </div>
                 </div>
             </div>
         </div>
     );
+
 
     if (userType === 'vessel') {
         return (
@@ -1547,7 +1798,7 @@ const SpareParts = () => {
     }
 
     return (
-        <MaintenanceLayout header={<></>}>
+        <MaintenanceLayout header={null}>
             {mainContent}
         </MaintenanceLayout>
     );

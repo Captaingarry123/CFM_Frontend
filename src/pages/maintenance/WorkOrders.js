@@ -19,7 +19,6 @@ import {
     Eye,
     ChevronDown,
     LayoutGrid,
-    GitBranch,
     BarChart3
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
@@ -29,6 +28,11 @@ import { JobManagementContent } from '../vessel/JobManagement';
 import DmoComparison from './DmoComparison';
 import MenuDropdown from '../../components/MenuDropdown';
 import '../vessel/DailyCrewList.css';
+
+/** Jobs from Job Management — not linked to equipment register / tree */
+function isJobManagementPlannerWorkOrder(row) {
+    return row?.pmsMetadata?.plannerOnly === true;
+}
 
 const WorkOrders = () => {
     const { user, userType } = useAuth();
@@ -136,7 +140,7 @@ const WorkOrders = () => {
     const loadWorkOrders = async () => {
         try {
             setLoading(true);
-            const params = {};
+            const params = { excludePlannerOnly: true };
             if (filterStatus) params.status = filterStatus;
             if (filterPriority) params.priority = filterPriority;
             if (filterEquipment) params.equipmentId = filterEquipment;
@@ -177,8 +181,13 @@ const WorkOrders = () => {
 
     const loadSpareParts = async () => {
         try {
-            const response = await api.get(`/maintenance/vessel/${vesselId}/spare-parts`);
-            setSparePartsList(response.data || []);
+            const response = await api.get('/v1/spare-parts', { params: { vesselId } });
+            const rows = (response.data || []).map((p) => ({
+                ...p,
+                name: p.partName || p.name,
+                sfi: p.sfiCode || p.sfi
+            }));
+            setSparePartsList(rows);
         } catch (error) {
             setSparePartsList([]);
         }
@@ -323,7 +332,7 @@ const WorkOrders = () => {
         const rows = filteredOrders.map(o => ({
             ID: o.workOrderId,
             Title: o.title,
-            Equipment: o.equipment?.name || '',
+            Equipment: isJobManagementPlannerWorkOrder(o) ? 'Not linked (Job Management)' : (o.equipment?.name || (o.pmsSfiCode ? `PMS ${o.pmsSfiCode}` : '') || ''),
             Priority: o.priority,
             Status: o.status,
             DueDate: o.dueDate ? new Date(o.dueDate).toLocaleDateString() : '',
@@ -341,7 +350,10 @@ const WorkOrders = () => {
     const exportPdf = () => {
         const w = window.open('', '_blank');
         if (!w) { toast.error('Allow popups to export PDF'); return; }
-        const rows = filteredOrders.map(o => `<tr><td>${o.workOrderId}</td><td>${o.title}</td><td>${o.equipment?.name || ''}</td><td>${o.priority}</td><td>${o.status}</td><td>${o.dueDate ? new Date(o.dueDate).toLocaleDateString() : ''}</td></tr>`).join('');
+        const rows = filteredOrders.map(o => {
+            const eq = isJobManagementPlannerWorkOrder(o) ? '—' : (o.equipment?.name || (o.pmsSfiCode ? `PMS ${o.pmsSfiCode}` : '') || '');
+            return `<tr><td>${o.workOrderId}</td><td>${o.title}</td><td>${eq}</td><td>${o.priority}</td><td>${o.status}</td><td>${o.dueDate ? new Date(o.dueDate).toLocaleDateString() : ''}</td></tr>`;
+        }).join('');
         w.document.write(`<!DOCTYPE html><html><head><title>Work Orders</title><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#2563eb;color:#fff}</style></head><body><h1>Work Orders — ${vesselName || 'Vessel'}</h1><p>Generated ${new Date().toLocaleString()}</p><table><thead><tr><th>ID</th><th>Title</th><th>Equipment</th><th>Priority</th><th>Status</th><th>Due Date</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
         w.document.close();
         w.focus();
@@ -434,6 +446,13 @@ const WorkOrders = () => {
             label: 'Equipment',
             sortable: true,
             render: (_, row) => {
+                if (isJobManagementPlannerWorkOrder(row)) {
+                    return (
+                        <span className="text-slate-400 text-xs font-semibold" title="Job Management — not linked to vessel equipment">
+                            Not linked
+                        </span>
+                    );
+                }
                 const name = row.equipment?.name;
                 const sfi = row.pmsSfiCode;
                 return (
@@ -625,7 +644,7 @@ const WorkOrders = () => {
                             <div className="flex items-center gap-3 mb-2">
                                 <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
                                     {activeModuleTab === 'job' ? <LayoutGrid className="h-7 w-7 text-sky-400" /> : 
-                                     activeModuleTab === 'equipment' ? <GitBranch className="h-7 w-7 text-sky-400" /> : 
+                                     activeModuleTab === 'equipment' ? <ClipboardList className="h-7 w-7 text-sky-400" /> : 
                                      <BarChart3 className="h-7 w-7 text-sky-400" />}
                                 </div>
                                 <h1 className="text-white">
@@ -692,7 +711,7 @@ const WorkOrders = () => {
                     {/* Tab Navigation */}
                     <div className="flex items-center gap-1 mt-8 bg-slate-900/30 p-1 rounded-xl w-fit border border-slate-700/50">
                         {[
-                            { id: 'equipment', label: 'Equipment Tree', icon: GitBranch },
+                            { id: 'equipment', label: 'Work Orders', icon: ClipboardList },
                             { id: 'job', label: 'Job Management', icon: LayoutGrid },
                             { id: 'comparison', label: 'Comparison', icon: BarChart3 }
                         ].map(tab => (

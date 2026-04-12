@@ -405,3 +405,48 @@ div[class*="Navbar"] {
   }
 }
 
+/* Add Vessel (Client Management) — scoped polish */
+.modal-container.modal-vessel-add {
+  border-radius: 1rem;
+  box-shadow:
+    0 25px 50px -12px rgba(15, 23, 42, 0.2),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.modal-container.modal-vessel-add .modal-header {
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom-color: #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 55%);
+}
+
+.modal-container.modal-vessel-add .modal-content-wrapper {
+  background: #f1f5f9;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.modal-container.modal-vessel-add .modal-footer {
+  border-top-color: #e2e8f0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.modal-container.modal-vessel-add .modal-button-primary {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35);
+}
+
+.modal-container.modal-vessel-add .modal-button-primary:hover {
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+}
+
+.modal-container.modal-vessel-add .modal-button-cancel {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.modal-container.modal-vessel-add .modal-button-cancel:hover {
+  background-color: #e2e8f0;
+}
+

@@ -4878,3 +4878,11 @@ export const SEC_NAMES = {'1':'SHIP GENERAL','2':'HULL','3':'EQUIPMENT FOR CARGO
   '7':'SYSTEMS FOR MACHINERY','8':'SHIP COMMON SYSTEMS'};
 export const LVL_NAMES = {1:'Group',2:'Major Group',3:'Sub-Group',4:'Detail Item'};
 export const SEC_COLORS = {'1':'#6D28D9','2':'#0369A1','3':'#166534','4':'#B45309','5':'#9D174D','6':'#C2410C','7':'#065F46','8':'#1D4ED8'};
+
+/** Full SFI list for react-select (Create Job, DMO, etc.) — numeric-aware sort, built once at load */
+export const SFI_SELECT_OPTIONS = SFI.filter((item) => item?.c && item?.n)
+  .sort((a, b) => a.c.localeCompare(b.c, undefined, { numeric: true }))
+  .map((item) => ({
+    value: String(item.c),
+    label: `${item.c} - ${item.n}`
+  }));

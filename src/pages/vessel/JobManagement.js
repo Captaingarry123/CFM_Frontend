@@ -7,114 +7,41 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Select from 'react-select';
-import { SFI } from '../../data/vesselPmsEquipmentData';
+import { SfiTreePicker } from '../../components/pms/SfiTreePicker';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import './JobManagement.css';
 import '../../components/pms/JobManagementModal.css'; // Reuse some modal styles for buttons/pills
 
-const deferredJobsSeed = [
-  {
-    id: 'DEFJ-1001',
-    sfiCode: '231.1',
-    title: 'Sea Water Cooling Pump Seal Change',
-    priority: 'Medium',
-    deferredOn: '2026-04-03',
-    targetDate: '2026-04-14',
-    reason: 'Seal kit awaited from shore logistics. Job safely postponed.',
-    isDmo: false
-  },
-  {
-    id: 'DEFJ-1002',
-    sfiCode: '622.3',
-    title: 'Stern Tube Bearing Clearance Check',
-    priority: 'High',
-    deferredOn: '2026-04-04',
-    targetDate: 'Jun 2026 (Drydock)',
-    reason: 'Inspection requires drydock access and class attendance.',
-    isDmo: true
+async function uploadMaintenanceEvidenceFiles(files = []) {
+  const urls = [];
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const { data } = await api.post('/maintenance/work-orders/upload', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    if (data?.url) urls.push(data.url);
   }
-];
-
-const dmoJobsSeed = [
-  {
-    id: 'DMO-2026-021',
-    title: 'Stern Tube Bearing Clearance Check',
-    sfiCode: '622.3',
-    priority: 'High',
-    source: 'Deferred',
-    estimatedCost: 38000,
-    drydockPeriod: 'Jun 2026',
-    status: 'Planned'
-  },
-  {
-    id: 'DMO-2026-022',
-    title: 'Hull Sea Chest Grating Renewal',
-    sfiCode: '621.5',
-    priority: 'Medium',
-    source: 'New Job',
-    estimatedCost: 21000,
-    drydockPeriod: 'Jun 2026',
-    status: 'Planned'
-  }
-];
-
-const openDefectsSeed = [
-  {
-    id: 'DEF-2026-101',
-    equipment: 'Main Engine - Jacket Water Pump',
-    description: 'Minor leakage observed at gland packing during standby run.',
-    severity: 'Major',
-    reportedBy: 'Chief Engineer',
-    dateFound: '2026-04-04',
-    linkedJob: 'JOB-3101'
-  },
-  {
-    id: 'DEF-2026-102',
-    equipment: 'Emergency Generator - Fuel Line',
-    description: 'Intermittent vibration marks near clamp point. Needs immediate securing.',
-    severity: 'Critical',
-    reportedBy: '2nd Eng.',
-    dateFound: '2026-04-04',
-    linkedJob: 'JOB-3102'
-  }
-];
-
-const closedDefectsSeed = [
-  {
-    id: 'DEF-2026-R101',
-    equipment: 'Main Engine - L.O. Filter Housing',
-    description: 'Housing gasket renewed and pressure test passed after reassembly.',
-    severity: 'Major',
-    closedOn: '2026-04-03',
-    closedBy: 'Chief Engineer',
-    hasReport: true,
-    photos: 2,
-    evidenceImages: [
-      'https://picsum.photos/id/1060/120/80',
-      'https://picsum.photos/id/1025/120/80'
-    ]
-  },
-  {
-    id: 'DEF-2026-R102',
-    equipment: 'Emergency Generator - Starter Motor',
-    description: 'Loose terminal corrected, cable lug replaced, successful trial start completed.',
-    severity: 'Critical',
-    closedOn: '2026-04-02',
-    closedBy: '2nd Eng.',
-    hasReport: true,
-    photos: 2,
-    evidenceImages: [
-      'https://picsum.photos/id/1044/120/80',
-      'https://picsum.photos/id/1059/120/80'
-    ]
-  }
-];
+  return urls;
+}
 
 const formatPriorityLabel = (priority) =>
   priority === 'High' ? 'CRITICAL' : priority === 'Medium' ? 'ESSENTIAL' : 'ROUTINE';
+
+/** Create-a-Job (planner) rows first, newest first; other WOs by due date (soonest first). */
+function compareDueMaintenanceJobs(a, b) {
+  const plannerA = a?.pmsMetadata?.plannerOnly === true;
+  const plannerB = b?.pmsMetadata?.plannerOnly === true;
+  if (plannerA !== plannerB) return plannerA ? -1 : 1;
+  if (plannerA && plannerB) {
+    const tA = new Date(a.createdAt || a.updatedAt || 0).getTime();
+    const tB = new Date(b.createdAt || b.updatedAt || 0).getTime();
+    if (tB !== tA) return tB - tA;
+  }
+  return new Date(a.dueDate || 0) - new Date(b.dueDate || 0);
+}
 
 export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
   const navigate = useNavigate();
@@ -136,11 +63,12 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
   const [reportUploadJob, setReportUploadJob] = useState(null);
   const [reportPhotoFiles, setReportPhotoFiles] = useState([]);
   const [reportPdfFiles, setReportPdfFiles] = useState([]);
-  const [deferredJobs, setDeferredJobs] = useState(deferredJobsSeed);
-  const [dmoJobs, setDmoJobs] = useState(dmoJobsSeed);
-  const [openDefects, setOpenDefects] = useState(openDefectsSeed);
-  const [closedDefects, setClosedDefects] = useState(closedDefectsSeed);
+  const [deferredJobs, setDeferredJobs] = useState([]);
+  const [dmoJobs, setDmoJobs] = useState([]);
+  const [openDefects, setOpenDefects] = useState([]);
+  const [closedDefects, setClosedDefects] = useState([]);
   const [closedJobs, setClosedJobs] = useState([]);
+  const [jmHydrated, setJmHydrated] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
   const [closeAction, setCloseAction] = useState('complete');
   const [isDeferToDmo, setIsDeferToDmo] = useState(false);
@@ -228,28 +156,63 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     loadWorkOrders();
   }, [loadWorkOrders]);
 
-  // SFI Options
-  const sfiOptions = useMemo(() => {
-    const uniqueCodes = new Set();
-    return SFI
-      .filter((item) => item?.c && item?.n)
-      .sort((a, b) => a.c.localeCompare(b.c, undefined, { numeric: true }))
-      .filter((item) => {
-        if (uniqueCodes.has(item.c)) return false;
-        uniqueCodes.add(item.c);
-        return true;
-      })
-      .map((item) => ({
-        value: item.c,
-        label: `${item.c} - ${item.n}`
-      }));
-  }, []);
+  useEffect(() => {
+    if (!vesselId) {
+      setJmHydrated(false);
+      return;
+    }
+    let cancelled = false;
+    setJmHydrated(false);
+    (async () => {
+      try {
+        const { data } = await api.get(`/maintenance/vessel/${vesselId}/job-management-state`);
+        if (cancelled) return;
+        setDeferredJobs(Array.isArray(data?.deferredJobs) ? data.deferredJobs : []);
+        setDmoJobs(Array.isArray(data?.dmoJobs) ? data.dmoJobs : []);
+        setOpenDefects(Array.isArray(data?.openDefects) ? data.openDefects : []);
+        setClosedDefects(Array.isArray(data?.closedDefects) ? data.closedDefects : []);
+        setClosedJobs(Array.isArray(data?.closedJobs) ? data.closedJobs : []);
+        setHiddenWorkOrderIds(Array.isArray(data?.hiddenWorkOrderIds) ? data.hiddenWorkOrderIds.map(String) : []);
+      } catch (e) {
+        console.error('[JobManagement] job-management-state load', e);
+        if (!cancelled) toast.error('Could not load saved DMO / defects / completed data');
+      } finally {
+        if (!cancelled) setJmHydrated(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [vesselId]);
 
-  const selectMenuPortalTarget = typeof document !== 'undefined' ? document.body : null;
-
-  const handleSfiChange = (option) => {
-    setForm(prev => ({ ...prev, sfi: option ? option.value : '' }));
-  };
+  useEffect(() => {
+    if (!vesselId || !jmHydrated) return undefined;
+    const t = setTimeout(() => {
+      api
+        .put(`/maintenance/vessel/${vesselId}/job-management-state`, {
+          deferredJobs,
+          dmoJobs,
+          openDefects,
+          closedDefects,
+          closedJobs,
+          hiddenWorkOrderIds
+        })
+        .catch((e) => {
+          console.error('[JobManagement] job-management-state save', e);
+          toast.error('Could not save job management data');
+        });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [
+    vesselId,
+    jmHydrated,
+    deferredJobs,
+    dmoJobs,
+    openDefects,
+    closedDefects,
+    closedJobs,
+    hiddenWorkOrderIds
+  ]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -272,6 +235,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
         assignedTo: form.assignedTo,
         pmsMetadata: {
           source: 'manual',
+          plannerOnly: true,
           jobType: 'Maintenance',
           triggerReason: 'Manual job creation from Management Page',
           remarks: form.notes,
@@ -293,6 +257,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
         notes: '',
         assignedTo: []
       });
+      setCurrentPage(1);
       setActiveTab('due');
     } catch (error) {
       console.error('Error creating job:', error);
@@ -335,14 +300,14 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     const dStr = date.toISOString().split('T')[0];
     return workOrders.filter(wo => {
       const woDate = wo.dueDate ? new Date(wo.dueDate).toISOString().split('T')[0] : '';
-      return woDate === dStr && wo.status !== 'Closed' && !hiddenWorkOrderIds.includes(wo._id);
+      return woDate === dStr && wo.status !== 'Closed' && !hiddenWorkOrderIds.includes(String(wo._id));
     });
   };
 
   const activeWorkOrders = useMemo(() => {
     return workOrders
-      .filter((wo) => wo.status !== 'Closed' && !hiddenWorkOrderIds.includes(wo._id))
-      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+      .filter((wo) => wo.status !== 'Closed' && !hiddenWorkOrderIds.includes(String(wo._id)))
+      .sort(compareDueMaintenanceJobs);
   }, [workOrders, hiddenWorkOrderIds]);
 
   // Pagination Logic
@@ -352,9 +317,9 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     return activeWorkOrders.slice(start, start + itemsPerPage);
   }, [activeWorkOrders, currentPage, itemsPerPage]);
 
-  const deferredCount = deferredJobs.length || 8;
-  const dmoCount = dmoJobs.length || 12;
-  const defectCount = openDefects.length || 5;
+  const deferredCount = deferredJobs.length;
+  const dmoCount = dmoJobs.length;
+  const defectCount = openDefects.length;
   const completedCount = closedDefects.length + closedJobs.length;
 
   const openReportUpload = useCallback((job, options = {}) => {
@@ -432,7 +397,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     setCreateDmoNotes('');
   }, []);
 
-  const handleCloseJobAction = useCallback(() => {
+  const handleCloseJobAction = useCallback(async () => {
     if (!selectedClosingJob?._id) {
       toast.error('Please select a job to close');
       return;
@@ -457,6 +422,17 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
         return;
       }
 
+      let evidenceUrls = [];
+      if (closeJobPhotos.length) {
+        try {
+          evidenceUrls = await uploadMaintenanceEvidenceFiles(closeJobPhotos);
+        } catch (e) {
+          console.error(e);
+          toast.error(e.response?.data?.message || 'Evidence upload failed');
+          return;
+        }
+      }
+
       const closedItem = {
         id: `CJOB-${Date.now().toString().slice(-6)}`,
         sourceJobId: selectedClosingJob._id,
@@ -468,10 +444,10 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
         completedBy: completedBy.trim(),
         completionNotes: completionNotes.trim(),
         dueDate: selectedClosingJob.dueDate || null,
-        evidenceImages: closeJobPhotos.map((file) => URL.createObjectURL(file))
+        evidenceImages: evidenceUrls
       };
       setClosedJobs((prev) => [closedItem, ...prev]);
-      setHiddenWorkOrderIds((prev) => [...prev, selectedClosingJob._id]);
+      setHiddenWorkOrderIds((prev) => [...prev, String(selectedClosingJob._id)]);
       toast.success('Job completed and moved out of Due Jobs');
       closeModal();
       openReportUpload(selectedClosingJob, { prefillPhotos: closeJobPhotos });
@@ -510,7 +486,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
       setDmoJobs((prev) => [dmoItem, ...prev]);
     }
 
-    setHiddenWorkOrderIds((prev) => [...prev, selectedClosingJob._id]);
+    setHiddenWorkOrderIds((prev) => [...prev, String(selectedClosingJob._id)]);
     toast.success(isDeferToDmo ? 'Job deferred and moved to DMO log' : 'Job deferred and moved to Deferred list');
     closeModal();
   }, [
@@ -541,7 +517,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
 
     if (selectedRescheduleJob.sourceJobId) {
       setDeferredJobs((prev) => prev.filter((job) => job.id !== selectedRescheduleJob.id));
-      setHiddenWorkOrderIds((prev) => prev.filter((id) => id !== selectedRescheduleJob.sourceJobId));
+      setHiddenWorkOrderIds((prev) => prev.filter((id) => id !== String(selectedRescheduleJob.sourceJobId)));
       setWorkOrders((prev) =>
         prev.map((wo) =>
           wo._id === selectedRescheduleJob.sourceJobId
@@ -613,7 +589,7 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     closeModal
   ]);
 
-  const handleCloseDefectAction = useCallback(() => {
+  const handleCloseDefectAction = useCallback(async () => {
     if (!selectedDefect) {
       toast.error('Please select a defect');
       return;
@@ -627,16 +603,25 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
       return;
     }
 
+    let evidenceUrls = [];
+    try {
+      evidenceUrls = await uploadMaintenanceEvidenceFiles(closeDefectPhotos);
+    } catch (e) {
+      console.error(e);
+      toast.error(e.response?.data?.message || 'Evidence upload failed');
+      return;
+    }
+
     const closedEntry = {
-      id: selectedDefect.id.replace('DEF-', 'DEF-') + '-C',
+      id: `${selectedDefect.id}-CLOSED`,
       equipment: selectedDefect.equipment,
       description: closeDefectReport.trim(),
       severity: selectedDefect.severity,
       closedOn: closeDefectDate,
       closedBy: rectifiedBy,
       hasReport: true,
-      photos: closeDefectPhotos.length,
-      evidenceImages: closeDefectPhotos.slice(0, 2).map((file) => URL.createObjectURL(file))
+      photos: evidenceUrls.length,
+      evidenceImages: evidenceUrls.slice(0, 8)
     };
     setOpenDefects((prev) => prev.filter((d) => d.id !== selectedDefect.id));
     setClosedDefects((prev) => [closedEntry, ...prev]);
@@ -644,13 +629,22 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
     closeModal();
   }, [selectedDefect, closeDefectReport, closeDefectPhotos, closeDefectDate, rectifiedBy, closeModal]);
 
-  const handleCreateDefectAction = useCallback(() => {
+  const handleCreateDefectAction = useCallback(async () => {
     if (!defectLocation.trim() || !defectDescription.trim()) {
       toast.error('Defect location and description are required');
       return;
     }
     if (!createDefectPhotos.length) {
       toast.error('Minimum 1 photo is required');
+      return;
+    }
+
+    let evidenceUrls = [];
+    try {
+      evidenceUrls = await uploadMaintenanceEvidenceFiles(createDefectPhotos);
+    } catch (e) {
+      console.error(e);
+      toast.error(e.response?.data?.message || 'Photo upload failed');
       return;
     }
 
@@ -663,7 +657,8 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
       severity: severityLabel,
       reportedBy: defectReportedBy,
       dateFound: defectDateFound,
-      linkedJob: `JOB-${now}`
+      linkedJob: `JOB-${now}`,
+      evidenceImages: evidenceUrls
     };
 
     setOpenDefects((prev) => [newDefect, ...prev]);
@@ -754,18 +749,14 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
                 <form className="jm-form-section" onSubmit={handleSubmit}>
                   <div className="jm-input-group">
                     <label className="jm-label">Equipment / SFI Code</label>
-                    <Select
-                      className="jm-select-container"
-                      classNamePrefix="jm-select"
-                      options={sfiOptions}
-                      value={sfiOptions.find(opt => opt.value === form.sfi)}
-                      onChange={handleSfiChange}
-                      placeholder="Select or search SFI Code..."
-                      isClearable
-                      menuPortalTarget={selectMenuPortalTarget}
-                      maxMenuHeight={320}
-                      styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
+                    <SfiTreePicker
+                      value={form.sfi}
+                      onChange={(code) => setForm((prev) => ({ ...prev, sfi: code }))}
+                      maxHeight={360}
                     />
+                    <p style={{ marginTop: '6px', fontSize: '11px', color: '#64748b' }}>
+                      Same idea as Equipment Tree: use the arrow to expand sub-codes, click the line to select.
+                    </p>
                   </div>
 
                   <div className="jm-input-group">
@@ -1858,17 +1849,10 @@ export const JobManagementContent = ({ vesselIdParam, embedded = false }) => {
                 <div className="jm-form-section" style={{ gap: '12px' }}>
                 <div className="jm-input-group">
                   <label className="jm-label">Equipment / SFI Code</label>
-                  <Select
-                    className="jm-select-container"
-                    classNamePrefix="jm-select"
-                    options={sfiOptions}
-                    value={sfiOptions.find((opt) => opt.value === createDmoSfi) || null}
-                    onChange={(option) => setCreateDmoSfi(option ? option.value : '')}
-                    placeholder="Select or search SFI Code..."
-                    isClearable
-                    menuPortalTarget={selectMenuPortalTarget}
-                    maxMenuHeight={320}
-                    styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
+                  <SfiTreePicker
+                    value={createDmoSfi}
+                    onChange={(code) => setCreateDmoSfi(code)}
+                    maxHeight={320}
                   />
                 </div>
                 <div className="jm-input-group"><label className="jm-label">Job Description</label><input className="jm-input" placeholder="e.g. Underwater Hull Cleaning and Inspection" value={createDmoTitle} onChange={(e) => setCreateDmoTitle(e.target.value)} /></div>

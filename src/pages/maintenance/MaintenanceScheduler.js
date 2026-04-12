@@ -11,9 +11,7 @@ import {
     Plus,
     Search,
     ChevronRight,
-    Gauge,
-    AlertTriangle,
-    Info
+    Gauge
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, Input } from '../../components/common';
 import '../vessel/DailyCrewList.css';
@@ -226,7 +224,9 @@ const MaintenanceScheduler = () => {
                             </div>
                         </div>
                     </div>
-                    {false && mainContent}
+                    <div className="space-y-8">
+                        {mainContent}
+                    </div>
                 </div>
                 <Modal
                     isOpen={showModal}
@@ -317,7 +317,9 @@ const MaintenanceScheduler = () => {
                     <p className="text-gray-500 font-bold text-sm uppercase tracking-widest opacity-60">Planned Maintenance System Management</p>
                     <Button variant="primary" icon={Plus} onClick={() => setShowModal(true)}>Schedule Routine</Button>
                 </div>
-                {false && mainContent}
+                <div className="space-y-8">
+                    {mainContent}
+                </div>
                 <Modal
                     isOpen={showModal}
                     onClose={() => setShowModal(false)}
