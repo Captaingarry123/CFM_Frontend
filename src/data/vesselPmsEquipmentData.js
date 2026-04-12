@@ -4483,24 +4483,6 @@ function buildVesselTypeSubItems(list) {
 
 export const SFI_VT = buildVesselTypeSubItems(SFI_VT_BASE);
 
-/**
- * All selectable SFI rows for dropdowns: full standard tree plus vessel-type branches
- * and generated detail codes (e.g. 35T.1.01.1) that exist only in SFI_VT.
- */
-export function buildSfiSelectOptions() {
-  const byCode = new Map();
-  const add = (entry) => {
-    if (!entry?.c || !entry?.n) return;
-    if (byCode.has(entry.c)) return;
-    byCode.set(entry.c, entry);
-  };
-  SFI.forEach(add);
-  SFI_VT.forEach(add);
-  return [...byCode.values()].sort((a, b) =>
-    a.c.localeCompare(b.c, undefined, { numeric: true })
-  );
-}
-
 // ═══════════════════════════════════════════════════════════════
 // SECTION-SPECIFIC FORM DEFINITIONS
 // Each section has: icon, color, title, and fields array

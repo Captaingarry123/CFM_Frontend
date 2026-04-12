@@ -5,7 +5,8 @@ import {
   Info, ChevronLeft, ChevronRight, 
   Send, Briefcase, Wrench, Shield
 } from 'lucide-react';
-import SfiEquipmentPicker from './SfiEquipmentPicker';
+import Select from 'react-select';
+import { SFI } from '../../data/vesselPmsEquipmentData';
 import toast from 'react-hot-toast';
 import './JobManagementModal.css';
 
@@ -35,6 +36,17 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
     }
   }, [isOpen, selectedSfi]);
 
+  // SFI Options for Select
+  const sfiOptions = useMemo(() => {
+    return SFI.map(item => ({
+      value: item.c,
+      label: `${item.c} - ${item.n}`
+    }));
+  }, []);
+
+  const handleSfiChange = (option) => {
+    setForm(prev => ({ ...prev, sfi: option ? option.value : '' }));
+  };
 
   const handlePriorityChange = (p) => {
     setForm(prev => ({ ...prev, priority: p }));
@@ -194,10 +206,18 @@ const JobManagementModal = ({ isOpen, onClose, vesselId, api, loadPmsWorkOrders,
               <form className="jm-form-section" onSubmit={handleSubmit}>
                 <div className="jm-input-group">
                   <label className="jm-label">Equipment / SFI Code</label>
-                  <SfiEquipmentPicker
-                    value={form.sfi}
-                    onChange={(code) => setForm((prev) => ({ ...prev, sfi: code || '' }))}
-                    menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+                  <Select
+                    className="jm-select-container"
+                    classNamePrefix="jm-select"
+                    options={sfiOptions}
+                    value={sfiOptions.find(opt => opt.value === form.sfi)}
+                    onChange={handleSfiChange}
+                    placeholder="Select or search SFI Code..."
+                    isClearable
+                    styles={{
+                      menuPortal: base => ({ ...base, zIndex: 9999 })
+                    }}
+                    menuPortalTarget={document.body}
                   />
                 </div>
 
