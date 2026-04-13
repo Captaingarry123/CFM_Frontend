@@ -9,7 +9,7 @@ import {
     Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart,
     RefreshCw, Info, Download, Save, ShoppingCart, Activity, 
     HardDrive, Anchor, ChevronDown, Clock, LayoutDashboard, 
-    ChevronRight, BookOpen, ExternalLink, ClipboardList
+    ChevronRight, BookOpen, ExternalLink, ClipboardList, Upload
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
@@ -18,6 +18,7 @@ import './SparePartsAnimations.css';
 import './maintenance.css';
 import './SparePartsPremium.css';
 import { computeAlertStatus as evalPartAlert } from '../../utils/sparePartAlert';
+import { parseSparePartsExcelBuffer } from '../../utils/sparePartsExcelImport';
 
 /** PMS Spare Parts REST API v1 (Crewdex spec) */
 const SPARE_PARTS_V1 = '/v1/spare-parts';
@@ -183,25 +184,11 @@ const VESSEL_LOCATIONS = [
     'Paint Storeroom'
 ];
 
-/** Static assets in `public/` (flow diagram + recommended catalog TSV). */
+/** Static assets in `public/` (e.g. system flow diagram). */
 const sparePartsPublicUrl = (filename) => {
     const base = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
     return `${base}/${filename}`.replace(/([^:])\/{2,}/g, '$1/');
 };
-
-function parseRecommendedCatalogTsv(text) {
-    const lines = text.trim().split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) return [];
-    const headers = lines[0].split('\t');
-    return lines.slice(1).map((line) => {
-        const cells = line.split('\t');
-        const row = {};
-        headers.forEach((h, i) => {
-            row[h] = cells[i] ?? '';
-        });
-        return row;
-    });
-}
 
 const SpareParts = () => {
     const { user, userType } = useAuth();
@@ -247,9 +234,6 @@ const SpareParts = () => {
     const [activeHistoryPart, setActiveHistoryPart] = useState(null);
 
     const [flowDocsModalOpen, setFlowDocsModalOpen] = useState(false);
-    const [catalogRows, setCatalogRows] = useState([]);
-    const [catalogLoading, setCatalogLoading] = useState(false);
-    const [catalogError, setCatalogError] = useState('');
 
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
@@ -263,6 +247,7 @@ const SpareParts = () => {
     const [expandedSfiSys, setExpandedSfiSys] = useState(null);
 
     const stockSaveTimers = useRef({});
+    const [uploadingExcel, setUploadingExcel] = useState(false);
     const [pendingMinStock, setPendingMinStock] = useState({});
     const [bannerDismiss, setBannerDismiss] = useState(() => {
         try {
@@ -302,76 +287,6 @@ const SpareParts = () => {
         setCurrentPage(1);
     }, [searchQuery, filterCategory, activeSfi, vesselFilter, currentView]);
 
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            setCatalogLoading(true);
-            setCatalogError('');
-            try {
-                const res = await fetch(sparePartsPublicUrl('spare-parts-recommended-catalog.tsv'), {
-                    cache: 'no-store'
-                });
-                if (!res.ok) throw new Error(`Could not load catalog (${res.status})`);
-                const text = await res.text();
-                if (cancelled) return;
-                setCatalogRows(parseRecommendedCatalogTsv(text));
-            } catch (e) {
-                if (!cancelled) setCatalogError(e.message || 'Failed to load recommended catalog');
-            } finally {
-                if (!cancelled) setCatalogLoading(false);
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    /** Same TSV rows, filtered by main inventory toolbar (search, vessel, SFI, class). */
-    const inlineFilteredCatalogRows = useMemo(() => {
-        let rows = catalogRows;
-        if (vesselFilter) {
-            rows = rows.filter((r) => (r.vessel_type || '') === vesselFilter);
-        }
-        if (activeSfi) {
-            rows = rows.filter((r) => String(r.sfi_code || '').trim() === String(activeSfi).trim());
-        }
-        const q = searchQuery.trim().toLowerCase();
-        if (q) {
-            rows = rows.filter((r) => {
-                const hay = [
-                    r.vessel_type,
-                    r.sfi_code,
-                    r.system_equipment,
-                    r.part_name,
-                    r.part_no,
-                    r.criticality
-                ]
-                    .map((x) => String(x || '').toLowerCase())
-                    .join(' ');
-                return hay.includes(q);
-            });
-        }
-        if (['Critical', 'Essential', 'Routine'].includes(filterCategory)) {
-            rows = rows.filter((r) => (r.criticality || '') === filterCategory);
-        }
-        return rows;
-    }, [catalogRows, vesselFilter, activeSfi, searchQuery, filterCategory]);
-
-    /** Catalog rows not already on board (same SFI + part no.), for the main table. */
-    const catalogRowsForTable = useMemo(() => {
-        const invKeys = new Set(
-            parts.map((p) => {
-                const sfi = String((p.sfi || '').split('.')[0]).trim();
-                const pn = String(p.partNumber || '').trim().toLowerCase();
-                return `${sfi}|${pn}`;
-            })
-        );
-        return inlineFilteredCatalogRows.filter((row) => {
-            const k = `${String(row.sfi_code || '').trim()}|${String(row.part_no || '').trim().toLowerCase()}`;
-            return !invKeys.has(k);
-        });
-    }, [parts, inlineFilteredCatalogRows]);
-
     /** Align with backend maintenance.js: canCreateOrEditPart — substring match on role */
     const canCreateOrEditPart = useMemo(() => {
         const role = String(user?.role || '').toLowerCase().trim();
@@ -390,12 +305,6 @@ const SpareParts = () => {
         return role.includes('master') || role.includes('chief');
     }, [user, userType]);
 
-    /** Backend canDeletePart — admin only */
-    const canDeletePart = useMemo(() => {
-        const type = String(userType || '').toLowerCase().trim();
-        return ['admin', 'super_admin', 'super admin'].includes(type);
-    }, [userType]);
-
     /** View history / confirm receipt — any vessel user on that vessel (backend: hasVesselAccess) */
     const canVesselInventoryActions = useMemo(() => {
         const type = String(userType || '').toLowerCase().trim();
@@ -405,7 +314,15 @@ const SpareParts = () => {
     /** Legacy name: add/edit modals, top-bar actions that need editor role */
     const canModify = canCreateOrEditPart;
 
+    const fleetVesselTypeForImport = useMemo(() => {
+        if (typeof user?.vessel === 'object' && user.vessel?.vesselType) return String(user.vessel.vesselType).trim();
+        return '';
+    }, [user]);
 
+    const excelImportAllVesselTypes = useMemo(() => {
+        const t = String(userType || '').toLowerCase().trim();
+        return ['admin', 'super_admin', 'super admin'].includes(t);
+    }, [userType]);
 
     const loadSpareParts = async () => {
         try {
@@ -534,6 +451,96 @@ const SpareParts = () => {
             } catch (error) {
                 toast.error('Failed to delete part');
             }
+        }
+    };
+
+    const handleExcelFileChange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!canCreateOrEditPart) {
+            toast.error('You do not have permission to import parts');
+            return;
+        }
+        if (!vesselId) {
+            toast.error('No vessel selected');
+            return;
+        }
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
+            toast.error('Please choose an Excel file (.xlsx or .xls)');
+            return;
+        }
+        setUploadingExcel(true);
+        try {
+            const buf = await file.arrayBuffer();
+            const { parts, skipped, rowErrors } = parseSparePartsExcelBuffer(buf, {
+                fleetVesselType: fleetVesselTypeForImport,
+                importAllVesselTypes: excelImportAllVesselTypes
+            });
+            if (!parts.length) {
+                const hint = excelImportAllVesselTypes
+                    ? ' No valid data rows (check headers and SFI codes).'
+                    : fleetVesselTypeForImport
+                        ? ` No rows matched vessel type “${fleetVesselTypeForImport}” or ALL VESSELS.`
+                        : ' No ALL VESSELS rows found (set vessel type on the ship profile to import type-specific sheets).';
+                toast.error(
+                    (rowErrors[0] && rowErrors[0].reason) || `No rows to import.${hint}`
+                );
+                return;
+            }
+            const res = await api.post(`${SPARE_PARTS_V1}/bulk-import`, { vesselId, parts });
+            const d = res.data;
+            const msg = `Import done: ${d.created || 0} new, ${d.updated || 0} updated`;
+            const tail = [
+                d.failed ? `${d.failed} rejected` : null,
+                skipped ? `${skipped} sheet rows skipped` : null
+            ]
+                .filter(Boolean)
+                .join(' · ');
+            toast.success(tail ? `${msg} (${tail})` : msg);
+            loadSpareParts();
+        } catch (err) {
+            const m = err?.response?.data?.message || err?.response?.data?.errorCode || err.message;
+            toast.error(m || 'Excel import failed');
+        } finally {
+            setUploadingExcel(false);
+        }
+    };
+
+    const handleRemoveAllInventory = async () => {
+        if (!canCreateOrEditPart) {
+            toast.error('You do not have permission to remove inventory');
+            return;
+        }
+        if (!vesselId) {
+            toast.error('No vessel selected');
+            return;
+        }
+        if (!parts.length) {
+            toast.error('No spare parts to remove');
+            return;
+        }
+        const typed = window.prompt(
+            `This will remove ALL ${parts.length} spare part row(s) for this vessel from the database (soft delete). Type DELETE to confirm:`,
+            ''
+        );
+        if (typed !== 'DELETE') {
+            if (typed !== null && typed !== '') toast.error('Cancelled — type DELETE exactly (all caps).');
+            return;
+        }
+        if (!window.confirm('Last confirmation: remove the entire spare parts list for this vessel?')) return;
+        try {
+            const res = await api.post(`${SPARE_PARTS_V1}/delete-all-for-vessel`, {
+                vesselId,
+                confirmation: 'DELETE'
+            });
+            const n = res.data?.modifiedCount ?? 0;
+            toast.success(`Removed ${n} part(s) from the database.`);
+            loadSpareParts();
+        } catch (e) {
+            const m = e?.response?.data?.message || e?.response?.data?.errorCode || e.message;
+            toast.error(m || 'Remove all failed');
         }
     };
 
@@ -748,17 +755,11 @@ const SpareParts = () => {
         return filtered;
     }, [computedParts, searchQuery, filterCategory, activeSfi, vesselFilter, sortConfig]);
 
-    const allDisplayRows = useMemo(() => {
-        const partsWithSource = filteredParts.map(p => ({ ...p, _rowType: 'inventory' }));
-        const catalogWithSource = catalogRowsForTable.map(r => ({ ...r, _rowType: 'catalog' }));
-        return [...partsWithSource, ...catalogWithSource];
-    }, [filteredParts, catalogRowsForTable]);
-
-    const totalPages = Math.ceil(allDisplayRows.length / ITEMS_PER_PAGE) || 1;
+    const totalPages = Math.ceil(filteredParts.length / ITEMS_PER_PAGE) || 1;
     const paginatedRows = useMemo(() => {
         const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        return allDisplayRows.slice(start, start + ITEMS_PER_PAGE);
-    }, [allDisplayRows, currentPage]);
+        return filteredParts.slice(start, start + ITEMS_PER_PAGE);
+    }, [filteredParts, currentPage]);
 
     const criticalPartsList = useMemo(() => parts.filter(p => p.criticality === 'Critical'), [parts]);
     const totalCriticalPages = Math.ceil(criticalPartsList.length / ITEMS_PER_PAGE) || 1;
@@ -807,35 +808,6 @@ const SpareParts = () => {
             location: '', equipment: '', sfiDescription: '', remarks: '',
             reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
         });
-        setIsEditing(false);
-        setModalOpen(true);
-    };
-
-    const openAddFromCatalogRow = (row) => {
-        if (!canModify) return;
-        const min = parseInt(String(row.min_stock), 10);
-        const minStock = Number.isFinite(min) && min >= 0 ? min : 5;
-        setFormData({
-            name: row.part_name || '',
-            partNumber: row.part_no || '',
-            sfi: String(row.sfi_code || '').replace(/\..*$/, '').slice(0, 3),
-            criticality: row.criticality || 'Routine',
-            unit: row.unit || 'Pcs',
-            minStock,
-            onBoardQty: 0,
-            leadTimeDays: 14,
-            leadTimeDisplay: '2-4 wks',
-            supplier: '',
-            location: '',
-            equipment: '',
-            sfiDescription: row.system_equipment || '',
-            remarks: '',
-            reorderQty: Math.max(minStock, 5),
-            unitPriceUSD: 0,
-            lastOrderedDate: '',
-            vesselType: row.vessel_type || 'ALL VESSELS'
-        });
-        setSelectedId(null);
         setIsEditing(false);
         setModalOpen(true);
     };
@@ -916,6 +888,80 @@ const SpareParts = () => {
                             toast.error('Export failed');
                         }
                     }}>Export CSV</button>
+                    {canCreateOrEditPart && (
+                        <label
+                            className="export-btn"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                position: 'relative',
+                                overflow: 'hidden',
+                                margin: 0,
+                                cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
+                                opacity: uploadingExcel || !vesselId ? 0.55 : 1
+                            }}
+                            title="Columns: Vessel Type, SFI Code, System / Equipment, Part Name, Part No., Unit, Criticality, Min Stock"
+                            onClick={(ev) => {
+                                if (uploadingExcel || !vesselId) {
+                                    ev.preventDefault();
+                                    if (!vesselId) toast.error('Vessel not loaded — refresh the page or open Spare Parts from your vessel dashboard.');
+                                    else toast.error('Import already in progress.');
+                                }
+                            }}
+                        >
+                            <input
+                                type="file"
+                                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                                onChange={handleExcelFileChange}
+                                disabled={uploadingExcel || !vesselId}
+                                aria-label="Upload spare parts Excel file"
+                                style={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    width: '100%',
+                                    height: '100%',
+                                    opacity: 0,
+                                    cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
+                                    fontSize: 0,
+                                    zIndex: 2,
+                                    pointerEvents: uploadingExcel || !vesselId ? 'none' : 'auto'
+                                }}
+                            />
+                            <span
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    pointerEvents: 'none',
+                                    position: 'relative',
+                                    zIndex: 1
+                                }}
+                            >
+                                <Upload className="h-3.5 w-3.5" aria-hidden />
+                                {uploadingExcel ? 'Importing…' : 'Upload Excel'}
+                            </span>
+                        </label>
+                    )}
+                    {canCreateOrEditPart && (
+                        <button
+                            type="button"
+                            className="export-btn"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                borderColor: 'rgba(248,113,113,0.5)',
+                                color: '#fecaca'
+                            }}
+                            disabled={!vesselId || parts.length === 0}
+                            onClick={handleRemoveAllInventory}
+                            title="Remove every spare part for this vessel (database)"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            Remove all
+                        </button>
+                    )}
                     <button className="add-btn" onClick={openAddModal}>+ Add Part</button>
                 </div>
             </div>
@@ -1085,9 +1131,7 @@ const SpareParts = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {paginatedRows.map((row, idx) => {
-                                                if (row._rowType === 'inventory') {
-                                                    const part = row;
+                                            {paginatedRows.map((part) => {
                                                     const isOut = part.onBoardQty === 0;
                                                     const isLow = part.onBoardQty > 0 && part.onBoardQty <= part.minStock;
                                                     return (
@@ -1149,39 +1193,13 @@ const SpareParts = () => {
                                                                     {canCreateOrEditPart && (
                                                                         <button type="button" className="ra-btn" onClick={() => openEditModal(part)} title="Edit"><Edit className="h-3 w-3" /></button>
                                                                     )}
-                                                                    {canDeletePart && (
+                                                                    {canCreateOrEditPart && (
                                                                         <button type="button" className="ra-btn danger" onClick={() => handleDelete(part._id)} title="Delete"><Trash2 className="h-3 w-3" /></button>
                                                                     )}
                                                                 </div>
                                                             </td>
                                                         </tr>
                                                     );
-                                                } else {
-                                                    const catalogRow = row;
-                                                    return (
-                                                        <tr key={`cat-${idx}`} style={{ opacity: 0.7 }}>
-                                                            <td>
-                                                                <div className="pname-cell">
-                                                                    <div className={`pname-icon ${catalogRow.criticality}`}><Package className="h-4 w-4" /></div>
-                                                                    <div>
-                                                                        <div className="pname-name">{catalogRow.part_name}</div>
-                                                                        <div className="pname-system font-mono">{catalogRow.part_no} <span className="text-indigo-600 font-bold ml-1">(Catalog)</span></div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                            <td><div className="sfi-badge">{catalogRow.sfi_code}</div></td>
-                                                            <td><div className={`crit-pill ${catalogRow.criticality}`}>{catalogRow.criticality}</div></td>
-                                                            <td colSpan="5" className="text-[11px] text-slate-500">
-                                                                Recommended catalog · min {catalogRow.min_stock} {catalogRow.unit} · {catalogRow.vessel_type || '—'}
-                                                            </td>
-                                                            <td>
-                                                                {canModify && (
-                                                                    <button className="ra-btn order" onClick={() => openAddFromCatalogRow(catalogRow)} title="Add to vessel inventory"><Plus className="h-3 w-3" /></button>
-                                                                )}
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                }
                                             })}
                                             {paginatedRows.length === 0 && (
                                                 <tr>
@@ -1207,7 +1225,7 @@ const SpareParts = () => {
                                 {/* Pagination Controls */}
                                 <div className="pagination-wrap">
                                     <div className="pg-status">
-                                        Showing <b>{Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, allDisplayRows.length)}</b> to <b>{Math.min(currentPage * ITEMS_PER_PAGE, allDisplayRows.length)}</b> of <b>{allDisplayRows.length}</b> parts
+                                        Showing <b>{Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filteredParts.length)}</b> to <b>{Math.min(currentPage * ITEMS_PER_PAGE, filteredParts.length)}</b> of <b>{filteredParts.length}</b> parts
                                     </div>
                                     <div className="pg-controls">
                                         <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
@@ -1674,7 +1692,7 @@ const SpareParts = () => {
                     <div className="sfi-hdr-top">
                         <div className="flex items-center gap-3">
                             <BookOpen className="h-5 w-5 text-indigo-400" />
-                            <h3 className="text-white font-bold tracking-wider">SFI Hierarchical Catalog</h3>
+                            <h3 className="text-white font-bold tracking-wider">SFI classification</h3>
                         </div>
                         <button className="sfi-close-btn" onClick={() => setSfiBrowserOpen(false)}><X className="h-5 w-5" /></button>
                     </div>
@@ -1694,7 +1712,7 @@ const SpareParts = () => {
                     {/* Breadcrumbs for drill-down */}
                     {(activeSfiGroup || activeSfiSystem) && (
                         <div className="sfi-breadcrumb">
-                            <span className="sfi-bc-item link" onClick={() => {setActiveSfiGroup(null); setActiveSfiSystem(null);}}>Main Catalog</span>
+                            <span className="sfi-bc-item link" onClick={() => {setActiveSfiGroup(null); setActiveSfiSystem(null);}}>All systems</span>
                             {activeSfiGroup && (
                                 <>
                                     <ChevronRight className="h-3 w-3 opacity-30" />

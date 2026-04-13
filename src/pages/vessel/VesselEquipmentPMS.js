@@ -795,6 +795,9 @@ export default function VesselEquipmentPMS() {
   const [masterReviewSelectedId, setMasterReviewSelectedId] = useState('');
   const [masterReviewSubmittingId, setMasterReviewSubmittingId] = useState('');
   const [selectedTrackingWoKey, setSelectedTrackingWoKey] = useState('');
+  const [sfiSparesOpen, setSfiSparesOpen] = useState(false);
+  const [sfiSparesLoading, setSfiSparesLoading] = useState(false);
+  const [sfiSparesRows, setSfiSparesRows] = useState([]);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addModalParentCode, setAddModalParentCode] = useState(null);
@@ -1100,6 +1103,34 @@ export default function VesselEquipmentPMS() {
     [curCode, items]
   );
   const ed = curCode ? eqData[curCode] || {} : {};
+
+  useEffect(() => {
+    if (!curCode) setSfiSparesOpen(false);
+  }, [curCode]);
+
+  useEffect(() => {
+    if (!sfiSparesOpen || !vesselId || !selectedItem?.c) return undefined;
+    let cancelled = false;
+    (async () => {
+      setSfiSparesLoading(true);
+      try {
+        const { data } = await api.get('/v1/spare-parts', {
+          params: { vesselId, sfiCode: selectedItem.c }
+        });
+        if (!cancelled) setSfiSparesRows(Array.isArray(data) ? data : []);
+      } catch {
+        if (!cancelled) {
+          setSfiSparesRows([]);
+          toast.error('Could not load spare parts for this SFI');
+        }
+      } finally {
+        if (!cancelled) setSfiSparesLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sfiSparesOpen, vesselId, selectedItem?.c]);
 
   const bcChain = useMemo(() => {
     if (!curCode) return '';
@@ -2954,7 +2985,27 @@ export default function VesselEquipmentPMS() {
                         <button type="button" className="act-btn" style={{ fontSize: 10 }}>
                           🔧 Service History
                         </button>
-                        <button type="button" className="act-btn" style={{ fontSize: 10 }}>
+                        <button
+                          type="button"
+                          className="act-btn"
+                          style={{
+                            fontSize: 10,
+                            ...(sfiSparesOpen
+                              ? { borderColor: 'var(--accent, #3b82f6)', background: 'var(--sel)' }
+                              : {})
+                          }}
+                          onClick={() => {
+                            if (!vesselId) {
+                              toast.error('Vessel not loaded');
+                              return;
+                            }
+                            if (!selectedItem?.c) {
+                              toast.error('Select equipment in the tree first');
+                              return;
+                            }
+                            setSfiSparesOpen((o) => !o);
+                          }}
+                        >
                           📦 Spare Parts
                         </button>
                       </div>
@@ -2968,6 +3019,74 @@ export default function VesselEquipmentPMS() {
                       >
                         {ed.notes || 'No technical notes added.'}
                       </div>
+                      {sfiSparesOpen && selectedItem?.c ? (
+                        <div
+                          style={{
+                            marginTop: 12,
+                            borderTop: '1px solid var(--border, rgba(255,255,255,0.08))',
+                            paddingTop: 10
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                              marginBottom: 8,
+                              flexWrap: 'wrap'
+                            }}
+                          >
+                            <div style={{ fontSize: 11, fontWeight: 600 }}>
+                              Spare parts (SFI {selectedItem.c})
+                            </div>
+                            <button
+                              type="button"
+                              className="act-btn"
+                              style={{ fontSize: 10 }}
+                              onClick={() => navigate('/vessel/pms/spare-parts')}
+                            >
+                              Open full inventory
+                            </button>
+                          </div>
+                          {sfiSparesLoading ? (
+                            <div style={{ fontSize: 11, color: 'var(--muted)' }}>Loading…</div>
+                          ) : !sfiSparesRows.length ? (
+                            <div style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>
+                              No spare parts in inventory for this SFI.
+                            </div>
+                          ) : (
+                            <div style={{ overflowX: 'auto', maxHeight: 280, overflowY: 'auto' }}>
+                              <table className="ctbl" style={{ fontSize: 10 }}>
+                                <thead>
+                                  <tr>
+                                    <th>Part name</th>
+                                    <th>Part no.</th>
+                                    <th>SFI</th>
+                                    <th>Criticality</th>
+                                    <th>On board</th>
+                                    <th>Min</th>
+                                    <th>Unit</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {sfiSparesRows.map((row) => (
+                                    <tr key={row._id || `${row.partNumber}-${row.sfiCode}`}>
+                                      <td className="ctbl-component">{row.partName || row.name || '—'}</td>
+                                      <td className="ctbl-code mono">{row.partNumber || '—'}</td>
+                                      <td className="ctbl-code">{row.sfiCode || row.sfi || '—'}</td>
+                                      <td>{row.criticality || '—'}</td>
+                                      <td className="mono">{row.onBoardQty ?? '—'}</td>
+                                      <td className="mono">{row.minStock ?? '—'}</td>
+                                      <td>{row.unit || '—'}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </div>
