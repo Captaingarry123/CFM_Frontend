@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Ship, Eye, EyeOff, Lock, Mail, User, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, ArrowLeft } from 'lucide-react';
+import ClientPortalGrid from '../components/ClientPortalGrid';
+import { CLIENT_LOGIN_PORTALS, getPortalLabel } from '../constants/clientLoginPortals';
+
+const VALID_PORTAL_IDS = new Set(CLIENT_LOGIN_PORTALS.map((p) => p.id));
 
 const ClientLogin = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawPortal = searchParams.get('portal');
+  const isMainLogin = searchParams.get('main') === '1';
+  const portal = rawPortal && VALID_PORTAL_IDS.has(rawPortal) ? rawPortal : null;
+
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -15,7 +24,7 @@ const ClientLogin = () => {
 
   const onSubmit = async (data) => {
     setIsLoading(true);
-    const result = await login(data.email, data.password, 'client');
+    const result = await login(data.email, data.password, 'client', portal ? { portal } : {});
     
     if (result.success) {
       toast.success('Login successful!');
@@ -26,21 +35,61 @@ const ClientLogin = () => {
     setIsLoading(false);
   };
 
+  const portalTitle = portal ? getPortalLabel(portal) : (isMainLogin ? 'Main Client Login' : null);
+
+  // Step 1: choose department portal
+  if (!portal && !isMainLogin) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-green-50 to-blue-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-2xl">
+          <Link
+            to="/login"
+            className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            <span className="text-sm font-medium">Back to login options</span>
+          </Link>
+
+          <div className="bg-white rounded-xl shadow-2xl p-8 sm:p-10 border border-gray-100">
+            <div className="mb-8 text-center">
+              <div className="flex items-center justify-center mb-3">
+                <img src="/Crewdex.png?v=1" alt="Logo" className="h-12 w-auto" />
+              </div>
+              <h1 className="text-2xl font-bold text-gray-900">Client Login</h1>
+              <p className="text-sm text-gray-500 mt-2">
+                Choose your department to open the correct client portal sign-in.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/client/login?main=1')}
+              className="w-full mb-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-left text-primary-700 font-semibold hover:bg-primary-100 transition-colors"
+            >
+              Main Client Login
+            </button>
+            <ClientPortalGrid
+              onSelect={(id) => navigate(`/client/login?portal=${encodeURIComponent(id)}`)}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: email / password for selected portal
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-green-50 to-blue-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md">
-        {/* Back Button */}
-        <Link
-          to="/"
+        <button
+          type="button"
+          onClick={() => navigate('/client/login')}
           className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4 transition-colors"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          <span className="text-sm font-medium">Back to Home</span>
-        </Link>
+          <span className="text-sm font-medium">Change portal</span>
+        </button>
 
-        {/* Login Form Card */}
         <div className="bg-white rounded-xl shadow-2xl p-8 sm:p-10 border border-gray-100 transform transition-all duration-300 hover:shadow-3xl">
-          {/* Header with Logo and Title - Centered */}
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center space-x-3 mb-3">
               <img 
@@ -50,10 +99,10 @@ const ClientLogin = () => {
               />
             </div>
             <h1 className="text-2xl font-bold text-gray-900">Client Login</h1>
+            <p className="text-sm font-semibold text-primary-600 mt-2">{portalTitle}</p>
             <p className="text-sm text-gray-500 mt-1">Access the client portal</p>
           </div>
 
-          {/* Login Form */}
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div>
               <label htmlFor="email" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
@@ -147,7 +196,6 @@ const ClientLogin = () => {
         </div>
       </div>
 
-      {/* Custom CSS */}
       <style>{`
         .shadow-3xl {
           box-shadow: 0 35px 60px -12px rgba(0, 0, 0, 0.25);

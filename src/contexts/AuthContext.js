@@ -163,12 +163,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const login = async (email, password, type) => {
+  const login = async (email, password, type, extras = {}) => {
     try {
-      const response = await api.post(`/auth/${type}/login`, {
-        email,
-        password
-      });
+      const payload = { email, password };
+      if (extras.portal) {
+        payload.portal = extras.portal;
+      }
+      const response = await api.post(`/auth/${type}/login`, payload);
 
       const { token, user: userData } = response.data;
       

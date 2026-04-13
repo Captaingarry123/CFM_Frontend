@@ -162,52 +162,12 @@ const Navbar = ({ transparent = false }) => {
                             Seafarers <br />Registration
                         </Link>
 
-                        {/* Login Dropdown - Right Corner */}
-                        <div className="relative group hidden lg:block">
-                            <button className="flex items-center gap-2 bg-gradient-to-r from-primary-600 to-primary-800 text-white px-6 py-2.5 rounded-xl text-[13px] font-black uppercase tracking-wider hover:from-primary-700 hover:to-primary-900 transition-all shadow-lg shadow-primary-500/20 shrink-0">
-                                Login <span className="material-symbols-outlined text-sm opacity-70">expand_more</span>
-                            </button>
-                            <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-background-dark border border-primary-100 dark:border-white/10 rounded-2xl shadow-2xl py-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 transform translate-y-2 group-hover:translate-y-0">
-
-                                {/* Crewdex Login Section */}
-                                <div className="px-5 mb-2">
-                                    <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.2em] mb-2">Crewdex Login</p>
-                                    <div className="space-y-1">
-                                        <Link to="/admin/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
-                                            Admin Login
-                                        </Link>
-                                        <Link to="/client/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">person</span>
-                                            Client Login
-                                        </Link>
-                                        <Link to="/vessel/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">sailing</span>
-                                            Vessel Login
-                                        </Link>
-                                        <Link to="/operation/login" className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300">
-                                            <span className="material-symbols-outlined text-xl opacity-70">precision_manufacturing</span>
-                                            Operation Login
-                                        </Link>
-                                    </div>
-                                </div>
-
-                                <div className="h-px bg-gray-100 mx-5 my-3"></div>
-
-                                {/* Procurement Login Section */}
-                                <div className="px-5">
-                                    <a
-                                        href="https://procurement-frontend-yana.onrender.com/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors dark:text-slate-300"
-                                    >
-                                        <span className="material-symbols-outlined text-xl opacity-70">shopping_cart</span>
-                                        Procurement Login
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                        <Link
+                            to="/login"
+                            className={`hidden lg:flex items-center justify-center bg-gradient-to-r from-primary-600 to-primary-800 text-white px-6 py-2.5 rounded-xl text-[13px] font-black uppercase tracking-wider hover:from-primary-700 hover:to-primary-900 transition-all shadow-lg shadow-primary-500/20 shrink-0 ${location.pathname === '/login' ? 'ring-2 ring-offset-2 ring-primary-400 ring-offset-white dark:ring-offset-background-dark' : ''}`}
+                        >
+                            Login
+                        </Link>
 
                         {/* Mobile Menu Button */}
                         <button
@@ -243,46 +203,19 @@ const Navbar = ({ transparent = false }) => {
                         Track Application
                     </button>
 
-                    <div className="pt-6 border-t border-gray-100 space-y-6">
-                        {/* Crewdex Login Mobile */}
-                        <div>
-                            <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.2em] mb-4 pl-1">Crewdex Login</p>
-                            <div className="space-y-4">
-                                <Link to="/admin/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">admin_panel_settings</span>
-                                    Admin Login
-                                </Link>
-                                <Link to="/client/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">person</span>
-                                    Client Login
-                                </Link>
-                                <Link to="/vessel/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">sailing</span>
-                                    Vessel Login
-                                </Link>
-                                <Link to="/operation/login" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300">
-                                    <span className="material-symbols-outlined text-xl opacity-70">precision_manufacturing</span>
-                                    Operation Login
-                                </Link>
-                            </div>
-                        </div>
+                    <Link
+                        to="/login"
+                        onClick={() => setIsOpen(false)}
+                        className="block w-full px-6 py-4 bg-gradient-to-r from-primary-600 to-primary-800 text-white font-black uppercase tracking-widest rounded-2xl mt-6 text-center shadow-xl shadow-primary-500/20 active:scale-95 transition-all"
+                    >
+                        Login
+                    </Link>
 
-                        {/* Procurement Login Mobile */}
-                        <div>
-                            <a
-                                href="https://procurement-frontend-yana.onrender.com/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-3 text-sm font-bold text-gray-600 dark:text-slate-300 pl-1"
-                            >
-                                <span className="material-symbols-outlined text-xl opacity-70">shopping_cart</span>
-                                Procurement Login
-                            </a>
-                        </div>
-                    </div>
-
-                    <Link to="/register" onClick={() => setIsOpen(false)} className="block w-full px-6 py-4 bg-gradient-to-r from-primary-600 to-primary-800 text-white font-black uppercase tracking-widest rounded-2xl mt-6 text-center shadow-xl shadow-primary-500/20 active:scale-95 transition-all">
+                    <Link
+                        to="/register"
+                        onClick={() => setIsOpen(false)}
+                        className="block w-full px-6 py-4 border-2 border-primary text-primary dark:text-white dark:border-white/30 font-black uppercase tracking-widest rounded-2xl mt-4 text-center active:scale-95 transition-all hover:bg-primary/5"
+                    >
                         Seafarers Registration
                     </Link>
                 </div >
