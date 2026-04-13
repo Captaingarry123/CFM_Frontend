@@ -9,7 +9,7 @@ import {
     Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart,
     RefreshCw, Info, Download, Save, ShoppingCart, Activity, 
     HardDrive, Anchor, ChevronDown, Clock, LayoutDashboard, 
-    ChevronRight, BookOpen, ExternalLink, ClipboardList, Upload
+    ChevronRight, BookOpen, ExternalLink, ClipboardList, Upload, ScrollText
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
@@ -139,6 +139,38 @@ const VESSEL_TYPES = [
     'OFFSHORE VESSEL'
 ];
 
+/** Canonical label for parts applicable to any ship type */
+const ALL_VESSELS_TYPE = 'ALL VESSELS';
+
+/**
+ * Canonical vessel type for display and filtering (matches backend `normalizeSparePartVesselTypeField`).
+ * Unknown / legacy strings map to ALL VESSELS so they still behave like universal rows.
+ */
+function normalizeSparePartVesselType(v) {
+    const s = String(v ?? '').trim().replace(/\s+/g, ' ');
+    if (!s) return ALL_VESSELS_TYPE;
+    const u = s.toUpperCase();
+    if (u === 'ALL' || u === 'ALL VESSEL' || u === 'ALL VESSELS') return ALL_VESSELS_TYPE;
+    const byUpper = VESSEL_TYPES.find((t) => t.toUpperCase() === u);
+    if (byUpper) return byUpper;
+    const lower = s.toLowerCase();
+    const byLower = VESSEL_TYPES.find((t) => t.toLowerCase() === lower);
+    return byLower || ALL_VESSELS_TYPE;
+}
+
+/**
+ * Toolbar vessel-type filter: empty = no filter.
+ * Specific type shows that type plus universal (ALL VESSELS) lines.
+ * Selecting "ALL VESSELS" shows only universal lines.
+ */
+function partMatchesVesselTypeFilter(part, vesselFilter) {
+    if (!vesselFilter) return true;
+    const partT = normalizeSparePartVesselType(part.vesselType);
+    const sel = normalizeSparePartVesselType(vesselFilter);
+    if (sel === ALL_VESSELS_TYPE) return partT === ALL_VESSELS_TYPE;
+    return partT === sel || partT === ALL_VESSELS_TYPE;
+}
+
 const VESSEL_LOCATIONS = [
     'ER Store Rack A',
     'ER Store Rack B',
@@ -164,8 +196,42 @@ const sparePartsPublicUrl = (filename) => {
     return `${base}/${filename}`.replace(/([^:])\/{2,}/g, '$1/');
 };
 
+/** `/auth/me` uses `_id`; vessel login response often only has `id` on `user.vessel`. */
+function resolveSparePartsVesselId(user, vesselIdFromQuery) {
+    const q = (vesselIdFromQuery || '').trim();
+    if (q) return q;
+    const v = user?.vessel;
+    if (v == null) return '';
+    if (typeof v === 'object') {
+        const raw = v._id ?? v.id;
+        return raw != null && raw !== '' ? String(raw) : '';
+    }
+    return String(v);
+}
+
+/** Match backend spare-part SFI rules: 3-digit root, up to two dotted segments (1–3 digits each). */
+function normalizeSparePartSfiInput(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const prefixMatch = s.match(/^(\d{3})\b/);
+    if (!prefixMatch) {
+        const loose = s.match(/(\d{3})/);
+        return loose ? loose[1] : '';
+    }
+    const prefix = prefixMatch[1];
+    const rest = s.slice(prefix.length).replace(/^[^\d.]+/, '');
+    const bits = rest.split('.').filter(Boolean);
+    const tail = [];
+    for (const seg of bits.slice(0, 2)) {
+        const clean = String(seg).trim();
+        if (!clean || !/^\d{1,3}$/.test(clean)) break;
+        tail.push(clean.length <= 2 ? clean.padStart(2, '0') : clean);
+    }
+    return tail.length ? `${prefix}.${tail.join('.')}` : prefix;
+}
+
 const SpareParts = () => {
-    const { user, userType } = useAuth();
+    const { user, userType, loading: authLoading } = useAuth();
     const [parts, setParts] = useState([]);
     const [equipmentList, setEquipmentList] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -194,9 +260,9 @@ const SpareParts = () => {
 
     const [formData, setFormData] = useState({
         name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'Pcs',
-        minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '', 
-        location: '', sfi: '', sfiDescription: '', remarks: '',
-        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: null, vesselType: 'ALL VESSELS'
+        minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '',
+        location: '', sfiDescription: '', remarks: '',
+        reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: null, vesselType: ALL_VESSELS_TYPE
     });
 
     const [sentNotifications, setSentNotifications] = useState([]);
@@ -212,12 +278,13 @@ const SpareParts = () => {
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
     const vesselIdFromQuery = queryParams.get('vesselId');
-    const vesselId = vesselIdFromQuery || (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
+    const vesselId = resolveSparePartsVesselId(user, vesselIdFromQuery);
     const [sfiBrowserOpen, setSfiBrowserOpen] = useState(false);
     const [sfiSearch, setSfiSearch] = useState('');
     const [expandedEquipmentSfi, setExpandedEquipmentSfi] = useState(() => new Set());
 
     const stockSaveTimers = useRef({});
+    const scrollToPartIdRef = useRef(null);
     const [uploadingExcel, setUploadingExcel] = useState(false);
     const [pendingMinStock, setPendingMinStock] = useState({});
     const [bannerDismiss, setBannerDismiss] = useState(() => {
@@ -246,13 +313,16 @@ const SpareParts = () => {
     }, [location.search]);
 
     useEffect(() => {
-        if (vesselId) {
-            loadSpareParts();
-            loadEquipment();
-            loadSentNotifications();
-            loadPendingOrders();
+        if (authLoading) return;
+        if (!vesselId) {
+            setLoading(false);
+            return;
         }
-    }, [vesselId, daysToNextPortForAlert]);
+        loadSpareParts();
+        loadEquipment();
+        loadSentNotifications();
+        loadPendingOrders();
+    }, [vesselId, daysToNextPortForAlert, authLoading]);
 
     useEffect(() => {
         setCurrentPage(1);
@@ -295,6 +365,14 @@ const SpareParts = () => {
         return ['admin', 'super_admin', 'super admin'].includes(t);
     }, [userType]);
 
+    /** Newest first: prefer createdAt, else updatedAt (legacy rows without createdAt). */
+    const docRecencyTs = (row) => {
+        const c = row.createdAt ? new Date(row.createdAt).getTime() : NaN;
+        if (Number.isFinite(c)) return c;
+        const u = row.updatedAt ? new Date(row.updatedAt).getTime() : NaN;
+        return Number.isFinite(u) ? u : 0;
+    };
+
     const loadSpareParts = async () => {
         try {
             setLoading(true);
@@ -306,13 +384,20 @@ const SpareParts = () => {
                 name: item.partName || item.name,
                 sfi: item.sfiCode || item.sfi || 'UNK',
                 criticality: item.criticality || 'Routine',
-                vesselType: item.vesselType || 'ALL VESSELS',
+                vesselType: item.vesselType != null && String(item.vesselType).trim()
+                    ? normalizeSparePartVesselType(item.vesselType)
+                    : ALL_VESSELS_TYPE,
                 leadTimeDays: item.leadTimeDays ?? 14,
                 leadTimeDisplay: item.leadTimeDisplay || '2-4 wks',
                 reorderQty: item.reorderQty ?? item.minStock ?? 5,
                 unitPriceUSD: item.unitPriceUSD || 0,
                 lastOrderedDate: item.lastOrderedDate ? new Date(item.lastOrderedDate).toISOString().split('T')[0] : ''
             }));
+            enrichedData.sort((a, b) => {
+                const d = docRecencyTs(b) - docRecencyTs(a);
+                if (d !== 0) return d;
+                return String(b._id).localeCompare(String(a._id));
+            });
             setParts(enrichedData);
         } catch (error) {
             toast.error('Failed to load spare parts inventory');
@@ -346,7 +431,9 @@ const SpareParts = () => {
     const loadSentNotifications = async () => {
         try {
             const response = await api.get(`/maintenance/vessel/${vesselId}/spare-parts/notifications`);
-            setSentNotifications(response.data);
+            const rows = [...(response.data || [])];
+            rows.sort((a, b) => docRecencyTs(b) - docRecencyTs(a));
+            setSentNotifications(rows);
         } catch (error) {
             console.error('Error loading notifications:', error);
         }
@@ -355,10 +442,12 @@ const SpareParts = () => {
     const loadPendingOrders = async () => {
         try {
             const response = await api.get(`/maintenance/vessel/${vesselId}/spare-parts/orders`);
-            setPendingOrdersList((response.data || []).map((p) => ({
+            const rows = (response.data || []).map((p) => ({
                 ...p,
                 name: p.partName || p.name
-            })));
+            }));
+            rows.sort((a, b) => docRecencyTs(b) - docRecencyTs(a));
+            setPendingOrdersList(rows);
         } catch (error) {
             console.error('Error loading orders:', error);
         }
@@ -383,7 +472,17 @@ const SpareParts = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const finalSfi = (formData.sfi || '').trim() || [formData.sfiGroup, formData.sfiSystem, formData.sfiComponent].filter(Boolean).join('.');
+            const rawSfi =
+                (formData.sfi || '').trim() ||
+                [formData.sfiGroup, formData.sfiSystem, formData.sfiComponent].filter(Boolean).join('.');
+            const finalSfi = normalizeSparePartSfiInput(rawSfi);
+            const sfiShape = /^\d{3}(\.\d{1,3}){0,2}$/;
+            if (!finalSfi || !sfiShape.test(finalSfi)) {
+                toast.error(
+                    'Choose or enter a valid SFI code (three digits, e.g. 871, optionally with segments like 871.01.02).'
+                );
+                return;
+            }
             const payload = { ...formData, sfi: finalSfi };
             delete payload.sfiGroup;
             delete payload.sfiSystem;
@@ -410,18 +509,6 @@ const SpareParts = () => {
         } catch (error) {
             const backendMsg = error?.response?.data?.message || error?.response?.data?.errorCode;
             toast.error(backendMsg ? `Failed to save part: ${backendMsg}` : 'Failed to save part');
-        }
-    };
-
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to remove this part?')) {
-            try {
-                await api.delete(`${SPARE_PARTS_V1}/${id}`);
-                toast.success('Part removed');
-                loadSpareParts();
-            } catch (error) {
-                toast.error('Failed to delete part');
-            }
         }
     };
 
@@ -476,6 +563,18 @@ const SpareParts = () => {
             toast.error(m || 'Excel import failed');
         } finally {
             setUploadingExcel(false);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (!canCreateOrEditPart) return toast.error('You do not have permission to delete parts');
+        if (!window.confirm('Remove this part from inventory?')) return;
+        try {
+            await api.delete(`${SPARE_PARTS_V1}/${id}`);
+            toast.success('Part removed');
+            loadSpareParts();
+        } catch (error) {
+            toast.error(error?.response?.data?.message || 'Failed to delete part');
         }
     };
 
@@ -560,6 +659,12 @@ const SpareParts = () => {
         return parts.map((p) => ({ ...p, ...evalPartAlert(p, daysToNextPortForAlert) }));
     }, [parts, daysToNextPortForAlert]);
 
+    /** Inventory + stats + alerts respect toolbar vessel-type dropdown */
+    const partsFilteredByVessel = useMemo(() => {
+        if (!vesselFilter) return computedParts;
+        return computedParts.filter((p) => partMatchesVesselTypeFilter(p, vesselFilter));
+    }, [computedParts, vesselFilter]);
+
     const handleSfiClick = (sfiCode) => {
         setSearchQuery(sfiCode);
         setFilterCategory('all');
@@ -573,7 +678,7 @@ const SpareParts = () => {
         let sfiGroups = {};
         
         let criticalAlert = 0;
-        computedParts.forEach(p => {
+        partsFilteredByVessel.forEach(p => {
             if (p.criticality === 'Critical') {
                 critical++;
                 if (p.alertStatus === 'low' || p.alertStatus === 'out') criticalAlert++;
@@ -607,13 +712,16 @@ const SpareParts = () => {
 
         const sfiList = Object.values(sfiGroups).sort((a, b) => a.code.localeCompare(b.code));
 
-        return { total: computedParts.length, critical, criticalAlert, essential, routine, totalValue, sfiList };
-    }, [computedParts]);
+        return { total: partsFilteredByVessel.length, critical, criticalAlert, essential, routine, totalValue, sfiList };
+    }, [partsFilteredByVessel]);
 
-    const lowOrOutParts = useMemo(() => computedParts.filter(p => p.alertStatus === 'out' || p.alertStatus === 'low'), [computedParts]);
+    const lowOrOutParts = useMemo(
+        () => partsFilteredByVessel.filter((p) => p.alertStatus === 'out' || p.alertStatus === 'low'),
+        [partsFilteredByVessel]
+    );
 
-    const outBannerParts = useMemo(() => computedParts.filter((p) => p.alertStatus === 'out'), [computedParts]);
-    const lowBannerParts = useMemo(() => computedParts.filter((p) => p.alertStatus === 'low'), [computedParts]);
+    const outBannerParts = useMemo(() => partsFilteredByVessel.filter((p) => p.alertStatus === 'out'), [partsFilteredByVessel]);
+    const lowBannerParts = useMemo(() => partsFilteredByVessel.filter((p) => p.alertStatus === 'low'), [partsFilteredByVessel]);
 
     const handleNotifyOnePart = async (part) => {
         if (!canOrderOrNotify) return toast.error('Unauthorized');
@@ -651,9 +759,9 @@ const SpareParts = () => {
         }
     };
 
-    // Filtering
+    // Filtering (vessel type already applied via partsFilteredByVessel)
     const filteredParts = useMemo(() => {
-        let filtered = [...computedParts];
+        let filtered = [...partsFilteredByVessel];
         if (searchQuery) {
             const lowerQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(p => 
@@ -664,9 +772,6 @@ const SpareParts = () => {
         }
         if (activeSfi) {
             filtered = filtered.filter(p => (p.sfi || '').startsWith(activeSfi));
-        }
-        if (vesselFilter) {
-            filtered = filtered.filter(p => (p.vesselType || 'ALL VESSELS') === vesselFilter);
         }
         if (filterCategory !== 'all') {
             if (['Critical', 'Essential', 'Routine'].includes(filterCategory)) {
@@ -688,7 +793,7 @@ const SpareParts = () => {
             });
         }
         return filtered;
-    }, [computedParts, searchQuery, filterCategory, activeSfi, vesselFilter, sortConfig]);
+    }, [partsFilteredByVessel, searchQuery, filterCategory, activeSfi, sortConfig]);
 
     const totalPages = Math.ceil(filteredParts.length / ITEMS_PER_PAGE) || 1;
     const paginatedRows = useMemo(() => {
@@ -696,19 +801,233 @@ const SpareParts = () => {
         return filteredParts.slice(start, start + ITEMS_PER_PAGE);
     }, [filteredParts, currentPage]);
 
-    const criticalPartsList = useMemo(() => parts.filter(p => p.criticality === 'Critical'), [parts]);
-    const totalCriticalPages = Math.ceil(criticalPartsList.length / ITEMS_PER_PAGE) || 1;
+    const criticalPartsList = useMemo(
+        () => partsFilteredByVessel.filter((p) => p.criticality === 'Critical'),
+        [partsFilteredByVessel]
+    );
+    const criticalPartsFiltered = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return criticalPartsList;
+        return criticalPartsList.filter(
+            (p) =>
+                (p.name || '').toLowerCase().includes(q) ||
+                (p.partNumber || '').toLowerCase().includes(q) ||
+                String(p.sfi || '')
+                    .toLowerCase()
+                    .includes(q)
+        );
+    }, [criticalPartsList, searchQuery]);
+    const totalCriticalPages = Math.ceil(criticalPartsFiltered.length / ITEMS_PER_PAGE) || 1;
     const paginatedCriticalParts = useMemo(() => {
         const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        return criticalPartsList.slice(start, start + ITEMS_PER_PAGE);
-    }, [criticalPartsList, currentPage]);
+        return criticalPartsFiltered.slice(start, start + ITEMS_PER_PAGE);
+    }, [criticalPartsFiltered, currentPage]);
 
     const dashboardSfiList = stats.sfiList;
-    const totalDashboardPages = Math.ceil(dashboardSfiList.length / ITEMS_PER_PAGE) || 1;
+    const dashboardSfiFiltered = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return dashboardSfiList;
+        return dashboardSfiList.filter(
+            (s) =>
+                String(s.code || '')
+                    .toLowerCase()
+                    .includes(q) ||
+                (s.name || '').toLowerCase().includes(q)
+        );
+    }, [dashboardSfiList, searchQuery]);
+    const totalDashboardPages = Math.ceil(dashboardSfiFiltered.length / ITEMS_PER_PAGE) || 1;
     const paginatedDashboardSfi = useMemo(() => {
         const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        return dashboardSfiList.slice(start, start + ITEMS_PER_PAGE);
-    }, [dashboardSfiList, currentPage]);
+        return dashboardSfiFiltered.slice(start, start + ITEMS_PER_PAGE);
+    }, [dashboardSfiFiltered, currentPage]);
+
+    const recentActivityItems = useMemo(() => {
+        const rows = [];
+        const ts = (v) => {
+            const t = v ? new Date(v).getTime() : 0;
+            return Number.isFinite(t) ? t : 0;
+        };
+        (sentNotifications || []).forEach((n) => {
+            rows.push({
+                id: `n-${n._id}`,
+                at: ts(n.createdAt || n.updatedAt),
+                label: 'Transmit alert (shore)',
+                detail: n.title || 'Spare parts alert',
+                sub: [n.message, n.metadata?.customNote].filter(Boolean).join(' · ') || '—',
+                tone: 'teal',
+                nav: { type: 'notify' }
+            });
+        });
+        (pendingOrdersList || []).forEach((p) => {
+            rows.push({
+                id: `o-${p._id}`,
+                at: ts(p.updatedAt || p.createdAt),
+                label: 'Order pending',
+                detail: p.name || p.partName || 'Part',
+                sub: `Awaiting receipt • reorder ${p.reorderQty ?? '—'} ${p.unit || ''}`.trim(),
+                tone: 'indigo',
+                nav: { type: 'order', partId: p._id }
+            });
+        });
+        [...parts]
+            .sort((a, b) => ts(b.updatedAt || b.createdAt) - ts(a.updatedAt || a.createdAt))
+            .slice(0, 10)
+            .forEach((p) => {
+                const at = ts(p.updatedAt || p.createdAt);
+                if (!at) return;
+                rows.push({
+                    id: `p-${p._id}`,
+                    at,
+                    label: 'Part record',
+                    detail: p.name || p.partName || p.partNumber,
+                    sub: `Stock ${p.onBoardQty ?? 0} • min ${p.minStock ?? '—'} • SFI ${p.sfi || '—'}`,
+                    tone: 'slate',
+                    nav: { type: 'part', partId: p._id }
+                });
+            });
+        return rows.sort((a, b) => b.at - a.at).slice(0, 24);
+    }, [sentNotifications, pendingOrdersList, parts]);
+
+    const handleRecentActivityNavigate = useCallback(
+        (row) => {
+            if (!row?.nav) return;
+            if (row.nav.type === 'notify') {
+                setNpTab('sent');
+                setNotifyOpen(true);
+                return;
+            }
+            const partId = row.nav.partId;
+            if (!partId) return;
+            const part = parts.find((p) => String(p._id) === String(partId));
+            const q = (part?.partNumber || part?.name || '').trim();
+            setCurrentView('inventory');
+            setFilterCategory('all');
+            setActiveSfi('');
+            setVesselFilter('');
+            setSearchQuery(q || String(partId));
+            scrollToPartIdRef.current = partId;
+            setCurrentPage(1);
+        },
+        [parts]
+    );
+
+    useEffect(() => {
+        const id = scrollToPartIdRef.current;
+        if (!id || currentView !== 'inventory') return;
+        const idx = filteredParts.findIndex((p) => String(p._id) === String(id));
+        if (idx === -1) return;
+        const page = Math.floor(idx / ITEMS_PER_PAGE) + 1;
+        if (page !== currentPage) {
+            setCurrentPage(page);
+            return;
+        }
+        const raf = requestAnimationFrame(() => {
+            document.querySelector(`[data-spare-part-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            scrollToPartIdRef.current = null;
+        });
+        return () => cancelAnimationFrame(raf);
+    }, [currentView, filteredParts, currentPage, searchQuery]);
+
+    const renderRecentActivitySection = () => (
+        <div className="recent-activity-panel">
+            <div className="recent-activity-hdr">
+                <ScrollText className="recent-activity-icon" aria-hidden />
+                <div>
+                    <div className="recent-activity-title">Recent activity</div>
+                    <div className="recent-activity-sub">Click a row to open inventory, orders, or sent alerts</div>
+                </div>
+            </div>
+            {recentActivityItems.length === 0 ? (
+                <div className="recent-activity-empty">No recent activity yet.</div>
+            ) : (
+                <ul className="recent-activity-list">
+                    {recentActivityItems.map((row) => (
+                        <li key={row.id}>
+                            <button
+                                type="button"
+                                className={`recent-activity-item recent-activity-item--${row.tone} recent-activity-clickable`}
+                                onClick={() => handleRecentActivityNavigate(row)}
+                            >
+                                <span className={`recent-activity-dot recent-activity-dot--${row.tone}`} aria-hidden />
+                                <div className="recent-activity-body">
+                                    <div className="recent-activity-row1">
+                                        <span className="recent-activity-label">{row.label}</span>
+                                        <time className="recent-activity-time" dateTime={row.at ? new Date(row.at).toISOString() : undefined}>
+                                            {row.at ? new Date(row.at).toLocaleString() : '—'}
+                                        </time>
+                                    </div>
+                                    <div className="recent-activity-detail">{row.detail}</div>
+                                    {row.sub && row.sub !== '—' ? <div className="recent-activity-sub">{row.sub}</div> : null}
+                                </div>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+
+    const renderTabSearchBar = () => (
+        <div className="toolbar tab-search-toolbar" style={{ marginBottom: 14 }}>
+            <div className="search-wrap" style={{ flex: '1 1 280px', minWidth: 0, maxWidth: 560 }}>
+                <Search className="search-icon" />
+                <input
+                    placeholder={
+                        currentView === 'summary'
+                            ? 'Search SFI code or system name…'
+                            : 'Search parts by name, SFI or part no…'
+                    }
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="Search spare parts"
+                />
+            </div>
+            <button type="button" className="export-btn" style={{ flexShrink: 0 }} onClick={() => setCurrentPage(1)}>
+                Search
+            </button>
+            {searchQuery.trim() ? (
+                <button
+                    type="button"
+                    className="export-btn"
+                    style={{ flexShrink: 0 }}
+                    onClick={() => {
+                        setSearchQuery('');
+                        setCurrentPage(1);
+                    }}
+                >
+                    Clear
+                </button>
+            ) : null}
+        </div>
+    );
+
+    const renderVesselTypeFilterControls = (countText) => (
+        <>
+            <select
+                className="tb-select"
+                value={vesselFilter}
+                onChange={(e) => setVesselFilter(e.target.value)}
+                aria-label="Filter by vessel type"
+            >
+                <option value="">All Vessel Types</option>
+                {VESSEL_TYPES.map((v) => (
+                    <option key={v} value={v}>
+                        {v}
+                    </option>
+                ))}
+            </select>
+            {countText != null && countText !== '' ? <div className="row-count">{countText}</div> : null}
+        </>
+    );
+
+    const renderVesselTypeFilterRow = (countText) => (
+        <div
+            className="toolbar tab-search-toolbar vessel-type-filter-toolbar"
+            style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
+        >
+            {renderVesselTypeFilterControls(countText)}
+        </div>
+    );
 
     const openEditModal = (part) => {
         setFormData({
@@ -729,7 +1048,7 @@ const SpareParts = () => {
             reorderQty: part.reorderQty || 5,
             unitPriceUSD: part.unitPriceUSD || 0,
             lastOrderedDate: part.lastOrderedDate ? new Date(part.lastOrderedDate).toISOString().split('T')[0] : '',
-            vesselType: part.vesselType || 'ALL VESSELS'
+            vesselType: normalizeSparePartVesselType(part.vesselType)
         });
         setSelectedId(part._id);
         setIsEditing(true);
@@ -741,7 +1060,7 @@ const SpareParts = () => {
             name: '', partNumber: '', sfi: '', criticality: 'Routine', unit: 'Pcs',
             minStock: 5, onBoardQty: 0, leadTimeDays: 14, leadTimeDisplay: '2-4 wks', supplier: '', 
             location: '', equipment: '', sfiDescription: '', remarks: '',
-            reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: 'ALL VESSELS'
+            reorderQty: 5, unitPriceUSD: 0, lastOrderedDate: '', vesselType: ALL_VESSELS_TYPE
         });
         setIsEditing(false);
         setModalOpen(true);
@@ -756,7 +1075,7 @@ const SpareParts = () => {
 
     const sfiSidebarStats = useMemo(() => {
         const by = new Map();
-        computedParts.forEach((p) => {
+        partsFilteredByVessel.forEach((p) => {
             const raw = String(p.sfi || '').trim();
             if (!raw) return;
             const top = raw.split('.')[0];
@@ -780,7 +1099,7 @@ const SpareParts = () => {
             .map(([code, v]) => ({ code, ...v }))
             .filter((row) => row.total > 0)
             .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
-    }, [computedParts]);
+    }, [partsFilteredByVessel]);
 
     const searchNorm = sfiSearch.trim().toLowerCase();
 
@@ -1018,6 +1337,7 @@ const SpareParts = () => {
                                 )}
                             </div>
 
+                            {renderTabSearchBar()}
 
                             {/* Stat Row */}
                             <div className="stat-row">
@@ -1055,11 +1375,7 @@ const SpareParts = () => {
 
                             {/* Toolbar */}
                             <div className="toolbar">
-                                <div className="search-wrap">
-                                    <Search className="search-icon" />
-                                    <input placeholder="Search parts by name, SFI or NO..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
-                                </div>
-                                <div className="filters">
+                                <div className="filters" style={{ flex: '1 1 auto' }}>
                                     <div className={`filter-chip ${filterCategory === 'all' ? 'active' : ''}`} onClick={() => setFilterCategory('all')}>All</div>
                                     <div className={`filter-chip fc-critical ${filterCategory === 'Critical' ? 'active' : ''}`} onClick={() => setFilterCategory('Critical')}>Critical</div>
                                     <div className={`filter-chip fc-essential ${filterCategory === 'Essential' ? 'active' : ''}`} onClick={() => setFilterCategory('Essential')}>Essential</div>
@@ -1067,13 +1383,7 @@ const SpareParts = () => {
                                     <div className={`filter-chip ${filterCategory === 'low' ? 'active' : ''}`} onClick={() => setFilterCategory('low')}>Low Stock</div>
                                     <div className={`filter-chip ${filterCategory === 'out' ? 'active' : ''}`} onClick={() => setFilterCategory('out')}>Stockout</div>
                                 </div>
-                                <div className="tb-right">
-                                    <select className="tb-select" value={vesselFilter} onChange={e => setVesselFilter(e.target.value)}>
-                                        <option value="">All Vessel Types</option>
-                                        {VESSEL_TYPES.map(v => <option key={v} value={v}>{v}</option>)}
-                                    </select>
-                                    <div className="row-count">{filteredParts.length} visible</div>
-                                </div>
+                                <div className="tb-right">{renderVesselTypeFilterControls(`${filteredParts.length} visible`)}</div>
                             </div>
 
                             {/* Table Panel */}
@@ -1085,6 +1395,7 @@ const SpareParts = () => {
                                                 <th onClick={() => handleSort('name')}>Part name <span className={`sort-arr ${sortConfig.key==='name'?sortConfig.direction:''}`}>▼</span></th>
                                                 <th>SFI</th>
                                                 <th>Criticality</th>
+                                                <th>Vessel type</th>
                                                 <th onClick={() => handleSort('onBoardQty')}>On board <span className={`sort-arr ${sortConfig.key==='onBoardQty'?sortConfig.direction:''}`}>▼</span></th>
                                                 <th>Min stock</th>
                                                 <th>Unit</th>
@@ -1098,7 +1409,7 @@ const SpareParts = () => {
                                                     const isOut = part.onBoardQty === 0;
                                                     const isLow = part.onBoardQty > 0 && part.onBoardQty <= part.minStock;
                                                     return (
-                                                        <tr key={part._id} className={`${isOut ? 'part-row-out' : isLow ? 'part-row-low' : ''}`}>
+                                                        <tr key={part._id} data-spare-part-id={String(part._id)} className={`${isOut ? 'part-row-out' : isLow ? 'part-row-low' : ''}`}>
                                                             <td>
                                                                 <div className="pname-cell">
                                                                     <div className={`pname-icon ${part.criticality}`}>
@@ -1116,6 +1427,9 @@ const SpareParts = () => {
                                                             </td>
                                                             <td>
                                                                 <div className={`crit-pill ${part.criticality}`}>{part.criticality}</div>
+                                                            </td>
+                                                            <td className="text-[10px] text-slate-600 align-top pt-2 max-w-[7.5rem]" title={normalizeSparePartVesselType(part.vesselType)}>
+                                                                {normalizeSparePartVesselType(part.vesselType)}
                                                             </td>
                                                             <td>
                                                                 <div className="stock-cell">
@@ -1157,7 +1471,7 @@ const SpareParts = () => {
                                                                         <button type="button" className="ra-btn" onClick={() => openEditModal(part)} title="Edit"><Edit className="h-3 w-3" /></button>
                                                                     )}
                                                                     {canCreateOrEditPart && (
-                                                                        <button type="button" className="ra-btn danger" onClick={() => handleDelete(part._id)} title="Delete"><Trash2 className="h-3 w-3" /></button>
+                                                                        <button type="button" className="ra-btn" onClick={() => handleDelete(part._id)} title="Delete"><Trash2 className="h-3 w-3" /></button>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1166,7 +1480,7 @@ const SpareParts = () => {
                                             })}
                                             {paginatedRows.length === 0 && (
                                                 <tr>
-                                                    <td colSpan="9">
+                                                    <td colSpan="10">
                                                         <div className="empty-state">
                                                             <div className="empty-icon"><Search /></div>
                                                             <div className="empty-title">No matching inventory</div>
@@ -1213,6 +1527,7 @@ const SpareParts = () => {
                                         <button className="pg-btn" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>Last</button>
                                     </div>
                                 </div>
+                                {renderRecentActivitySection()}
                             </div>
                         </div>
                     )}
@@ -1220,6 +1535,8 @@ const SpareParts = () => {
                     {currentView === 'critical' && (
                         <div className="content">
                             <div className="alert-bar" style={{padding:'0'}}><div className="alert-item critical" style={{margin:'0'}}><div className="alert-icon"><AlertTriangle className="h-5 w-5" /></div><div className="alert-text"><div className="alert-title">Critical Class Mandated Spares</div><div className="alert-desc">These components are strictly required by classification societies. Ensure they maintain minimum levels.</div></div></div></div>
+                            {renderTabSearchBar()}
+                            {renderVesselTypeFilterRow(`${criticalPartsFiltered.length} critical`)}
                             <div className="summary-grid">
                             {paginatedCriticalParts.map(part => (
                                 <div key={part._id} className="sys-card border border-red-200">
@@ -1232,8 +1549,19 @@ const SpareParts = () => {
                                     <div className="sc-nums" style={{marginTop:'15px'}}>
                                         <div className="sc-num"><div className={`sc-num-val ${part.onBoardQty===0?'c':part.onBoardQty<=part.minStock?'e':''}`}>{part.onBoardQty}</div><div className="sc-num-lbl">ON BOARD</div></div>
                                         <div className="sc-num"><div className="sc-num-val">{part.minStock}</div><div className="sc-num-lbl">MINUMUM</div></div>
-                                        {canCreateOrEditPart && <div className="sc-num cursor-pointer hover:bg-slate-100 transition-colors" onClick={()=>openEditModal(part)}><div className="sc-num-val text-indigo-600"><Edit className="h-4 w-4 mx-auto" /></div><div className="sc-num-lbl">EDIT</div></div>}
                                     </div>
+                                    {canCreateOrEditPart && (
+                                        <div className="critical-card-actions">
+                                            <button type="button" className="critical-card-btn critical-card-btn--edit" onClick={() => openEditModal(part)}>
+                                                <Edit className="h-3 w-3" aria-hidden />
+                                                Edit
+                                            </button>
+                                            <button type="button" className="critical-card-btn critical-card-btn--delete" onClick={() => handleDelete(part._id)}>
+                                                <Trash2 className="h-3 w-3" aria-hidden />
+                                                Delete
+                                            </button>
+                                        </div>
+                                    )}
                                     {part.onBoardQty <= part.minStock && <div className="mt-3 bg-red-50 text-red-700 text-[10px] font-bold p-2 rounded-md text-center">ACTION REQUIRED IMMEDIATELY</div>}
                                 </div>
                             ))}
@@ -1241,7 +1569,7 @@ const SpareParts = () => {
 
                             {totalCriticalPages > 1 && (
                                 <div className="pagination-wrap">
-                                    <div className="pg-status">Showing <b>{(currentPage-1)*ITEMS_PER_PAGE + 1}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, criticalPartsList.length)}</b> of <b>{criticalPartsList.length}</b> critical items</div>
+                                    <div className="pg-status">Showing <b>{criticalPartsFiltered.length ? (currentPage-1)*ITEMS_PER_PAGE + 1 : 0}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, criticalPartsFiltered.length)}</b> of <b>{criticalPartsFiltered.length}</b> critical items</div>
                                     <div className="pg-controls">
                                         <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
                                         <button className="pg-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
@@ -1260,11 +1588,14 @@ const SpareParts = () => {
                                     </div>
                                 </div>
                             )}
+                            {renderRecentActivitySection()}
                         </div>
                     )}
 
                     {currentView === 'summary' && (
                         <div className="content">
+                            {renderTabSearchBar()}
+                            {renderVesselTypeFilterRow(`${dashboardSfiFiltered.length} systems`)}
                             <div className="summary-grid">
                                 {paginatedDashboardSfi.map(sfi => (
                                     <div key={sfi.code} className="sys-card" onClick={() => handleSfiClick(sfi.code)}>
@@ -1293,7 +1624,7 @@ const SpareParts = () => {
 
                             {totalDashboardPages > 1 && (
                                 <div className="pagination-wrap">
-                                    <div className="pg-status">Showing <b>{(currentPage-1)*ITEMS_PER_PAGE + 1}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, dashboardSfiList.length)}</b> of <b>{dashboardSfiList.length}</b> systems</div>
+                                    <div className="pg-status">Showing <b>{dashboardSfiFiltered.length ? (currentPage-1)*ITEMS_PER_PAGE + 1 : 0}</b> to <b>{Math.min(currentPage*ITEMS_PER_PAGE, dashboardSfiFiltered.length)}</b> of <b>{dashboardSfiFiltered.length}</b> systems</div>
                                     <div className="pg-controls">
                                         <button className="pg-btn" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>First</button>
                                         <button className="pg-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Prev</button>
@@ -1308,6 +1639,7 @@ const SpareParts = () => {
                                     </div>
                                 </div>
                             )}
+                            {renderRecentActivitySection()}
                         </div>
                     )}
                 </div>

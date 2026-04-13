@@ -52,11 +52,30 @@ export function normalizeUnit(u) {
     return 'Pcs';
 }
 
-/** First 3-digit SFI root from cell (601, "601.01", etc.) */
+/**
+ * Normalize SFI from Excel to match backend spare-part rules:
+ * three-digit system root, optional dotted sub-codes (1–3 digits each, max two segments).
+ * Preserves full codes like 871.01.02 instead of collapsing everything to the root.
+ */
 export function normalizeSfiCode(raw) {
-    const s = cellStr(raw);
-    const m = s.match(/(\d{3})/);
-    return m ? m[1] : '';
+    let s = cellStr(raw).replace(/,/g, '.').trim();
+    if (!s) return '';
+    const prefixMatch = s.match(/^(\d{3})\b/);
+    if (!prefixMatch) {
+        const loose = s.match(/(\d{3})/);
+        return loose ? loose[1] : '';
+    }
+    const prefix = prefixMatch[1];
+    let rest = s.slice(prefix.length);
+    rest = rest.replace(/^[^\d.]+/, '');
+    const bits = rest.split('.').filter(Boolean);
+    const tail = [];
+    for (const seg of bits.slice(0, 2)) {
+        const clean = String(seg).trim();
+        if (!clean || !/^\d{1,3}$/.test(clean)) break;
+        tail.push(clean.length <= 2 ? clean.padStart(2, '0') : clean);
+    }
+    return tail.length ? `${prefix}.${tail.join('.')}` : prefix;
 }
 
 function rowIncludedByVesselType(excelVesselType, userFleetType, importAllVesselTypes) {
@@ -138,7 +157,7 @@ export function parseSparePartsExcelBuffer(buf, options = {}) {
         }
 
         const sfi = normalizeSfiCode(sfiRaw);
-        if (!/^\d{3}$/.test(sfi)) {
+        if (!/^\d{3}(\.\d{1,3}){0,2}$/.test(sfi)) {
             skipped++;
             if (partName || partNo) rowErrors.push({ row: i + 1, reason: `Invalid or missing SFI code (${cellStr(sfiRaw)})` });
             continue;
