@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,141 +19,115 @@ import './maintenance.css';
 import './SparePartsPremium.css';
 import { computeAlertStatus as evalPartAlert } from '../../utils/sparePartAlert';
 import { parseSparePartsExcelBuffer } from '../../utils/sparePartsExcelImport';
+import { SFI } from '../../data/vesselPmsEquipmentData';
 
 /** PMS Spare Parts REST API v1 (Crewdex spec) */
 const SPARE_PARTS_V1 = '/v1/spare-parts';
 
-const SFI_GROUPS = [
-    { code: '300', name: 'Equipment for Cargo' },
-    { code: '400', name: 'Ship Equipment' },
-    { code: '500', name: 'Crew & Passenger Equipment' },
-    { code: '600', name: 'Machinery Main Components' },
-    { code: '700', name: 'Systems for Machinery Main Components' },
-    { code: '800', name: 'Ship Common Systems' }
-];
+/** Same hierarchy as PMS equipment tree — parent key `__ROOT__` for top-level sections 1–8 */
+const EQUIPMENT_SFI_BY_CODE = new Map(SFI.map((item) => [String(item.c), item]));
 
-const SFI_SYSTEMS = [
-    /* 300 SERIES - CARGO */
-    { code: '301', name: 'Cargo Hatch Covers', group: '300', defaultCriticality: 'Essential', sub: [
-        { code: '301.01', name: 'Hatch cover rubber packing (m)' }, { code: '301.02', name: 'Hatch cover hydraulic cylinder seal' },
-        { code: '301.03', name: 'Hatch cover roller & wheel' }, { code: '301.04', name: 'Hatch cover cleating mechanism' }
-    ]},
-    { code: '331', name: 'Rotating Cranes', group: '300', defaultCriticality: 'Essential', sub: [
-        { code: '331.01', name: 'Crane wire rope (main hoist)' }, { code: '331.02', name: 'Crane hook block complete' },
-        { code: '331.03', name: 'Crane slew ring bearing' }, { code: '331.04', name: 'Crane hydraulic motor seal kit' }
-    ]},
-    { code: '351', name: 'Loading/Discharging Pumps', group: '300', defaultCriticality: 'Critical', sub: [
-        { code: '351.01', name: 'Cargo pump mechanical seal' }, { code: '351.02', name: 'Cargo pump impeller' },
-        { code: '351.03', name: 'Cargo pump wear ring set' }, { code: '351.04', name: 'Cargo pump bearing set' }
-    ]},
+function buildEquipmentSfiChildrenIndex() {
+    const m = new Map();
+    for (const item of SFI) {
+        const pk = item.p == null || item.p === '' ? '__ROOT__' : String(item.p);
+        if (!m.has(pk)) m.set(pk, []);
+        m.get(pk).push(item);
+    }
+    for (const [, arr] of m) {
+        arr.sort((a, b) => String(a.c).localeCompare(String(b.c), undefined, { numeric: true }));
+    }
+    return m;
+}
 
-    /* 400 SERIES - SHIP EQUIPMENT */
-    { code: '401', name: 'Rudder & Steering', group: '400', defaultCriticality: 'Critical', sub: [
-        { code: '401.01', name: 'Steering gear hydraulic pump' }, { code: '401.02', name: 'Steering gear solenoid valve' },
-        { code: '401.03', name: 'Rudder stock sealing set' }, { code: '401.04', name: 'Steering gear actuator ram seal' }
-    ]},
-    { code: '404', name: 'Side Thrusters', group: '400', defaultCriticality: 'Critical', sub: [
-        { code: '404.01', name: 'Bow thruster propeller blade set' }, { code: '404.02', name: 'Bow thruster shaft seal' },
-        { code: '404.03', name: 'Bow thruster motor VFD' }
-    ]},
-    { code: '411', name: 'Radar Plants & Nav', group: '400', defaultCriticality: 'Critical', sub: [
-        { code: '411.01', name: 'Radar scanner unit' }, { code: '411.02', name: 'Radar transceiver / magnetron' },
-        { code: '411.03', name: 'GPS/GNSS receiver' }, { code: '411.04', name: 'ECDIS display unit' }
-    ]},
-    { code: '421', name: 'Radio Plant, GMDSS', group: '400', defaultCriticality: 'Critical', sub: [
-        { code: '421.01', name: 'MF/HF DSC radio' }, { code: '421.02', name: 'VHF DSC radio portable' },
-        { code: '421.03', name: 'EPIRB (406 MHz)' }, { code: '421.04', name: 'SART unit' }
-    ]},
-    { code: '431', name: 'Anchors & Chains', group: '400', defaultCriticality: 'Essential', sub: [
-        { code: '431.01', name: 'Anchor chain joining shackle' }, { code: '431.02', name: 'Anchor chain swivel' },
-        { code: '431.03', name: 'Kenter shackle set' }
-    ]},
-    { code: '432', name: 'Windlasses & Winches', group: '400', defaultCriticality: 'Essential', sub: [
-        { code: '432.01', name: 'Windlass brake lining' }, { code: '432.02', name: 'Windlass hydraulic motor seal kit' },
-        { code: '432.03', name: 'Mooring winch brake lining' }
-    ]},
+const EQUIPMENT_SFI_CHILDREN = buildEquipmentSfiChildrenIndex();
 
-    /* 500 SERIES - CREW */
-    { code: '501', name: 'Lifeboats w/Equipment', group: '500', defaultCriticality: 'Critical', sub: [
-        { code: '501.01', name: 'Lifeboat engine impeller kit' }, { code: '501.02', name: 'Lifeboat release hook wire' },
-        { code: '501.03', name: 'Hydrostatic release unit (HRU)' }, { code: '501.04', name: 'Immersion suit (spare)' }
-    ]},
-    { code: '571', name: 'Ventilation & AC', group: '500', defaultCriticality: 'Routine', sub: [
-        { code: '571.01', name: 'AC compressor (split type)' }, { code: '571.02', name: 'AC fan motor' },
-        { code: '571.03', name: 'AC air filter element' }
-    ]},
-    { code: '581', name: 'Sanitary Supply Systems', group: '500', defaultCriticality: 'Routine', sub: [
-        { code: '581.01', name: 'Sewage treatment plant UV lamp' }, { code: '581.02', name: 'Sewage pump mechanical seal' },
-        { code: '581.03', name: 'Vacuum toilet system valve' }
-    ]},
+function defaultCriticalityForEquipmentSfi(code) {
+    const sec = String(code)[0];
+    if (sec === '6' || sec === '4') return 'Critical';
+    if (sec === '3' || sec === '5') return 'Essential';
+    return 'Routine';
+}
 
-    /* 600 SERIES - MACHINERY */
-    { code: '601', name: 'Diesel Engines (Main)', group: '600', defaultCriticality: 'Critical', sub: [
-        { code: '601.01', name: 'Piston ring set (complete)' }, { code: '601.02', name: 'Piston crown assembly' },
-        { code: '601.03', name: 'Cylinder liner' }, { code: '601.04', name: 'Cylinder cover complete' },
-        { code: '601.05', name: 'Fuel injection valve' }, { code: '601.06', name: 'Turbocharger rotor assembly' }
-    ]},
-    { code: '631', name: 'Propeller Plants (Fixed)', group: '600', defaultCriticality: 'Critical', sub: [
-        { code: '631.01', name: 'Propeller blade (spare)' }, { code: '631.02', name: 'Propeller shaft seal set' },
-        { code: '631.03', name: 'Stern tube bearing' }
-    ]},
-    { code: '634', name: 'Propeller Plants (CPP)', group: '600', defaultCriticality: 'Critical', sub: [
-        { code: '634.01', name: 'CPP blade set' }, { code: '634.02', name: 'CPP hub seal set' },
-        { code: '634.03', name: 'CPP hydraulic oil pump' }
-    ]},
-    { code: '641', name: 'Main Boilers', group: '600', defaultCriticality: 'Essential', sub: [
-        { code: '641.01', name: 'Burner tip set' }, { code: '641.02', name: 'Boiler safety valve' },
-        { code: '641.03', name: 'Boiler feed pump seal' }
-    ]},
-    { code: '651', name: 'Motor Aggregates (Gen)', group: '600', defaultCriticality: 'Critical', sub: [
-        { code: '651.01', name: 'Generator AVR' }, { code: '651.02', name: 'Generator bearing set' },
-        { code: '651.03', name: 'AE fuel injection pump' }, { code: '651.04', name: 'Circuit breaker (ACB)' }
-    ]},
+/** Recursive SFI picker — full equipment tree */
+function EquipmentSfiTreeNodes({ parentKey, depth, searchNorm, subtreeHasMatch, expandedSet, toggleExpand, onPick }) {
+    const children = EQUIPMENT_SFI_CHILDREN.get(parentKey) || [];
+    const list = searchNorm
+        ? children.filter((ch) => subtreeHasMatch?.get(ch.c))
+        : children;
 
-    /* 700 SERIES - SYSTEMS */
-    { code: '701', name: 'Fuel Oil Systems', group: '700', defaultCriticality: 'Essential', sub: [
-        { code: '701.01', name: 'Purifier disc stack' }, { code: '701.02', name: 'Separator bowl complete' },
-        { code: '701.03', name: 'FO booster pump seal' }, { code: '701.04', name: 'FO filter element' }
-    ]},
-    { code: '711', name: 'Lube Oil Systems', group: '700', defaultCriticality: 'Essential', sub: [
-        { code: '711.01', name: 'LO purifier disc stack' }, { code: '711.02', name: 'LO pump mechanical seal' },
-        { code: '711.03', name: 'LO cooler plate pack' }
-    ]},
-    { code: '721', name: 'Sea Water Cooling', group: '700', defaultCriticality: 'Critical', sub: [
-        { code: '721.01', name: 'SW pump mechanical seal' }, { code: '721.02', name: 'SW pump impeller' },
-        { code: '721.03', name: 'Central cooler plate pack' }, { code: '721.04', name: 'Zinc anodes' }
-    ]},
-    { code: '731', name: 'Starting Air Systems', group: '700', defaultCriticality: 'Essential', sub: [
-        { code: '731.01', name: 'Air compressor piston ring set' }, { code: '731.02', name: 'Air compressor valve set' },
-        { code: '731.03', name: 'Safety valve (air vessel)' }
-    ]},
-    { code: '761', name: 'Distilled Water (FWG)', group: '700', defaultCriticality: 'Essential', sub: [
-        { code: '761.01', name: 'FWG evaporator plates' }, { code: '761.02', name: 'FWG salinometer sensor' },
-        { code: '761.03', name: 'FWG brine pump seal' }
-    ]},
-    { code: '791', name: 'Automation & Consoles', group: '700', defaultCriticality: 'Essential', sub: [
-        { code: '791.01', name: 'PLC CPU module' }, { code: '791.02', name: 'PLC I/O module' },
-        { code: '791.03', name: 'HMI touch panel' }, { code: '791.04', name: 'Pressure transmitter' }
-    ]},
+    return list.map((item) => {
+        const kids = EQUIPMENT_SFI_CHILDREN.get(item.c) || [];
+        const hasKids = kids.length > 0;
+        const expanded = expandedSet.has(item.c);
+        const showNested =
+            hasKids &&
+            (searchNorm ? kids.some((k) => subtreeHasMatch?.get(k.c)) : expanded);
+        const chevronOpen = searchNorm ? showNested : expanded;
 
-    /* 800 SERIES - COMMON */
-    { code: '801', name: 'Ballast & Bilge', group: '800', defaultCriticality: 'Critical', sub: [
-        { code: '801.01', name: 'Ballast pump seal' }, { code: '801.02', name: 'Ballast pump impeller' },
-        { code: '801.03', name: 'ODMCS 15 PPM bilge sensor' }
-    ]},
-    { code: '811', name: 'Fire Detection & Alarm', group: '800', defaultCriticality: 'Critical', sub: [
-        { code: '811.01', name: 'Smoke detector head' }, { code: '811.02', name: 'Fire alarm control card' },
-        { code: '811.03', name: 'CO2 flooding cylinder valve' }, { code: '811.04', name: 'SCBA cylinder' }
-    ]},
-    { code: '866', name: 'Batteries & Chargers', group: '800', defaultCriticality: 'Critical', sub: [
-        { code: '866.01', name: 'Emergency battery 24V' }, { code: '866.02', name: 'UPS battery module' },
-        { code: '866.03', name: 'Battery charger PCB' }
-    ]},
-    { code: '871', name: 'Main Switchboards', group: '800', defaultCriticality: 'Critical', sub: [
-        { code: '871.01', name: 'Switchboard contactor' }, { code: '871.02', name: 'Emergency switchboard MCB' },
-        { code: '871.03', name: 'Power factor capacitor' }
-    ]}
-];
+        return (
+            <div key={item.c} className="sfi-tree-subnode" style={{ marginTop: depth ? 2 : 0 }}>
+                <div className="sfi-subnode-hdr" style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+                    {hasKids ? (
+                        <button
+                            type="button"
+                            aria-expanded={chevronOpen}
+                            aria-label={chevronOpen ? 'Collapse' : 'Expand'}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpand(item.c);
+                            }}
+                            style={{
+                                background: 'none',
+                                border: 0,
+                                padding: 2,
+                                marginTop: 2,
+                                cursor: 'pointer',
+                                color: 'inherit',
+                                flexShrink: 0
+                            }}
+                        >
+                            <ChevronRight
+                                className={`h-3 w-3 transition-transform ${chevronOpen ? 'rotate-90' : ''}`}
+                            />
+                        </button>
+                    ) : (
+                        <span className="leaf-dot" style={{ marginTop: 6, marginLeft: 2, flexShrink: 0 }} />
+                    )}
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        className="sfi-leaf-item indent"
+                        style={{ flex: 1, cursor: 'pointer', textAlign: 'left' }}
+                        onClick={() => onPick(item)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onPick(item);
+                            }
+                        }}
+                    >
+                        <span className="leaf-code">{item.c}</span>
+                        <span className="leaf-name">{item.n}</span>
+                    </div>
+                </div>
+                {showNested ? (
+                    <div className="sfi-node-children" style={{ marginLeft: depth ? 8 : 12 }}>
+                        <EquipmentSfiTreeNodes
+                            parentKey={item.c}
+                            depth={depth + 1}
+                            searchNorm={searchNorm}
+                            subtreeHasMatch={subtreeHasMatch}
+                            expandedSet={expandedSet}
+                            toggleExpand={toggleExpand}
+                            onPick={onPick}
+                        />
+                    </div>
+                ) : null}
+            </div>
+        );
+    });
+}
 
 const VESSEL_TYPES = [
     'ALL VESSELS',
@@ -241,10 +215,7 @@ const SpareParts = () => {
     const vesselId = vesselIdFromQuery || (user?.vessel && (typeof user.vessel === 'object' ? user.vessel._id : user.vessel)) || '';
     const [sfiBrowserOpen, setSfiBrowserOpen] = useState(false);
     const [sfiSearch, setSfiSearch] = useState('');
-    const [activeSfiGroup, setActiveSfiGroup] = useState(null);
-    const [activeSfiSystem, setActiveSfiSystem] = useState(null);
-    const [expandedSfiGroup, setExpandedSfiGroup] = useState(null);
-    const [expandedSfiSys, setExpandedSfiSys] = useState(null);
+    const [expandedEquipmentSfi, setExpandedEquipmentSfi] = useState(() => new Set());
 
     const stockSaveTimers = useRef({});
     const [uploadingExcel, setUploadingExcel] = useState(false);
@@ -505,42 +476,6 @@ const SpareParts = () => {
             toast.error(m || 'Excel import failed');
         } finally {
             setUploadingExcel(false);
-        }
-    };
-
-    const handleRemoveAllInventory = async () => {
-        if (!canCreateOrEditPart) {
-            toast.error('You do not have permission to remove inventory');
-            return;
-        }
-        if (!vesselId) {
-            toast.error('No vessel selected');
-            return;
-        }
-        if (!parts.length) {
-            toast.error('No spare parts to remove');
-            return;
-        }
-        const typed = window.prompt(
-            `This will remove ALL ${parts.length} spare part row(s) for this vessel from the database (soft delete). Type DELETE to confirm:`,
-            ''
-        );
-        if (typed !== 'DELETE') {
-            if (typed !== null && typed !== '') toast.error('Cancelled — type DELETE exactly (all caps).');
-            return;
-        }
-        if (!window.confirm('Last confirmation: remove the entire spare parts list for this vessel?')) return;
-        try {
-            const res = await api.post(`${SPARE_PARTS_V1}/delete-all-for-vessel`, {
-                vesselId,
-                confirmation: 'DELETE'
-            });
-            const n = res.data?.modifiedCount ?? 0;
-            toast.success(`Removed ${n} part(s) from the database.`);
-            loadSpareParts();
-        } catch (e) {
-            const m = e?.response?.data?.message || e?.response?.data?.errorCode || e.message;
-            toast.error(m || 'Remove all failed');
         }
     };
 
@@ -820,25 +755,72 @@ const SpareParts = () => {
     };
 
     const sfiSidebarStats = useMemo(() => {
-        const initial = {};
-        SFI_SYSTEMS.forEach(({ code, name }) => {
-            initial[code] = { name, total: 0, critical: 0, essential: 0, routine: 0 };
-        });
+        const by = new Map();
         computedParts.forEach((p) => {
-            const code = (p.sfi || '').split('.')[0];
-            if (!initial[code]) {
-                initial[code] = { name: 'Other', total: 0, critical: 0, essential: 0, routine: 0 };
+            const raw = String(p.sfi || '').trim();
+            if (!raw) return;
+            const top = raw.split('.')[0];
+            if (!by.has(top)) {
+                const meta = EQUIPMENT_SFI_BY_CODE.get(top);
+                by.set(top, {
+                    name: meta?.n || top,
+                    total: 0,
+                    critical: 0,
+                    essential: 0,
+                    routine: 0
+                });
             }
-            initial[code].total += 1;
-            if (p.criticality === 'Critical') initial[code].critical += 1;
-            if (p.criticality === 'Essential') initial[code].essential += 1;
-            if (p.criticality === 'Routine') initial[code].routine += 1;
+            const row = by.get(top);
+            row.total += 1;
+            if (p.criticality === 'Critical') row.critical += 1;
+            else if (p.criticality === 'Essential') row.essential += 1;
+            else if (p.criticality === 'Routine') row.routine += 1;
         });
-        return Object.entries(initial)
-            .filter(([, v]) => v.total > 0)
+        return Array.from(by.entries())
             .map(([code, v]) => ({ code, ...v }))
-            .sort((a, b) => a.code.localeCompare(b.code));
+            .filter((row) => row.total > 0)
+            .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
     }, [computedParts]);
+
+    const searchNorm = sfiSearch.trim().toLowerCase();
+
+    const equipmentSfiSubtreeHasMatch = useMemo(() => {
+        if (!searchNorm) return null;
+        const memo = new Map();
+        const dfs = (item) => {
+            if (!item || memo.has(item.c)) return memo.get(item.c);
+            const selfHit = `${item.c} ${item.n}`.toLowerCase().includes(searchNorm);
+            const children = EQUIPMENT_SFI_CHILDREN.get(item.c) || [];
+            const childHit = children.some((ch) => dfs(ch));
+            const v = selfHit || childHit;
+            memo.set(item.c, v);
+            return v;
+        };
+        (EQUIPMENT_SFI_CHILDREN.get('__ROOT__') || []).forEach((r) => dfs(r));
+        return memo;
+    }, [searchNorm]);
+
+    const toggleEquipmentSfiExpand = useCallback((code) => {
+        setExpandedEquipmentSfi((prev) => {
+            const next = new Set(prev);
+            if (next.has(code)) next.delete(code);
+            else next.add(code);
+            return next;
+        });
+    }, []);
+
+    const handlePickEquipmentSfi = useCallback(
+        (item) => {
+            setFormData((prev) => ({
+                ...prev,
+                sfi: item.c,
+                sfiDescription: item.n,
+                ...(!isEditing ? { criticality: defaultCriticalityForEquipmentSfi(item.c) } : {})
+            }));
+            setSfiBrowserOpen(false);
+        },
+        [isEditing]
+    );
 
     const handleSort = (key) => {
         setSortConfig((prev) => {
@@ -942,25 +924,6 @@ const SpareParts = () => {
                                 {uploadingExcel ? 'Importing…' : 'Upload Excel'}
                             </span>
                         </label>
-                    )}
-                    {canCreateOrEditPart && (
-                        <button
-                            type="button"
-                            className="export-btn"
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 6,
-                                borderColor: 'rgba(248,113,113,0.5)',
-                                color: '#fecaca'
-                            }}
-                            disabled={!vesselId || parts.length === 0}
-                            onClick={handleRemoveAllInventory}
-                            title="Remove every spare part for this vessel (database)"
-                        >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                            Remove all
-                        </button>
                     )}
                     <button className="add-btn" onClick={openAddModal}>+ Add Part</button>
                 </div>
@@ -1709,95 +1672,16 @@ const SpareParts = () => {
                 </div>
 
                 <div className="sfi-drawer-body">
-                    {/* Breadcrumbs for drill-down */}
-                    {(activeSfiGroup || activeSfiSystem) && (
-                        <div className="sfi-breadcrumb">
-                            <span className="sfi-bc-item link" onClick={() => {setActiveSfiGroup(null); setActiveSfiSystem(null);}}>All systems</span>
-                            {activeSfiGroup && (
-                                <>
-                                    <ChevronRight className="h-3 w-3 opacity-30" />
-                                    <span className={`sfi-bc-item ${!activeSfiSystem ? 'active' : 'link'}`} onClick={() => setActiveSfiSystem(null)}>{activeSfiGroup.code} {activeSfiGroup.name}</span>
-                                </>
-                            )}
-                            {activeSfiSystem && (
-                                <>
-                                    <ChevronRight className="h-3 w-3 opacity-30" />
-                                    <span className="sfi-bc-item active">{activeSfiSystem.code} {activeSfiSystem.name}</span>
-                                </>
-                            )}
-                        </div>
-                    )}
-
                     <div className="sfi-tree">
-                        {SFI_GROUPS.map(group => (
-                            <div key={group.code} className="sfi-tree-node">
-                                <div 
-                                    className={`sfi-node-hdr ${expandedSfiGroup === group.code ? 'expanded' : ''}`}
-                                    onClick={() => setExpandedSfiGroup(expandedSfiGroup === group.code ? null : group.code)}
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <ChevronRight className={`h-3 w-3 transition-transform ${expandedSfiGroup === group.code ? 'rotate-90' : ''}`} />
-                                        <span>{group.code} - {group.name}</span>
-                                    </div>
-                                </div>
-                                
-                                {expandedSfiGroup === group.code && (
-                                    <div className="sfi-node-children">
-                                        {SFI_SYSTEMS.filter(sys => sys.group === group.code).map(sys => (
-                                            <div key={sys.code} className="sfi-tree-subnode">
-                                                <div 
-                                                    className={`sfi-subnode-hdr ${expandedSfiSys === sys.code ? 'expanded' : ''}`}
-                                                    onClick={() => setExpandedSfiSys(expandedSfiSys === sys.code ? null : sys.code)}
-                                                >
-                                                    <ChevronRight className={`h-3 w-3 transition-transform ${expandedSfiSys === sys.code ? 'rotate-90' : ''}`} />
-                                                    <span>{sys.code} - {sys.name}</span>
-                                                </div>
-
-                                                {expandedSfiSys === sys.code && (
-                                                    <div className="sfi-leaf-container">
-                                                        {sys.sub?.map(leaf => (
-                                                            <div 
-                                                                key={leaf.code} 
-                                                                className="sfi-leaf-item indent"
-                                                                onClick={() => {
-                                                                    setFormData({
-                                                                        ...formData,
-                                                                        sfi: leaf.code,
-                                                                        sfiDescription: leaf.name,
-                                                                        criticality: sys.defaultCriticality || formData.criticality
-                                                                    });
-                                                                    setSfiBrowserOpen(false);
-                                                                }}
-                                                            >
-                                                                <span className="leaf-dot"></span>
-                                                                <span className="leaf-code">{leaf.code}</span>
-                                                                <span className="leaf-name">{leaf.name}</span>
-                                                            </div>
-                                                        ))}
-                                                        <div 
-                                                            className="sfi-leaf-item indent main"
-                                                            onClick={() => {
-                                                                setFormData({
-                                                                    ...formData,
-                                                                    sfi: sys.code,
-                                                                    sfiDescription: sys.name,
-                                                                    criticality: sys.defaultCriticality || formData.criticality
-                                                                });
-                                                                setSfiBrowserOpen(false);
-                                                            }}
-                                                        >
-                                                            <span className="leaf-dot main"></span>
-                                                            <span className="leaf-code">{sys.code}</span>
-                                                            <span className="leaf-name">General {sys.name}</span>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
+                        <EquipmentSfiTreeNodes
+                            parentKey="__ROOT__"
+                            depth={0}
+                            searchNorm={searchNorm}
+                            subtreeHasMatch={equipmentSfiSubtreeHasMatch}
+                            expandedSet={expandedEquipmentSfi}
+                            toggleExpand={toggleEquipmentSfiExpand}
+                            onPick={handlePickEquipmentSfi}
+                        />
                     </div>
                 </div>
             </div>

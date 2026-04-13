@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
 import toast from 'react-hot-toast';
@@ -19,7 +20,8 @@ import {
     Eye,
     CheckCircle2,
     XCircle,
-    Package
+    Package,
+    Bell
 } from 'lucide-react';
 import { Table, Card, Badge, Button, Loading, Modal, TableFooter } from '../../components/common';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
@@ -73,6 +75,52 @@ const ClientMaintenanceDashboard = () => {
     const [decisionModal, setDecisionModal] = useState({ id: '', decision: '', note: '' });
     const [rejectModal, setRejectModal] = useState({ id: '', note: '' });
     const [approvalActionLoadingId, setApprovalActionLoadingId] = useState('');
+
+    const { markAsRead } = useNotifications();
+    const [transmitPanelOpen, setTransmitPanelOpen] = useState(false);
+    const [transmitAlerts, setTransmitAlerts] = useState([]);
+    const [loadingTransmitAlerts, setLoadingTransmitAlerts] = useState(false);
+
+    const loadTransmitAlerts = useCallback(async () => {
+        try {
+            setLoadingTransmitAlerts(true);
+            const { data } = await api.get('/notifications?type=system_alert&limit=100&page=1');
+            const list = (data.notifications || []).filter((n) => n.metadata?.isSparePartAlert);
+            setTransmitAlerts(list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+        } catch {
+            toast.error('Failed to load transmit alerts');
+            setTransmitAlerts([]);
+        } finally {
+            setLoadingTransmitAlerts(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadTransmitAlerts();
+    }, [loadTransmitAlerts]);
+
+    const transmitUnreadCount = useMemo(
+        () => transmitAlerts.filter((n) => !n.isRead).length,
+        [transmitAlerts]
+    );
+
+    const openTransmitPanel = () => {
+        setTransmitPanelOpen(true);
+        loadTransmitAlerts();
+    };
+
+    const handleTransmitItemOpen = async (n) => {
+        if (!n.isRead && n._id) {
+            try {
+                await markAsRead(n._id);
+                setTransmitAlerts((prev) =>
+                    prev.map((x) => (x._id === n._id ? { ...x, isRead: true, readAt: new Date() } : x))
+                );
+            } catch {
+                /* non-blocking */
+            }
+        }
+    };
 
     const loadFleetData = async () => {
         try {
@@ -547,8 +595,22 @@ const ClientMaintenanceDashboard = () => {
                 <div className="maint-table-card bg-white mt-8">
                     <div className="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3 bg-gray-50/50">
                         <h3 className="maint-table-title">Spare Parts Inventory Status</h3>
-                        <div className="flex items-center gap-3 w-full sm:w-auto">
-                            <div className="relative flex-1 sm:flex-initial sm:w-72 maint-search-wrap">
+                        <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap sm:flex-nowrap justify-end">
+                            <button
+                                type="button"
+                                onClick={openTransmitPanel}
+                                className="relative inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white p-2.5 text-gray-600 shadow-sm transition hover:bg-gray-50 hover:text-indigo-600"
+                                title="Vessel transmit alerts to shore (notifications)"
+                                aria-label="Open transmit alert notifications"
+                            >
+                                <Bell className="h-5 w-5" aria-hidden />
+                                {transmitUnreadCount > 0 && (
+                                    <span className="pointer-events-none absolute -right-1 -top-1 flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1.5 text-[10px] font-bold leading-none text-white">
+                                        {transmitUnreadCount > 99 ? '99+' : transmitUnreadCount}
+                                    </span>
+                                )}
+                            </button>
+                            <div className="relative min-w-0 flex-1 sm:flex-initial sm:w-72 maint-search-wrap">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
                                 <input
                                     type="text"
@@ -1174,6 +1236,78 @@ const ClientMaintenanceDashboard = () => {
                         </Button>
                     </div>
                 </div>
+            </Modal>
+            <Modal
+                isOpen={transmitPanelOpen}
+                onClose={() => setTransmitPanelOpen(false)}
+                title="Transmit alerts (vessel → shore)"
+                size="lg"
+            >
+                <p className="mb-4 text-sm text-gray-600">
+                    When a vessel uses <strong>Transmit Alert</strong> on spare parts, your office receives these notifications
+                    here. Same alerts are sent to shore admins.
+                </p>
+                {loadingTransmitAlerts ? (
+                    <div className="flex justify-center py-12">
+                        <Loading />
+                    </div>
+                ) : transmitAlerts.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-gray-500">No transmit alerts yet.</p>
+                ) : (
+                    <ul className="max-h-[min(420px,60vh)] space-y-3 overflow-y-auto pr-1">
+                        {transmitAlerts.map((n) => {
+                            const vesselName = n.metadata?.vesselName || n.metadata?.payload?.vessel?.name || '—';
+                            const partCount =
+                                n.metadata?.alerts?.length ??
+                                n.metadata?.payload?.alerts?.length ??
+                                0;
+                            const customNote = n.metadata?.customNote || '';
+                            return (
+                                <li
+                                    key={n._id}
+                                    className={`rounded-xl border p-4 text-left transition ${
+                                        n.isRead ? 'border-gray-100 bg-gray-50/80' : 'border-amber-200 bg-amber-50/40'
+                                    }`}
+                                >
+                                    <button
+                                        type="button"
+                                        className="w-full text-left"
+                                        onClick={() => handleTransmitItemOpen(n)}
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <span className="font-semibold text-gray-900">{n.title}</span>
+                                            <span className="shrink-0 text-xs text-gray-500">
+                                                {n.createdAt
+                                                    ? new Date(n.createdAt).toLocaleString()
+                                                    : '—'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-2 text-sm text-gray-700">{n.message}</p>
+                                        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                                            <Badge variant="default" size="sm">
+                                                Vessel: {vesselName}
+                                            </Badge>
+                                            <Badge variant={partCount > 0 ? 'warning' : 'default'} size="sm">
+                                                {partCount} part{partCount === 1 ? '' : 's'} in alert
+                                            </Badge>
+                                            {!n.isRead && (
+                                                <Badge variant="danger" size="sm">
+                                                    Unread
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        {customNote ? (
+                                            <p className="mt-2 rounded-lg bg-white/80 p-2 text-xs text-gray-600">
+                                                <span className="font-medium text-gray-800">Note: </span>
+                                                {customNote}
+                                            </p>
+                                        ) : null}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </Modal>
         </MaintenanceLayout>
     );
