@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, Lock, User, ArrowLeft } from 'lucide-react';
@@ -21,6 +21,13 @@ const ClientLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
   
   const { register, handleSubmit, formState: { errors } } = useForm();
+  const smoothNavigate = (to, options) => {
+    if (typeof document !== 'undefined' && document.startViewTransition) {
+      document.startViewTransition(() => navigate(to, options));
+      return;
+    }
+    navigate(to, options);
+  };
 
   const onSubmit = async (data) => {
     setIsLoading(true);
@@ -42,13 +49,14 @@ const ClientLogin = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-green-50 to-blue-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-2xl">
-          <Link
-            to="/login"
+          <button
+            type="button"
+            onClick={() => smoothNavigate('/login')}
             className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6 transition-colors"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             <span className="text-sm font-medium">Back to login options</span>
-          </Link>
+          </button>
 
           <div className="bg-white rounded-xl shadow-2xl p-8 sm:p-10 border border-gray-100">
             <div className="mb-8 text-center">
@@ -62,13 +70,13 @@ const ClientLogin = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/client/login?main=1')}
-              className="w-full mb-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-left text-primary-700 font-semibold hover:bg-primary-100 transition-colors"
+              onClick={() => smoothNavigate('/client/login?main=1')}
+              className="w-full mb-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-center text-primary-700 font-semibold hover:bg-primary-100 transition-colors"
             >
               Main Client Login
             </button>
             <ClientPortalGrid
-              onSelect={(id) => navigate(`/client/login?portal=${encodeURIComponent(id)}`)}
+              onSelect={(id) => smoothNavigate(`/client/login?portal=${encodeURIComponent(id)}`)}
             />
           </div>
         </div>
@@ -82,7 +90,7 @@ const ClientLogin = () => {
       <div className="w-full max-w-md">
         <button
           type="button"
-          onClick={() => navigate('/client/login')}
+          onClick={() => smoothNavigate('/login?openClientPortal=1')}
           className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4 transition-colors"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />

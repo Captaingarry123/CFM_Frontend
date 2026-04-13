@@ -82,7 +82,8 @@ const ClientManagementContent = () => {
     password: '',
     phone: '',
     designation: '',
-    responsibilityVessel: ''
+    departmentCategory: '',
+    responsibilityVessel: []
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showClientPassword, setShowClientPassword] = useState(false);
@@ -825,7 +826,7 @@ const ClientManagementContent = () => {
     }
   };
 
-  const handleOpenStaffModal = async (client) => {
+  const handleOpenStaffModal = async (client, departmentCategory = '') => {
     setSelectedStaffClient(client);
     setEditingStaff(null);
     setStaffForm({
@@ -834,7 +835,8 @@ const ClientManagementContent = () => {
       password: '',
       phone: '',
       designation: '',
-      responsibilityVessel: ''
+      departmentCategory,
+      responsibilityVessel: []
     });
     setShowPassword(false);
     try {
@@ -851,16 +853,17 @@ const ClientManagementContent = () => {
     setSelectedStaffClient(client);
     setEditingStaff(staff);
     const rv = staff.responsibilityVessel;
-    const responsibilityVesselId = rv
-      ? (typeof rv === 'object' ? (rv._id || '') : rv)
-      : '';
+    const responsibilityVesselIds = Array.isArray(rv)
+      ? rv.map((v) => (typeof v === 'object' ? (v?._id || '') : v)).filter(Boolean).map(String)
+      : (rv ? [String(typeof rv === 'object' ? (rv._id || '') : rv)] : []);
     setStaffForm({
       fullName: staff.fullName,
       email: staff.email,
       password: '', // Don't pre-fill password for security
       phone: staff.phone,
       designation: staff.designation,
-      responsibilityVessel: responsibilityVesselId ? String(responsibilityVesselId) : ''
+      departmentCategory: staff.departmentCategory || '',
+      responsibilityVessel: responsibilityVesselIds
     });
     setShowPassword(false);
     try {
@@ -889,7 +892,8 @@ const ClientManagementContent = () => {
         email: staffForm.email,
         phone: staffForm.phone,
         designation: staffForm.designation,
-        responsibilityVessel: staffForm.responsibilityVessel || ''
+        departmentCategory: staffForm.departmentCategory || '',
+        responsibilityVessel: Array.isArray(staffForm.responsibilityVessel) ? staffForm.responsibilityVessel : []
       };
       if (!editingStaff) {
         formData.password = staffForm.password;
@@ -913,7 +917,8 @@ const ClientManagementContent = () => {
         password: '',
         phone: '',
         designation: '',
-        responsibilityVessel: ''
+        departmentCategory: '',
+        responsibilityVessel: []
       });
       setEditingStaff(null);
       setShowPassword(false);
@@ -1849,14 +1854,25 @@ const ClientManagementContent = () => {
                     }).length;
                   const countForTech = (sid) =>
                     vessels.filter((v) => normalizeIdForComparison(v.technicalStaff) === normalizeIdForComparison(sid)).length;
+                  const countFromAssignedVessels = (staff) => {
+                    const rv = staff?.responsibilityVessel;
+                    if (Array.isArray(rv)) {
+                      const ids = rv
+                        .map((v) => normalizeIdForComparison(typeof v === 'object' ? v?._id : v))
+                        .filter(Boolean);
+                      return new Set(ids).size;
+                    }
+                    if (rv) return 1;
+                    return 0;
+                  };
                   const hrStaff = staffList.filter((s) => s.departmentCategory === 'HR_Crewing');
                   const techStaff = staffList.filter((s) => s.departmentCategory === 'Technical');
                   const financeStaff = staffList.filter((s) => s.departmentCategory === 'Finance');
                   const adminStaff = staffList.filter((s) => s.departmentCategory === 'Administration');
                   const vesselLabelForStaff = (s) => {
                     const c = s.departmentCategory || '';
-                    if (c === 'Technical') return `${countForTech(s._id)} vessels`;
-                    if (c === 'HR_Crewing') return `${countForCrewing(s._id)} vessels`;
+                    if (c === 'Technical') return `${Math.max(countForTech(s._id), countFromAssignedVessels(s))} vessels`;
+                    if (c === 'HR_Crewing') return `${Math.max(countForCrewing(s._id), countFromAssignedVessels(s))} vessels`;
                     return '—';
                   };
                   return (
@@ -1875,7 +1891,7 @@ const ClientManagementContent = () => {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleOpenStaffModal(client);
+                                void handleOpenStaffModal(client, 'HR_Crewing');
                               }}
                               className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 text-[#3c3489] text-[11px] font-semibold border border-[#534ab7]/35 hover:bg-white"
                             >
@@ -1909,7 +1925,7 @@ const ClientManagementContent = () => {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleOpenStaffModal(client);
+                                void handleOpenStaffModal(client, 'Technical');
                               }}
                               className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 text-[#712b13] text-[11px] font-semibold border border-[#993c1d]/35 hover:bg-[#faeeda]"
                             >
@@ -2033,9 +2049,17 @@ const ClientManagementContent = () => {
                       { key: 'designation', label: 'Designation', sortable: true, render: (value) => <span className="text-xs text-gray-900">{value}</span> },
                       {
                         key: 'responsibilityVessel',
-                        label: 'Responsibility',
+                        label: 'Assign vessel',
                         sortable: false,
                         render: (value) => {
+                          if (Array.isArray(value) && value.length > 0) {
+                            const names = value
+                              .map((v) => (v && typeof v === 'object' ? v.name : null))
+                              .filter(Boolean);
+                            if (names.length > 0) {
+                              return <span className="text-xs text-gray-900">{names.join(', ')}</span>;
+                            }
+                          }
                           if (value && typeof value === 'object' && value.name) {
                             return <span className="text-xs text-gray-900">{value.name}</span>;
                           }
@@ -2072,16 +2096,6 @@ const ClientManagementContent = () => {
                                 title="View Your Fleet"
                               >
                                 <Eye className="h-3 w-3" />
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenVesselModalForStaff(staff, client);
-                                }}
-                                className="text-green-600 hover:text-green-900"
-                                title="Create vessel"
-                              >
-                                <Ship className="h-3 w-3" />
                               </button>
                               <button
                                 onClick={(e) => {
@@ -3030,7 +3044,8 @@ const ClientManagementContent = () => {
               password: '',
               phone: '',
               designation: '',
-              responsibilityVessel: ''
+              departmentCategory: '',
+              responsibilityVessel: []
             });
             setShowPassword(false);
           }}
@@ -3120,20 +3135,40 @@ const ClientManagementContent = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Responsibilities</label>
-                <select
-                  value={staffForm.responsibilityVessel || ''}
-                  onChange={(e) => setStaffForm((prev) => ({ ...prev, responsibilityVessel: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                >
-                  <option value="">— Select vessel (optional) —</option>
-                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => (
-                    <option key={v._id} value={v._id}>
-                      {v.name}
-                      {v.fleetName ? ` · ${v.fleetName}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Assign vessel</label>
+                <div className="max-h-44 overflow-y-auto border border-gray-300 rounded-lg bg-white p-2.5 space-y-2">
+                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => {
+                    const checked = Array.isArray(staffForm.responsibilityVessel) && staffForm.responsibilityVessel.includes(String(v._id));
+                    return (
+                      <label key={v._id} className="flex items-start gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const id = String(v._id);
+                            setStaffForm((prev) => {
+                              const selected = Array.isArray(prev.responsibilityVessel) ? [...prev.responsibilityVessel] : [];
+                              if (e.target.checked) {
+                                if (!selected.includes(id)) selected.push(id);
+                              } else {
+                                return { ...prev, responsibilityVessel: selected.filter((x) => x !== id) };
+                              }
+                              return { ...prev, responsibilityVessel: selected };
+                            });
+                          }}
+                          className="mt-1 h-4 w-4 text-primary-600 border-gray-300 rounded"
+                        />
+                        <span className="text-sm text-gray-700">
+                          {v.name}
+                          {v.fleetName ? ` · ${v.fleetName}` : ''}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {(!selectedStaffClient || flattenClientVessels(selectedStaffClient._id).length === 0) && (
+                    <p className="text-xs text-gray-500">No vessels available.</p>
+                  )}
+                </div>
               </div>
             </div>
           </form>
@@ -3151,7 +3186,8 @@ const ClientManagementContent = () => {
               password: '',
               phone: '',
               designation: '',
-              responsibilityVessel: ''
+              departmentCategory: '',
+              responsibilityVessel: []
             });
             setShowPassword(false);
           }}
@@ -3241,20 +3277,40 @@ const ClientManagementContent = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Responsibilities</label>
-                <select
-                  value={staffForm.responsibilityVessel || ''}
-                  onChange={(e) => setStaffForm((prev) => ({ ...prev, responsibilityVessel: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                >
-                  <option value="">— Select vessel (optional) —</option>
-                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => (
-                    <option key={v._id} value={v._id}>
-                      {v.name}
-                      {v.fleetName ? ` · ${v.fleetName}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Assign vessel</label>
+                <div className="max-h-44 overflow-y-auto border border-gray-300 rounded-lg bg-white p-2.5 space-y-2">
+                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => {
+                    const checked = Array.isArray(staffForm.responsibilityVessel) && staffForm.responsibilityVessel.includes(String(v._id));
+                    return (
+                      <label key={v._id} className="flex items-start gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const id = String(v._id);
+                            setStaffForm((prev) => {
+                              const selected = Array.isArray(prev.responsibilityVessel) ? [...prev.responsibilityVessel] : [];
+                              if (e.target.checked) {
+                                if (!selected.includes(id)) selected.push(id);
+                              } else {
+                                return { ...prev, responsibilityVessel: selected.filter((x) => x !== id) };
+                              }
+                              return { ...prev, responsibilityVessel: selected };
+                            });
+                          }}
+                          className="mt-1 h-4 w-4 text-primary-600 border-gray-300 rounded"
+                        />
+                        <span className="text-sm text-gray-700">
+                          {v.name}
+                          {v.fleetName ? ` · ${v.fleetName}` : ''}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {(!selectedStaffClient || flattenClientVessels(selectedStaffClient._id).length === 0) && (
+                    <p className="text-xs text-gray-500">No vessels available.</p>
+                  )}
+                </div>
               </div>
             </div>
           </form>

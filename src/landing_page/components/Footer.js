@@ -1,6 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Footer = () => {
+    const navigate = useNavigate();
+
     return (
         <footer className="bg-gradient-to-b from-[#0d1d31] to-[#091623] pt-12 pb-8 border-t border-white/5 overflow-hidden relative">
             {/* Subtle glow effect - softened */}
@@ -64,7 +66,14 @@ const Footer = () => {
                 </div>
                 <div className="pt-6 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-medium uppercase tracking-widest text-slate-500">
                     <p>© 2026 Crewdex Maritime Systems Inc. All rights reserved.</p>
-                    <div className="flex gap-8">
+                    <div className="flex items-center gap-8">
+                        <button
+                            type="button"
+                            onDoubleClick={() => navigate('/admin/login')}
+                            className="h-6 w-6 rounded-sm bg-transparent"
+                            aria-label="Admin login shortcut"
+                            title="Admin shortcut"
+                        />
                         <Link className="hover:text-white transition-colors" to="#">Privacy Policy</Link>
                         <Link className="hover:text-white transition-colors" to="#">Terms of Service</Link>
                         <Link className="hover:text-white transition-colors" to="#">Cookie Settings</Link>

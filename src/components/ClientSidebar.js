@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import { useNotifications } from '../contexts/NotificationContext';
+import { getPortalLabel } from '../constants/clientLoginPortals';
 import {
   Home,
   Users,
@@ -71,6 +72,10 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const hasAssignmentView = user?.permissions?.assignmentView !== undefined ? user.permissions.assignmentView : true;
   const hasMaintenanceDashboardView = user?.permissions?.maintenanceDashboardView !== undefined ? user.permissions.maintenanceDashboardView : true;
   const hasDownloadReports = user?.permissions?.downloadReports !== undefined ? user.permissions.downloadReports : true;
+  const displayName = user?.staffName || user?.fullName || user?.companyName || 'Client';
+  const displayRole = user?.loginPortal
+    ? `${getPortalLabel(user.loginPortal)} Login`
+    : (user?.staffDesignation || user?.designation || (user?.isStaff ? 'Staff Account' : 'Client Account'));
 
   // Staff Monitor should only show for regular client accounts (not staff accounts)
   const hasStaffMonitorAccess = () => {
@@ -413,8 +418,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.08)'; }}
                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
-                  <p className="text-sm font-medium truncate" style={{ color: '#ffffff' }}>{user?.fullName || user?.companyName || 'Client'}</p>
-                  <p className="text-xs truncate" style={{ color: '#94b4d4' }}>Client Account</p>
+                  <p className="text-sm font-medium truncate" style={{ color: '#ffffff' }}>{displayName}</p>
+                  <p className="text-xs truncate" style={{ color: '#94b4d4' }}>{displayRole}</p>
                 </button>
               </div>
             )}
