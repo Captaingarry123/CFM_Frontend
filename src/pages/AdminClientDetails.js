@@ -185,18 +185,34 @@ export default function AdminClientDetails() {
   }, [staff]);
 
   const flattenClientVessels = () => {
-    const out = [];
+    const byId = new Map();
+
     fleets.forEach((f) => {
       const vesselsInFleet = Array.isArray(f.vessels) ? f.vessels : [];
       vesselsInFleet.forEach((v) => {
-        out.push({
+        const id = String(v?._id || '');
+        if (!id) return;
+        byId.set(id, {
           ...v,
           fleetName: f.country || f.name || 'Fleet',
           fleetId: f._id
         });
       });
     });
-    return out;
+
+    // Ensure vessels created for this client (including no-fleet vessels) are shown.
+    (Array.isArray(clientVessels) ? clientVessels : []).forEach((v) => {
+      const id = String(v?._id || '');
+      if (!id) return;
+      if (byId.has(id)) return;
+      byId.set(id, {
+        ...v,
+        fleetName: v?.fleet?.country || v?.fleet?.name || '',
+        fleetId: v?.fleet?._id || v?.fleet || ''
+      });
+    });
+
+    return Array.from(byId.values());
   };
 
   const refreshClientVessels = async () => {
