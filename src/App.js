@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 /* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
 import './components/common/clientTableTheme.css';
@@ -36,6 +36,7 @@ const ClientLogin = lazy(() => import('./pages/ClientLogin'));
 const OperationLogin = lazy(() => import('./pages/OperationLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
+const StaffChangePassword = lazy(() => import('./pages/StaffChangePassword'));
 const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
 const CrewManagement = lazy(() => import('./pages/CrewManagement'));
 const ClientManagement = lazy(() => import('./pages/ClientManagement'));
@@ -96,6 +97,8 @@ const AdminMaintenanceOverview = lazy(() => import('./pages/maintenance/AdminMai
 const AdminComplianceCenter = lazy(() => import('./pages/maintenance/AdminComplianceCenter'));
 const ClientProfile = lazy(() => import('./pages/ClientProfile'));
 const AdminProfile = lazy(() => import('./pages/AdminProfile'));
+const AdminClientDetails = lazy(() => import('./pages/AdminClientDetails'));
+const AdminHrCrewingStaffDetails = lazy(() => import('./pages/AdminHrCrewingStaffDetails'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -104,6 +107,8 @@ const AdminRoutes = () => {
       <Route path="dashboard" element={<AdminDashboard />} />
       <Route path="crew" element={<CrewManagement />} />
       <Route path="clients" element={<ClientManagement />} />
+      <Route path="clients/:clientId/details" element={<AdminClientDetails />} />
+      <Route path="clients/:clientId/hr-crewing" element={<AdminHrCrewingStaffDetails />} />
       <Route path="vessel-locations" element={<VesselLocations />} />
       <Route path="fleet-vessel" element={<FleetVesselManagement />} />
       <Route path="assignments" element={<AdminAssignments />} />
@@ -151,6 +156,7 @@ const AdminRoutes = () => {
 const ClientRoutes = () => {
   return (
     <Routes>
+      <Route path="change-password" element={<StaffChangePassword />} />
       <Route path="portal" element={<ClientPortal />} />
       <Route path="dashboard" element={<ClientDashboard />} />
       <Route path="staff-monitor" element={<StaffMonitor />} />
@@ -202,6 +208,7 @@ const ClientRoutes = () => {
 // Operation Routes (limited: Dashboard, Vessel Location, Browse Crew, My Fleet view-only, My Request, Flight Request, Maintenance all tabs)
 const OperationRoutes = () => (
   <Routes>
+    <Route path="change-password" element={<StaffChangePassword />} />
     <Route path="dashboard" element={<ClientDashboard />} />
     <Route path="vessel-locations" element={<VesselLocations />} />
     <Route path="portal" element={<ClientPortal />} />
@@ -234,6 +241,7 @@ const OperationRoutes = () => (
 // Protected Route Component
 const ProtectedRoute = ({ children, userType }) => {
   const { user, userType: currentUserType, loading } = useAuth();
+  const location = useLocation();
 
   // Show loading spinner while checking authentication
   if (loading) {
@@ -257,6 +265,22 @@ const ProtectedRoute = ({ children, userType }) => {
 
   if (userType && currentUserType !== userType) {
     return <Navigate to="/" />;
+  }
+
+  if (
+    user &&
+    (currentUserType === 'client' || currentUserType === 'operation') &&
+    user.isStaff &&
+    user.mustChangePassword &&
+    location.pathname !== '/client/change-password' &&
+    location.pathname !== '/operation/change-password'
+  ) {
+    return (
+      <Navigate
+        to={currentUserType === 'operation' ? '/operation/change-password' : '/client/change-password'}
+        replace
+      />
+    );
   }
 
   return children;

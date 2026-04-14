@@ -36,6 +36,37 @@ import {
   ArrowDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import StaffOnboardingFields from '../components/StaffOnboardingFields';
+import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
+
+const INITIAL_STAFF_FORM = {
+  fullName: '',
+  email: '',
+  password: '',
+  phone: '',
+  designation: '',
+  department: '',
+  departmentCategory: '',
+  responsibilityVessel: [],
+  employeeId: '',
+  directSupervisor: '',
+  supervisorEmail: '',
+  dateOfRequest: '',
+  expectedGoLiveDate: '',
+  temporaryPasswordSetBy: '',
+  passwordCommunicatedVia: '',
+  accountStatusKind: 'active',
+  loginValidityFrom: '',
+  loginValidityTo: '',
+  mustChangePassword: false
+};
+
+function dateToInputVal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
 
 const defaultVesselFormState = {
   name: '',
@@ -76,15 +107,7 @@ const ClientManagementContent = () => {
   const [clientStaff, setClientStaff] = useState({});
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [selectedStaffClient, setSelectedStaffClient] = useState(null);
-  const [staffForm, setStaffForm] = useState({
-    fullName: '',
-    email: '',
-    password: '',
-    phone: '',
-    designation: '',
-    departmentCategory: '',
-    responsibilityVessel: []
-  });
+  const [staffForm, setStaffForm] = useState(() => ({ ...INITIAL_STAFF_FORM }));
   const [showPassword, setShowPassword] = useState(false);
   const [showClientPassword, setShowClientPassword] = useState(false);
   const [editingStaff, setEditingStaff] = useState(null);
@@ -830,13 +853,8 @@ const ClientManagementContent = () => {
     setSelectedStaffClient(client);
     setEditingStaff(null);
     setStaffForm({
-      fullName: '',
-      email: '',
-      password: '',
-      phone: '',
-      designation: '',
-      departmentCategory,
-      responsibilityVessel: []
+      ...INITIAL_STAFF_FORM,
+      departmentCategory
     });
     setShowPassword(false);
     try {
@@ -856,14 +874,31 @@ const ClientManagementContent = () => {
     const responsibilityVesselIds = Array.isArray(rv)
       ? rv.map((v) => (typeof v === 'object' ? (v?._id || '') : v)).filter(Boolean).map(String)
       : (rv ? [String(typeof rv === 'object' ? (rv._id || '') : rv)] : []);
+    let accountStatusKind = staff.accountStatusKind;
+    if (!accountStatusKind) {
+      accountStatusKind = staff.isActive === false ? 'inactive_pending' : 'active';
+    }
     setStaffForm({
+      ...INITIAL_STAFF_FORM,
       fullName: staff.fullName,
       email: staff.email,
-      password: '', // Don't pre-fill password for security
+      password: '',
       phone: staff.phone,
       designation: staff.designation,
+      department: staff.department || '',
       departmentCategory: staff.departmentCategory || '',
-      responsibilityVessel: responsibilityVesselIds
+      responsibilityVessel: responsibilityVesselIds,
+      employeeId: staff.employeeId || '',
+      directSupervisor: staff.directSupervisor || '',
+      supervisorEmail: staff.supervisorEmail || '',
+      dateOfRequest: dateToInputVal(staff.dateOfRequest),
+      expectedGoLiveDate: dateToInputVal(staff.expectedGoLiveDate),
+      temporaryPasswordSetBy: staff.temporaryPasswordSetBy || '',
+      passwordCommunicatedVia: staff.passwordCommunicatedVia || '',
+      accountStatusKind,
+      loginValidityFrom: dateToInputVal(staff.loginValidityFrom),
+      loginValidityTo: dateToInputVal(staff.loginValidityTo),
+      mustChangePassword: !!staff.mustChangePassword
     });
     setShowPassword(false);
     try {
@@ -881,23 +916,44 @@ const ClientManagementContent = () => {
       e.preventDefault();
     }
     try {
-      // Validate password
-      if (!editingStaff && (!staffForm.password || staffForm.password.length < 6)) {
-        toast.error('Password must be at least 6 characters');
+      if (!staffForm.departmentCategory) {
+        toast.error('Please select a department portal.');
         return;
       }
-      
+
       const formData = {
-        fullName: staffForm.fullName,
-        email: staffForm.email,
-        phone: staffForm.phone,
-        designation: staffForm.designation,
+        fullName: staffForm.fullName.trim(),
+        email: staffForm.email.trim(),
+        phone: staffForm.phone.trim(),
+        designation: staffForm.designation.trim(),
         departmentCategory: staffForm.departmentCategory || '',
-        responsibilityVessel: Array.isArray(staffForm.responsibilityVessel) ? staffForm.responsibilityVessel : []
+        responsibilityVessel: Array.isArray(staffForm.responsibilityVessel) ? staffForm.responsibilityVessel : [],
+        department: (staffForm.department || '').trim(),
+        employeeId: (staffForm.employeeId || '').trim(),
+        directSupervisor: (staffForm.directSupervisor || '').trim(),
+        supervisorEmail: (staffForm.supervisorEmail || '').trim(),
+        loginType: 'standard',
+        temporaryPasswordSetBy: (staffForm.temporaryPasswordSetBy || '').trim(),
+        passwordCommunicatedVia: (staffForm.passwordCommunicatedVia || '').trim(),
+        accountStatusKind: staffForm.accountStatusKind || 'active',
+        mustChangePassword: !!staffForm.mustChangePassword
       };
+      if (staffForm.dateOfRequest) formData.dateOfRequest = staffForm.dateOfRequest;
+      if (staffForm.expectedGoLiveDate) formData.expectedGoLiveDate = staffForm.expectedGoLiveDate;
+      if (staffForm.loginValidityFrom) formData.loginValidityFrom = staffForm.loginValidityFrom;
+      if (staffForm.loginValidityTo) formData.loginValidityTo = staffForm.loginValidityTo;
+
       if (!editingStaff) {
+        if (!isPasswordCompliant(staffForm.password)) {
+          toast.error(PASSWORD_POLICY_DESCRIPTION);
+          return;
+        }
         formData.password = staffForm.password;
       } else if (staffForm.password) {
+        if (!isPasswordCompliant(staffForm.password)) {
+          toast.error(PASSWORD_POLICY_DESCRIPTION);
+          return;
+        }
         formData.password = staffForm.password;
       }
       
@@ -911,20 +967,14 @@ const ClientManagementContent = () => {
       setShowStaffModal(false);
       // Refresh staff list
       await fetchClientStaff(selectedStaffClient._id);
-      setStaffForm({
-        fullName: '',
-        email: '',
-        password: '',
-        phone: '',
-        designation: '',
-        departmentCategory: '',
-        responsibilityVessel: []
-      });
+      setStaffForm({ ...INITIAL_STAFF_FORM });
       setEditingStaff(null);
       setShowPassword(false);
     } catch (error) {
       console.error('Error saving staff:', error);
-      toast.error(error.response?.data?.message || 'Failed to save staff');
+      const msg = error.response?.data?.message;
+      const fromValidator = error.response?.data?.errors?.[0]?.msg;
+      toast.error(msg || fromValidator || 'Failed to save staff');
     }
   };
 
@@ -1731,7 +1781,7 @@ const ClientManagementContent = () => {
                 </div>
               }
               onSort={handleTableSort}
-              onRowClick={(row) => toggleClientRow(row._id)}
+              onRowClick={(row) => navigate(`/admin/clients/${row._id}/details`)}
               headerClassName="premium-table-header"
               rowClassName="premium-table-row"
             />
@@ -2032,7 +2082,7 @@ const ClientManagementContent = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      void handleOpenStaffModal(client);
+                      void handleOpenStaffModal(client, 'HR_Crewing');
                     }}
                     className="flex items-center px-3 py-1.5 bg-primary-600 text-white text-xs rounded-lg hover:bg-primary-700 transition-colors"
                   >
@@ -3038,22 +3088,14 @@ const ClientManagementContent = () => {
             setShowStaffModal(false);
             setSelectedStaffClient(null);
             setEditingStaff(null);
-            setStaffForm({
-              fullName: '',
-              email: '',
-              password: '',
-              phone: '',
-              designation: '',
-              departmentCategory: '',
-              responsibilityVessel: []
-            });
+            setStaffForm({ ...INITIAL_STAFF_FORM });
             setShowPassword(false);
           }}
           onSave={() => {
             handleCreateStaff({ preventDefault: () => {} });
           }}
           title="Add Staff Member"
-          size="lg"
+          size="xl"
           saveLabel="Create Staff"
         >
           <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -3062,115 +3104,16 @@ const ClientManagementContent = () => {
             </p>
           </div>
 
-          <form onSubmit={handleCreateStaff} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={staffForm.fullName}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, fullName: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter full name"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={staffForm.email}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter email address"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={staffForm.password}
-                    onChange={(e) => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                    placeholder="Enter password (min 6 characters)"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
-                <input
-                  type="tel"
-                  required
-                  value={staffForm.phone}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter phone number"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
-                <input
-                  type="text"
-                  required
-                  value={staffForm.designation}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, designation: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter designation"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Assign vessel</label>
-                <div className="max-h-44 overflow-y-auto border border-gray-300 rounded-lg bg-white p-2.5 space-y-2">
-                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => {
-                    const checked = Array.isArray(staffForm.responsibilityVessel) && staffForm.responsibilityVessel.includes(String(v._id));
-                    return (
-                      <label key={v._id} className="flex items-start gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => {
-                            const id = String(v._id);
-                            setStaffForm((prev) => {
-                              const selected = Array.isArray(prev.responsibilityVessel) ? [...prev.responsibilityVessel] : [];
-                              if (e.target.checked) {
-                                if (!selected.includes(id)) selected.push(id);
-                              } else {
-                                return { ...prev, responsibilityVessel: selected.filter((x) => x !== id) };
-                              }
-                              return { ...prev, responsibilityVessel: selected };
-                            });
-                          }}
-                          className="mt-1 h-4 w-4 text-primary-600 border-gray-300 rounded"
-                        />
-                        <span className="text-sm text-gray-700">
-                          {v.name}
-                          {v.fleetName ? ` · ${v.fleetName}` : ''}
-                        </span>
-                      </label>
-                    );
-                  })}
-                  {(!selectedStaffClient || flattenClientVessels(selectedStaffClient._id).length === 0) && (
-                    <p className="text-xs text-gray-500">No vessels available.</p>
-                  )}
-                </div>
-              </div>
-            </div>
+          <form onSubmit={handleCreateStaff} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+            <StaffOnboardingFields
+              staffForm={staffForm}
+              setStaffForm={setStaffForm}
+              showPassword={showPassword}
+              setShowPassword={setShowPassword}
+              passwordRequired
+              selectedStaffClient={selectedStaffClient}
+              flattenClientVessels={flattenClientVessels}
+            />
           </form>
         </AddModal>
       ) : (
@@ -3180,22 +3123,14 @@ const ClientManagementContent = () => {
             setShowStaffModal(false);
             setSelectedStaffClient(null);
             setEditingStaff(null);
-            setStaffForm({
-              fullName: '',
-              email: '',
-              password: '',
-              phone: '',
-              designation: '',
-              departmentCategory: '',
-              responsibilityVessel: []
-            });
+            setStaffForm({ ...INITIAL_STAFF_FORM });
             setShowPassword(false);
           }}
           onSave={() => {
             handleCreateStaff({ preventDefault: () => {} });
           }}
           title="Edit Staff Member"
-          size="lg"
+          size="xl"
           saveButtonText="Update Staff"
         >
           <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -3204,115 +3139,16 @@ const ClientManagementContent = () => {
             </p>
           </div>
 
-          <form onSubmit={handleCreateStaff} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={staffForm.fullName}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, fullName: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter full name"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={staffForm.email}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter email address"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Password (leave blank to keep current)</label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    minLength={6}
-                    value={staffForm.password}
-                    onChange={(e) => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                    placeholder="Enter new password (optional)"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-                <p className="mt-1 text-xs text-gray-500">Leave blank to keep current password</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Phone *</label>
-                <input
-                  type="tel"
-                  required
-                  value={staffForm.phone}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter phone number"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Designation *</label>
-                <input
-                  type="text"
-                  required
-                  value={staffForm.designation}
-                  onChange={(e) => setStaffForm(prev => ({ ...prev, designation: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
-                  placeholder="Enter designation"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Assign vessel</label>
-                <div className="max-h-44 overflow-y-auto border border-gray-300 rounded-lg bg-white p-2.5 space-y-2">
-                  {(selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : []).map((v) => {
-                    const checked = Array.isArray(staffForm.responsibilityVessel) && staffForm.responsibilityVessel.includes(String(v._id));
-                    return (
-                      <label key={v._id} className="flex items-start gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => {
-                            const id = String(v._id);
-                            setStaffForm((prev) => {
-                              const selected = Array.isArray(prev.responsibilityVessel) ? [...prev.responsibilityVessel] : [];
-                              if (e.target.checked) {
-                                if (!selected.includes(id)) selected.push(id);
-                              } else {
-                                return { ...prev, responsibilityVessel: selected.filter((x) => x !== id) };
-                              }
-                              return { ...prev, responsibilityVessel: selected };
-                            });
-                          }}
-                          className="mt-1 h-4 w-4 text-primary-600 border-gray-300 rounded"
-                        />
-                        <span className="text-sm text-gray-700">
-                          {v.name}
-                          {v.fleetName ? ` · ${v.fleetName}` : ''}
-                        </span>
-                      </label>
-                    );
-                  })}
-                  {(!selectedStaffClient || flattenClientVessels(selectedStaffClient._id).length === 0) && (
-                    <p className="text-xs text-gray-500">No vessels available.</p>
-                  )}
-                </div>
-              </div>
-            </div>
+          <form onSubmit={handleCreateStaff} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+            <StaffOnboardingFields
+              staffForm={staffForm}
+              setStaffForm={setStaffForm}
+              showPassword={showPassword}
+              setShowPassword={setShowPassword}
+              passwordRequired={false}
+              selectedStaffClient={selectedStaffClient}
+              flattenClientVessels={flattenClientVessels}
+            />
           </form>
         </EditModal>
       )}

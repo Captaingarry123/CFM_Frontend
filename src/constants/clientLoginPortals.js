@@ -8,8 +8,8 @@ export const CLIENT_LOGIN_PORTALS = [
     },
     {
         id: 'technical',
-        label: 'Technical',
-        description: 'Technical operations and vessel engineering',
+        label: 'Operational / Technical',
+        description: 'Operations, technical and vessel engineering',
         icon: 'precision_manufacturing',
     },
     {
@@ -20,8 +20,8 @@ export const CLIENT_LOGIN_PORTALS = [
     },
     {
         id: 'administration',
-        label: 'Administration',
-        description: 'Company administration and settings',
+        label: 'QHSE Department',
+        description: 'Quality, health, safety and environment workflows',
         icon: 'admin_panel_settings',
     },
     {
@@ -29,6 +29,12 @@ export const CLIENT_LOGIN_PORTALS = [
         label: 'Warehouse',
         description: 'Inventory, spares and warehouse operations',
         icon: 'warehouse',
+    },
+    {
+        id: 'purchasing',
+        label: 'Purchasing Dept',
+        description: 'Purchasing and procurement workflows',
+        icon: 'shopping_cart',
     },
 ];
 

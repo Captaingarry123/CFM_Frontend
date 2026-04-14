@@ -1,0 +1,1137 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Building2, Users, Ship, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { api } from '../utils/api';
+import { AddModal, EditModal, ViewModal, DeleteModal } from '../components/common';
+import StaffOnboardingFields from '../components/StaffOnboardingFields';
+import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
+
+const defaultVesselFormState = {
+  fleet: '',
+  name: '',
+  imo: '',
+  mmsi: '',
+  callSign: '',
+  flagState: '',
+  portOfRegistry: '',
+  vesselType: '',
+  classSociety: '',
+  yearBuilt: '',
+  placeBuilt: '',
+  registeredOwner: '',
+  loginUserId: '',
+  password: '',
+  status: 'Active'
+};
+
+const deptLabel = (cat) => {
+  if (cat === 'HR_Crewing') return 'HR / Crewing';
+  if (cat === 'Technical') return 'Operational / Technical';
+  if (cat === 'Finance') return 'Finance';
+  if (cat === 'Administration') return 'QHSE Department';
+  if (cat === 'Warehouse') return 'Warehouse';
+  if (cat === 'Purchasing') return 'Purchasing Dept';
+  return '—';
+};
+
+const fmtDate = (v) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString();
+};
+
+const asText = (v) => {
+  if (v === undefined || v === null) return '—';
+  if (typeof v === 'object') {
+    if (typeof v.name === 'string' && v.name.trim()) return v.name;
+    if (typeof v.country === 'string' && v.country.trim()) return v.country;
+    if (typeof v._id === 'string' && v._id.trim()) return v._id;
+    return '—';
+  }
+  const s = String(v).trim();
+  return s || '—';
+};
+
+const assignedVesselCount = (staff) => {
+  const rv = staff?.responsibilityVessel;
+  if (Array.isArray(rv)) {
+    const ids = rv
+      .map((v) => {
+        if (!v) return null;
+        if (typeof v === 'object') return v._id ? String(v._id) : null;
+        return String(v);
+      })
+      .filter(Boolean);
+    return new Set(ids).size;
+  }
+  if (rv) return 1;
+  return 0;
+};
+
+const assignedVesselNames = (staff) => {
+  const rv = staff?.responsibilityVessel;
+  if (Array.isArray(rv)) {
+    return rv
+      .map((v) => (typeof v === 'object' ? v?.name : null))
+      .filter(Boolean);
+  }
+  if (rv && typeof rv === 'object' && rv.name) return [rv.name];
+  return [];
+};
+
+export default function AdminClientDetails() {
+  const navigate = useNavigate();
+  const { clientId } = useParams();
+
+  const [loading, setLoading] = useState(true);
+  const [client, setClient] = useState(null);
+  const [staff, setStaff] = useState([]);
+  const [fleets, setFleets] = useState([]);
+  const [clientVessels, setClientVessels] = useState([]);
+  const [showStaffModal, setShowStaffModal] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showVesselViewModal, setShowVesselViewModal] = useState(false);
+  const [showVesselCreateModal, setShowVesselCreateModal] = useState(false);
+  const [showVesselEditModal, setShowVesselEditModal] = useState(false);
+  const [showVesselDeleteModal, setShowVesselDeleteModal] = useState(false);
+  const [activeDepartment, setActiveDepartment] = useState('');
+  const [selectedStaffForView, setSelectedStaffForView] = useState(null);
+  const [showStaffViewModal, setShowStaffViewModal] = useState(false);
+  const [selectedVessel, setSelectedVessel] = useState(null);
+  const [isDeletingVessel, setIsDeletingVessel] = useState(false);
+  const [vesselEditForm, setVesselEditForm] = useState({ ...defaultVesselFormState });
+  const [vesselCreateForm, setVesselCreateForm] = useState({ ...defaultVesselFormState });
+  const [staffForm, setStaffForm] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    phone: '',
+    designation: '',
+    department: '',
+    departmentCategory: '',
+    responsibilityVessel: [],
+    employeeId: '',
+    directSupervisor: '',
+    supervisorEmail: '',
+    dateOfRequest: '',
+    expectedGoLiveDate: '',
+    temporaryPasswordSetBy: '',
+    passwordCommunicatedVia: '',
+    accountStatusKind: 'active',
+    loginValidityFrom: '',
+    loginValidityTo: '',
+    mustChangePassword: false
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      if (!clientId) return;
+      setLoading(true);
+      try {
+        const [clientRes, staffRes, fleetRes, vesselsRes] = await Promise.all([
+          api.get(`/admin/clients/${clientId}`),
+          api.get(`/admin/clients/${clientId}/staff`),
+          api.get(`/admin/fleets?clientId=${clientId}`),
+          api.get(`/admin/vessels?clientId=${clientId}`)
+        ]);
+
+        const fleetList = Array.isArray(fleetRes.data?.fleets) ? fleetRes.data.fleets : [];
+        const fleetsWithVessels = await Promise.all(
+          fleetList.map(async (f) => {
+            try {
+              const vr = await api.get(`/admin/vessels?fleetId=${f._id}`);
+              return { ...f, vessels: vr.data?.vessels || [] };
+            } catch {
+              return { ...f, vessels: [] };
+            }
+          })
+        );
+
+        if (!mounted) return;
+        setClient(clientRes.data || null);
+        setStaff(staffRes.data?.staff || []);
+        setFleets(fleetsWithVessels);
+        setClientVessels(Array.isArray(vesselsRes.data?.vessels) ? vesselsRes.data.vessels : []);
+      } catch (e) {
+        console.error('Failed loading client details page:', e);
+        toast.error('Failed to load client details');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      mounted = false;
+    };
+  }, [clientId]);
+
+  const grouped = useMemo(() => {
+    const g = {
+      HR_Crewing: [],
+      Technical: [],
+      Finance: [],
+      Administration: [],
+      Warehouse: [],
+      Purchasing: []
+    };
+    staff.forEach((s) => {
+      const cat = s.departmentCategory || '';
+      if (g[cat]) g[cat].push(s);
+    });
+    return g;
+  }, [staff]);
+
+  const flattenClientVessels = () => {
+    const out = [];
+    fleets.forEach((f) => {
+      const vesselsInFleet = Array.isArray(f.vessels) ? f.vessels : [];
+      vesselsInFleet.forEach((v) => {
+        out.push({
+          ...v,
+          fleetName: f.country || f.name || 'Fleet',
+          fleetId: f._id
+        });
+      });
+    });
+    return out;
+  };
+
+  const refreshClientVessels = async () => {
+    if (!clientId) return;
+    const [vesselsRes, fleetRes] = await Promise.all([
+      api.get(`/admin/vessels?clientId=${clientId}`),
+      api.get(`/admin/fleets?clientId=${clientId}`)
+    ]);
+    setClientVessels(Array.isArray(vesselsRes.data?.vessels) ? vesselsRes.data.vessels : []);
+    const fleetList = Array.isArray(fleetRes.data?.fleets) ? fleetRes.data.fleets : [];
+    const fleetsWithVessels = await Promise.all(
+      fleetList.map(async (f) => {
+        try {
+          const vr = await api.get(`/admin/vessels?fleetId=${f._id}`);
+          return { ...f, vessels: vr.data?.vessels || [] };
+        } catch {
+          return { ...f, vessels: [] };
+        }
+      })
+    );
+    setFleets(fleetsWithVessels);
+  };
+
+  const handleOpenViewVessel = (vessel) => {
+    setSelectedVessel(vessel);
+    setShowVesselViewModal(true);
+  };
+
+  const handleOpenEditVessel = (vessel) => {
+    setSelectedVessel(vessel);
+    setVesselEditForm({
+      ...defaultVesselFormState,
+      fleet: vessel?.fleet?.country || vessel?.fleet?.name || '',
+      name: vessel?.name || '',
+      imo: vessel?.imo || '',
+      mmsi: vessel?.mmsi || '',
+      callSign: vessel?.callSign || '',
+      flagState: vessel?.flagState || '',
+      portOfRegistry: vessel?.portOfRegistry || '',
+      vesselType: vessel?.vesselType || '',
+      classSociety: vessel?.classSociety || '',
+      yearBuilt: vessel?.yearBuilt != null ? String(vessel.yearBuilt) : '',
+      placeBuilt: vessel?.placeBuilt || '',
+      registeredOwner: vessel?.registeredOwner || '',
+      loginUserId: vessel?.loginUserId || '',
+      password: '',
+      status: vessel?.status || 'Active'
+    });
+    setShowVesselEditModal(true);
+  };
+
+  const handleOpenCreateVessel = () => {
+    setVesselCreateForm({ ...defaultVesselFormState });
+    setShowVesselCreateModal(true);
+  };
+
+  const resolveFleetId = async (fleetName) => {
+    const name = (fleetName || '').trim();
+    if (!name) return '';
+    const existing = fleets.find((f) => {
+      const n = (f.country || f.name || '').toLowerCase();
+      return n === name.toLowerCase();
+    });
+    if (existing?._id) return existing._id;
+    const fr = await api.post('/admin/fleets', { country: name, clientId });
+    return fr.data?.fleet?._id || '';
+  };
+
+  const handleCreateVessel = async () => {
+    if (!vesselCreateForm.name.trim()) {
+      toast.error('Vessel name is required');
+      return;
+    }
+    try {
+      const fleetId = await resolveFleetId(vesselCreateForm.fleet);
+      const payload = {
+        name: vesselCreateForm.name.trim(),
+        mmsi: vesselCreateForm.mmsi || '',
+        imo: vesselCreateForm.imo || '',
+        vesselType: vesselCreateForm.vesselType || '',
+        status: vesselCreateForm.status || 'Active',
+        callSign: vesselCreateForm.callSign || '',
+        flagState: vesselCreateForm.flagState || '',
+        portOfRegistry: vesselCreateForm.portOfRegistry || '',
+        classSociety: vesselCreateForm.classSociety || '',
+        placeBuilt: vesselCreateForm.placeBuilt || '',
+        registeredOwner: vesselCreateForm.registeredOwner || '',
+        loginUserId: vesselCreateForm.loginUserId || '',
+        clientId
+      };
+      if (vesselCreateForm.yearBuilt && String(vesselCreateForm.yearBuilt).trim() !== '') {
+        const y = parseInt(vesselCreateForm.yearBuilt, 10);
+        if (!Number.isNaN(y)) payload.yearBuilt = y;
+      }
+      if (vesselCreateForm.password && vesselCreateForm.password.trim()) {
+        payload.password = vesselCreateForm.password.trim();
+      }
+      if (fleetId) payload.fleetId = fleetId;
+
+      await api.post('/admin/vessels', payload);
+      toast.success('Vessel created successfully');
+      setShowVesselCreateModal(false);
+      await refreshClientVessels();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create vessel');
+    }
+  };
+
+  const handleUpdateVessel = async () => {
+    if (!selectedVessel?._id) return;
+    if (!vesselEditForm.name.trim()) {
+      toast.error('Vessel name is required');
+      return;
+    }
+    try {
+      const fleetId = await resolveFleetId(vesselEditForm.fleet);
+      const payload = {
+        name: vesselEditForm.name.trim(),
+        imo: vesselEditForm.imo || '',
+        mmsi: vesselEditForm.mmsi || '',
+        callSign: vesselEditForm.callSign || '',
+        flagState: vesselEditForm.flagState || '',
+        portOfRegistry: vesselEditForm.portOfRegistry || '',
+        vesselType: vesselEditForm.vesselType || '',
+        classSociety: vesselEditForm.classSociety || '',
+        placeBuilt: vesselEditForm.placeBuilt || '',
+        registeredOwner: vesselEditForm.registeredOwner || '',
+        loginUserId: vesselEditForm.loginUserId || '',
+        yearBuilt: vesselEditForm.yearBuilt ? parseInt(vesselEditForm.yearBuilt, 10) : null,
+        status: vesselEditForm.status
+      };
+      if (fleetId) payload.fleetId = fleetId;
+      if (vesselEditForm.password && vesselEditForm.password.trim()) {
+        payload.password = vesselEditForm.password.trim();
+      }
+      await api.patch(`/admin/vessels/${selectedVessel._id}`, payload);
+      toast.success('Vessel updated successfully');
+      setShowVesselEditModal(false);
+      setSelectedVessel(null);
+      await refreshClientVessels();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update vessel');
+    }
+  };
+
+  const handleOpenDeleteVessel = (vessel) => {
+    setSelectedVessel(vessel);
+    setShowVesselDeleteModal(true);
+  };
+
+  const handleDeleteVessel = async () => {
+    if (!selectedVessel?._id) return;
+    try {
+      setIsDeletingVessel(true);
+      await api.delete(`/admin/vessels/${selectedVessel._id}`);
+      toast.success('Vessel deleted successfully');
+      setShowVesselDeleteModal(false);
+      setSelectedVessel(null);
+      await refreshClientVessels();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete vessel');
+    } finally {
+      setIsDeletingVessel(false);
+    }
+  };
+
+  const openAddStaff = (departmentCategory = '') => {
+    setStaffForm({
+      fullName: '',
+      email: '',
+      password: '',
+      phone: '',
+      designation: '',
+      department: '',
+      departmentCategory,
+      responsibilityVessel: [],
+      employeeId: '',
+      directSupervisor: '',
+      supervisorEmail: '',
+      dateOfRequest: '',
+      expectedGoLiveDate: '',
+      temporaryPasswordSetBy: '',
+      passwordCommunicatedVia: '',
+      accountStatusKind: 'active',
+      loginValidityFrom: '',
+      loginValidityTo: '',
+      mustChangePassword: false
+    });
+    setShowPassword(false);
+    setShowStaffModal(true);
+  };
+
+  const handleCreateStaff = async () => {
+    if (!client?._id) return;
+    if (!staffForm.departmentCategory) {
+      toast.error('Please select a department portal.');
+      return;
+    }
+    if (!isPasswordCompliant(staffForm.password)) {
+      toast.error(PASSWORD_POLICY_DESCRIPTION);
+      return;
+    }
+    const payload = {
+      fullName: staffForm.fullName.trim(),
+      email: staffForm.email.trim(),
+      password: staffForm.password,
+      phone: staffForm.phone.trim(),
+      designation: staffForm.designation.trim(),
+      department: (staffForm.department || '').trim(),
+      departmentCategory: staffForm.departmentCategory,
+      responsibilityVessel: Array.isArray(staffForm.responsibilityVessel) ? staffForm.responsibilityVessel : [],
+      employeeId: (staffForm.employeeId || '').trim(),
+      directSupervisor: (staffForm.directSupervisor || '').trim(),
+      supervisorEmail: (staffForm.supervisorEmail || '').trim(),
+      temporaryPasswordSetBy: (staffForm.temporaryPasswordSetBy || '').trim(),
+      passwordCommunicatedVia: (staffForm.passwordCommunicatedVia || '').trim(),
+      accountStatusKind: staffForm.accountStatusKind || 'active',
+      loginType: 'standard',
+      mustChangePassword: !!staffForm.mustChangePassword
+    };
+    if (staffForm.dateOfRequest) payload.dateOfRequest = staffForm.dateOfRequest;
+    if (staffForm.expectedGoLiveDate) payload.expectedGoLiveDate = staffForm.expectedGoLiveDate;
+    if (staffForm.loginValidityFrom) payload.loginValidityFrom = staffForm.loginValidityFrom;
+    if (staffForm.loginValidityTo) payload.loginValidityTo = staffForm.loginValidityTo;
+
+    try {
+      await api.post(`/admin/clients/${client._id}/staff`, payload);
+      const staffRes = await api.get(`/admin/clients/${client._id}/staff`);
+      setStaff(staffRes.data?.staff || []);
+      toast.success('Staff created successfully');
+      setShowStaffModal(false);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to create staff';
+      toast.error(msg);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-6">
+      <div className="max-w-7xl mx-auto space-y-4">
+        <button
+          type="button"
+          onClick={() => navigate('/admin/clients')}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Client Management
+        </button>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
+          {loading ? (
+            <p className="text-sm text-slate-500">Loading client details...</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-3 items-center justify-between mb-4">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{client?.companyName || 'Client'}</h1>
+                  <p className="text-sm text-slate-600 mt-1">All information for selected client</p>
+                </div>
+                <div className="flex gap-2">
+                  <span className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-sm font-semibold">
+                    <Users className="h-4 w-4" /> {staff.length} Staff
+                  </span>
+                  <span className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-semibold">
+                    <Ship className="h-4 w-4" /> {fleets.reduce((n, f) => n + (f.vessels?.length || 0), 0)} Vessels
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="text-xs text-slate-500">Contact Person</div>
+                  <div className="text-sm font-semibold text-slate-900">{client?.contactPerson || '—'}</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="text-xs text-slate-500">Email</div>
+                  <div className="text-sm font-semibold text-slate-900">{client?.email || '—'}</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="text-xs text-slate-500">Phone</div>
+                  <div className="text-sm font-semibold text-slate-900">{client?.phone || '—'}</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="text-xs text-slate-500">Industry</div>
+                  <div className="text-sm font-semibold text-slate-900">{client?.industry || '—'}</div>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <Ship className="h-4 w-4 text-slate-700" />
+                  <h2 className="text-lg font-semibold text-slate-900">Fleets &amp; vessels</h2>
+                  <span className="text-sm text-slate-500 tabular-nums">{clientVessels.length} vessels</span>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateVessel}
+                    className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Create vessel
+                  </button>
+                </div>
+                <div className="rounded-2xl border border-emerald-100 bg-white p-3">
+                  <div className="text-sm font-semibold text-emerald-900 mb-3">Vessels created for this client</div>
+                  {clientVessels.length === 0 ? (
+                    <p className="text-sm text-slate-500">No vessels created for this client yet.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {clientVessels.map((v) => (
+                        <div
+                          key={v._id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
+                        >
+                          <div className="min-w-0 text-sm">
+                            <span className="font-semibold text-slate-900">{asText(v.name) === '—' ? 'Unnamed vessel' : asText(v.name)}</span>
+                            <span className="text-slate-500 ml-2">IMO {asText(v.imo)}</span>
+                            <span className="text-slate-500 ml-2">MMSI {asText(v.mmsi)}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenViewVessel(v)}
+                              className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                            >
+                              View details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditVessel(v)}
+                              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDeleteVessel(v)}
+                              className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-2 mb-6 pb-4 border-b border-slate-200">
+                <div className="mb-3">
+                  <h2 className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Departments & vessel map</h2>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <div className="px-4 py-3 bg-[#f1efe8] border-b border-[#5f5e5a]/20 text-center">
+                    <div className="text-sm font-medium text-[#444441]">{client.companyName || 'Main client'}</div>
+                  </div>
+                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('HR_Crewing')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('HR_Crewing');
+                        }
+                      }}
+                      className={`rounded-xl border border-[#534ab7]/35 bg-[#eeedfe] p-3 flex flex-col cursor-pointer ${activeDepartment === 'HR_Crewing' ? 'ring-2 ring-[#534ab7]/50' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-[#3c3489]">HR / Crewing</div>
+                          <div className="text-xs text-[#534ab7]">Crewing officers for vessels</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('HR_Crewing')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 text-[#3c3489] text-[11px] font-semibold border border-[#534ab7]/35">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 flex-1 content-start">
+                        {grouped.HR_Crewing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.HR_Crewing.map((s) => (
+                          <div key={s._id} className="rounded-lg border border-[#165fa5]/40 bg-[#e6f1fb] px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
+                            <div className="text-xs font-medium text-[#0c447c]">{s.fullName}</div>
+                            <div className="text-[11px] text-[#165fa5]">{assignedVesselCount(s)} vessels</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('Technical')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('Technical');
+                        }
+                      }}
+                      className={`rounded-xl border border-[#993c1d]/35 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Technical' ? 'ring-2 ring-[#993c1d]/50' : ''}`}
+                      style={{ background: '#faecE7' }}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-[#712b13]">Technical</div>
+                          <div className="text-xs text-[#993c1d]">Operations / vessel technical</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('Technical')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 text-[#712b13] text-[11px] font-semibold border border-[#993c1d]/35">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 flex-1 content-start">
+                        {grouped.Technical.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Technical.map((s) => (
+                          <div key={s._id} className="rounded-lg border border-[#854f0b]/40 bg-[#faeeda] px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
+                            <div className="text-xs font-medium text-[#633806]">{s.fullName}</div>
+                            <div className="text-[11px] text-[#854f0b]">{assignedVesselCount(s)} vessels</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('Finance')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('Finance');
+                        }
+                      }}
+                      className={`rounded-xl border border-amber-300/60 bg-amber-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Finance' ? 'ring-2 ring-amber-400/60' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-amber-950">Finance</div>
+                          <div className="text-xs text-amber-800/90">Accounts & payroll support</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('Finance')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-amber-950 text-[11px] font-semibold border border-amber-200">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 flex-1 content-start">
+                        {grouped.Finance.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Finance.map((s) => (
+                          <div key={s._id} className="rounded-lg border border-amber-300/50 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
+                            <div className="text-xs font-medium text-amber-950">{s.fullName}</div>
+                            <div className="text-[11px] text-amber-800/80">{assignedVesselCount(s)} vessels</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('Administration')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('Administration');
+                        }
+                      }}
+                      className={`rounded-xl border border-slate-300 bg-slate-50 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Administration' ? 'ring-2 ring-slate-400/50' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-slate-800">QHSE Department</div>
+                          <div className="text-xs text-slate-600">Office & management</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('Administration')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-slate-800 text-[11px] font-semibold border border-slate-200">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 flex-1 content-start">
+                        {grouped.Administration.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Administration.map((s) => (
+                          <div key={s._id} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
+                            <div className="text-xs font-medium text-slate-800">{s.fullName}</div>
+                            <div className="text-[11px] text-slate-500">{assignedVesselCount(s)} vessels</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('Purchasing')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('Purchasing');
+                        }
+                      }}
+                      className={`rounded-xl border border-cyan-300/70 bg-cyan-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Purchasing' ? 'ring-2 ring-cyan-400/60' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-cyan-950">Purchasing Dept</div>
+                          <div className="text-xs text-cyan-800/90">Procurement & purchasing operations</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('Purchasing')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-cyan-950 text-[11px] font-semibold border border-cyan-200">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 flex-1 content-start">
+                        {grouped.Purchasing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Purchasing.map((s) => (
+                          <div key={s._id} className="rounded-lg border border-cyan-300/50 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
+                            <div className="text-xs font-medium text-cyan-950">{s.fullName}</div>
+                            <div className="text-[11px] text-cyan-800/80">{assignedVesselCount(s)} vessels</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {activeDepartment ? (
+                <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-bold text-slate-800">{deptLabel(activeDepartment)} staff details</h3>
+                    <span className="text-xs text-slate-500">
+                      {(grouped[activeDepartment] || []).length} members
+                    </span>
+                  </div>
+                  {(grouped[activeDepartment] || []).length === 0 ? (
+                    <p className="text-sm text-slate-500">No staff in this department yet.</p>
+                  ) : (
+                    <div className="overflow-auto rounded-xl border border-slate-200">
+                      <table className="w-full text-sm">
+                        <thead className="bg-slate-100 text-slate-700">
+                          <tr>
+                            <th className="text-left px-3 py-2 font-semibold">Name</th>
+                            <th className="text-left px-3 py-2 font-semibold">Designation</th>
+                            <th className="text-left px-3 py-2 font-semibold">Email</th>
+                            <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
+                            <th className="text-left px-3 py-2 font-semibold">Count</th>
+                            <th className="text-right px-3 py-2 font-semibold">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(grouped[activeDepartment] || []).map((s) => {
+                            const names = assignedVesselNames(s);
+                            return (
+                              <tr key={s._id} className="border-t border-slate-200">
+                                <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
+                                <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
+                                <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>
+                                <td className="px-3 py-2 text-slate-700">{names.length > 0 ? names.join(', ') : '—'}</td>
+                                <td className="px-3 py-2 text-slate-700">{assignedVesselCount(s)}</td>
+                                <td className="px-3 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedStaffForView(s);
+                                      setShowStaffViewModal(true);
+                                    }}
+                                    className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                  >
+                                    View
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              <AddModal
+                isOpen={showStaffModal}
+                onClose={() => setShowStaffModal(false)}
+                onSave={handleCreateStaff}
+                title="Add Staff Member"
+                size="xl"
+                saveLabel="Create Staff"
+              >
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-gray-700">
+                    <span className="font-semibold text-gray-900">Client:</span> {client?.companyName}
+                  </p>
+                </div>
+                <form onSubmit={(e) => { e.preventDefault(); handleCreateStaff(); }} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                  <StaffOnboardingFields
+                    staffForm={staffForm}
+                    setStaffForm={setStaffForm}
+                    showPassword={showPassword}
+                    setShowPassword={setShowPassword}
+                    passwordRequired
+                    selectedStaffClient={client || { _id: clientId }}
+                    flattenClientVessels={flattenClientVessels}
+                  />
+                </form>
+              </AddModal>
+
+              <ViewModal
+                isOpen={showStaffViewModal}
+                onClose={() => {
+                  setShowStaffViewModal(false);
+                  setSelectedStaffForView(null);
+                }}
+                title={selectedStaffForView?.fullName ? `${selectedStaffForView.fullName} — view details` : 'Staff details'}
+                size="xl"
+              >
+                <div className="space-y-5 text-sm">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600">
+                        Client
+                      </span>
+                      <span className="font-semibold text-slate-900">{client?.companyName || '—'}</span>
+                      <span className="mx-1 text-slate-300">|</span>
+                      <span className="inline-flex rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600">
+                        Department portal
+                      </span>
+                      <span className="font-medium text-slate-700">{deptLabel(selectedStaffForView?.departmentCategory)}</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <h4 className="text-base font-bold text-slate-900 mb-4">Staff / Requestor Details</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3">
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Full Name</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.fullName)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Employee ID</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.employeeId)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Department</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.department)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Designation / Role</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.designation)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Direct Supervisor</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.directSupervisor)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Supervisor Email</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.supervisorEmail)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Date of Request</span><span className="text-slate-900 font-semibold">{fmtDate(selectedStaffForView?.dateOfRequest)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Expected Go-Live Date</span><span className="text-slate-900 font-semibold">{fmtDate(selectedStaffForView?.expectedGoLiveDate)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Official Email (for login)</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.email)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Phone</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.phone)}</span></p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <h4 className="text-base font-bold text-slate-900 mb-4">Crewdex Login Credentials Setup</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3">
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Login Type</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.loginType || 'standard')}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Password</span><span className="text-slate-500 italic font-semibold">Not shown</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Temporary Password Set By</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.temporaryPasswordSetBy)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Password Communicated Via</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.passwordCommunicatedVia)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Account Status</span><span className="text-slate-900 font-semibold">{selectedStaffForView?.isActive ? 'Active' : 'Inactive'}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">First Login Password Change</span><span className="text-slate-900 font-semibold">{selectedStaffForView?.mustChangePassword ? 'Yes' : 'No'}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Login Validity From</span><span className="text-slate-900 font-semibold">{fmtDate(selectedStaffForView?.loginValidityFrom)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Login Validity To</span><span className="text-slate-900 font-semibold">{fmtDate(selectedStaffForView?.loginValidityTo)}</span></p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <h4 className="text-base font-bold text-slate-900 mb-4">Assigned Vessels</h4>
+                    {assignedVesselNames(selectedStaffForView).length > 0 ? (
+                      <div className="space-y-2">
+                        {assignedVesselNames(selectedStaffForView).map((name, idx) => (
+                          <div key={`${name}-${idx}`} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 font-medium">
+                            {name}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-slate-500">No vessels assigned.</p>
+                    )}
+                    <p className="mt-3 text-sm">
+                      <span className="font-semibold text-slate-900">Assigned vessel count:</span>{' '}
+                      <span className="text-slate-700">{assignedVesselCount(selectedStaffForView)}</span>
+                    </p>
+                  </div>
+                </div>
+              </ViewModal>
+
+              <ViewModal
+                isOpen={showVesselViewModal}
+                onClose={() => {
+                  setShowVesselViewModal(false);
+                  setSelectedVessel(null);
+                }}
+                title={selectedVessel?.name ? `${selectedVessel.name} — view details` : 'Vessel details'}
+                size="xl"
+              >
+                <div className="space-y-5">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="inline-flex rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600">
+                        Client
+                      </span>
+                      <span className="font-semibold text-slate-900">{client?.companyName || '—'}</span>
+                      <span className="mx-1 text-slate-300">|</span>
+                      <span className="inline-flex rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600">
+                        Fleet / group
+                      </span>
+                      <span className="font-medium text-slate-700">
+                        {asText(selectedVessel?.fleet?.country || selectedVessel?.fleet?.name || selectedVessel?.fleet)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <p className="text-lg sm:text-xl leading-none mb-4 text-slate-900 font-bold">
+                      <span className="text-rose-600">*</span>Vessel Identification<span className="text-rose-600">*</span>{' '}
+                      <span className="text-slate-500 text-sm font-semibold">({selectedVessel?.name || 'vessel'})</span>
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 text-sm">
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Vessel name</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.name)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">IMO number</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.imo)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">MMSI number</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.mmsi)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Call sign</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.callSign)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Flag state</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.flagState)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Class society</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.classSociety)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Port of registry</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.portOfRegistry)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Place built (shipyard)</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.placeBuilt)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Vessel type</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.vesselType)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Password</span><span className="text-slate-500 italic font-semibold">Not shown</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Year built</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.yearBuilt)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">User ID</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.loginUserId)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Registered owner</span><span className="text-slate-900 font-semibold">{asText(selectedVessel?.registeredOwner)}</span></p>
+                      <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Status</span><span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-emerald-700 font-semibold">{asText(selectedVessel?.status)}</span></p>
+                    </div>
+                  </div>
+                </div>
+              </ViewModal>
+
+              <EditModal
+                isOpen={showVesselEditModal}
+                onClose={() => {
+                  setShowVesselEditModal(false);
+                  setSelectedVessel(null);
+                }}
+                onSave={handleUpdateVessel}
+                title="Edit Vessel"
+                size="md"
+                saveButtonText="Update Vessel"
+              >
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-gray-900">Complete vessel identification and status.</p>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Fleet</label>
+                    <input
+                      type="text"
+                      value={vesselEditForm.fleet}
+                      onChange={(e) => setVesselEditForm((p) => ({ ...p, fleet: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                      placeholder="Fleet name (optional)"
+                    />
+                  </div>
+                  <p className="text-sm font-semibold text-gray-900">*Vessel Identification*</p>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Vessel name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={vesselEditForm.name}
+                      onChange={(e) => setVesselEditForm((p) => ({ ...p, name: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">IMO</label>
+                      <input
+                        type="text"
+                        value={vesselEditForm.imo}
+                        onChange={(e) => setVesselEditForm((p) => ({ ...p, imo: e.target.value }))}
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">MMSI</label>
+                      <input
+                        type="text"
+                        value={vesselEditForm.mmsi}
+                        onChange={(e) => setVesselEditForm((p) => ({ ...p, mmsi: e.target.value }))}
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Call sign</label>
+                      <input type="text" value={vesselEditForm.callSign} onChange={(e) => setVesselEditForm((p) => ({ ...p, callSign: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Flag state</label>
+                      <input type="text" value={vesselEditForm.flagState} onChange={(e) => setVesselEditForm((p) => ({ ...p, flagState: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Port of registry</label>
+                      <input type="text" value={vesselEditForm.portOfRegistry} onChange={(e) => setVesselEditForm((p) => ({ ...p, portOfRegistry: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Vessel type</label>
+                      <input type="text" value={vesselEditForm.vesselType} onChange={(e) => setVesselEditForm((p) => ({ ...p, vesselType: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Class society</label>
+                      <input type="text" value={vesselEditForm.classSociety} onChange={(e) => setVesselEditForm((p) => ({ ...p, classSociety: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Year built</label>
+                      <input type="number" min={1700} max={2100} value={vesselEditForm.yearBuilt} onChange={(e) => setVesselEditForm((p) => ({ ...p, yearBuilt: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Year" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Place built (shipyard)</label>
+                      <input type="text" value={vesselEditForm.placeBuilt} onChange={(e) => setVesselEditForm((p) => ({ ...p, placeBuilt: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Shipyard / place built" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Registered owner</label>
+                      <input type="text" value={vesselEditForm.registeredOwner} onChange={(e) => setVesselEditForm((p) => ({ ...p, registeredOwner: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">User ID</label>
+                      <input type="text" value={vesselEditForm.loginUserId} onChange={(e) => setVesselEditForm((p) => ({ ...p, loginUserId: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Login ID (optional; also use vessel name to sign in)" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
+                      <input type="password" value={vesselEditForm.password} onChange={(e) => setVesselEditForm((p) => ({ ...p, password: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Vessel portal password (min. 6 characters)" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Status</label>
+                    <select
+                      value={vesselEditForm.status}
+                      onChange={(e) => setVesselEditForm((p) => ({ ...p, status: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="In Maintenance">In Maintenance</option>
+                      <option value="Archived">Archived</option>
+                    </select>
+                  </div>
+                </div>
+              </EditModal>
+
+              <AddModal
+                isOpen={showVesselCreateModal}
+                onClose={() => setShowVesselCreateModal(false)}
+                onSave={handleCreateVessel}
+                title="Create Vessel"
+                size="xl"
+                saveLabel="Create Vessel"
+              >
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-gray-900">Complete vessel identification and status.</p>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Fleet</label>
+                    <input
+                      type="text"
+                      value={vesselCreateForm.fleet}
+                      onChange={(e) => setVesselCreateForm((p) => ({ ...p, fleet: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
+                      placeholder="Fleet name (optional)"
+                    />
+                  </div>
+                  <p className="text-sm font-semibold text-gray-900">*Vessel Identification*</p>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Vessel name *</label>
+                    <input type="text" required value={vesselCreateForm.name} onChange={(e) => setVesselCreateForm((p) => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Vessel name" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">IMO number</label>
+                      <input type="text" value={vesselCreateForm.imo} onChange={(e) => setVesselCreateForm((p) => ({ ...p, imo: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="IMO" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">MMSI number</label>
+                      <input type="text" value={vesselCreateForm.mmsi} onChange={(e) => setVesselCreateForm((p) => ({ ...p, mmsi: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="MMSI" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Call sign</label>
+                      <input type="text" value={vesselCreateForm.callSign} onChange={(e) => setVesselCreateForm((p) => ({ ...p, callSign: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Call sign" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Flag state</label>
+                      <input type="text" value={vesselCreateForm.flagState} onChange={(e) => setVesselCreateForm((p) => ({ ...p, flagState: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Flag state" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Port of registry</label>
+                      <input type="text" value={vesselCreateForm.portOfRegistry} onChange={(e) => setVesselCreateForm((p) => ({ ...p, portOfRegistry: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Port of registry" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Vessel type</label>
+                      <input type="text" value={vesselCreateForm.vesselType} onChange={(e) => setVesselCreateForm((p) => ({ ...p, vesselType: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Vessel type" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Class society</label>
+                      <input type="text" value={vesselCreateForm.classSociety} onChange={(e) => setVesselCreateForm((p) => ({ ...p, classSociety: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Class society" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Year built</label>
+                      <input type="number" min={1700} max={2100} value={vesselCreateForm.yearBuilt} onChange={(e) => setVesselCreateForm((p) => ({ ...p, yearBuilt: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Year" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Place built (shipyard)</label>
+                      <input type="text" value={vesselCreateForm.placeBuilt} onChange={(e) => setVesselCreateForm((p) => ({ ...p, placeBuilt: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Shipyard / place built" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Registered owner</label>
+                      <input type="text" value={vesselCreateForm.registeredOwner} onChange={(e) => setVesselCreateForm((p) => ({ ...p, registeredOwner: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Registered owner" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">User ID</label>
+                      <input type="text" value={vesselCreateForm.loginUserId} onChange={(e) => setVesselCreateForm((p) => ({ ...p, loginUserId: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Login ID (optional; also use vessel name to sign in)" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
+                      <input type="password" value={vesselCreateForm.password} onChange={(e) => setVesselCreateForm((p) => ({ ...p, password: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="Vessel portal password (min. 6 characters)" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Status</label>
+                    <select value={vesselCreateForm.status} onChange={(e) => setVesselCreateForm((p) => ({ ...p, status: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg">
+                      <option value="Active">Active</option>
+                      <option value="In Maintenance">In Maintenance</option>
+                      <option value="Archived">Archived</option>
+                    </select>
+                  </div>
+                </div>
+              </AddModal>
+
+              <DeleteModal
+                isOpen={showVesselDeleteModal}
+                onClose={() => {
+                  if (!isDeletingVessel) {
+                    setShowVesselDeleteModal(false);
+                    setSelectedVessel(null);
+                  }
+                }}
+                onConfirm={handleDeleteVessel}
+                title="Delete Vessel"
+                itemName={selectedVessel?.name || 'Vessel'}
+                warningMessage="This action cannot be undone."
+                isLoading={isDeletingVessel}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
