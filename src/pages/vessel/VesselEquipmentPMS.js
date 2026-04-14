@@ -6,10 +6,24 @@ import {
   Bell,
   Calendar,
   Camera,
+  ChevronDown,
+  ClipboardCheck,
+  Cog,
   Eye,
+  Filter,
+  Layers,
+  LayoutGrid,
   MessageSquare,
+  Network,
+  Package,
+  PanelLeftOpen,
+  Plus,
+  RefreshCw,
   ScrollText,
   Search,
+  Ship,
+  Users,
+  Wrench,
   X,
   Zap
 } from 'lucide-react';
@@ -683,6 +697,21 @@ const VESSEL_TYPE_OPTIONS = [
   { value: 'FISHING VESSEL', label: 'Fishing Vessel' }
 ];
 
+const VESSEL_TYPE_VALUES = new Set(VESSEL_TYPE_OPTIONS.map((o) => o.value));
+const VESSEL_TYPE_STORAGE_KEY = 'crewdex-vepms-vessel-type';
+
+function readStoredVesselType() {
+  if (typeof window === 'undefined') return '';
+  try {
+    const raw = window.localStorage.getItem(VESSEL_TYPE_STORAGE_KEY);
+    if (raw === null) return '';
+    if (VESSEL_TYPE_VALUES.has(raw)) return raw;
+  } catch (_) {
+    /* ignore */
+  }
+  return '';
+}
+
 const FILTER_BUTTONS = [
   { id: 'all', label: 'All' },
   { id: '1', label: '1 General' },
@@ -694,6 +723,34 @@ const FILTER_BUTTONS = [
   { id: '7', label: '7 Systems' },
   { id: '8', label: '8 Common' }
 ];
+
+/** Default section: load one SFI chapter at a time to keep the tree lighter. */
+const DEFAULT_SFI_SECTION = '1';
+const SFI_SECTION_TABS = FILTER_BUTTONS.filter((b) => b.id !== 'all');
+const SFI_SECTION_IDS = new Set(SFI_SECTION_TABS.map((t) => t.id));
+const SFI_SECTION_STORAGE_KEY = 'crewdex-vepms-sfi-section';
+
+function readStoredSfiSection() {
+  if (typeof window === 'undefined') return DEFAULT_SFI_SECTION;
+  try {
+    const raw = window.localStorage.getItem(SFI_SECTION_STORAGE_KEY);
+    if (raw && SFI_SECTION_IDS.has(raw)) return raw;
+  } catch (_) {
+    /* ignore */
+  }
+  return DEFAULT_SFI_SECTION;
+}
+
+const SFI_SECTION_TAB_ICONS = {
+  '1': LayoutGrid,
+  '2': Ship,
+  '3': Package,
+  '4': Wrench,
+  '5': Users,
+  '6': Cog,
+  '7': Network,
+  '8': Layers
+};
 
 const WO_FLOW_STEPS = [
   { n: 1, label: 'SFI select' },
@@ -752,8 +809,10 @@ export default function VesselEquipmentPMS() {
       : '';
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [secFilter, setSecFilter] = useState('all');
-  const [vtFilter, setVtFilter] = useState('');
+  const [secFilter, setSecFilter] = useState(readStoredSfiSection);
+  const [vtFilter, setVtFilter] = useState(readStoredVesselType);
+  const [vtMenuOpen, setVtMenuOpen] = useState(false);
+  const vtMenuRef = useRef(null);
   const [curCode, setCurCode] = useState(null);
   const [eqData, setEqData] = useState(buildInitialEqData);
   const [pmsStateLoaded, setPmsStateLoaded] = useState(false);
@@ -1069,6 +1128,30 @@ export default function VesselEquipmentPMS() {
 
   const resetExpanded = useCallback(() => setExpandedOverride(null), []);
 
+  // Global SFI search: if user types any SFI code/name, jump to the matching chapter tab (1–8)
+  // and select the best match so it becomes visible immediately.
+  useEffect(() => {
+    if (!LEFT_SEARCH_AND_SECTION_FILTER_ENABLED) return;
+    const qRaw = String(effectiveSearchQuery || '').trim();
+    if (!qRaw) return;
+    const q = qRaw.toLowerCase();
+
+    // Search across *all* items (ignore current section filter).
+    const all = items;
+    if (!Array.isArray(all) || !all.length) return;
+
+    const exactCode = all.find((i) => String(i.c).toLowerCase() === q);
+    const startsWithCode = exactCode || all.find((i) => String(i.c).toLowerCase().startsWith(q));
+    const nameMatch =
+      startsWithCode || all.find((i) => String(i.n || '').toLowerCase().includes(q));
+    const hit = nameMatch;
+    if (!hit?.c) return;
+
+    const chap = String(hit.c)[0];
+    if (chap && SFI_SECTION_IDS.has(chap) && secFilter !== chap) setSecFilter(chap);
+    if (curCode !== hit.c) setCurCode(hit.c);
+  }, [LEFT_SEARCH_AND_SECTION_FILTER_ENABLED, effectiveSearchQuery, items, secFilter, curCode]);
+
   useEffect(() => {
     resetExpanded();
   }, [effectiveSecFilter, vtFilter, effectiveSearchQuery, resetExpanded]);
@@ -1076,9 +1159,56 @@ export default function VesselEquipmentPMS() {
   useEffect(() => {
     if (!LEFT_SEARCH_AND_SECTION_FILTER_ENABLED) {
       if (searchQuery) setSearchQuery('');
-      if (secFilter !== 'all') setSecFilter('all');
+      if (secFilter !== DEFAULT_SFI_SECTION) setSecFilter(DEFAULT_SFI_SECTION);
     }
   }, [searchQuery, secFilter]);
+
+  useEffect(() => {
+    if (!LEFT_SEARCH_AND_SECTION_FILTER_ENABLED) return;
+    if (!curCode) return;
+    const sec = String(effectiveSecFilter || '');
+    if (sec && sec !== 'all' && !String(curCode).startsWith(sec)) setCurCode(null);
+  }, [effectiveSecFilter, curCode]);
+
+  useEffect(() => {
+    if (!LEFT_SEARCH_AND_SECTION_FILTER_ENABLED) return;
+    if (!secFilter || !SFI_SECTION_IDS.has(secFilter)) return;
+    try {
+      window.localStorage.setItem(SFI_SECTION_STORAGE_KEY, secFilter);
+    } catch (_) {
+      /* ignore */
+    }
+  }, [secFilter]);
+
+  useEffect(() => {
+    if (!VESSEL_TYPE_VALUES.has(vtFilter)) return;
+    try {
+      window.localStorage.setItem(VESSEL_TYPE_STORAGE_KEY, vtFilter);
+    } catch (_) {
+      /* ignore */
+    }
+  }, [vtFilter]);
+
+  useEffect(() => {
+    if (!vtMenuOpen) return;
+    const onDoc = (e) => {
+      if (vtMenuRef.current && !vtMenuRef.current.contains(e.target)) setVtMenuOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setVtMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [vtMenuOpen]);
+
+  const vtFilterLabel = useMemo(
+    () => VESSEL_TYPE_OPTIONS.find((o) => o.value === vtFilter)?.label ?? VESSEL_TYPE_OPTIONS[0]?.label ?? '',
+    [vtFilter]
+  );
 
   const toggleExpanded = useCallback(
     (code) => {
@@ -2113,14 +2243,15 @@ export default function VesselEquipmentPMS() {
         >
           <button
             type="button"
-            className="tb-btn"
+            className="tb-btn tb-btn--run"
             onClick={() => {
               if (topbarActionsLocked) return;
               runAutoCheck();
             }}
             title="Run automation check now"
           >
-            ⚡ Run Check
+            <Zap size={15} strokeWidth={2.35} className="tb-btn-icon tb-btn-icon--zap" aria-hidden />
+            <span>Run Check</span>
           </button>
           <button
             type="button"
@@ -2131,7 +2262,8 @@ export default function VesselEquipmentPMS() {
             }}
             title="Open pending master reviews"
           >
-            Pending Master Review
+            <ClipboardCheck size={15} strokeWidth={2.2} className="tb-btn-icon" aria-hidden />
+            <span>Pending Master Review</span>
           </button>
           <button
             type="button"
@@ -2143,7 +2275,7 @@ export default function VesselEquipmentPMS() {
             title="View automation log"
           >
             <ScrollText size={15} strokeWidth={2.25} className="tb-btn-icon" aria-hidden />
-            Log
+            <span>Log</span>
           </button>
           <div className="notif-wrap">
             <button
@@ -2156,7 +2288,7 @@ export default function VesselEquipmentPMS() {
               title="Smart Alerts"
               aria-label="Smart Alerts"
             >
-              🔔
+              <Bell size={17} strokeWidth={2.2} className="notif-btn-svg" aria-hidden />
             </button>
           </div>
           <button
@@ -2167,8 +2299,10 @@ export default function VesselEquipmentPMS() {
               resetExpanded();
               toast.success('Tree refreshed');
             }}
+            title="Refresh equipment tree"
           >
-            ⟳ Refresh
+            <RefreshCw size={14} strokeWidth={2.35} className="tb-btn-icon" aria-hidden />
+            <span>Refresh</span>
           </button>
           <button
             type="button"
@@ -2178,7 +2312,8 @@ export default function VesselEquipmentPMS() {
               openAddModal(null);
             }}
           >
-            + Add Equipment
+            <Plus size={16} strokeWidth={2.5} className="tb-btn-icon" aria-hidden />
+            <span>Add Equipment</span>
           </button>
         </div>
       </div>
@@ -2446,7 +2581,15 @@ export default function VesselEquipmentPMS() {
         <div className="left">
           <div className="left-scroll">
             <div className="panel-hdr">
-              <div className="panel-title">VESSEL SYSTEMS</div>
+              <div className="panel-title-row">
+                <div className="panel-title">VESSEL SYSTEMS</div>
+                {vtFilter ? (
+                  <span className="panel-vt-badge" title="Vessel-type add-ons are merged into the tree on every SFI tab.">
+                    <Filter size={11} strokeWidth={2.5} aria-hidden />
+                    {vtFilterLabel}
+                  </span>
+                ) : null}
+              </div>
               <div className={`search-wrap${leftSearchFilterLocked ? ' vepms-interaction-locked' : ''}`} {...leftSearchFilterLockShell}>
                 <span className="si">⊛</span>
                 <input
@@ -2460,35 +2603,50 @@ export default function VesselEquipmentPMS() {
                 />
               </div>
             </div>
-            <div className={`filter-block${leftSearchFilterLocked ? ' vepms-interaction-locked' : ''}`} {...leftSearchFilterLockShell}>
-              <div className="filter-heading">Filter by SFI section</div>
-              <div className="filter-row">
-                {FILTER_BUTTONS.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    className={`filter-btn${b.id === 'all' ? ' filter-btn--all' : ''}${
-                      effectiveSecFilter === b.id ? ' active' : ''
-                    }`}
-                    onClick={() => {
-                      if (leftSearchFilterLocked) return;
-                      setSecFilter(b.id);
-                    }}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="vt-row">
+            <div className={`vt-row${vtMenuOpen ? ' vt-row--dd-open' : ''}`}>
               <div className="vt-lbl">Vessel Type</div>
-              <select className="vt-sel" value={vtFilter} onChange={(e) => setVtFilter(e.target.value)}>
-                {VESSEL_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value || 'all'} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <div className="vt-dd" ref={vtMenuRef}>
+                <button
+                  type="button"
+                  className={`vt-dd-trigger${vtMenuOpen ? ' open' : ''}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={vtMenuOpen}
+                  onClick={() => setVtMenuOpen((o) => !o)}
+                >
+                  <span className="vt-dd-trigger-text">{vtFilterLabel}</span>
+                  <ChevronDown className="vt-dd-chevron" size={17} strokeWidth={2.2} aria-hidden />
+                </button>
+                {vtMenuOpen ? (
+                  <ul className="vt-dd-menu" role="listbox">
+                    {VESSEL_TYPE_OPTIONS.map((o) => (
+                      <li key={o.value || 'all'} role="none">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={vtFilter === o.value}
+                          className={`vt-dd-item${vtFilter === o.value ? ' is-selected' : ''}`}
+                          onClick={() => {
+                            setVtFilter(o.value);
+                            setVtMenuOpen(false);
+                          }}
+                        >
+                          <span className="vt-dd-item-label">{o.label}</span>
+                          {vtFilter === o.value ? (
+                            <span className="vt-dd-item-check" aria-hidden>
+                              ✓
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+              {vtFilter ? (
+                <p className="vt-row-hint">
+                  Extra SFI rows for <strong>{vtFilterLabel}</strong> stay on while you switch section tabs (1–8) above.
+                </p>
+              ) : null}
             </div>
             <div
               className={`tree-scroll${treeAreaLocked ? ' vepms-interaction-locked' : ''}`}
@@ -2578,11 +2736,50 @@ export default function VesselEquipmentPMS() {
         </div>
 
         <div className="right">
+          <div
+            className={`sfi-section-tabs${leftSearchFilterLocked ? ' vepms-interaction-locked' : ''}`}
+            {...leftSearchFilterLockShell}
+          >
+            <div className="sfi-section-tabs-inner" role="tablist" aria-label="SFI section">
+              {SFI_SECTION_TABS.map((b) => {
+                const TabIcon = SFI_SECTION_TAB_ICONS[b.id];
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveSecFilter === b.id}
+                    className={`sfi-section-tab${effectiveSecFilter === b.id ? ' active' : ''}`}
+                    onClick={() => {
+                      if (leftSearchFilterLocked) return;
+                      setSecFilter(b.id);
+                    }}
+                  >
+                    {TabIcon ? (
+                      <TabIcon className="sfi-section-tab-icon" size={14} strokeWidth={2.2} aria-hidden />
+                    ) : null}
+                    <span className="sfi-section-tab-label">{b.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="right-body">
           {!curCode ? (
             <div className="empty-state">
-              <div className="ei">⊛</div>
-              <div className="et">SELECT EQUIPMENT</div>
-              <div className="es">PICK AN ITEM FROM THE TREE TO VIEW DETAILS</div>
+              <div className="empty-state-card">
+                <div className="empty-state-icon-ring" aria-hidden>
+                  <div className="empty-state-icon-inner">
+                    <PanelLeftOpen className="empty-state-icon" size={34} strokeWidth={1.85} />
+                  </div>
+                </div>
+                <p className="empty-state-kicker">Planned maintenance</p>
+                <h2 className="empty-state-title">Select equipment</h2>
+                <p className="empty-state-desc">
+                  Expand the vessel systems tree on the left, then click an SFI line to open service data, work orders,
+                  and responsibilities here.
+                </p>
+              </div>
             </div>
           ) : shorePortalOpen ? (
             <div className="pms-shore-portal">
@@ -3566,6 +3763,7 @@ export default function VesselEquipmentPMS() {
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
 
