@@ -1896,35 +1896,10 @@ const ClientManagementContent = () => {
                 {(() => {
                   const vessels = flattenClientVessels(client._id);
                   const staffList = clientStaff[client._id] || [];
-                  const countForCrewing = (sid) =>
-                    vessels.filter((v) => {
-                      if (normalizeIdForComparison(v.crewingStaff) === normalizeIdForComparison(sid)) return true;
-                      if (!v.crewingStaff && normalizeIdForComparison(v.createdBy) === normalizeIdForComparison(sid)) return true;
-                      return false;
-                    }).length;
-                  const countForTech = (sid) =>
-                    vessels.filter((v) => normalizeIdForComparison(v.technicalStaff) === normalizeIdForComparison(sid)).length;
-                  const countFromAssignedVessels = (staff) => {
-                    const rv = staff?.responsibilityVessel;
-                    if (Array.isArray(rv)) {
-                      const ids = rv
-                        .map((v) => normalizeIdForComparison(typeof v === 'object' ? v?._id : v))
-                        .filter(Boolean);
-                      return new Set(ids).size;
-                    }
-                    if (rv) return 1;
-                    return 0;
-                  };
                   const hrStaff = staffList.filter((s) => s.departmentCategory === 'HR_Crewing');
                   const techStaff = staffList.filter((s) => s.departmentCategory === 'Technical');
                   const financeStaff = staffList.filter((s) => s.departmentCategory === 'Finance');
                   const adminStaff = staffList.filter((s) => s.departmentCategory === 'Administration');
-                  const vesselLabelForStaff = (s) => {
-                    const c = s.departmentCategory || '';
-                    if (c === 'Technical') return `${Math.max(countForTech(s._id), countFromAssignedVessels(s))} vessels`;
-                    if (c === 'HR_Crewing') return `${Math.max(countForCrewing(s._id), countFromAssignedVessels(s))} vessels`;
-                    return '—';
-                  };
                   return (
                     <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
                       <div className="px-4 py-3 bg-[#f1efe8] border-b border-[#5f5e5a]/20 text-center">
@@ -1949,20 +1924,10 @@ const ClientManagementContent = () => {
                               Add
                             </button>
                           </div>
-                          <div className="flex flex-wrap gap-2 flex-1 content-start">
+                          <div className="flex-1">
                             {hrStaff.length === 0 ? (
                               <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : (
-                              hrStaff.map((s) => (
-                                <div
-                                  key={s._id}
-                                  className="rounded-lg border border-[#165fa5]/40 bg-[#e6f1fb] px-3 py-2 min-w-[100px]"
-                                >
-                                  <div className="text-xs font-medium text-[#0c447c]">{s.fullName}</div>
-                                  <div className="text-[11px] text-[#165fa5]">{vesselLabelForStaff(s)}</div>
-                                </div>
-                              ))
-                            )}
+                            ) : null}
                           </div>
                         </div>
                         <div className="rounded-xl border border-[#993c1d]/35 p-3 flex flex-col" style={{ background: '#faecE7' }}>
@@ -1983,20 +1948,10 @@ const ClientManagementContent = () => {
                               Add
                             </button>
                           </div>
-                          <div className="flex flex-wrap gap-2 flex-1 content-start">
+                          <div className="flex-1">
                             {techStaff.length === 0 ? (
                               <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : (
-                              techStaff.map((s) => (
-                                <div
-                                  key={s._id}
-                                  className="rounded-lg border border-[#854f0b]/40 bg-[#faeeda] px-3 py-2 min-w-[100px]"
-                                >
-                                  <div className="text-xs font-medium text-[#633806]">{s.fullName}</div>
-                                  <div className="text-[11px] text-[#854f0b]">{vesselLabelForStaff(s)}</div>
-                                </div>
-                              ))
-                            )}
+                            ) : null}
                           </div>
                         </div>
                         <div className="rounded-xl border border-amber-300/60 bg-amber-50/90 p-3 flex flex-col">
@@ -2017,20 +1972,10 @@ const ClientManagementContent = () => {
                               Add
                             </button>
                           </div>
-                          <div className="flex flex-wrap gap-2 flex-1 content-start">
+                          <div className="flex-1">
                             {financeStaff.length === 0 ? (
                               <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : (
-                              financeStaff.map((s) => (
-                                <div
-                                  key={s._id}
-                                  className="rounded-lg border border-amber-300/50 bg-white px-3 py-2 min-w-[100px]"
-                                >
-                                  <div className="text-xs font-medium text-amber-950">{s.fullName}</div>
-                                  <div className="text-[11px] text-amber-800/80">{vesselLabelForStaff(s)}</div>
-                                </div>
-                              ))
-                            )}
+                            ) : null}
                           </div>
                         </div>
                         <div className="rounded-xl border border-slate-300 bg-slate-50 p-3 flex flex-col">
@@ -2051,20 +1996,10 @@ const ClientManagementContent = () => {
                               Add
                             </button>
                           </div>
-                          <div className="flex flex-wrap gap-2 flex-1 content-start">
+                          <div className="flex-1">
                             {adminStaff.length === 0 ? (
                               <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : (
-                              adminStaff.map((s) => (
-                                <div
-                                  key={s._id}
-                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 min-w-[100px]"
-                                >
-                                  <div className="text-xs font-medium text-slate-800">{s.fullName}</div>
-                                  <div className="text-[11px] text-slate-500">{vesselLabelForStaff(s)}</div>
-                                </div>
-                              ))
-                            )}
+                            ) : null}
                           </div>
                         </div>
                       </div>

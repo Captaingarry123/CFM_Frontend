@@ -591,13 +591,8 @@ export default function AdminClientDetails() {
                           <Plus className="h-3 w-3" /> Add
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-2 flex-1 content-start">
-                        {grouped.HR_Crewing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.HR_Crewing.map((s) => (
-                          <div key={s._id} className="rounded-lg border border-[#165fa5]/40 bg-[#e6f1fb] px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
-                            <div className="text-xs font-medium text-[#0c447c]">{s.fullName}</div>
-                            <div className="text-[11px] text-[#165fa5]">{assignedVesselCount(s)} vessels</div>
-                          </div>
-                        ))}
+                      <div className="flex-1">
+                        {grouped.HR_Crewing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
                       </div>
                     </div>
                     <div
@@ -622,13 +617,8 @@ export default function AdminClientDetails() {
                           <Plus className="h-3 w-3" /> Add
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-2 flex-1 content-start">
-                        {grouped.Technical.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Technical.map((s) => (
-                          <div key={s._id} className="rounded-lg border border-[#854f0b]/40 bg-[#faeeda] px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
-                            <div className="text-xs font-medium text-[#633806]">{s.fullName}</div>
-                            <div className="text-[11px] text-[#854f0b]">{assignedVesselCount(s)} vessels</div>
-                          </div>
-                        ))}
+                      <div className="flex-1">
+                        {grouped.Technical.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
                       </div>
                     </div>
                     <div
@@ -652,13 +642,8 @@ export default function AdminClientDetails() {
                           <Plus className="h-3 w-3" /> Add
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-2 flex-1 content-start">
-                        {grouped.Finance.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Finance.map((s) => (
-                          <div key={s._id} className="rounded-lg border border-amber-300/50 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
-                            <div className="text-xs font-medium text-amber-950">{s.fullName}</div>
-                            <div className="text-[11px] text-amber-800/80">{assignedVesselCount(s)} vessels</div>
-                          </div>
-                        ))}
+                      <div className="flex-1">
+                        {grouped.Finance.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
                       </div>
                     </div>
                     <div
@@ -682,13 +667,8 @@ export default function AdminClientDetails() {
                           <Plus className="h-3 w-3" /> Add
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-2 flex-1 content-start">
-                        {grouped.Administration.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Administration.map((s) => (
-                          <div key={s._id} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
-                            <div className="text-xs font-medium text-slate-800">{s.fullName}</div>
-                            <div className="text-[11px] text-slate-500">{assignedVesselCount(s)} vessels</div>
-                          </div>
-                        ))}
+                      <div className="flex-1">
+                        {grouped.Administration.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
                       </div>
                     </div>
                     <div
@@ -712,13 +692,8 @@ export default function AdminClientDetails() {
                           <Plus className="h-3 w-3" /> Add
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-2 flex-1 content-start">
-                        {grouped.Purchasing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : grouped.Purchasing.map((s) => (
-                          <div key={s._id} className="rounded-lg border border-cyan-300/50 bg-white px-2.5 py-1.5 w-[calc(50%-0.25rem)] min-w-0">
-                            <div className="text-xs font-medium text-cyan-950">{s.fullName}</div>
-                            <div className="text-[11px] text-cyan-800/80">{assignedVesselCount(s)} vessels</div>
-                          </div>
-                        ))}
+                      <div className="flex-1">
+                        {grouped.Purchasing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
                       </div>
                     </div>
                   </div>
