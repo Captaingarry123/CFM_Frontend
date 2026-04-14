@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Calculator, Menu, User } from 'lucide-react';
 import RoiCalculatorModal from './RoiCalculatorModal';
 import '../components/PageLayout.css';
+import { useAuth } from '../contexts/AuthContext';
 
 /**
  * Common PageLayout component for all pages
@@ -27,9 +28,14 @@ const PageLayout = ({
   const { setSidebarOpen } = sidebarProps;
   const [isMobile, setIsMobile] = useState(false);
   const [roiCalculatorOpen, setRoiCalculatorOpen] = useState(false);
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminRoute = (location.pathname || '').startsWith('/admin');
+  const isClientOrOperationRoute = (location.pathname || '').startsWith('/client') || (location.pathname || '').startsWith('/operation');
+  const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
+  const shouldShowStaffVesselPicker = Boolean(user?.isStaff) && isClientOrOperationRoute && assignedVessels.length > 0;
+  const [selectedStaffVesselId, setSelectedStaffVesselId] = useState('');
 
   const getProfilePath = () => {
     const path = location.pathname || '';
@@ -61,6 +67,18 @@ const PageLayout = ({
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  useEffect(() => {
+    if (!shouldShowStaffVesselPicker) return;
+    const storageKey = 'staffActiveVesselId';
+    const savedId = localStorage.getItem(storageKey) || '';
+    const hasSaved = assignedVessels.some((v) => String(v?._id) === savedId);
+    const defaultId = hasSaved ? savedId : String(assignedVessels[0]?._id || '');
+    setSelectedStaffVesselId(defaultId);
+    if (defaultId) {
+      localStorage.setItem(storageKey, defaultId);
+    }
+  }, [shouldShowStaffVesselPicker, assignedVessels]);
 
   return (
     <div className={`flex h-screen bg-gray-50 overflow-hidden ${className}`}>
@@ -162,6 +180,37 @@ const PageLayout = ({
             minWidth: 0
           }}
         >
+          {shouldShowStaffVesselPicker && (
+            <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+              {assignedVessels.length === 1 ? (
+                <p className="text-sm font-semibold text-blue-900">
+                  Assigned Vessel: {assignedVessels[0]?.name || 'Vessel'}
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <label htmlFor="staff-vessel-selector" className="text-sm font-semibold text-blue-900">
+                    Select Vessel
+                  </label>
+                  <select
+                    id="staff-vessel-selector"
+                    value={selectedStaffVesselId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedStaffVesselId(nextId);
+                      localStorage.setItem('staffActiveVesselId', nextId);
+                    }}
+                    className="min-w-[240px] rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {assignedVessels.map((v) => (
+                      <option key={String(v?._id)} value={String(v?._id)}>
+                        {v?.name || 'Unnamed Vessel'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
           {children}
         </div>
       </div>

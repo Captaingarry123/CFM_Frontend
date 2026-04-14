@@ -72,6 +72,20 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const hasAssignmentView = user?.permissions?.assignmentView !== undefined ? user.permissions.assignmentView : true;
   const hasMaintenanceDashboardView = user?.permissions?.maintenanceDashboardView !== undefined ? user.permissions.maintenanceDashboardView : true;
   const hasDownloadReports = user?.permissions?.downloadReports !== undefined ? user.permissions.downloadReports : true;
+  const persistedStaffMode = typeof window !== 'undefined' && localStorage.getItem('staffPortalMode') === '1';
+  const isStaffPortal = Boolean(user?.isStaff) || persistedStaffMode;
+  const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
+  const activeStaffVesselId = typeof window !== 'undefined' ? (localStorage.getItem('staffActiveVesselId') || '') : '';
+  const activeStaffVessel = assignedVessels.find((v) => String(v?._id || '') === String(activeStaffVesselId || ''));
+  const primaryAssignedVessel = activeStaffVessel || assignedVessels[0] || null;
+  const persistedStaffVesselName = typeof window !== 'undefined' ? (localStorage.getItem('staffPrimaryVesselName') || '') : '';
+  const effectiveAssignedVesselName = primaryAssignedVessel?.name || persistedStaffVesselName || '';
+  const sidebarTitle = isStaffPortal
+    ? (effectiveAssignedVesselName || 'Assigned Vessel')
+    : 'Client Portal';
+  const sidebarSubtitle = isStaffPortal
+    ? 'Assigned Vessel Access'
+    : 'CFM Services';
   const displayName = user?.staffName || user?.fullName || user?.companyName || 'Client';
   const displayRole = user?.loginPortal
     ? `${getPortalLabel(user.loginPortal)} Login`
@@ -86,7 +100,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     return !user.isStaff;
   };
 
-  const menuItems = [
+  const clientMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
     ...(hasStaffMonitorAccess() ? [{
       id: 'staff-monitor',
@@ -145,6 +159,54 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     ] : [])
   ];
 
+  const staffVesselMenuItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+    { id: 'vessel-outbound-data', label: 'Outbound Data', icon: Ship, path: '/client/vessel-outbound-data' },
+    { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/client/vessel-locations' },
+    {
+      id: 'inbound',
+      label: 'Inbound Crew',
+      icon: Users,
+      path: '/client/my-fleet',
+      submenu: [
+        { id: 'fleet-overview', label: 'Vessel Crew List', path: '/client/my-fleet' },
+        { id: 'crew-planner', label: 'Crew Visual Planner', path: '/client/my-fleet/planner' },
+        { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' }
+      ]
+    },
+    { id: 'browse-crew', label: 'Browse Crew', icon: Search, path: '/client/portal' },
+    { id: 'my-requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
+    { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
+    { id: '_divider_maintenance', type: 'divider' },
+    {
+      id: 'maintenance-moms',
+      label: 'MOMS',
+      icon: ShieldCheck,
+      path: '/client/maintenance/engine-logs',
+      submenu: [
+        { id: 'moms-engine-logs', label: 'Engine & Deck Logs', path: '/client/maintenance/engine-logs' },
+        { id: 'moms-incidents', label: 'Incident Reports', path: '/client/maintenance/incidents' },
+        { id: 'moms-work-orders', label: 'Work Orders', path: '/client/maintenance/work-orders' }
+      ]
+    },
+    {
+      id: 'maintenance-pms',
+      label: 'PMS',
+      icon: LayoutDashboard,
+      path: '/client/maintenance/equipment',
+      submenu: [
+        { id: 'pms-equipment', label: 'Equipment Tree', path: '/client/maintenance/equipment' },
+        { id: 'pms-scheduler', label: 'Maintenance Scheduler', path: '/client/maintenance/scheduler' },
+        { id: 'pms-spares', label: 'Spare Parts', path: '/client/maintenance/inventory' },
+        { id: 'pms-compliance', label: 'Compliance Tracker', path: '/client/maintenance/compliance' }
+      ]
+    },
+    { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount },
+    { id: 'profile', label: 'My Profile', icon: User, path: '/client/profile' }
+  ];
+
+  const menuItems = isStaffPortal ? staffVesselMenuItems : clientMenuItems;
+
   const isActive = (path, itemId) => {
     // Exact match for most paths
     if (location.pathname === path) return true;
@@ -165,6 +227,23 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
     if (itemId === 'maintenance') {
       return location.pathname.startsWith('/client/maintenance');
+    }
+
+    if (itemId === 'maintenance-moms') {
+      return (
+        location.pathname.startsWith('/client/maintenance/engine-logs') ||
+        location.pathname.startsWith('/client/maintenance/incidents') ||
+        location.pathname.startsWith('/client/maintenance/work-orders')
+      );
+    }
+
+    if (itemId === 'maintenance-pms') {
+      return (
+        location.pathname.startsWith('/client/maintenance/equipment') ||
+        location.pathname.startsWith('/client/maintenance/scheduler') ||
+        location.pathname.startsWith('/client/maintenance/inventory') ||
+        location.pathname.startsWith('/client/maintenance/compliance')
+      );
     }
 
     if (itemId === 'payroll') {
@@ -247,8 +326,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   className="h-8 w-auto"
                 />
                 <div className="ml-3">
-                  <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Client Portal</h2>
-                  <p className="text-xs" style={{ color: '#64748b' }}>CFM Services</p>
+                  <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>{sidebarTitle}</h2>
+                  <p className="text-xs" style={{ color: '#64748b' }}>{sidebarSubtitle}</p>
                 </div>
               </div>
             )}

@@ -16,6 +16,23 @@ export const AuthProvider = ({ children }) => {
   const [userType, setUserType] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const persistStaffPortalState = (userData) => {
+    const isStaff = Boolean(userData?.isStaff);
+    if (isStaff) {
+      localStorage.setItem('staffPortalMode', '1');
+      const fallbackVesselName = Array.isArray(userData?.assignedVessels) && userData.assignedVessels[0]?.name
+        ? String(userData.assignedVessels[0].name)
+        : '';
+      if (fallbackVesselName) {
+        localStorage.setItem('staffPrimaryVesselName', fallbackVesselName);
+      }
+    } else {
+      localStorage.removeItem('staffPortalMode');
+      localStorage.removeItem('staffPrimaryVesselName');
+      localStorage.removeItem('staffActiveVesselId');
+    }
+  };
+
   useEffect(() => {
     checkAuthStatus();
     
@@ -109,6 +126,7 @@ export const AuthProvider = ({ children }) => {
         console.log('[AUTH CONTEXT] User vessel:', response.data.user.vessel);
         setUser(response.data.user);
         setUserType(response.data.userType);
+        persistStaffPortalState(response.data.user);
       } else {
         throw new Error('Invalid response format');
       }
@@ -139,6 +157,7 @@ export const AuthProvider = ({ children }) => {
               console.log('Token refresh successful, setting user:', retryResponse.data.user);
               setUser(retryResponse.data.user);
               setUserType(retryResponse.data.userType);
+              persistStaffPortalState(retryResponse.data.user);
               setLoading(false);
               return;
             }
@@ -178,6 +197,7 @@ export const AuthProvider = ({ children }) => {
       
       setUser(userData);
       setUserType(type);
+      persistStaffPortalState(userData);
       
       return { success: true };
     } catch (error) {
@@ -199,6 +219,7 @@ export const AuthProvider = ({ children }) => {
       
       setUser(userData);
       setUserType(type);
+      persistStaffPortalState(userData);
       
       return { success: true };
     } catch (error) {
@@ -210,6 +231,9 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('staffActiveVesselId');
+    localStorage.removeItem('staffPortalMode');
+    localStorage.removeItem('staffPrimaryVesselName');
     delete api.defaults.headers.common['Authorization'];
     setUser(null);
     setUserType(null);

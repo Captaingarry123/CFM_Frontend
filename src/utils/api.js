@@ -51,6 +51,14 @@ api.interceptors.request.use(
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
+        const staffActiveVesselId = localStorage.getItem('staffActiveVesselId');
+        const reqUrl = String(config.url || '');
+        const isAuthRequest = reqUrl.includes('/auth/');
+        if (!isAuthRequest && staffActiveVesselId) {
+            config.headers['x-staff-vessel-id'] = staffActiveVesselId;
+        } else if (config.headers['x-staff-vessel-id']) {
+            delete config.headers['x-staff-vessel-id'];
+        }
 
         // Don't set Content-Type for FormData, let the browser set it with boundary
         if (config.data instanceof FormData) {
