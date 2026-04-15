@@ -35,49 +35,15 @@ export default function CrewdexLogin() {
     }, [searchParams, setSearchParams, shouldOpenClientPortal]);
 
     return (
-        <main className="font-display bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 antialiased min-h-[calc(100vh-5rem)]">
-            <section className="pt-16 pb-12 px-4 sm:px-5 lg:px-6">
+        <main
+            className="relative font-display text-slate-800 dark:text-slate-200 antialiased min-h-[calc(100vh-5rem)] bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url("/images/login-portal-bg.png")' }}
+        >
+            <div className="absolute inset-0 bg-white/25 dark:bg-slate-950/35" aria-hidden="true" />
+            <section className="relative z-10 pt-16 pb-12 px-4 sm:px-5 lg:px-6">
                 <div className="max-w-6xl mx-auto">
-                    <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-                        <div className="rounded-2xl border border-primary/10 dark:border-white/10 bg-white/80 dark:bg-slate-900/35 shadow-lg shadow-primary/5 p-6 sm:p-8">
-                            <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.22em] mb-3">
-                                Crewdex Login
-                            </p>
-                            <h1 className="text-3xl sm:text-[2.1rem] font-black text-slate-900 dark:text-white tracking-tight mb-3">
-                                Sign in to Crewdex
-                            </h1>
-                            <p className="text-slate-600 dark:text-slate-400 text-[15px] leading-relaxed mb-6">
-                                Choose the correct portal for your role and continue with secure authentication.
-                            </p>
-                            <div className="space-y-3">
-                                <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/30 px-4 py-3">
-                                    <span className="material-symbols-outlined text-primary/80 mt-0.5">
-                                        verified_user
-                                    </span>
-                                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-snug">
-                                        Role-based secure access for client teams and vessel users.
-                                    </p>
-                                </div>
-                                <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/30 px-4 py-3">
-                                    <span className="material-symbols-outlined text-primary/80 mt-0.5">
-                                        schedule
-                                    </span>
-                                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-snug">
-                                        Quick onboarding to operations, staffing, and technical workflows.
-                                    </p>
-                                </div>
-                                <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/30 px-4 py-3">
-                                    <span className="material-symbols-outlined text-primary/80 mt-0.5">
-                                        support_agent
-                                    </span>
-                                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-snug">
-                                        Need help? Contact your Crewdex administrator for portal access.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
+                    <div className="flex justify-center">
+                        <div className="w-full max-w-2xl">
                             <div className="text-center mb-7">
                                 <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.18em] mb-2">
                                     Crewdex Login
