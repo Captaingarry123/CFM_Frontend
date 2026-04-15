@@ -14,6 +14,19 @@ export default function StaffOnboardingFields({
   flattenClientVessels,
 }) {
   const vessels = selectedStaffClient ? flattenClientVessels(selectedStaffClient._id) : [];
+  // IMPORTANT:
+  // "Lifetime access" must be an explicit choice, not inferred from an empty Validity-To.
+  // Otherwise selecting "Active" but leaving Validity-To empty would incorrectly behave as lifetime.
+  const inferPreset = () => {
+    if (staffForm.accountStatusKind === 'inactive_pending') return 'inactive_pending';
+    if (staffForm.accountAccessPreset === 'lifetime') return 'lifetime';
+    if (staffForm.accountAccessPreset === 'active') return 'active';
+    // Backward compatibility for existing staff records: if Validity-To is empty, treat as lifetime.
+    return staffForm.loginValidityTo ? 'active' : 'lifetime';
+  };
+
+  const accessPreset = inferPreset();
+  const lifetimeAccess = accessPreset === 'lifetime';
   const departmentLabel =
     staffForm.departmentCategory === 'HR_Crewing'
       ? 'HR / Crewing'
@@ -204,18 +217,41 @@ export default function StaffOnboardingFields({
 
           <div className="md:col-span-2">
             <span className="block text-sm font-semibold text-gray-700 mb-2">Account Status</span>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap items-center gap-5">
               {[
                 { value: 'active', label: 'Active' },
                 { value: 'inactive_pending', label: 'Inactive (pending approval)' },
-                { value: 'training_demo', label: 'Training / Demo Access' },
+                { value: 'lifetime', label: 'Lifetime access' },
               ].map((opt) => (
                 <label key={opt.value} className="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700">
                   <input
                     type="radio"
-                    name="staffAccountStatus"
-                    checked={staffForm.accountStatusKind === opt.value}
-                    onChange={() => setStaffForm((prev) => ({ ...prev, accountStatusKind: opt.value }))}
+                    name="staffAccountStatusPreset"
+                    checked={accessPreset === opt.value}
+                    onChange={() => {
+                      if (opt.value === 'lifetime') {
+                        setStaffForm((prev) => ({
+                          ...prev,
+                          accountStatusKind: 'active',
+                          accountAccessPreset: 'lifetime',
+                          loginValidityTo: ''
+                        }));
+                        return;
+                      }
+                      if (opt.value === 'active') {
+                        setStaffForm((prev) => ({
+                          ...prev,
+                          accountStatusKind: 'active',
+                          accountAccessPreset: 'active'
+                        }));
+                        return;
+                      }
+                      setStaffForm((prev) => ({
+                        ...prev,
+                        accountStatusKind: opt.value,
+                        accountAccessPreset: undefined
+                      }));
+                    }}
                     className="h-4 w-4 text-primary-600 border-gray-300"
                   />
                   {opt.label}
@@ -234,13 +270,19 @@ export default function StaffOnboardingFields({
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Login Validity To (if temporary)</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Login Validity To</label>
             <input
               type="date"
               value={staffForm.loginValidityTo}
               onChange={(e) => setStaffForm((prev) => ({ ...prev, loginValidityTo: e.target.value }))}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700"
+              disabled={lifetimeAccess}
+              className={`w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white text-gray-700 ${
+                lifetimeAccess ? 'opacity-60 cursor-not-allowed bg-gray-50' : ''
+              }`}
             />
+            <p className="mt-1 text-xs text-gray-500">
+              If set, staff can login until end of that day. If Lifetime access is enabled, there is no expiry.
+            </p>
           </div>
 
           <div className="md:col-span-2">

@@ -91,6 +91,8 @@ export default function AdminClientDetails() {
   const [fleets, setFleets] = useState([]);
   const [clientVessels, setClientVessels] = useState([]);
   const [showStaffModal, setShowStaffModal] = useState(false);
+  const [showStaffEditModal, setShowStaffEditModal] = useState(false);
+  const [showStaffDeleteModal, setShowStaffDeleteModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showVesselViewModal, setShowVesselViewModal] = useState(false);
   const [showVesselCreateModal, setShowVesselCreateModal] = useState(false);
@@ -99,6 +101,8 @@ export default function AdminClientDetails() {
   const [activeDepartment, setActiveDepartment] = useState('');
   const [selectedStaffForView, setSelectedStaffForView] = useState(null);
   const [showStaffViewModal, setShowStaffViewModal] = useState(false);
+  const [selectedStaffForEdit, setSelectedStaffForEdit] = useState(null);
+  const [selectedStaffForDelete, setSelectedStaffForDelete] = useState(null);
   const [selectedVessel, setSelectedVessel] = useState(null);
   const [isDeletingVessel, setIsDeletingVessel] = useState(false);
   const [vesselEditForm, setVesselEditForm] = useState({ ...defaultVesselFormState });
@@ -124,6 +128,7 @@ export default function AdminClientDetails() {
     loginValidityTo: '',
     mustChangePassword: false
   });
+  const [staffEditForm, setStaffEditForm] = useState({ ...staffForm, password: '' });
 
   useEffect(() => {
     let mounted = true;
@@ -397,6 +402,7 @@ export default function AdminClientDetails() {
       temporaryPasswordSetBy: '',
       passwordCommunicatedVia: '',
       accountStatusKind: 'active',
+      accountAccessPreset: 'active',
       loginValidityFrom: '',
       loginValidityTo: '',
       mustChangePassword: false
@@ -409,6 +415,10 @@ export default function AdminClientDetails() {
     if (!client?._id) return;
     if (!staffForm.departmentCategory) {
       toast.error('Please select a department portal.');
+      return;
+    }
+    if ((staffForm.accountAccessPreset || 'active') === 'active' && !staffForm.loginValidityTo) {
+      toast.error('For Active access, please set "Login Validity To". For no expiry, select "Lifetime access".');
       return;
     }
     if (!isPasswordCompliant(staffForm.password)) {
@@ -447,6 +457,106 @@ export default function AdminClientDetails() {
     } catch (err) {
       const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to create staff';
       toast.error(msg);
+    }
+  };
+
+  const openEditStaff = (s) => {
+    if (!s?._id) return;
+    const rv = Array.isArray(s.responsibilityVessel)
+      ? s.responsibilityVessel.map((v) => (typeof v === 'object' ? String(v?._id || '') : String(v || ''))).filter(Boolean)
+      : [];
+    setSelectedStaffForEdit(s);
+    setStaffEditForm({
+      fullName: s.fullName || '',
+      email: s.email || '',
+      password: '',
+      phone: s.phone || '',
+      designation: s.designation || '',
+      department: s.department || '',
+      departmentCategory: s.departmentCategory || activeDepartment || '',
+      responsibilityVessel: rv,
+      employeeId: s.employeeId || '',
+      directSupervisor: s.directSupervisor || '',
+      supervisorEmail: s.supervisorEmail || '',
+      dateOfRequest: s.dateOfRequest ? String(s.dateOfRequest).slice(0, 10) : '',
+      expectedGoLiveDate: s.expectedGoLiveDate ? String(s.expectedGoLiveDate).slice(0, 10) : '',
+      temporaryPasswordSetBy: s.temporaryPasswordSetBy || '',
+      passwordCommunicatedVia: s.passwordCommunicatedVia || '',
+      accountStatusKind: s.accountStatusKind || (s.isActive ? 'active' : 'inactive_pending'),
+      accountAccessPreset: s.loginValidityTo ? 'active' : 'lifetime',
+      loginValidityFrom: s.loginValidityFrom ? String(s.loginValidityFrom).slice(0, 10) : '',
+      loginValidityTo: s.loginValidityTo ? String(s.loginValidityTo).slice(0, 10) : '',
+      mustChangePassword: !!s.mustChangePassword
+    });
+    setShowPassword(false);
+    setShowStaffEditModal(true);
+  };
+
+  const handleUpdateStaff = async () => {
+    if (!client?._id || !selectedStaffForEdit?._id) return;
+    if ((staffEditForm.accountAccessPreset || 'active') === 'active' && !staffEditForm.loginValidityTo) {
+      toast.error('For Active access, please set "Login Validity To". For no expiry, select "Lifetime access".');
+      return;
+    }
+    const payload = {
+      fullName: staffEditForm.fullName.trim(),
+      email: staffEditForm.email.trim(),
+      phone: staffEditForm.phone.trim(),
+      designation: staffEditForm.designation.trim(),
+      department: (staffEditForm.department || '').trim(),
+      departmentCategory: staffEditForm.departmentCategory || '',
+      responsibilityVessel: Array.isArray(staffEditForm.responsibilityVessel) ? staffEditForm.responsibilityVessel : [],
+      employeeId: (staffEditForm.employeeId || '').trim(),
+      directSupervisor: (staffEditForm.directSupervisor || '').trim(),
+      supervisorEmail: (staffEditForm.supervisorEmail || '').trim(),
+      temporaryPasswordSetBy: (staffEditForm.temporaryPasswordSetBy || '').trim(),
+      passwordCommunicatedVia: (staffEditForm.passwordCommunicatedVia || '').trim(),
+      accountStatusKind: staffEditForm.accountStatusKind || 'active',
+      loginType: 'standard',
+      mustChangePassword: !!staffEditForm.mustChangePassword
+    };
+    if (staffEditForm.password && staffEditForm.password.trim()) {
+      if (!isPasswordCompliant(staffEditForm.password)) {
+        toast.error(PASSWORD_POLICY_DESCRIPTION);
+        return;
+      }
+      payload.password = staffEditForm.password;
+    }
+    if (staffEditForm.dateOfRequest) payload.dateOfRequest = staffEditForm.dateOfRequest;
+    if (staffEditForm.expectedGoLiveDate) payload.expectedGoLiveDate = staffEditForm.expectedGoLiveDate;
+    if (staffEditForm.loginValidityFrom) payload.loginValidityFrom = staffEditForm.loginValidityFrom;
+    if (staffEditForm.loginValidityTo) payload.loginValidityTo = staffEditForm.loginValidityTo;
+
+    try {
+      await api.put(`/admin/clients/${client._id}/staff/${selectedStaffForEdit._id}`, payload);
+      const staffRes = await api.get(`/admin/clients/${client._id}/staff`);
+      setStaff(staffRes.data?.staff || []);
+      toast.success('Staff updated successfully');
+      setShowStaffEditModal(false);
+      setSelectedStaffForEdit(null);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to update staff';
+      toast.error(msg);
+    }
+  };
+
+  const openDeleteStaff = (s) => {
+    if (!s?._id) return;
+    setSelectedStaffForDelete(s);
+    setShowStaffDeleteModal(true);
+  };
+
+  const handleDeleteStaff = async () => {
+    if (!client?._id || !selectedStaffForDelete?._id) return;
+    try {
+      await api.delete(`/admin/clients/${client._id}/staff/${selectedStaffForDelete._id}`);
+      const staffRes = await api.get(`/admin/clients/${client._id}/staff`);
+      setStaff(staffRes.data?.staff || []);
+      toast.success('Staff deleted successfully');
+      setShowStaffDeleteModal(false);
+      setSelectedStaffForDelete(null);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete staff');
     }
   };
 
@@ -569,7 +679,7 @@ export default function AdminClientDetails() {
                   <div className="px-4 py-3 bg-[#f1efe8] border-b border-[#5f5e5a]/20 text-center">
                     <div className="text-sm font-medium text-[#444441]">{client.companyName || 'Main client'}</div>
                   </div>
-                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
                     <div
                       role="button"
                       tabIndex={0}
@@ -592,7 +702,7 @@ export default function AdminClientDetails() {
                         </button>
                       </div>
                       <div className="flex-1">
-                        {grouped.HR_Crewing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
+                        {null}
                       </div>
                     </div>
                     <div
@@ -618,7 +728,7 @@ export default function AdminClientDetails() {
                         </button>
                       </div>
                       <div className="flex-1">
-                        {grouped.Technical.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
+                        {null}
                       </div>
                     </div>
                     <div
@@ -643,7 +753,7 @@ export default function AdminClientDetails() {
                         </button>
                       </div>
                       <div className="flex-1">
-                        {grouped.Finance.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
+                        {null}
                       </div>
                     </div>
                     <div
@@ -668,7 +778,7 @@ export default function AdminClientDetails() {
                         </button>
                       </div>
                       <div className="flex-1">
-                        {grouped.Administration.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
+                        {null}
                       </div>
                     </div>
                     <div
@@ -693,7 +803,32 @@ export default function AdminClientDetails() {
                         </button>
                       </div>
                       <div className="flex-1">
-                        {grouped.Purchasing.length === 0 ? <span className="text-xs text-slate-500">No staff in this department yet.</span> : null}
+                        {null}
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveDepartment('Warehouse')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveDepartment('Warehouse');
+                        }
+                      }}
+                      className={`rounded-xl border border-sky-300/70 bg-sky-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Warehouse' ? 'ring-2 ring-sky-400/60' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-sky-950">Warehouse</div>
+                          <div className="text-xs text-sky-800/90">Inventory, stores and warehouse operations</div>
+                        </div>
+                        <button type="button" onClick={() => openAddStaff('Warehouse')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-sky-950 text-[11px] font-semibold border border-sky-200">
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                      <div className="flex-1">
+                        {null}
                       </div>
                     </div>
                   </div>
@@ -708,9 +843,7 @@ export default function AdminClientDetails() {
                       {(grouped[activeDepartment] || []).length} members
                     </span>
                   </div>
-                  {(grouped[activeDepartment] || []).length === 0 ? (
-                    <p className="text-sm text-slate-500">No staff in this department yet.</p>
-                  ) : (
+                  {(grouped[activeDepartment] || []).length === 0 ? null : (
                     <div className="overflow-auto rounded-xl border border-slate-200">
                       <table className="w-full text-sm">
                         <thead className="bg-slate-100 text-slate-700">
@@ -734,16 +867,32 @@ export default function AdminClientDetails() {
                                 <td className="px-3 py-2 text-slate-700">{names.length > 0 ? names.join(', ') : '—'}</td>
                                 <td className="px-3 py-2 text-slate-700">{assignedVesselCount(s)}</td>
                                 <td className="px-3 py-2 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedStaffForView(s);
-                                      setShowStaffViewModal(true);
-                                    }}
-                                    className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
-                                  >
-                                    View
-                                  </button>
+                                  <div className="flex items-center justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedStaffForView(s);
+                                        setShowStaffViewModal(true);
+                                      }}
+                                      className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                    >
+                                      View
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditStaff(s)}
+                                      className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openDeleteStaff(s)}
+                                      className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -780,6 +929,47 @@ export default function AdminClientDetails() {
                   />
                 </form>
               </AddModal>
+
+              <EditModal
+                isOpen={showStaffEditModal}
+                onClose={() => {
+                  setShowStaffEditModal(false);
+                  setSelectedStaffForEdit(null);
+                }}
+                onSave={handleUpdateStaff}
+                title="Edit Staff Member"
+                size="xl"
+                saveButtonText="Update Staff"
+              >
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-gray-700">
+                    <span className="font-semibold text-gray-900">Client:</span> {client?.companyName}
+                  </p>
+                </div>
+                <form onSubmit={(e) => { e.preventDefault(); handleUpdateStaff(); }} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                  <StaffOnboardingFields
+                    staffForm={staffEditForm}
+                    setStaffForm={setStaffEditForm}
+                    showPassword={showPassword}
+                    setShowPassword={setShowPassword}
+                    passwordRequired={false}
+                    selectedStaffClient={client || { _id: clientId }}
+                    flattenClientVessels={flattenClientVessels}
+                  />
+                </form>
+              </EditModal>
+
+              <DeleteModal
+                isOpen={showStaffDeleteModal}
+                onClose={() => {
+                  setShowStaffDeleteModal(false);
+                  setSelectedStaffForDelete(null);
+                }}
+                onConfirm={handleDeleteStaff}
+                title="Delete Staff"
+                itemName={selectedStaffForDelete?.fullName || selectedStaffForDelete?.email || 'Staff'}
+                warningMessage="This action cannot be undone."
+              />
 
               <ViewModal
                 isOpen={showStaffViewModal}
@@ -853,6 +1043,7 @@ export default function AdminClientDetails() {
                       <span className="text-slate-700">{assignedVesselCount(selectedStaffForView)}</span>
                     </p>
                   </div>
+
                 </div>
               </ViewModal>
 

@@ -20,6 +20,7 @@ import {
   Calendar,
   MessageSquare,
   Plane,
+  Upload,
   X,
   DollarSign,
   ChevronDown,
@@ -27,7 +28,8 @@ import {
   Unlock,
   MapPin,
   ShieldCheck,
-  LayoutDashboard
+  LayoutDashboard,
+  Package
 } from 'lucide-react';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -90,6 +92,283 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const displayRole = user?.loginPortal
     ? `${getPortalLabel(user.loginPortal)} Login`
     : (user?.staffDesignation || user?.designation || (user?.isStaff ? 'Staff Account' : 'Client Account'));
+
+  const normalizeDesignation = (text) =>
+    String(text || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[_-]/g, ' ')
+      .replace(/\s+/g, ' ');
+
+  const staffMenuByDesignation = () => {
+    const d = normalizeDesignation(user?.staffDesignation || user?.designation);
+    const dept = normalizeDesignation(user?.departmentCategory || user?.staffDepartmentCategory || user?.department || '');
+    const perms = user?.permissions || {};
+
+    const can = (key, fallback = false) =>
+      perms?.[key] !== undefined ? Boolean(perms[key]) : fallback;
+    const withCommonTail = (items) => ([
+      ...items,
+      { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount },
+      { id: 'profile', label: 'My Profile', icon: User, path: '/client/profile' }
+    ]);
+
+    const isPayrollOfficer = d.includes('payroll officer');
+    const isCrewManagerOrHrStaff =
+      d.includes('crew manager') ||
+      d.includes('hr staff') ||
+      d.includes('hr manager') ||
+      d.includes('hr crewing') ||
+      d.includes('hr (crewing)');
+    const isCrewingOfficer =
+      d.includes('crewing officer') ||
+      d.includes('crew officer');
+    const isManningAgent = d.includes('manning agent');
+    const isHrOfficer =
+      (d.includes('hr') && d.includes('officer')) ||
+      d.includes('hr (crewing)') ||
+      d.includes('hr crewing') ||
+      d.includes('crewing hr officer');
+    const isQhseRole = d.includes('qhse') || d.includes('auditor') || dept === 'administration';
+    const isWarehouseRole =
+      d.includes('warehouse') ||
+      d.includes('store keeper') ||
+      d.includes('procurement officer') ||
+      d.includes('logistics coordinator') ||
+      dept === 'warehouse' ||
+      dept === 'purchasing';
+    const isTechnicalRole =
+      d.includes('marine superintendent') ||
+      d.includes('marine manager') ||
+      d.includes('shore engineer') ||
+      d.includes('fleet inspector') ||
+      d.includes('shore captain') ||
+      dept === 'technical';
+
+    // QHSE department
+    if (isQhseRole && (d.includes('manager') || d.includes('qhse manager'))) {
+      return withCommonTail([
+        { id: 'qhse-incident-reporting', label: 'Incident Reporting', icon: ShieldCheck, path: '/client/maintenance/incidents' },
+        { id: 'qhse-risk-assessment', label: 'Risk Assessment', icon: ShieldCheck, path: '/client/maintenance/compliance-detail' },
+        { id: 'qhse-audit', label: 'Audit', icon: ShieldCheck, path: '/client/maintenance/dashboard?tab=surveys' },
+        { id: 'qhse-marpol', label: 'MARPOL', icon: ShieldCheck, path: '/client/maintenance/compliance' },
+        { id: 'qhse-kpi-dashboard', label: 'KPI Dashboard', icon: LayoutDashboard, path: '/client/maintenance/dashboard' }
+      ]);
+    }
+    if (isQhseRole && d.includes('qhse officer')) {
+      return withCommonTail([
+        { id: 'qhse-officer-incident', label: 'Incident', icon: ShieldCheck, path: '/client/maintenance/incidents' },
+        { id: 'qhse-officer-near-miss', label: 'Near Miss', icon: ShieldCheck, path: '/client/maintenance/incidents' },
+        { id: 'qhse-officer-risk', label: 'Risk', icon: ShieldCheck, path: '/client/maintenance/compliance-detail' },
+        { id: 'qhse-officer-drill-records', label: 'Drill Records', icon: ShieldCheck, path: '/client/maintenance/engine-logs' }
+      ]);
+    }
+    if (isQhseRole && (d.includes('internal auditor') || d.includes('lead auditor') || d === 'auditor')) {
+      return withCommonTail([
+        { id: 'audit-planning', label: 'Audit Planning', icon: ShieldCheck, path: '/client/maintenance/dashboard?tab=surveys' },
+        { id: 'audit-findings', label: 'Audit Findings', icon: ShieldCheck, path: '/client/maintenance/compliance' }
+      ]);
+    }
+
+    // Warehouse department
+    if (isWarehouseRole && d.includes('warehouse manager')) {
+      return withCommonTail([
+        { id: 'wh-purchase-orders', label: 'Purchase Orders', icon: FileText, path: '/client/requests' },
+        { id: 'wh-goods-receipt', label: 'Goods Receipt', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'wh-inventory-stock', label: 'Inventory / Stock', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'wh-spare-parts', label: 'Spare Parts', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'wh-stores-transfer', label: 'Stores Issue / Transfer', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'wh-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/my-fleet/notifications' },
+        { id: 'wh-vendor-management', label: 'Vendor Management', icon: Users, path: '/client/portal' },
+        ...(can('downloadReports', true) ? [{ id: 'wh-reports', label: 'Reports', icon: Download, path: '/client/maintenance/reports-download' }] : [])
+      ]);
+    }
+    if (isWarehouseRole && d.includes('store keeper')) {
+      return withCommonTail([
+        { id: 'sk-goods-receipt', label: 'Goods Receipt', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'sk-inventory-stock', label: 'Inventory / Stock', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'sk-stores-transfer', label: 'Stores Issue / Transfer', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'sk-spare-parts', label: 'Spare Parts', icon: Package, path: '/client/maintenance/inventory' }
+      ]);
+    }
+    if (isWarehouseRole && d.includes('procurement officer')) {
+      return withCommonTail([
+        { id: 'po-purchase-orders', label: 'Purchase Orders', icon: FileText, path: '/client/requests' },
+        { id: 'po-vendor-management', label: 'Vendor Management', icon: Users, path: '/client/portal' }
+      ]);
+    }
+    if (isWarehouseRole && d.includes('logistics coordinator')) {
+      return withCommonTail([
+        { id: 'lc-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/my-fleet/notifications' }
+      ]);
+    }
+
+    // Technical department
+    if (isTechnicalRole && (d.includes('marine superintendent') || d.includes('marine manager'))) {
+      return withCommonTail([
+        { id: 'tech-pms', label: 'PMS', icon: LayoutDashboard, path: '/client/maintenance/equipment' },
+        { id: 'tech-defects', label: 'Defects', icon: ShieldCheck, path: '/client/maintenance/work-orders' },
+        { id: 'tech-dry-dock', label: 'Dry Dock', icon: Ship, path: '/client/maintenance/dashboard?tab=surveys' },
+        { id: 'tech-budget', label: 'Budget', icon: DollarSign, path: '/client/maintenance/dashboard?tab=downtime' },
+        ...(can('downloadReports', true) ? [{ id: 'tech-reports', label: 'Reports', icon: Download, path: '/client/maintenance/reports-download' }] : [])
+      ]);
+    }
+    if (isTechnicalRole && d.includes('shore engineer')) {
+      return withCommonTail([
+        { id: 'se-pms', label: 'PMS', icon: LayoutDashboard, path: '/client/maintenance/equipment' },
+        { id: 'se-defects', label: 'Defects', icon: ShieldCheck, path: '/client/maintenance/work-orders' },
+        { id: 'se-spare-parts', label: 'Spare Parts', icon: Package, path: '/client/maintenance/inventory' },
+        { id: 'se-fuel', label: 'Fuel', icon: ShieldCheck, path: '/client/maintenance/engine-logs' }
+      ]);
+    }
+    if (isTechnicalRole && d.includes('fleet inspector')) {
+      return withCommonTail([
+        { id: 'fi-inspection', label: 'Inspection', icon: ShieldCheck, path: '/client/maintenance/dashboard?tab=surveys' },
+        ...(can('downloadReports', true) ? [{ id: 'fi-reports', label: 'Reports', icon: Download, path: '/client/maintenance/reports-download' }] : []),
+        { id: 'fi-condition-monitoring', label: 'Condition Monitoring', icon: Monitor, path: '/client/maintenance/compliance-detail' }
+      ]);
+    }
+    if (isTechnicalRole && d.includes('shore captain')) {
+      return withCommonTail([
+        { id: 'sc-crew-competency', label: 'Crew Competency (Technical)', icon: Users, path: '/client/crew/register' },
+        { id: 'sc-vessel-performance', label: 'Vessel Performance', icon: LayoutDashboard, path: '/client/maintenance/dashboard' }
+      ]);
+    }
+
+    // Crew Manager / HR Staff
+    if (isCrewManagerOrHrStaff) {
+      return withCommonTail([
+        ...(can('assignmentView', true) ? [{
+          id: 'crew-planning',
+          label: 'Crew Planning',
+          icon: Calendar,
+          path: '/client/my-fleet/planner'
+        }] : []),
+        ...(can('requestView', true) ? [{
+          id: 'crew-contracts',
+          label: 'Crew Contracts',
+          icon: FileText,
+          path: '/client/requests'
+        }] : []),
+        ...(can('assignmentView', true) ? [{
+          id: 'manning-deployment',
+          label: 'Manning & Deployment',
+          icon: Ship,
+          path: '/client/my-fleet'
+        }] : []),
+        ...(can('payrollView', true) ? [{
+          id: 'payroll-allotments',
+          label: 'Payroll',
+          icon: DollarSign,
+          path: '/client/payroll'
+        }] : []),
+        ...(can('flightRequestView', true) ? [{
+          id: 'travel-visa',
+          label: 'Travel & Visa',
+          icon: Plane,
+          path: '/client/flight-requests'
+        }] : []),
+        {
+          id: 'certifications',
+          label: 'Certifications',
+          icon: ShieldCheck,
+          path: '/client/crew/register'
+        },
+        {
+          id: 'medical',
+          label: 'Medical',
+          icon: ShieldCheck,
+          path: '/client/crew/register'
+        },
+        ...(can('payrollView', true) ? [{
+          id: 'reports',
+          label: 'Reports',
+          icon: Download,
+          path: '/client/payroll/reports'
+        }] : [])
+      ]);
+    }
+
+    // Crewing Officer
+    if (isCrewingOfficer || isHrOfficer) {
+      return withCommonTail([
+        ...(can('assignmentView', true) ? [{
+          id: 'crew-planning',
+          label: 'Crew Planning',
+          icon: Calendar,
+          path: '/client/my-fleet/planner'
+        }] : []),
+        ...(can('requestView', true) ? [{
+          id: 'contracts',
+          label: 'Contracts',
+          icon: FileText,
+          path: '/client/requests'
+        }] : []),
+        ...(can('assignmentView', true) ? [{
+          id: 'manning',
+          label: 'Manning',
+          icon: Ship,
+          path: '/client/my-fleet'
+        }] : []),
+        ...(can('flightRequestView', true) ? [{
+          id: 'travel-visa',
+          label: 'Travel & Visa',
+          icon: Plane,
+          path: '/client/flight-requests'
+        }] : []),
+        {
+          id: 'certification',
+          label: 'Certification',
+          icon: ShieldCheck,
+          path: '/client/crew/register'
+        }
+      ]);
+    }
+
+    // Payroll Officer
+    if (isPayrollOfficer) {
+      return withCommonTail([
+        ...(can('payrollView', true) ? [{
+          id: 'payroll',
+          label: 'Payroll & Allotments',
+          icon: DollarSign,
+          path: '/client/payroll'
+        }] : []),
+        ...(can('payrollView', true) ? [{
+          id: 'payroll-reports',
+          label: 'Reports',
+          icon: Download,
+          path: '/client/payroll/reports'
+        }] : [])
+      ]);
+    }
+
+    // Manning Agent
+    if (isManningAgent) {
+      return withCommonTail([
+        ...(can('assignmentView', true) ? [{
+          id: 'manning-portal',
+          label: 'Manning Portal',
+          icon: Ship,
+          path: '/client/my-fleet'
+        }] : []),
+        {
+          id: 'crew-documents-upload',
+          label: 'Crew Documents Upload',
+          icon: Upload,
+          path: '/client/crew/register'
+        },
+        ...(can('requestView', true) ? [{
+          id: 'crew-change-notices',
+          label: 'Crew Change Notices',
+          icon: MessageSquare,
+          path: '/client/my-fleet/notifications'
+        }] : [])
+      ]);
+    }
+
+    return staffVesselMenuItems;
+  };
 
   // Staff Monitor should only show for regular client accounts (not staff accounts)
   const hasStaffMonitorAccess = () => {
@@ -177,35 +456,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'browse-crew', label: 'Browse Crew', icon: Search, path: '/client/portal' },
     { id: 'my-requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },
-    { id: '_divider_maintenance', type: 'divider' },
-    {
-      id: 'maintenance-moms',
-      label: 'MOMS',
-      icon: ShieldCheck,
-      path: '/client/maintenance/engine-logs',
-      submenu: [
-        { id: 'moms-engine-logs', label: 'Engine & Deck Logs', path: '/client/maintenance/engine-logs' },
-        { id: 'moms-incidents', label: 'Incident Reports', path: '/client/maintenance/incidents' },
-        { id: 'moms-work-orders', label: 'Work Orders', path: '/client/maintenance/work-orders' }
-      ]
-    },
-    {
-      id: 'maintenance-pms',
-      label: 'PMS',
-      icon: LayoutDashboard,
-      path: '/client/maintenance/equipment',
-      submenu: [
-        { id: 'pms-equipment', label: 'Equipment Tree', path: '/client/maintenance/equipment' },
-        { id: 'pms-scheduler', label: 'Maintenance Scheduler', path: '/client/maintenance/scheduler' },
-        { id: 'pms-spares', label: 'Spare Parts', path: '/client/maintenance/inventory' },
-        { id: 'pms-compliance', label: 'Compliance Tracker', path: '/client/maintenance/compliance' }
-      ]
-    },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount },
     { id: 'profile', label: 'My Profile', icon: User, path: '/client/profile' }
   ];
 
-  const menuItems = isStaffPortal ? staffVesselMenuItems : clientMenuItems;
+  const menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;
 
   const isActive = (path, itemId) => {
     // Exact match for most paths
@@ -243,6 +498,13 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         location.pathname.startsWith('/client/maintenance/scheduler') ||
         location.pathname.startsWith('/client/maintenance/inventory') ||
         location.pathname.startsWith('/client/maintenance/compliance')
+      );
+    }
+
+    if (itemId === 'pms-planned-maintenance') {
+      return (
+        location.pathname.startsWith('/client/maintenance/equipment') ||
+        location.pathname.startsWith('/client/maintenance/scheduler')
       );
     }
 
@@ -368,9 +630,67 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             const active = isActive(item.path, item.id);
             const hasSubmenu = item.submenu && sidebarOpen;
             const isExpanded = expandedMenus[item.id] || (active && hasSubmenu);
+            const isVesselStylePms = item.sectionStyle === 'vessel-pms';
 
             return (
               <div key={item.id} className="space-y-1">
+                {isVesselStylePms && sidebarOpen ? (
+                  <>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setExpandedMenus((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
+                      }}
+                      className="w-full flex items-center px-3 py-2 rounded-lg transition-colors justify-between"
+                      style={{ color: '#94b4d4' }}
+                    >
+                      <div className="flex items-center">
+                        <Icon className="h-5 w-5 flex-shrink-0" />
+                        <span className="ml-3 font-semibold text-xs uppercase tracking-wider">
+                          {item.label}
+                        </span>
+                      </div>
+                      <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isExpanded && (
+                      <div className="ml-4 mt-2 space-y-1">
+                        {item.submenu.map((subItem) => {
+                          const subActive = isActive(subItem.path, subItem.id);
+                          return (
+                            <button
+                              key={subItem.id}
+                              onClick={(e) => handleNavigation(subItem.path, e)}
+                              className="w-full flex items-center px-3 py-2 rounded-lg transition-colors text-sm"
+                              style={subActive ? {
+                                backgroundColor: 'rgba(59,130,246,0.25)',
+                                color: '#60a5fa',
+                                borderLeft: '3px solid #3b82f6'
+                              } : {
+                                color: '#94b4d4'
+                              }}
+                              onMouseEnter={e => {
+                                if (!subActive) {
+                                  e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)';
+                                  e.currentTarget.style.color = '#60a5fa';
+                                }
+                              }}
+                              onMouseLeave={e => {
+                                if (!subActive) {
+                                  e.currentTarget.style.backgroundColor = 'transparent';
+                                  e.currentTarget.style.color = '#94b4d4';
+                                }
+                              }}
+                            >
+                              <span style={{ color: 'inherit' }}>{subItem.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                ) : (
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -423,8 +743,9 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                     </>
                   )}
                 </button>
+                )}
 
-                {hasSubmenu && isExpanded && sidebarOpen && (
+                {!isVesselStylePms && hasSubmenu && isExpanded && sidebarOpen && (
                   <div className="ml-6 space-y-1">
                     {item.submenu.map((subItem) => {
                       const subActive = isActive(subItem.path, subItem.id);

@@ -797,7 +797,14 @@ const SERVICE_TYPES = [
 export default function VesselEquipmentPMS() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const vesselRaw = user?.vessel;
+  const isStaffPortal = Boolean(user?.isStaff);
+  const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
+  const activeStaffVesselId = typeof window !== 'undefined' ? (localStorage.getItem('staffActiveVesselId') || '') : '';
+  const activeAssignedVessel = assignedVessels.find((v) => String(v?._id || v?.id || '') === String(activeStaffVesselId));
+  const fallbackAssignedVessel = assignedVessels[0] || null;
+  const staffSelectedVessel = activeAssignedVessel || fallbackAssignedVessel;
+
+  const vesselRaw = isStaffPortal ? staffSelectedVessel : user?.vessel;
   const vesselId = !vesselRaw
     ? ''
     : typeof vesselRaw === 'object'

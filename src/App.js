@@ -66,6 +66,7 @@ const StaffVesselOutboundData = lazy(() => import('./pages/StaffVesselOutboundDa
 const VesselLogin = lazy(() => import('./pages/VesselLogin'));
 const VesselDashboard = lazy(() => import('./pages/VesselDashboard'));
 const VesselEquipmentPMSStandalone = lazy(() => import('./pages/vessel/VesselEquipmentPMSStandalone'));
+const VesselEquipmentPMS = lazy(() => import('./pages/vessel/VesselEquipmentPMS'));
 const VesselLocations = lazy(() => import('./pages/VesselLocations'));
 const PayrollDashboard = lazy(() => import('./modules/payroll/pages/PayrollDashboard'));
 const EmployeePayrollProfiles = lazy(() => import('./modules/payroll/pages/EmployeePayrollProfiles'));
@@ -153,6 +154,47 @@ const AdminRoutes = () => {
 };
 
 // Client Routes Component for the /client/* route segment
+const normalizeRoleText = (text = '') =>
+  String(text).toLowerCase().trim().replace(/[_-]/g, ' ').replace(/\s+/g, ' ');
+
+const isHrCrewingStaffRole = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  if (!roleText) return false;
+  return (
+    roleText.includes('crew manager') ||
+    roleText.includes('crewing officer') ||
+    roleText.includes('crew officer') ||
+    roleText.includes('hr staff') ||
+    roleText.includes('hr manager') ||
+    roleText.includes('hr crewing') ||
+    roleText.includes('hr (crewing)') ||
+    roleText.includes('crewing hr officer')
+  );
+};
+
+const ClientEquipmentRoute = () => {
+  const { user } = useAuth();
+  const shouldUseVesselPms = Boolean(user?.isStaff) && isHrCrewingStaffRole(user);
+
+  if (!shouldUseVesselPms) {
+    return <EquipmentTree />;
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <Suspense
+        fallback={
+          <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
+            Loading equipment tree...
+          </div>
+        }
+      >
+        <VesselEquipmentPMS />
+      </Suspense>
+    </div>
+  );
+};
+
 const ClientRoutes = () => {
   return (
     <Routes>
@@ -190,7 +232,7 @@ const ClientRoutes = () => {
       <Route path="maintenance/work-orders" element={<ClientMaintenanceGuard><WorkOrders /></ClientMaintenanceGuard>} />
       <Route path="maintenance/engine-logs" element={<ClientMaintenanceGuard><EngineLogs /></ClientMaintenanceGuard>} />
       <Route path="maintenance/incidents" element={<ClientMaintenanceGuard><IncidentReports /></ClientMaintenanceGuard>} />
-      <Route path="maintenance/equipment" element={<ClientMaintenanceGuard><EquipmentTree /></ClientMaintenanceGuard>} />
+      <Route path="maintenance/equipment" element={<ClientMaintenanceGuard><ClientEquipmentRoute /></ClientMaintenanceGuard>} />
       <Route path="maintenance/scheduler" element={<ClientMaintenanceGuard><MaintenanceScheduler /></ClientMaintenanceGuard>} />
       <Route path="maintenance/inventory" element={<ClientMaintenanceGuard><SpareParts /></ClientMaintenanceGuard>} />
       <Route path="maintenance/compliance" element={<ClientMaintenanceGuard><ComplianceTracker /></ClientMaintenanceGuard>} />

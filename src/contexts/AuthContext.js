@@ -16,6 +16,30 @@ export const AuthProvider = ({ children }) => {
   const [userType, setUserType] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const syncStaffActiveVessel = (userData) => {
+    if (!userData?.isStaff) {
+      localStorage.removeItem('staffActiveVesselId');
+      return;
+    }
+
+    const assignedVessels = Array.isArray(userData?.assignedVessels) ? userData.assignedVessels : [];
+    if (!assignedVessels.length) {
+      localStorage.removeItem('staffActiveVesselId');
+      return;
+    }
+
+    const existingActiveId = localStorage.getItem('staffActiveVesselId') || '';
+    const hasExistingAssigned = assignedVessels.some(
+      (v) => String(v?._id || v?.id || '') === String(existingActiveId)
+    );
+    const fallbackAssignedId = String(assignedVessels[0]?._id || assignedVessels[0]?.id || '');
+    const nextActiveId = hasExistingAssigned ? existingActiveId : fallbackAssignedId;
+
+    if (nextActiveId) {
+      localStorage.setItem('staffActiveVesselId', nextActiveId);
+    }
+  };
+
   const persistStaffPortalState = (userData) => {
     const isStaff = Boolean(userData?.isStaff);
     if (isStaff) {
@@ -26,6 +50,7 @@ export const AuthProvider = ({ children }) => {
       if (fallbackVesselName) {
         localStorage.setItem('staffPrimaryVesselName', fallbackVesselName);
       }
+      syncStaffActiveVessel(userData);
     } else {
       localStorage.removeItem('staffPortalMode');
       localStorage.removeItem('staffPrimaryVesselName');

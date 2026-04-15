@@ -56,6 +56,7 @@ const INITIAL_STAFF_FORM = {
   temporaryPasswordSetBy: '',
   passwordCommunicatedVia: '',
   accountStatusKind: 'active',
+  accountAccessPreset: 'active',
   loginValidityFrom: '',
   loginValidityTo: '',
   mustChangePassword: false
@@ -896,6 +897,7 @@ const ClientManagementContent = () => {
       temporaryPasswordSetBy: staff.temporaryPasswordSetBy || '',
       passwordCommunicatedVia: staff.passwordCommunicatedVia || '',
       accountStatusKind,
+      accountAccessPreset: staff.loginValidityTo ? 'active' : 'lifetime',
       loginValidityFrom: dateToInputVal(staff.loginValidityFrom),
       loginValidityTo: dateToInputVal(staff.loginValidityTo),
       mustChangePassword: !!staff.mustChangePassword
@@ -918,6 +920,10 @@ const ClientManagementContent = () => {
     try {
       if (!staffForm.departmentCategory) {
         toast.error('Please select a department portal.');
+        return;
+      }
+      if ((staffForm.accountAccessPreset || 'active') === 'active' && !staffForm.loginValidityTo) {
+        toast.error('For Active access, please set "Login Validity To". For no expiry, select "Lifetime access".');
         return;
       }
 
@@ -1892,114 +1898,54 @@ const ClientManagementContent = () => {
               </div>
 
               <div className="mt-2 mb-5 pb-4 border-b border-slate-200">
-                <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Four departments &amp; vessel map</h4>
+                <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Warehouse department staff card</h4>
                 {(() => {
-                  const vessels = flattenClientVessels(client._id);
                   const staffList = clientStaff[client._id] || [];
-                  const hrStaff = staffList.filter((s) => s.departmentCategory === 'HR_Crewing');
-                  const techStaff = staffList.filter((s) => s.departmentCategory === 'Technical');
-                  const financeStaff = staffList.filter((s) => s.departmentCategory === 'Finance');
-                  const adminStaff = staffList.filter((s) => s.departmentCategory === 'Administration');
+                  const warehouseStaff = staffList.filter(
+                    (s) => s.departmentCategory === 'Warehouse' || s.departmentCategory === 'Purchasing'
+                  );
                   return (
                     <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
                       <div className="px-4 py-3 bg-[#f1efe8] border-b border-[#5f5e5a]/20 text-center">
                         <div className="text-sm font-medium text-[#444441]">{client.companyName || 'Main client'}</div>
                       </div>
-                      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                        <div className="rounded-xl border border-[#534ab7]/35 bg-[#eeedfe] p-3 flex flex-col">
+                      <div className="p-4">
+                        <div className="rounded-xl border border-cyan-300/70 bg-cyan-50/70 p-4 flex flex-col">
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <div>
-                              <div className="text-sm font-medium text-[#3c3489]">HR / Crewing</div>
-                              <div className="text-xs text-[#534ab7]">Crewing officers for vessels</div>
+                              <div className="text-sm font-medium text-cyan-900">Warehouse Department</div>
+                              <div className="text-xs text-cyan-700">One card for creating warehouse staff and their login.</div>
                             </div>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleOpenStaffModal(client, 'HR_Crewing');
+                                void handleOpenStaffModal(client, 'Warehouse');
                               }}
-                              className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 text-[#3c3489] text-[11px] font-semibold border border-[#534ab7]/35 hover:bg-white"
+                              className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-cyan-900 text-[11px] font-semibold border border-cyan-300 hover:bg-cyan-100/60"
                             >
                               <Plus className="h-3 w-3" />
-                              Add
+                              Create Staff + Login
                             </button>
                           </div>
-                          <div className="flex-1">
-                            {hrStaff.length === 0 ? (
-                              <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-[#993c1d]/35 p-3 flex flex-col" style={{ background: '#faecE7' }}>
-                          <div className="flex items-start justify-between gap-2 mb-2">
-                            <div>
-                              <div className="text-sm font-medium text-[#712b13]">Technical</div>
-                              <div className="text-xs text-[#993c1d]">Operations / vessel technical</div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleOpenStaffModal(client, 'Technical');
-                              }}
-                              className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 text-[#712b13] text-[11px] font-semibold border border-[#993c1d]/35 hover:bg-[#faeeda]"
-                            >
-                              <Plus className="h-3 w-3" />
-                              Add
-                            </button>
+                          <div className="text-[11px] text-cyan-800 mb-3">
+                            Roles: Warehouse Manager, Store Keeper, Procurement Officer, Logistics Coordinator
                           </div>
                           <div className="flex-1">
-                            {techStaff.length === 0 ? (
-                              <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-amber-300/60 bg-amber-50/90 p-3 flex flex-col">
-                          <div className="flex items-start justify-between gap-2 mb-2">
-                            <div>
-                              <div className="text-sm font-medium text-amber-950">Finance</div>
-                              <div className="text-xs text-amber-800/90">Accounts &amp; payroll support</div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                              className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-amber-950 text-[11px] font-semibold border border-amber-200 hover:bg-amber-100/80"
-                            >
-                              <Plus className="h-3 w-3" />
-                              Add
-                            </button>
-                          </div>
-                          <div className="flex-1">
-                            {financeStaff.length === 0 ? (
-                              <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3 flex flex-col">
-                          <div className="flex items-start justify-between gap-2 mb-2">
-                            <div>
-                              <div className="text-sm font-medium text-slate-800">Administration</div>
-                              <div className="text-xs text-slate-600">Office &amp; management</div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                              className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-slate-800 text-[11px] font-semibold border border-slate-200 hover:bg-slate-100"
-                            >
-                              <Plus className="h-3 w-3" />
-                              Add
-                            </button>
-                          </div>
-                          <div className="flex-1">
-                            {adminStaff.length === 0 ? (
-                              <span className="text-xs text-slate-500">No staff in this department yet.</span>
-                            ) : null}
+                            {warehouseStaff.length === 0 ? (
+                              <span className="text-xs text-slate-500">No warehouse staff in this client yet.</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                {warehouseStaff.map((s) => (
+                                  <span
+                                    key={String(s._id)}
+                                    className="inline-flex items-center rounded-full bg-white border border-cyan-200 px-2 py-0.5 text-[11px] text-cyan-900"
+                                  >
+                                    {s.fullName}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
