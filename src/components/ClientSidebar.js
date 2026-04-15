@@ -395,18 +395,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     }] : []),
     { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/client/vessel-locations' },
     { id: 'portal', label: 'Browse Crew', icon: Users, path: '/client/portal' },
-    ...(hasAssignmentView ? [{
-      id: 'my-fleet',
-      label: 'My Fleet',
-      icon: Ship,
-      path: '/client/my-fleet',
-      submenu: [
-        { id: 'fleet-overview', label: 'Fleet Overview', path: '/client/my-fleet' },
-        { id: 'crew-planner', label: 'Crew Visual Planner', path: '/client/my-fleet/planner' },
-        { id: 'crew-schedule', label: 'My Schedule', path: '/client/crew/schedule' },
-        { id: 'fleet-notifications', label: 'Activity & Updates', path: '/client/my-fleet/notifications' }
-      ]
-    }] : []),
     { id: 'requests', label: 'My Requests', icon: FileText, path: '/client/requests' },
     { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/client/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/client/flight-requests' },

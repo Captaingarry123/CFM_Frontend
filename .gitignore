@@ -18,8 +18,8 @@
 .env.test.local
 .env.production.local
 
-# optional: some teams also ignore the main .env
-# .env
+# ignore main env file too
+.env
 
 npm-debug.log*
 yarn-debug.log*
