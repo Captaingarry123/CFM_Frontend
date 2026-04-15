@@ -10,7 +10,10 @@ import DailyCrewList from './vessel/DailyCrewList';
 import Timesheet from './vessel/Timesheet';
 import CrewReports from './vessel/CrewReports';
 import ProvisionsList from './vessel/ProvisionsList';
-import VesselCrewListView from './vessel/VesselCrewListView';
+import VesselInboundCrewList from './vessel/VesselInboundCrewList';
+import VesselMyFleet from './vessel/VesselMyFleet';
+import VesselParticularsPage from './vessel/VesselParticularsPage';
+import VesselAccommodations from './vessel/VesselAccommodations';
 import RelieversUpdate from './vessel/RelieversUpdate';
 import RelieverCrewProfile from './vessel/RelieverCrewProfile';
 import OnboardCrewProfile from './vessel/OnboardCrewProfile';
@@ -152,7 +155,10 @@ const VesselDashboard = () => {
             <Route path="dashboard/timesheet" element={<Timesheet />} />
             <Route path="dashboard/crew-reports" element={<CrewReports />} />
             <Route path="dashboard/provisions" element={<ProvisionsList />} />
-            <Route path="dashboard/crew-list" element={<VesselCrewListView />} />
+            <Route path="dashboard/my-fleet" element={<VesselMyFleet />} />
+            <Route path="dashboard/vessel-particulars" element={<VesselParticularsPage />} />
+            <Route path="dashboard/crew-list" element={<VesselInboundCrewList />} />
+            <Route path="dashboard/accommodations" element={<VesselAccommodations />} />
             <Route path="dashboard/relievers" element={<RelieversUpdate />} />
             <Route path="dashboard/reliever-profile" element={<RelieverCrewProfile />} />
             <Route path="dashboard/reliever-profile/:crewId" element={<RelieverCrewProfile />} />

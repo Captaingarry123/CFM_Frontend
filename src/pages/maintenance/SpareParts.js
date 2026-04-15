@@ -9,7 +9,7 @@ import {
     Filter, X, Plus, Edit, Trash2, Box, Layers, BarChart,
     RefreshCw, Info, Download, Save, ShoppingCart, Activity, 
     HardDrive, Anchor, ChevronDown, Clock, LayoutDashboard, 
-    ChevronRight, BookOpen, ExternalLink, ClipboardList, Upload, ScrollText
+    ChevronRight, BookOpen, ExternalLink, ClipboardList, Upload, ScrollText, UserCircle2
 } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
@@ -236,11 +236,71 @@ const SpareParts = () => {
     const [equipmentList, setEquipmentList] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const vesselObj = useMemo(() => {
+        return user?.vessel && typeof user.vessel === 'object' ? user.vessel : null;
+    }, [user]);
+    const vesselName = vesselObj?.name || user?.vessel?.name || '';
+    const [vesselDetailsLoading, setVesselDetailsLoading] = useState(false);
+    const [vesselDetailsData, setVesselDetailsData] = useState(null);
+    const vesselDetailsSource = vesselDetailsData && typeof vesselDetailsData === 'object' ? vesselDetailsData : vesselObj;
+    const vesselDetailsRows = useMemo(() => {
+        if (!vesselDetailsSource) return [];
+
+        const v = vesselDetailsSource;
+        const rows = [];
+
+        const add = (label, value) => {
+            const s = String(value ?? '').trim();
+            if (!s) return;
+            rows.push({ label, value: s });
+        };
+
+        // Friendly, user-facing fields first
+        add('Vessel Name', v.name);
+        add('IMO', v.imo);
+        add('MMSI', v.mmsi);
+        add('Call Sign', v.callSign);
+        add('Vessel Type', v.vesselType);
+        add('Flag State', v.flagState);
+        add('Port of Registry', v.portOfRegistry);
+        add('Class Society', v.classSociety);
+        add('Year Built', v.yearBuilt);
+        add('Place Built', v.placeBuilt);
+        add('Registered Owner', v.registeredOwner);
+        add('Status', v.status);
+
+        // Populated relations (backend now populates)
+        add('Client', v.client?.companyName || v.client?.contactPerson);
+        add('Created By', v.createdBy?.fullName || v.createdBy?.email);
+        add('Crewing Staff', v.crewingStaff?.fullName || v.crewingStaff?.email);
+        add('Technical Staff', v.technicalStaff?.fullName || v.technicalStaff?.email);
+
+        // Log config (show readable toggles)
+        if (v.logConfig && typeof v.logConfig === 'object') {
+            add('Generator 3 Available', v.logConfig.hasGenerator3 === true ? 'Yes' : v.logConfig.hasGenerator3 === false ? 'No' : '');
+            add('VLSFO Enabled', v.logConfig.vlsfoEnabled === true ? 'Yes' : v.logConfig.vlsfoEnabled === false ? 'No' : '');
+            add('Cylinder Oil Enabled', v.logConfig.cylinderOilEnabled === true ? 'Yes' : v.logConfig.cylinderOilEnabled === false ? 'No' : '');
+            add('Sludge Tank Capacity (m³)', v.logConfig.sludgeTankCapacityM3);
+        }
+
+        // Optional: show created/updated in a human way (hide raw IDs)
+        if (v.createdAt) add('Created', new Date(v.createdAt).toLocaleString());
+        if (v.updatedAt) add('Last Updated', new Date(v.updatedAt).toLocaleString());
+
+        // If still too few fields (data missing), show a small hint row
+        if (rows.length <= 3) {
+            add('Note', 'More vessel fields are not saved in this record yet.');
+        }
+
+        return rows;
+    }, [vesselDetailsSource]);
+
     // Modern UI State
     const [currentView, setCurrentView] = useState('inventory'); // inventory, critical, summary
     const [notifyOpen, setNotifyOpen] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [notifyAllModalOpen, setNotifyAllModalOpen] = useState(false);
+    const [vesselDetailsOpen, setVesselDetailsOpen] = useState(false);
     const [npTab, setNpTab] = useState('alerts');
     
     // Filtering & Form
@@ -323,6 +383,23 @@ const SpareParts = () => {
         loadSentNotifications();
         loadPendingOrders();
     }, [vesselId, daysToNextPortForAlert, authLoading]);
+
+    const loadVesselDetails = useCallback(async () => {
+        if (!vesselId) return null;
+        try {
+            setVesselDetailsLoading(true);
+            const r = await api.get(`/maintenance/vessels/${vesselId}/details`);
+            const v = r?.data?.vessel || null;
+            setVesselDetailsData(v);
+            return v;
+        } catch (e) {
+            setVesselDetailsData(null);
+            toast.error('Failed to load vessel details');
+            return null;
+        } finally {
+            setVesselDetailsLoading(false);
+        }
+    }, [vesselId]);
 
     useEffect(() => {
         setCurrentPage(1);
@@ -1152,102 +1229,6 @@ const SpareParts = () => {
 
     const mainContent = (
         <div className="spare-parts-premium">
-            {/* Topbar */}
-            <div className="topbar">
-                <div className="logo"><Box className="h-4 w-4" style={{strokeWidth:"3px"}} /></div>
-                <div className="brand">Crewdex <span className="brand-sub">PMS</span></div>
-                <div className="topbar-center">
-                    <div className={`nav-pill ${currentView === 'inventory' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('inventory')}>
-                        <ClipboardList className="h-4 w-4 mr-2" /> Inventory
-                    </div>
-                    <div className={`nav-pill ${currentView === 'critical' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('critical')}>
-                        <AlertTriangle className="h-4 w-4 mr-2" /> Critical Parts
-                    </div>
-                    <div className={`nav-pill ${currentView === 'summary' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('summary')}>
-                        <BarChart className="h-4 w-4 mr-2" /> Dashboard
-                    </div>
-                </div>
-                <div className="topbar-right">
-                    <button className="bell-btn" onClick={() => setNotifyOpen(!notifyOpen)}>
-                        <Bell className="h-4 w-4" />
-                        {lowOrOutParts.length > 0 && <span className="bell-dot">{lowOrOutParts.length}</span>}
-                    </button>
-                    <button className="export-btn" onClick={async () => {
-                        try {
-                            const r = await api.get(`${SPARE_PARTS_V1}/export/csv`, {
-                                params: { vesselId },
-                                responseType: 'blob'
-                            });
-                            const url = window.URL.createObjectURL(r.data);
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = `spare-parts-export-${new Date().toISOString().slice(0, 10)}.csv`;
-                            a.click();
-                            window.URL.revokeObjectURL(url);
-                            toast.success('CSV downloaded');
-                        } catch (e) {
-                            toast.error('Export failed');
-                        }
-                    }}>Export CSV</button>
-                    {canCreateOrEditPart && (
-                        <label
-                            className="export-btn"
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 6,
-                                position: 'relative',
-                                overflow: 'hidden',
-                                margin: 0,
-                                cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
-                                opacity: uploadingExcel || !vesselId ? 0.55 : 1
-                            }}
-                            title="Columns: Vessel Type, SFI Code, System / Equipment, Part Name, Part No., Unit, Criticality, Min Stock"
-                            onClick={(ev) => {
-                                if (uploadingExcel || !vesselId) {
-                                    ev.preventDefault();
-                                    if (!vesselId) toast.error('Vessel not loaded — refresh the page or open Spare Parts from your vessel dashboard.');
-                                    else toast.error('Import already in progress.');
-                                }
-                            }}
-                        >
-                            <input
-                                type="file"
-                                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-                                onChange={handleExcelFileChange}
-                                disabled={uploadingExcel || !vesselId}
-                                aria-label="Upload spare parts Excel file"
-                                style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    width: '100%',
-                                    height: '100%',
-                                    opacity: 0,
-                                    cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
-                                    fontSize: 0,
-                                    zIndex: 2,
-                                    pointerEvents: uploadingExcel || !vesselId ? 'none' : 'auto'
-                                }}
-                            />
-                            <span
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    pointerEvents: 'none',
-                                    position: 'relative',
-                                    zIndex: 1
-                                }}
-                            >
-                                <Upload className="h-3.5 w-3.5" aria-hidden />
-                                {uploadingExcel ? 'Importing…' : 'Upload Excel'}
-                            </span>
-                        </label>
-                    )}
-                    <button className="add-btn" onClick={openAddModal}>+ Add Part</button>
-                </div>
-            </div>
-
             <div className="layout">
                 {/* Sidebar */}
                 <div className="sidebar" style={{display: sfiSidebarOpen ? 'flex' : 'none'}}>
@@ -1294,8 +1275,138 @@ const SpareParts = () => {
                         <div className="ph-title">Spare Parts & Inventory</div>
                         <div className="ph-sub">Manage vessel components, alerts, and classification purchase orders.</div>
                         <div className="ph-right">
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    if (!vesselId) return;
+                                    setVesselDetailsOpen(true);
+                                    if (!vesselDetailsData) await loadVesselDetails();
+                                }}
+                                disabled={!vesselId}
+                                title={vesselId ? 'Click to view vessel details' : 'Vessel not available'}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    height: 34,
+                                    padding: '0 12px',
+                                    borderRadius: 10,
+                                    background: 'rgba(255,255,255,.08)',
+                                    border: '1px solid rgba(255,255,255,.14)',
+                                    color: '#fff',
+                                    fontWeight: 900,
+                                    fontSize: 12,
+                                    maxWidth: 260,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    cursor: vesselId ? 'pointer' : 'not-allowed',
+                                    opacity: vesselId ? 1 : 0.6
+                                }}
+                            >
+                                <UserCircle2 className="h-4 w-4" aria-hidden />
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {vesselName || 'Vessel'}
+                                </span>
+                            </button>
                             <button className="ph-btn ph-btn-outline" onClick={() => setSfiSidebarOpen(!sfiSidebarOpen)}>{sfiSidebarOpen ? 'Hide' : 'Show'} Modules</button>
                             <button className="ph-btn ph-btn-primary" onClick={() => setNotifyAllModalOpen(true)}>Transmit Alert</button>
+                        </div>
+                    </div>
+
+                    {/* Topbar (placed under page title) */}
+                    <div className="topbar">
+                        <div className="logo"><Box className="h-4 w-4" style={{strokeWidth:"3px"}} /></div>
+                        <div className="brand">Crewdex <span className="brand-sub">PMS</span></div>
+                        <div className="topbar-center">
+                            <div className={`nav-pill ${currentView === 'inventory' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('inventory')}>
+                                <ClipboardList className="h-4 w-4 mr-2" /> Inventory
+                            </div>
+                            <div className={`nav-pill ${currentView === 'critical' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('critical')}>
+                                <AlertTriangle className="h-4 w-4 mr-2" /> Critical Parts
+                            </div>
+                            <div className={`nav-pill ${currentView === 'summary' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('summary')}>
+                                <BarChart className="h-4 w-4 mr-2" /> Dashboard
+                            </div>
+                        </div>
+                        <div className="topbar-right">
+                            <button className="bell-btn" onClick={() => setNotifyOpen(!notifyOpen)}>
+                                <Bell className="h-4 w-4" />
+                                {lowOrOutParts.length > 0 && <span className="bell-dot">{lowOrOutParts.length}</span>}
+                            </button>
+                            <button className="export-btn" onClick={async () => {
+                                try {
+                                    const r = await api.get(`${SPARE_PARTS_V1}/export/csv`, {
+                                        params: { vesselId },
+                                        responseType: 'blob'
+                                    });
+                                    const url = window.URL.createObjectURL(r.data);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    a.download = `spare-parts-export-${new Date().toISOString().slice(0, 10)}.csv`;
+                                    a.click();
+                                    window.URL.revokeObjectURL(url);
+                                    toast.success('CSV downloaded');
+                                } catch (e) {
+                                    toast.error('Export failed');
+                                }
+                            }}>Export CSV</button>
+                            {canCreateOrEditPart && (
+                                <label
+                                    className="export-btn"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                        position: 'relative',
+                                        overflow: 'hidden',
+                                        margin: 0,
+                                        cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
+                                        opacity: uploadingExcel || !vesselId ? 0.55 : 1
+                                    }}
+                                    title="Columns: Vessel Type, SFI Code, System / Equipment, Part Name, Part No., Unit, Criticality, Min Stock"
+                                    onClick={(ev) => {
+                                        if (uploadingExcel || !vesselId) {
+                                            ev.preventDefault();
+                                            if (!vesselId) toast.error('Vessel not loaded — refresh the page or open Spare Parts from your vessel dashboard.');
+                                            else toast.error('Import already in progress.');
+                                        }
+                                    }}
+                                >
+                                    <input
+                                        type="file"
+                                        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                                        onChange={handleExcelFileChange}
+                                        disabled={uploadingExcel || !vesselId}
+                                        aria-label="Upload spare parts Excel file"
+                                        style={{
+                                            position: 'absolute',
+                                            inset: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            opacity: 0,
+                                            cursor: uploadingExcel || !vesselId ? 'not-allowed' : 'pointer',
+                                            fontSize: 0,
+                                            zIndex: 2,
+                                            pointerEvents: uploadingExcel || !vesselId ? 'none' : 'auto'
+                                        }}
+                                    />
+                                    <span
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 6,
+                                            pointerEvents: 'none',
+                                            position: 'relative',
+                                            zIndex: 1
+                                        }}
+                                    >
+                                        <Upload className="h-3.5 w-3.5" aria-hidden />
+                                        {uploadingExcel ? 'Importing…' : 'Upload Excel'}
+                                    </span>
+                                </label>
+                            )}
+                            <button className="add-btn" onClick={openAddModal}>+ Add Part</button>
                         </div>
                     </div>
 
@@ -1727,6 +1838,55 @@ const SpareParts = () => {
             </div>
 
             {/* Modals */}
+            {vesselDetailsOpen && (
+                <div className="overlay" style={{ zIndex: 410 }}>
+                    <div className="modal" style={{ width: '720px' }}>
+                        <div className="modal-hdr">
+                            <div>
+                                <div className="modal-title">
+                                    <Info className="h-6 w-6" />
+                                    <span>Vessel Details</span>
+                                </div>
+                                <div className="modal-sub">{vesselName || '—'}</div>
+                            </div>
+                            <button className="modal-close" type="button" onClick={() => setVesselDetailsOpen(false)}>
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <div className="modal-body hide-scrollbar">
+                            {vesselDetailsLoading ? (
+                                <div className="text-sm text-slate-600">Loading vessel details…</div>
+                            ) : !vesselDetailsSource ? (
+                                <div className="text-sm text-slate-600">Vessel details are not available for this session.</div>
+                            ) : (
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                    {vesselDetailsRows.map((row) => (
+                                        <div key={row.label} style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, background: '#fff' }}>
+                                            <div style={{ fontSize: 11, fontWeight: 900, color: '#64748b', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                                                {row.label}
+                                            </div>
+                                            <div style={{ marginTop: 6, fontSize: 13, fontWeight: 900, color: '#0f172a', wordBreak: 'break-word' }}>
+                                                {row.value || '—'}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                        <div className="modal-footer" style={{ padding: '14px 20px', background: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+                            <button
+                                type="button"
+                                className="btn btn-outline"
+                                onClick={loadVesselDetails}
+                                disabled={vesselDetailsLoading || !vesselId}
+                            >
+                                Refresh
+                            </button>
+                            <button type="button" className="btn btn-outline" onClick={() => setVesselDetailsOpen(false)}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {modalOpen && (
                 <div className="overlay" style={{zIndex: 400}}>
                     <div className="modal">

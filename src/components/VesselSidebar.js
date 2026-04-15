@@ -18,8 +18,16 @@ import {
   GanttChartSquare as GanttChart,
   Calendar,
   ShieldCheck,
-  ChevronDown
+  ChevronDown,
+  Building2,
+  Info
 } from 'lucide-react';
+
+/**
+ * When false, "Vessel Crew List" and "Accommodations" are visible but not clickable.
+ * Set to true when you want to activate those entries again.
+ */
+const VESSEL_CREW_LIST_AND_ACCOMMODATIONS_ENABLED = false;
 
 const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const navigate = useNavigate();
@@ -52,12 +60,14 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   ];
 
   const inboundTabs = [
+    { id: 'my-fleet', label: 'My Fleet', icon: Ship, path: '/vessel/dashboard/my-fleet' },
+    { id: 'vessel-particulars', label: 'Vessel Particulars', icon: Info, path: '/vessel/dashboard/vessel-particulars' },
     { id: 'crew-list', label: 'Vessel Crew List', icon: Users, path: '/vessel/dashboard/crew-list' },
-    { id: 'relievers', label: 'Relievers Update', icon: Users, path: '/vessel/dashboard/relievers' },
-    { id: 'reliever-profile', label: 'Reliever Crew Profile', icon: Users, path: '/vessel/dashboard/reliever-profile' },
-    { id: 'onboard-profile', label: 'Onboard Crew Profile', icon: Users, path: '/vessel/dashboard/onboard-profile' },
-    { id: 'payslips', label: 'Payslips', icon: Download, path: '/vessel/dashboard/payslips' }
+    { id: 'accommodations', label: 'Accommodations', icon: Building2, path: '/vessel/dashboard/accommodations' }
   ];
+
+  const payslipTab = { id: 'payslips', label: 'Payslips', icon: Download, path: '/vessel/dashboard/payslips' };
+  const PayslipIcon = payslipTab.icon;
 
   const momsTabs = [
     { id: 'engine-logs', label: 'Engine & Deck Logs', icon: Activity, path: '/vessel/moms/engine-logs' },
@@ -74,6 +84,9 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
+
+  const isInboundNavDisabled = (item) =>
+    !VESSEL_CREW_LIST_AND_ACCOMMODATIONS_ENABLED && (item.id === 'crew-list' || item.id === 'accommodations');
 
   // Stable navigation handler
   const handleNavigation = (path, e) => {
@@ -225,30 +238,46 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           )}
           {inboundTabs.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.path);
+            const disabled = isInboundNavDisabled(item);
+            const active = !disabled && isActive(item.path);
             return (
               <button
                 key={item.id}
-                onClick={(e) => handleNavigation(item.path, e)}
+                type="button"
+                disabled={disabled}
+                title={disabled ? 'Temporarily unavailable' : undefined}
+                onClick={(e) => {
+                  if (disabled) {
+                    e.preventDefault();
+                    return;
+                  }
+                  handleNavigation(item.path, e);
+                }}
                 className={`group flex items-center rounded-xl transition-all ${
                   sidebarOpen
                     ? 'w-full px-3 py-2 justify-start'
                     : 'w-10 h-10 justify-center'
-                } ${!sidebarOpen && 'relative'}`}
+                } ${!sidebarOpen && 'relative'} ${disabled ? 'cursor-not-allowed opacity-45' : ''}`}
                 style={
-                  active
+                  disabled
                     ? {
-                        backgroundColor: 'rgba(59,130,246,0.18)',
-                        color: '#60a5fa',
-                        boxShadow: sidebarOpen ? '0 0 0 1px rgba(59,130,246,0.4)' : '0 0 0 2px rgba(59,130,246,1)'
+                        color: '#64748b',
+                        backgroundColor: 'transparent',
+                        boxShadow: 'none'
                       }
-                    : {
-                        color: '#94b4d4'
-                      }
+                    : active
+                      ? {
+                          backgroundColor: 'rgba(59,130,246,0.18)',
+                          color: '#60a5fa',
+                          boxShadow: sidebarOpen ? '0 0 0 1px rgba(59,130,246,0.4)' : '0 0 0 2px rgba(59,130,246,1)'
+                        }
+                      : {
+                          color: '#94b4d4'
+                        }
                 }
               >
                 <Icon
-                  className="h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110"
+                  className={`h-5 w-5 flex-shrink-0 ${disabled ? '' : 'transition-transform group-hover:scale-110'}`}
                   style={{ color: 'inherit' }}
                 />
                 {sidebarOpen && (
@@ -259,6 +288,33 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               </button>
             );
           })}
+        </div>
+
+        {/* Payslips (outside Inbound) */}
+        <div className="pb-4 border-b border-gray-700/60">
+          <button
+            key={payslipTab.id}
+            onClick={(e) => handleNavigation(payslipTab.path, e)}
+            className={`group flex items-center rounded-xl transition-all ${
+              sidebarOpen ? 'w-full px-3 py-2 justify-start' : 'w-10 h-10 justify-center'
+            }`}
+            style={
+              isActive(payslipTab.path)
+                ? {
+                    backgroundColor: 'rgba(59,130,246,0.18)',
+                    color: '#60a5fa',
+                    boxShadow: sidebarOpen ? '0 0 0 1px rgba(59,130,246,0.4)' : '0 0 0 2px rgba(59,130,246,1)'
+                  }
+                : { color: '#94b4d4' }
+            }
+          >
+            <PayslipIcon className="h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110" style={{ color: 'inherit' }} />
+            {sidebarOpen && (
+              <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>
+                {payslipTab.label}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* MOMS Section */}
