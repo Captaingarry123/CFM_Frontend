@@ -212,9 +212,9 @@ const ClientCrewProfile = () => {
         if (crewList.length === 0) {
           try {
             const browseRes = await api.get('/client/crew', {
-              params: { limit: 200, skipOnboardedFilter: true }
+              params: { limit: 200, skipOnboardedFilter: true, includeClientCreated: true }
             });
-            const browseCrew = Array.isArray(browseRes.data?.crew) ? browseRes.data.crew : [];
+            const browseCrew = Array.isArray(browseRes.data?.crews) ? browseRes.data.crews : [];
             crewList = browseCrew.map((c) => ({
               crewId: c?._id,
               crewName: c?.fullName,
@@ -1849,6 +1849,11 @@ const ClientCrewProfile = () => {
             <option value="" disabled>
               Select crew…
             </option>
+            {fleetCrewList.length === 0 ? (
+              <option value="" disabled>
+                No crew available
+              </option>
+            ) : null}
             {fleetCrewList.map((c) => (
               <option key={c.crewId || c._id} value={c.crewId || c._id}>
                 {c.crewName || c.crew?.fullName || 'Unknown Crew'}{c.vesselName ? ` — ${c.vesselName}` : ''}

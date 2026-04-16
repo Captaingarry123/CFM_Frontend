@@ -245,11 +245,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           path: '/client/portal',
           submenu: [
             { id: 'crew-profile', label: 'Crew Profile', path: '/client/crew/profile' },
-            { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/crewing' },
-            { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner' },
-            { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' },
-            { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours' },
-            { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal' }
+            { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/crewing', disabled: true },
+            { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner', disabled: true },
+            { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule', disabled: true },
+            { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours', disabled: true },
+            { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal', disabled: true }
           ]
         },
         ...(can('requestView', true) ? [{
@@ -428,11 +428,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       path: '/client/portal',
       submenu: [
         { id: 'crew-profile', label: 'Crew Profile', path: '/client/crew/profile' },
-        { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/crewing' },
-        { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner' },
-        { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' },
-        { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours' },
-        { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal' }
+        { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/crewing', disabled: true },
+        { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner', disabled: true },
+        { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule', disabled: true },
+        { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours', disabled: true },
+        { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal', disabled: true }
       ]
     },
     { id: 'browse-crew', label: 'Browse Crew', icon: Search, path: '/client/portal' },
