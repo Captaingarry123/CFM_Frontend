@@ -60,6 +60,7 @@ const CrewVisualPlanner = lazy(() => import('./pages/CrewVisualPlanner'));
 const CrewSchedule = lazy(() => import('./pages/CrewSchedule'));
 const VesselCrewList = lazy(() => import('./pages/VesselCrewList'));
 const ClientCrewRegistration = lazy(() => import('./pages/ClientCrewRegistration'));
+const CrewingDashboard = lazy(() => import('./pages/CrewingDashboard'));
 const TrackApplication = lazy(() => import('./pages/TrackApplication'));
 const StaffMonitor = lazy(() => import('./pages/StaffMonitor'));
 const RestHours = lazy(() => import('./pages/RestHours'));
@@ -216,6 +217,7 @@ const ClientRoutes = () => {
       <Route path="crew/portal" element={<CrewPortal />} />
       <Route path="crew/profile" element={<ClientCrewProfile />} />
       <Route path="crew/register" element={<ClientCrewRegistration />} />
+      <Route path="crew/crewing" element={<CrewingDashboard />} />
       <Route path="requests" element={<ClientRequests />} />
       <Route path="unlock-requests" element={<ClientUnlockRequests />} />
       <Route path="flight-requests" element={<FlightRequestsList />} />

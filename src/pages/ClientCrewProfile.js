@@ -630,6 +630,45 @@ const ClientCrewProfile = () => {
     </section>
   );
 
+  const renderWelfareAiView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
+          <p className="text-[11px] uppercase tracking-wide text-slate-400">Welfare Score</p>
+          <p className="mt-1 text-5xl font-extrabold text-amber-300">72</p>
+          <div className="mt-3 h-2 rounded-full bg-[#17385e]">
+            <div className="h-2 w-[72%] rounded-full bg-amber-400" />
+          </div>
+        </div>
+        <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
+          <p className="text-[11px] uppercase tracking-wide text-slate-400">Fatigue Risk</p>
+          <p className="mt-1 text-2xl font-bold text-amber-300">Moderate</p>
+        </div>
+        <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
+          <p className="text-[11px] uppercase tracking-wide text-slate-400">Days Onboard</p>
+          <p className="mt-1 text-5xl font-extrabold text-rose-300">182</p>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-[#1f446a] bg-[#0a213b] p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300">AI Analysis</p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-200">
+          Crew member approaching maximum contract length (182 days). Rest hours compliant but trending toward limits.
+          Isolation signals from reduced communication frequency. Recommendation: schedule welfare call within 48 hours and
+          prioritize relief planning.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500">
+            Log Welfare Call
+          </button>
+          <button className="rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-xs text-slate-200 hover:bg-[#12345c]">
+            Plan Early Relief
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+
   const renderDocumentsView = () => (
     <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex flex-col md:flex-row md:items-center gap-2">
@@ -978,10 +1017,11 @@ const ClientCrewProfile = () => {
         {activeTab === 'Training' && renderTrainingView()}
         {activeTab === 'Medical' && renderMedicalView()}
         {activeTab === 'Payroll' && renderPayrollView()}
+        {activeTab === 'Welfare AI' && renderWelfareAiView()}
         {activeTab === 'Next of Kin' && renderNextOfKinView()}
         {activeTab === 'Documents' && renderDocumentsView()}
         {activeTab === 'Travel History' && renderTravelHistoryView()}
-        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Payroll' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Travel History' && renderPersonalInfoView()}
+        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Payroll' && activeTab !== 'Welfare AI' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Travel History' && renderPersonalInfoView()}
       </div>
 
       {isEditModalOpen && (
