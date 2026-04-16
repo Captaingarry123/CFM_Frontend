@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortal } from '../contexts/PortalContext';
@@ -16,6 +17,7 @@ import {
   Eye,
   FileBadge2,
   Filter,
+  ArrowLeft,
   Plus,
   Printer,
   ScanSearch,
@@ -124,6 +126,9 @@ const CERT_TYPE_OPTIONS = [
 // NOTE: All data below must be live (no hardcoded tables).
 
 const ClientCrewProfile = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { crewId } = useParams();
   const { user, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const { Sidebar = ClientSidebar } = usePortal();
@@ -142,6 +147,9 @@ const ClientCrewProfile = () => {
   const [liveAssignment, setLiveAssignment] = useState(null);
   const [selectedCrewId, setSelectedCrewId] = useState(null);
   const [fleetCrewList, setFleetCrewList] = useState([]);
+  const [manualCrew, setManualCrew] = useState(null);
+  const isManualProfileRoute = Boolean(crewId);
+  const activeCrewId = selectedCrewId || liveCrew?._id || manualCrew?.id || crewId || null;
 
   // Ensure we always have a selected crew once data is loaded.
   useEffect(() => {
@@ -199,6 +207,64 @@ const ClientCrewProfile = () => {
   });
 
   useEffect(() => {
+    if (!crewId) {
+      setManualCrew(null);
+      return;
+    }
+
+    const stateCrew = location.state?.manualCrew;
+    if (stateCrew && String(stateCrew.id || stateCrew._id) === String(crewId)) {
+      setManualCrew(stateCrew);
+    }
+
+    const run = async () => {
+      try {
+        const response = await api.get('/client/crew/manual');
+        const crews = Array.isArray(response.data?.crews) ? response.data.crews : [];
+        const found = crews.find((row) => String(row.id || row._id) === String(crewId));
+        if (!found) {
+          toast.error('Crew record not found. Please open it again from crew list.');
+          window.setTimeout(() => {
+            window.location.assign('/client/crew/profile');
+          }, 200);
+          return;
+        }
+        setManualCrew(found);
+      } catch (error) {
+        setManualCrew(null);
+      }
+    };
+    run();
+  }, [crewId, location.state]);
+
+  useEffect(() => {
+    if (!manualCrew) return;
+    setLiveCrew(null);
+    setLiveAssignment(null);
+    setSelectedCrewId(null);
+    setFleetCrewList([]);
+    setProfile((prev) =>
+      mergeNonEmpty(prev, {
+        fullName: manualCrew.fullName || '',
+        dateOfBirth: manualCrew.dateOfBirth || '',
+        placeOfBirth: manualCrew.placeOfBirth || '',
+        nationality: manualCrew.nationality || '',
+        religion: manualCrew.religion || '',
+        maritalStatus: manualCrew.maritalStatus || '',
+        bloodGroup: manualCrew.bloodGroup || '',
+        homeAddress: manualCrew.homeAddress || '',
+        phone: manualCrew.phone || '',
+        email: manualCrew.email || '',
+        joiningAirport: manualCrew.joiningAirport || '',
+        passportNo: manualCrew.passportNo || '',
+        imoNumber: manualCrew.imoNumber || '',
+        rankHeadline: manualCrew.rank ? `${manualCrew.rank} - Crew Profile` : 'Crew Profile'
+      })
+    );
+  }, [manualCrew]);
+
+  useEffect(() => {
+    if (isManualProfileRoute) return;
     const run = async () => {
       try {
         setLiveLoading(true);
@@ -267,7 +333,7 @@ const ClientCrewProfile = () => {
       }
     };
     run();
-  }, []);
+  }, [isManualProfileRoute]);
 
   const loadCrewById = async (crewId) => {
     if (!crewId) return;
@@ -439,7 +505,7 @@ const ClientCrewProfile = () => {
   };
 
   const handleSaveProfile = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -559,7 +625,7 @@ const ClientCrewProfile = () => {
   }, [liveCrew]);
 
   const saveSeaService = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -668,7 +734,7 @@ const ClientCrewProfile = () => {
   const activeVisasLive = useMemo(() => [], []);
 
   const saveTravel = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -725,7 +791,7 @@ const ClientCrewProfile = () => {
   };
 
   const saveNextOfKin = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -760,7 +826,7 @@ const ClientCrewProfile = () => {
   };
 
   const saveMedicalEntry = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -816,7 +882,7 @@ const ClientCrewProfile = () => {
   };
 
   const saveTraining = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -871,7 +937,7 @@ const ClientCrewProfile = () => {
   };
 
   const saveCertificate = async () => {
-    const crewIdToSave = selectedCrewId || liveCrew?._id;
+    const crewIdToSave = activeCrewId;
     if (!crewIdToSave) {
       toast.error('No crew selected');
       return;
@@ -968,7 +1034,6 @@ const ClientCrewProfile = () => {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button
           onClick={() => setIsAddCertificateModalOpen(true)}
-          disabled={!selectedCrewId || liveLoading}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
         >
           <Plus className="h-3.5 w-3.5" /> Add Certificate
@@ -1048,7 +1113,6 @@ const ClientCrewProfile = () => {
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Sea Service Record</h2>
         <button
           onClick={() => setIsAddSeaServiceModalOpen(true)}
-          disabled={!selectedCrewId || liveLoading}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500 disabled:opacity-60"
         >
           <Plus className="h-3.5 w-3.5" /> Add Service
@@ -1767,6 +1831,14 @@ const ClientCrewProfile = () => {
       className="bg-[#071a2f]"
     >
       <div className="mx-auto max-w-[1500px] space-y-4 text-slate-100">
+        <div className="flex items-center">
+          <button
+            onClick={() => navigate('/client/crew/profile')}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-xs font-semibold hover:bg-[#12345c]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back
+          </button>
+        </div>
         <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-4 md:p-5 shadow-[0_20px_45px_rgba(3,10,20,0.45)]">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div className="flex gap-4">
@@ -1834,32 +1906,6 @@ const ClientCrewProfile = () => {
               <Edit3 className="h-3.5 w-3.5" /> Edit Profile
             </button>
           </div>
-        </section>
-
-        <section className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-          <div className="text-xs text-slate-300">
-            Crew Selection
-          </div>
-          <select
-            value={selectedCrewId || ''}
-            onChange={(e) => loadCrewById(e.target.value)}
-            disabled={liveLoading}
-            className="w-full md:w-[420px] rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-xs text-slate-200 hover:bg-[#12345c] outline-none disabled:opacity-60"
-          >
-            <option value="" disabled>
-              Select crew…
-            </option>
-            {fleetCrewList.length === 0 ? (
-              <option value="" disabled>
-                No crew available
-              </option>
-            ) : null}
-            {fleetCrewList.map((c) => (
-              <option key={c.crewId || c._id} value={c.crewId || c._id}>
-                {c.crewName || c.crew?.fullName || 'Unknown Crew'}{c.vesselName ? ` — ${c.vesselName}` : ''}
-              </option>
-            ))}
-          </select>
         </section>
 
         <section className="rounded-xl border border-[#1b3557] bg-[#0a213b] px-2 py-2">
@@ -2032,7 +2078,7 @@ const ClientCrewProfile = () => {
               </button>
               <button
                 onClick={handleSaveProfile}
-                disabled={!selectedCrewId || liveLoading}
+                disabled={liveLoading}
                 className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
               >
                 Save Profile

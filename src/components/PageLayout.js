@@ -23,7 +23,8 @@ const PageLayout = ({
   sidebarOpen,
   children,
   header,
-  className = ''
+  className = '',
+  showStaffVesselPicker = true
 }) => {
   const { setSidebarOpen } = sidebarProps;
   const [isMobile, setIsMobile] = useState(false);
@@ -180,7 +181,7 @@ const PageLayout = ({
             minWidth: 0
           }}
         >
-          {shouldShowStaffVesselPicker && (
+          {showStaffVesselPicker && shouldShowStaffVesselPicker && (
             <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
               {assignedVessels.length === 1 ? (
                 <p className="text-sm font-semibold text-blue-900">

@@ -66,6 +66,7 @@ const StaffMonitor = lazy(() => import('./pages/StaffMonitor'));
 const RestHours = lazy(() => import('./pages/RestHours'));
 const CrewPortal = lazy(() => import('./pages/CrewPortal'));
 const ClientCrewProfile = lazy(() => import('./pages/ClientCrewProfile'));
+const ClientCrewProfileList = lazy(() => import('./pages/ClientCrewProfileList'));
 const StaffVesselOutboundData = lazy(() => import('./pages/StaffVesselOutboundData'));
 const VesselLogin = lazy(() => import('./pages/VesselLogin'));
 const VesselDashboard = lazy(() => import('./pages/VesselDashboard'));
@@ -215,7 +216,8 @@ const ClientRoutes = () => {
       <Route path="crew/schedule" element={<CrewSchedule />} />
       <Route path="crew/rest-hours" element={<RestHours />} />
       <Route path="crew/portal" element={<CrewPortal />} />
-      <Route path="crew/profile" element={<ClientCrewProfile />} />
+      <Route path="crew/profile" element={<ClientCrewProfileList />} />
+      <Route path="crew/profile/view/:crewId" element={<ClientCrewProfile />} />
       <Route path="crew/register" element={<ClientCrewRegistration />} />
       <Route path="crew/crewing" element={<CrewingDashboard />} />
       <Route path="requests" element={<ClientRequests />} />
@@ -266,7 +268,8 @@ const OperationRoutes = () => (
     <Route path="my-fleet/planner" element={<CrewVisualPlanner />} />
     <Route path="my-fleet/vessel/:vesselId" element={<VesselCrewList />} />
     <Route path="crew/schedule" element={<CrewSchedule />} />
-    <Route path="crew/profile" element={<ClientCrewProfile />} />
+    <Route path="crew/profile" element={<ClientCrewProfileList />} />
+    <Route path="crew/profile/view/:crewId" element={<ClientCrewProfile />} />
     <Route path="requests" element={<ClientRequests />} />
     <Route path="flight-requests" element={<FlightRequestsList />} />
     <Route path="flight-request" element={<CrewFlightRequest />} />
