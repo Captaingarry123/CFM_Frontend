@@ -9,7 +9,9 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  Download,
   Edit3,
+  Eye,
   FileBadge2,
   Filter,
   Plus,
@@ -127,6 +129,32 @@ const medicalRows = [
   ['Jan 12, 2026', 'Back pain', 'Musculoskeletal', 'Analgesics, physiotherapy', 'Fit', 'Dr. K. Patel, Mumbai']
 ];
 
+const payrollRows = [
+  ['Apr 2026', '$8,500', '$1,200', '$500', '$5,000', '$9,880', 'Paid'],
+  ['Mar 2026', '$8,500', '$980', '—', '$5,000', '$9,280', 'Paid'],
+  ['Feb 2026', '$8,500', '$1,100', '—', '$5,000', '$9,400', 'Paid']
+];
+
+const crewDocuments = [
+  ['COC Master II/2', 'Certificate', 'Jan 15, 2024', 'AI Verified', 'Valid'],
+  ['Passport Z1234567', 'Identity', 'Mar 2, 2024', 'AI Verified', 'Valid'],
+  ['Medical ENG1', 'Medical', 'Jan 8, 2026', 'AI Verified', 'Valid']
+];
+
+const travelRows = [
+  ['Oct 10, 2025', 'Mumbai, India', 'Jebel Ali, UAE', 'Sign-On', 'UAE Transit', 'EK 508', '$680', 'Company', 'Completed'],
+  ['Apr 2, 2025', 'Singapore', 'Mumbai, India', 'Sign-Off', '—', 'SQ 424', '$520', 'Company', 'Completed'],
+  ['Sep 28, 2024', 'Mumbai, India', 'Rotterdam, NL', 'Sign-On', 'Schengen C', 'KL 872', '$890', 'Company', 'Completed'],
+  ['Mar 15, 2024', 'Houston, USA', 'Mumbai, India', 'Sign-Off', 'B1 Visa', 'UA 48', '$1,100', 'Company', 'Completed']
+];
+
+const activeVisas = [
+  ['B1/B2 Visitor', 'US USA', 'US-VISA-24892', 'Oct 2023', 'Oct 2028', 'Multiple', 'Valid'],
+  ['Schengen C', 'EU EU', 'SCH-EU-7821', 'Oct 2024', 'Apr 2026', 'Multiple', 'Expired'],
+  ['Transit Visa', 'AE UAE', 'UAE-TR-88410', 'Sep 2025', 'Sep 2027', 'Multiple', 'Valid'],
+  ["Seaman's Visa", 'JP Japan', 'JP-SEA-4412', 'Jun 2024', 'Jun 2026', 'Multiple', 'Expiring']
+];
+
 const ClientCrewProfile = () => {
   const { user, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
@@ -136,6 +164,9 @@ const ClientCrewProfile = () => {
   const [isAddCertificateModalOpen, setIsAddCertificateModalOpen] = useState(false);
   const [isAddTrainingModalOpen, setIsAddTrainingModalOpen] = useState(false);
   const [isAddMedicalEntryModalOpen, setIsAddMedicalEntryModalOpen] = useState(false);
+  const [isEditNextOfKinModalOpen, setIsEditNextOfKinModalOpen] = useState(false);
+  const [isUploadDocumentModalOpen, setIsUploadDocumentModalOpen] = useState(false);
+  const [isAddTravelModalOpen, setIsAddTravelModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     fullName: 'Anand Sharma',
     nationality: 'Indian',
@@ -191,6 +222,31 @@ const ClientCrewProfile = () => {
     notifyDpa: false,
     arrangeTelemedicine: false
   });
+  const [nextOfKinForm, setNextOfKinForm] = useState({
+    fullName: 'Priya Sharma',
+    phone: '+91 98765 11111',
+    address: 'Mumbai, Maharashtra, India',
+    relationship: 'Wife',
+    email: 'priya.sharma@email.com',
+    emergencyPriority: 'Primary',
+    allotmentBeneficiary: 'Yes'
+  });
+  const [uploadDocumentForm, setUploadDocumentForm] = useState({
+    linkCrewMember: 'Auto-detect from scan',
+    documentType: 'Auto-detect'
+  });
+  const [travelForm, setTravelForm] = useState({
+    crewMember: 'Anand Sharma',
+    origin: '',
+    travelDate: '',
+    travelType: 'Join Vessel',
+    destination: '',
+    arrivalDate: '',
+    flightTransport: '',
+    visaRequired: 'No',
+    bookingRef: '',
+    estimatedCost: ''
+  });
 
   const handleEditFormChange = (field, value) => {
     setEditForm((prev) => ({ ...prev, [field]: value }));
@@ -203,6 +259,15 @@ const ClientCrewProfile = () => {
   };
   const handleMedicalFormChange = (field, value) => {
     setMedicalForm((prev) => ({ ...prev, [field]: value }));
+  };
+  const handleNextOfKinFormChange = (field, value) => {
+    setNextOfKinForm((prev) => ({ ...prev, [field]: value }));
+  };
+  const handleUploadDocumentFormChange = (field, value) => {
+    setUploadDocumentForm((prev) => ({ ...prev, [field]: value }));
+  };
+  const handleTravelFormChange = (field, value) => {
+    setTravelForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const renderCertificatesView = () => (
@@ -446,6 +511,291 @@ const ClientCrewProfile = () => {
     </section>
   );
 
+  const renderPayrollView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <h2 className="mb-3 text-sm md:text-base font-semibold text-slate-100">Payroll Summary</h2>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div className="lg:col-span-3 rounded-lg border border-[#1a385f] bg-[#0a213b] p-3">
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Base Wage</span>
+              <span className="font-semibold text-slate-100">$8,500 / month</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">CBA Standard</span>
+              <span className="text-slate-200">ITF CBA 2024-25</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Monthly Overtime (Avg)</span>
+              <span className="text-slate-200">$1,200</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Bank Account</span>
+              <span className="text-slate-200">HDFC **** 4521</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Allotment</span>
+              <span className="text-slate-200">$5,000 (to family)</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">P&I Contribution</span>
+              <span className="text-slate-200">$380 / month</span>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-md border border-[#1f4f3b] bg-[#0f3342] px-3 py-2">
+            <p className="text-[11px] uppercase tracking-wide text-slate-400">Total Voyage Earnings</p>
+            <p className="text-3xl font-extrabold text-emerald-300">$58,400</p>
+          </div>
+        </div>
+
+        <div className="lg:col-span-9 overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+          <table className="min-w-full text-xs">
+            <thead className="bg-[#102f52] text-slate-300">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold">MONTH</th>
+                <th className="px-3 py-2 text-left font-semibold">BASE</th>
+                <th className="px-3 py-2 text-left font-semibold">OT</th>
+                <th className="px-3 py-2 text-left font-semibold">BONUS</th>
+                <th className="px-3 py-2 text-left font-semibold">ALLOTMENT SENT</th>
+                <th className="px-3 py-2 text-left font-semibold">NET PAY</th>
+                <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payrollRows.map((row, idx) => (
+                <tr key={row[0]} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                  <td className="px-3 py-2 text-slate-100">{row[0]}</td>
+                  <td className="px-3 py-2 text-slate-200">{row[1]}</td>
+                  <td className="px-3 py-2 text-slate-200">{row[2]}</td>
+                  <td className="px-3 py-2 text-slate-200">{row[3]}</td>
+                  <td className="px-3 py-2 text-slate-200">{row[4]}</td>
+                  <td className="px-3 py-2 text-slate-100 font-semibold">{row[5]}</td>
+                  <td className="px-3 py-2">
+                    <span className="inline-flex rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                      {row[6]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderNextOfKinView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm md:text-base font-semibold text-slate-100">Next of Kin Details</h2>
+        <button
+          onClick={() => setIsEditNextOfKinModalOpen(true)}
+          className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
+        >
+          <Edit3 className="h-3.5 w-3.5" /> Edit
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Name</p>
+          <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">Priya Sharma (Wife)</div>
+        </div>
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Relationship</p>
+          <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">Spouse</div>
+        </div>
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Mobile</p>
+          <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">+91 98889 77665</div>
+        </div>
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Email</p>
+          <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">priya.sharma@mail.com</div>
+        </div>
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Address</p>
+          <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">Bandra, Mumbai 400050</div>
+        </div>
+      </div>
+
+      <div className="mt-3 max-w-sm">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Emergency Contact 2</p>
+        <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
+          Ravi Sharma (Brother) - +91 9876 123456
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderDocumentsView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <div className="mb-3 flex flex-col md:flex-row md:items-center gap-2">
+        <div className="flex-1">
+          <input
+            placeholder="Search documents..."
+            className="w-full rounded-lg border border-[#24466d] bg-[#112f50] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 outline-none focus:border-cyan-400"
+          />
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setIsUploadDocumentModalOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold hover:bg-cyan-500"
+          >
+            <Plus className="h-3.5 w-3.5" /> Upload
+          </button>
+          <button className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-xs text-slate-200 hover:bg-[#12345c]">
+            <ScanSearch className="h-3.5 w-3.5" /> AI Scan Doc
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+        <table className="min-w-full text-xs">
+          <thead className="bg-[#102f52] text-slate-300">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">DOCUMENT</th>
+              <th className="px-3 py-2 text-left font-semibold">TYPE</th>
+              <th className="px-3 py-2 text-left font-semibold">UPLOADED</th>
+              <th className="px-3 py-2 text-left font-semibold">VERIFIED</th>
+              <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+              <th className="px-3 py-2 text-left font-semibold">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {crewDocuments.map((row, idx) => (
+              <tr key={row[0]} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                <td className="px-3 py-2 text-slate-100">{row[0]}</td>
+                <td className="px-3 py-2 text-slate-200">{row[1]}</td>
+                <td className="px-3 py-2 text-slate-200">{row[2]}</td>
+                <td className="px-3 py-2">
+                  <span className="inline-flex rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">
+                    {row[3]}
+                  </span>
+                </td>
+                <td className="px-3 py-2">
+                  <span className="inline-flex rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                    {row[4]}
+                  </span>
+                </td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <button className="rounded-md border border-[#2a4b72] bg-[#133458] p-1.5 text-slate-200 hover:bg-[#1b436e]">
+                      <Eye className="h-3.5 w-3.5" />
+                    </button>
+                    <button className="rounded-md border border-[#2a4b72] bg-[#133458] p-1.5 text-slate-200 hover:bg-[#1b436e]">
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+
+  const renderTravelHistoryView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm md:text-base font-semibold text-slate-100">Travel History &amp; Visa Records</h2>
+        <button
+          onClick={() => setIsAddTravelModalOpen(true)}
+          className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
+        >
+          <Plus className="h-3.5 w-3.5" /> Add Entry
+        </button>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+        <table className="min-w-full text-xs">
+          <thead className="bg-[#102f52] text-slate-300">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">DATE</th>
+              <th className="px-3 py-2 text-left font-semibold">FROM</th>
+              <th className="px-3 py-2 text-left font-semibold">TO</th>
+              <th className="px-3 py-2 text-left font-semibold">PURPOSE</th>
+              <th className="px-3 py-2 text-left font-semibold">VISA TYPE</th>
+              <th className="px-3 py-2 text-left font-semibold">CARRIER / FLIGHT</th>
+              <th className="px-3 py-2 text-left font-semibold">COST (USD)</th>
+              <th className="px-3 py-2 text-left font-semibold">PAID BY</th>
+              <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {travelRows.map((row, idx) => (
+              <tr key={`${row[0]}-${row[5]}`} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                {row.slice(0, 8).map((col) => (
+                  <td key={col} className="px-3 py-2 text-slate-200">{col}</td>
+                ))}
+                <td className="px-3 py-2">
+                  <span className="inline-flex rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                    {row[8]}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-[#225066] bg-[#0f3142] px-3 py-2">
+          <p className="text-3xl font-extrabold text-cyan-300">47</p>
+          <p className="text-[11px] text-slate-400">Countries Visited</p>
+        </div>
+        <div className="rounded-xl border border-[#1c5d66] bg-[#0f3342] px-3 py-2">
+          <p className="text-3xl font-extrabold text-emerald-300">28</p>
+          <p className="text-[11px] text-slate-400">Total Flights</p>
+        </div>
+        <div className="rounded-xl border border-[#5f4c1f] bg-[#3a3015] px-3 py-2">
+          <p className="text-3xl font-extrabold text-amber-300">$18,400</p>
+          <p className="text-[11px] text-slate-400">Total Travel Cost</p>
+        </div>
+      </div>
+
+      <h3 className="mt-4 mb-2 text-sm font-semibold text-slate-100">Active Visas</h3>
+      <div className="overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+        <table className="min-w-full text-xs">
+          <thead className="bg-[#102f52] text-slate-300">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">VISA TYPE</th>
+              <th className="px-3 py-2 text-left font-semibold">COUNTRY</th>
+              <th className="px-3 py-2 text-left font-semibold">VISA NO.</th>
+              <th className="px-3 py-2 text-left font-semibold">ISSUE DATE</th>
+              <th className="px-3 py-2 text-left font-semibold">EXPIRY DATE</th>
+              <th className="px-3 py-2 text-left font-semibold">ENTRIES</th>
+              <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activeVisas.map((row, idx) => (
+              <tr key={row[2]} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                {row.slice(0, 6).map((col) => (
+                  <td key={col} className="px-3 py-2 text-slate-200">{col}</td>
+                ))}
+                <td className="px-3 py-2">
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    row[6] === 'Valid'
+                      ? 'bg-emerald-500/20 text-emerald-200'
+                      : row[6] === 'Expired'
+                        ? 'bg-rose-500/20 text-rose-200'
+                        : 'bg-amber-500/20 text-amber-200'
+                  }`}>
+                    {row[6]}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+
   const renderPersonalInfoView = () => (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
       <article className="xl:col-span-7 rounded-2xl border border-[#1b3557] bg-[#0c2644] p-4 md:p-5">
@@ -627,7 +977,11 @@ const ClientCrewProfile = () => {
         {activeTab === 'Sea Service' && renderSeaServiceView()}
         {activeTab === 'Training' && renderTrainingView()}
         {activeTab === 'Medical' && renderMedicalView()}
-        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && renderPersonalInfoView()}
+        {activeTab === 'Payroll' && renderPayrollView()}
+        {activeTab === 'Next of Kin' && renderNextOfKinView()}
+        {activeTab === 'Documents' && renderDocumentsView()}
+        {activeTab === 'Travel History' && renderTravelHistoryView()}
+        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Payroll' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Travel History' && renderPersonalInfoView()}
       </div>
 
       {isEditModalOpen && (
@@ -1261,6 +1615,331 @@ const ClientCrewProfile = () => {
                 className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
               >
                 Save Medical Entry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isEditNextOfKinModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
+              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+                <Edit3 className="h-7 w-7 text-rose-400" />
+                Edit Next of Kin
+              </h3>
+              <button
+                onClick={() => setIsEditNextOfKinModalOpen(false)}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-[#12345c] hover:text-slate-100"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <label className="text-sm font-semibold text-slate-200">
+                FULL NAME *
+                <input
+                  value={nextOfKinForm.fullName}
+                  onChange={(e) => handleNextOfKinFormChange('fullName', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                PHONE
+                <input
+                  value={nextOfKinForm.phone}
+                  onChange={(e) => handleNextOfKinFormChange('phone', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                ADDRESS
+                <textarea
+                  rows={2}
+                  value={nextOfKinForm.address}
+                  onChange={(e) => handleNextOfKinFormChange('address', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+
+              <label className="text-sm font-semibold text-slate-200">
+                RELATIONSHIP
+                <select
+                  value={nextOfKinForm.relationship}
+                  onChange={(e) => handleNextOfKinFormChange('relationship', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>Wife</option>
+                  <option>Husband</option>
+                  <option>Father</option>
+                  <option>Mother</option>
+                  <option>Brother</option>
+                  <option>Sister</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                EMAIL
+                <input
+                  value={nextOfKinForm.email}
+                  onChange={(e) => handleNextOfKinFormChange('email', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+              <div />
+
+              <label className="text-sm font-semibold text-slate-200">
+                EMERGENCY CONTACT PRIORITY
+                <select
+                  value={nextOfKinForm.emergencyPriority}
+                  onChange={(e) => handleNextOfKinFormChange('emergencyPriority', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>Primary</option>
+                  <option>Secondary</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                ALLOTMENT BENEFICIARY
+                <select
+                  value={nextOfKinForm.allotmentBeneficiary}
+                  onChange={(e) => handleNextOfKinFormChange('allotmentBeneficiary', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>Yes</option>
+                  <option>No</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setIsEditNextOfKinModalOpen(false)}
+                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => setIsEditNextOfKinModalOpen(false)}
+                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isUploadDocumentModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-3xl font-bold text-[#113252] inline-flex items-center gap-2">
+                <Plus className="h-7 w-7 text-amber-500" />
+                Upload Document for AI Scan
+              </h3>
+              <button
+                onClick={() => setIsUploadDocumentModalOpen(false)}
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 px-4 py-8 text-center">
+              <div className="mx-auto mb-2 w-fit rounded-full bg-amber-100 p-3">
+                <Plus className="h-6 w-6 text-amber-700" />
+              </div>
+              <p className="text-xl font-semibold text-slate-800">Drag & Drop files or click to browse</p>
+              <p className="text-sm text-slate-500">PDF, JPG, PNG - Max 10MB per file</p>
+              <input
+                type="file"
+                multiple
+                className="mx-auto mt-4 block w-full max-w-3xl rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-slate-200 file:px-3 file:py-1.5 file:text-slate-700"
+              />
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="text-sm font-semibold text-slate-700">
+                LINK TO CREW MEMBER
+                <select
+                  value={uploadDocumentForm.linkCrewMember}
+                  onChange={(e) => handleUploadDocumentFormChange('linkCrewMember', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
+                >
+                  <option>Auto-detect from scan</option>
+                  <option>Anand Sharma</option>
+                  <option>Ivan Petrenko</option>
+                  <option>Rajesh Kumar</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                DOCUMENT TYPE
+                <select
+                  value={uploadDocumentForm.documentType}
+                  onChange={(e) => handleUploadDocumentFormChange('documentType', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
+                >
+                  <option>Auto-detect</option>
+                  <option>CoC</option>
+                  <option>Medical Certificate</option>
+                  <option>Passport</option>
+                  <option>Seaman&apos;s Book</option>
+                  <option>STCW Certificate</option>
+                  <option>Flag Endorsement</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setIsUploadDocumentModalOpen(false)}
+                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => setIsUploadDocumentModalOpen(false)}
+                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+              >
+                Upload &amp; Scan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAddTravelModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
+              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+                <Plus className="h-7 w-7 text-sky-400" />
+                Add Travel Record
+              </h3>
+              <button
+                onClick={() => setIsAddTravelModalOpen(false)}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-[#12345c] hover:text-slate-100"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <label className="text-sm font-semibold text-slate-200">
+                CREW MEMBER
+                <select
+                  value={travelForm.crewMember}
+                  onChange={(e) => handleTravelFormChange('crewMember', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>Anand Sharma</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                ORIGIN
+                <input
+                  value={travelForm.origin}
+                  onChange={(e) => handleTravelFormChange('origin', e.target.value)}
+                  placeholder="e.g. Mumbai, India"
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                />
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                TRAVEL DATE
+                <input
+                  type="date"
+                  value={travelForm.travelDate}
+                  onChange={(e) => handleTravelFormChange('travelDate', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+
+              <label className="text-sm font-semibold text-slate-200">
+                TRAVEL TYPE *
+                <select
+                  value={travelForm.travelType}
+                  onChange={(e) => handleTravelFormChange('travelType', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>Join Vessel</option>
+                  <option>Sign-Off</option>
+                  <option>Transit</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                DESTINATION
+                <input
+                  value={travelForm.destination}
+                  onChange={(e) => handleTravelFormChange('destination', e.target.value)}
+                  placeholder="e.g. Rotterdam, NL"
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                />
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                ARRIVAL DATE
+                <input
+                  type="date"
+                  value={travelForm.arrivalDate}
+                  onChange={(e) => handleTravelFormChange('arrivalDate', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                />
+              </label>
+
+              <label className="text-sm font-semibold text-slate-200">
+                FLIGHT / TRANSPORT
+                <input
+                  value={travelForm.flightTransport}
+                  onChange={(e) => handleTravelFormChange('flightTransport', e.target.value)}
+                  placeholder="e.g. EK 512, KLM 874"
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                />
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                VISA REQUIRED
+                <select
+                  value={travelForm.visaRequired}
+                  onChange={(e) => handleTravelFormChange('visaRequired', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
+                >
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-200">
+                BOOKING REF
+                <input
+                  value={travelForm.bookingRef}
+                  onChange={(e) => handleTravelFormChange('bookingRef', e.target.value)}
+                  placeholder="PNR / Booking reference"
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                />
+              </label>
+
+              <label className="text-sm font-semibold text-slate-200">
+                ESTIMATED COST
+                <input
+                  value={travelForm.estimatedCost}
+                  onChange={(e) => handleTravelFormChange('estimatedCost', e.target.value)}
+                  placeholder="$"
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                />
+              </label>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setIsAddTravelModalOpen(false)}
+                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => setIsAddTravelModalOpen(false)}
+                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+              >
+                Save Travel
               </button>
             </div>
           </div>
