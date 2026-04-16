@@ -178,7 +178,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         { id: 'wh-inventory-stock', label: 'Inventory / Stock', icon: Package, path: '/client/maintenance/inventory' },
         { id: 'wh-spare-parts', label: 'Spare Parts', icon: Package, path: '/client/maintenance/inventory' },
         { id: 'wh-stores-transfer', label: 'Stores Issue / Transfer', icon: Package, path: '/client/maintenance/inventory' },
-        { id: 'wh-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/my-fleet/notifications' },
+        { id: 'wh-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/notifications' },
         { id: 'wh-vendor-management', label: 'Vendor Management', icon: Users, path: '/client/portal' },
         ...(can('downloadReports', true) ? [{ id: 'wh-reports', label: 'Reports', icon: Download, path: '/client/maintenance/reports-download' }] : [])
       ]);
@@ -199,7 +199,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     }
     if (isWarehouseRole && d.includes('logistics coordinator')) {
       return withCommonTail([
-        { id: 'lc-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/my-fleet/notifications' }
+        { id: 'lc-delivery-dispatch', label: 'Delivery / Dispatch', icon: Ship, path: '/client/notifications' }
       ]);
     }
 
@@ -238,24 +238,27 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     // Crew Manager / HR Staff
     if (isCrewManagerOrHrStaff) {
       return withCommonTail([
-        ...(can('assignmentView', true) ? [{
-          id: 'crew-planning',
-          label: 'Crew Planning',
-          icon: Calendar,
-          path: '/client/my-fleet/planner'
-        }] : []),
+        {
+          id: 'crew-management-dropdown',
+          label: 'Crew Management',
+          icon: Users,
+          path: '/client/portal',
+          submenu: [
+            { id: 'crew-profile', label: 'Crew Profile', path: '/client/crew/profile' },
+            { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/register' },
+            { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner' },
+            { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' },
+            { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours' },
+            { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal' }
+          ]
+        },
         ...(can('requestView', true) ? [{
           id: 'crew-contracts',
           label: 'Crew Contracts',
           icon: FileText,
           path: '/client/requests'
         }] : []),
-        ...(can('assignmentView', true) ? [{
-          id: 'manning-deployment',
-          label: 'Manning & Deployment',
-          icon: Ship,
-          path: '/client/my-fleet'
-        }] : []),
+
         ...(can('payrollView', true) ? [{
           id: 'payroll-allotments',
           label: 'Payroll',
@@ -296,19 +299,13 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           id: 'crew-planning',
           label: 'Crew Planning',
           icon: Calendar,
-          path: '/client/my-fleet/planner'
+          path: '/client/crew/schedule'
         }] : []),
         ...(can('requestView', true) ? [{
           id: 'contracts',
           label: 'Contracts',
           icon: FileText,
           path: '/client/requests'
-        }] : []),
-        ...(can('assignmentView', true) ? [{
-          id: 'manning',
-          label: 'Manning',
-          icon: Ship,
-          path: '/client/my-fleet'
         }] : []),
         ...(can('flightRequestView', true) ? [{
           id: 'travel-visa',
@@ -346,12 +343,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     // Manning Agent
     if (isManningAgent) {
       return withCommonTail([
-        ...(can('assignmentView', true) ? [{
-          id: 'manning-portal',
-          label: 'Manning Portal',
-          icon: Ship,
-          path: '/client/my-fleet'
-        }] : []),
         {
           id: 'crew-documents-upload',
           label: 'Crew Documents Upload',
@@ -362,7 +353,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           id: 'crew-change-notices',
           label: 'Crew Change Notices',
           icon: MessageSquare,
-          path: '/client/my-fleet/notifications'
+          path: '/client/notifications'
         }] : [])
       ]);
     }
@@ -431,14 +422,17 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'vessel-outbound-data', label: 'Outbound Data', icon: Ship, path: '/client/vessel-outbound-data' },
     { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/client/vessel-locations' },
     {
-      id: 'inbound',
-      label: 'Inbound Crew',
+      id: 'crew-management-dropdown',
+      label: 'Crew Management',
       icon: Users,
-      path: '/client/my-fleet',
+      path: '/client/portal',
       submenu: [
-        { id: 'fleet-overview', label: 'Vessel Crew List', path: '/client/my-fleet' },
-        { id: 'crew-planner', label: 'Crew Visual Planner', path: '/client/my-fleet/planner' },
-        { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' }
+        { id: 'crew-profile', label: 'Crew Profile', path: '/client/crew/profile' },
+        { id: 'crew-crewing', label: 'Crewing', path: '/client/crew/register' },
+        { id: 'crew-visual-planner', label: 'Visual Planner', path: '/client/my-fleet/planner' },
+        { id: 'crew-schedule', label: 'Crew Schedule', path: '/client/crew/schedule' },
+        { id: 'rest-hours', label: 'Rest Hours', path: '/client/crew/rest-hours' },
+        { id: 'crew-portal', label: 'Crew Portal', path: '/client/crew/portal' }
       ]
     },
     { id: 'browse-crew', label: 'Browse Crew', icon: Search, path: '/client/portal' },
@@ -463,9 +457,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     }
 
     // Module-specific activation logic for parent items
-    if (itemId === 'my-fleet') {
-      return location.pathname.startsWith('/client/my-fleet') ||
-        location.pathname === '/client/crew/schedule';
+    if (itemId === 'crew-management-dropdown') {
+      return (
+        location.pathname === '/client/portal' ||
+        location.pathname.startsWith('/client/crew/')
+      );
     }
 
     if (itemId === 'maintenance') {
@@ -499,13 +495,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     if (itemId === 'payroll') {
       return location.pathname.startsWith('/client/payroll');
     }
-    // For my-fleet, check if current path matches exactly or is a sub-path
-    if (path === '/client/my-fleet') {
-      return location.pathname === '/client/my-fleet' ||
-        location.pathname.startsWith('/client/my-fleet/') ||
-        location.pathname === '/client/crew/schedule';
-    }
-
     return false;
   };
 
@@ -514,8 +503,10 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     e.preventDefault();
     e.stopPropagation();
 
+    const shouldKeepSidebarOpen = path === '/client/crew/profile';
+
     // Close sidebar ONLY on real mobile devices or tablets
-    if (isMobile || window.innerWidth < 1024) {
+    if (!shouldKeepSidebarOpen && (isMobile || window.innerWidth < 1024)) {
       setSidebarOpen(false);
     }
 
@@ -645,27 +636,36 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                     {isExpanded && (
                       <div className="ml-4 mt-2 space-y-1">
                         {item.submenu.map((subItem) => {
-                          const subActive = isActive(subItem.path, subItem.id);
+                          const subActive = !subItem.disabled && isActive(subItem.path, subItem.id);
                           return (
                             <button
                               key={subItem.id}
-                              onClick={(e) => handleNavigation(subItem.path, e)}
+                              onClick={(e) => {
+                                if (subItem.disabled || !subItem.path) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  return;
+                                }
+                                handleNavigation(subItem.path, e);
+                              }}
                               className="w-full flex items-center px-3 py-2 rounded-lg transition-colors text-sm"
                               style={subActive ? {
                                 backgroundColor: 'rgba(59,130,246,0.25)',
                                 color: '#60a5fa',
                                 borderLeft: '3px solid #3b82f6'
                               } : {
-                                color: '#94b4d4'
+                                color: subItem.disabled ? '#64748b' : '#94b4d4',
+                                opacity: subItem.disabled ? 0.8 : 1,
+                                cursor: subItem.disabled ? 'default' : 'pointer'
                               }}
                               onMouseEnter={e => {
-                                if (!subActive) {
+                                if (!subActive && !subItem.disabled) {
                                   e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)';
                                   e.currentTarget.style.color = '#60a5fa';
                                 }
                               }}
                               onMouseLeave={e => {
-                                if (!subActive) {
+                                if (!subActive && !subItem.disabled) {
                                   e.currentTarget.style.backgroundColor = 'transparent';
                                   e.currentTarget.style.color = '#94b4d4';
                                 }
@@ -679,68 +679,75 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                     )}
                   </>
                 ) : (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (hasSubmenu) {
-                      // Toggle submenu expansion
-                      setExpandedMenus(prev => ({ ...prev, [item.id]: !prev[item.id] }));
-                      // If collapsing, navigate to main path; if expanding, just expand
-                      if (expandedMenus[item.id]) {
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (hasSubmenu) {
+                        // Toggle submenu expansion
+                        setExpandedMenus(prev => ({ ...prev, [item.id]: !prev[item.id] }));
+                        // If collapsing, navigate to main path; if expanding, just expand
+                        if (expandedMenus[item.id]) {
+                          handleNavigation(item.path, e);
+                        }
+                      } else {
                         handleNavigation(item.path, e);
                       }
-                    } else {
-                      handleNavigation(item.path, e);
-                    }
-                  }}
-                  title={item.label}
-                  className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors`}
-                  style={active ? {
-                    backgroundColor: 'rgba(59,130,246,0.25)',
-                    color: '#60a5fa',
-                    borderLeft: '3px solid #3b82f6',
-                    transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
-                    outline: 'none'
-                  } : {
-                    color: '#94b4d4',
-                    transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
-                    outline: 'none'
-                  }}
-                  onMouseEnter={e => { if (!active) { e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)'; e.currentTarget.style.color = '#60a5fa'; } }}
-                  onMouseLeave={e => { if (!active) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94b4d4'; } }}
-                >
-                  <Icon
-                    className="h-5 w-5 flex-shrink-0"
-                    style={{ color: 'inherit' }}
-                  />
-                  {sidebarOpen && (
-                    <>
-                      <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>{item.label}</span>
-                      {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
-                        <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center mr-2">
-                          {item.badge}
-                        </span>
-                      )}
-                      {hasSubmenu && (
-                        <ChevronDown
-                          className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                          style={{ color: 'inherit' }}
-                        />
-                      )}
-                    </>
-                  )}
-                </button>
+                    }}
+                    title={item.label}
+                    className={`${sidebarOpen ? 'w-full' : 'w-10'} flex items-center ${sidebarOpen ? 'px-3' : 'px-0 justify-center'} py-2 rounded-lg transition-colors`}
+                    style={active ? {
+                      backgroundColor: 'rgba(59,130,246,0.25)',
+                      color: '#60a5fa',
+                      borderLeft: '3px solid #3b82f6',
+                      transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
+                      outline: 'none'
+                    } : {
+                      color: '#94b4d4',
+                      transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
+                      outline: 'none'
+                    }}
+                    onMouseEnter={e => { if (!active) { e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)'; e.currentTarget.style.color = '#60a5fa'; } }}
+                    onMouseLeave={e => { if (!active) { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94b4d4'; } }}
+                  >
+                    <Icon
+                      className="h-5 w-5 flex-shrink-0"
+                      style={{ color: 'inherit' }}
+                    />
+                    {sidebarOpen && (
+                      <>
+                        <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>{item.label}</span>
+                        {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
+                          <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center mr-2">
+                            {item.badge}
+                          </span>
+                        )}
+                        {hasSubmenu && (
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                            style={{ color: 'inherit' }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </button>
                 )}
 
                 {!isVesselStylePms && hasSubmenu && isExpanded && sidebarOpen && (
                   <div className="ml-6 space-y-1">
                     {item.submenu.map((subItem) => {
-                      const subActive = isActive(subItem.path, subItem.id);
+                      const subActive = !subItem.disabled && isActive(subItem.path, subItem.id);
                       return (
                         <button
                           key={subItem.id}
-                          onClick={(e) => handleNavigation(subItem.path, e)}
+                          onClick={(e) => {
+                            if (subItem.disabled || !subItem.path) {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              return;
+                            }
+                            handleNavigation(subItem.path, e);
+                          }}
                           className="w-full flex items-center px-3 py-2 rounded-lg transition-colors text-sm"
                           style={subActive ? {
                             backgroundColor: 'rgba(59,130,246,0.25)',
@@ -749,19 +756,21 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                             transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out'
                           } : {
                             backgroundColor: 'transparent',
-                            color: '#94a3b8',
+                            color: subItem.disabled ? '#64748b' : '#94a3b8',
                             borderLeft: '3px solid transparent',
-                            transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out'
+                            transition: 'background-color 0.2s ease-in-out, color 0.2s ease-in-out',
+                            cursor: subItem.disabled ? 'default' : 'pointer',
+                            opacity: subItem.disabled ? 0.8 : 1
                           }}
                           onMouseEnter={(e) => {
-                            if (!subActive) {
+                            if (!subActive && !subItem.disabled) {
                               e.currentTarget.style.backgroundColor = 'rgba(59,130,246,0.25)';
                               e.currentTarget.style.color = '#60a5fa';
                               e.currentTarget.style.borderLeft = '3px solid #3b82f6';
                             }
                           }}
                           onMouseLeave={(e) => {
-                            if (!subActive) {
+                            if (!subActive && !subItem.disabled) {
                               e.currentTarget.style.backgroundColor = 'transparent';
                               e.currentTarget.style.color = '#94a3b8';
                               e.currentTarget.style.borderLeft = '3px solid transparent';

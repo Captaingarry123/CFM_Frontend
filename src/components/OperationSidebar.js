@@ -113,9 +113,8 @@ const OperationSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       )}
       <div
         id="operation-sidebar"
-        className={`client-sidebar-stable shadow-lg transition-all duration-300 flex flex-col h-screen right-0 ${
-          sidebarOpen ? 'w-64 translate-x-0' : 'w-0 translate-x-full'
-        } lg:left-0 lg:right-auto lg:translate-x-0 ${sidebarOpen ? 'lg:w-64' : 'lg:w-16'}`}
+        className={`client-sidebar-stable shadow-lg transition-all duration-300 flex flex-col h-screen right-0 ${sidebarOpen ? 'w-64 translate-x-0' : 'w-0 translate-x-full'
+          } lg:left-0 lg:right-auto lg:translate-x-0 ${sidebarOpen ? 'lg:w-64' : 'lg:w-16'}`}
         style={{
           position: 'fixed',
           top: 0,
@@ -186,10 +185,10 @@ const OperationSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                   style={
                     active
                       ? {
-                          backgroundColor: 'rgba(59,130,246,0.25)',
-                          color: '#60a5fa',
-                          borderLeft: '3px solid #3b82f6'
-                        }
+                        backgroundColor: 'rgba(59,130,246,0.25)',
+                        color: '#60a5fa',
+                        borderLeft: '3px solid #3b82f6'
+                      }
                       : { color: '#94b4d4' }
                   }
                 >
