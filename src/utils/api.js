@@ -6,12 +6,19 @@ const stripApiSuffix = (value = '') => value.replace(/\/api\/?$/, '');
 const getBaseUrl = () => {
     if (process.env.REACT_APP_API_URL) {
         const envUrl = trimTrailingSlash(process.env.REACT_APP_API_URL);
-        return stripApiSuffix(envUrl);
+        if (envUrl) {
+            return stripApiSuffix(envUrl);
+        }
     }
 
-    return process.env.NODE_ENV === 'production'
-        ? ''
-        : 'http://localhost:5000';
+    // Production: same origin, or set REACT_APP_API_URL in the build environment.
+    if (process.env.NODE_ENV === 'production') {
+        return '';
+    }
+
+    // Development: use relative `/api` so Create React App proxies to package.json "proxy"
+    // (avoids ERR_CONNECTION_REFUSED when the browser targets localhost:5001 directly on Windows).
+    return '';
 };
 
 const backendBaseUrl = getBaseUrl();
