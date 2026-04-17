@@ -99,78 +99,44 @@ const Dropdown = ({
 
       // Calculate horizontal position to prevent overflow
       let leftPos = 0;
-      let useFixed = false;
       let topPos = 0;
 
-      // Check if dropdown would overflow viewport
-      const wouldOverflowRight = rect.right + menuWidth > viewportWidth - 8;
-      const wouldOverflowLeft = rect.left < 8;
-      const enoughSpaceBelow = spaceBelow >= menuHeight + 8;
-      const enoughSpaceAbove = spaceAbove >= menuHeight + 8;
-      const wouldOverflowBottom = !enoughSpaceBelow && enoughSpaceAbove;
-
-      // For table dropdowns, always use fixed positioning to render outside table
-      // On mobile or when overflow would occur, use fixed positioning
       const modalCheck = dropdownRef.current.closest('[role="dialog"], .modal, .modal-overlay, .modal-container');
       setIsInModal(!!modalCheck);
 
-      // For modals, use absolute positioning relative to the dropdown container
-      // This ensures proper alignment and prevents the dropdown from appearing on the right side
-      if (modalCheck && !isInTable) {
-        // Use absolute positioning for modals - it will align properly with the button
-        setMenuStyle({
-          width: '100%',
-          position: 'absolute',
-          left: '0',
-          right: 'auto',
-          top: 'auto',
-          bottom: 'auto'
-        });
-      } else if (isInTable || isMobile || wouldOverflowRight || wouldOverflowLeft || wouldOverflowBottom || shouldOpenAbove) {
-        useFixed = true;
+      // We use fixed positioning to escape overflow containers like modals or tables
+      // This ensures the dropdown is never cut off
+      
+      // Calculate left position - align to left edge of button
+      leftPos = rect.left;
 
-        // Calculate left position - always align to left edge of button by default
-        // Only adjust if it would overflow viewport
-        leftPos = rect.left;
-
-        // Adjust if dropdown would overflow right edge
-        if (leftPos + menuWidth > viewportWidth - 8) {
-          leftPos = Math.max(8, viewportWidth - menuWidth - 8);
-        }
-
-        // Adjust if dropdown would overflow left edge
-        if (leftPos < 8) {
-          leftPos = 8;
-        }
-
-        // Calculate top position
-        if (shouldOpenAbove) {
-          topPos = Math.max(8, rect.top - menuHeight + 40);
-        } else {
-          topPos = rect.top;
-          if (topPos + menuHeight > window.innerHeight - 8) {
-            topPos = Math.max(8, window.innerHeight - menuHeight - 8);
-          }
-        }
-
-        setMenuStyle({
-          width: `${menuWidth}px`,
-          position: 'fixed',
-          left: `${leftPos}px`,
-          top: `${topPos}px`,
-          maxWidth: `calc(100vw - 16px)`
-        });
-      } else {
-        // Desktop absolute positioning
-        setMenuStyle({
-          width: '100%',
-          position: 'absolute',
-          left: '0',
-          top: shouldOpenAbove ? 'auto' : '0',
-          bottom: shouldOpenAbove ? '0' : 'auto',
-          right: 'auto'
-        });
+      // Adjust if dropdown would overflow right edge
+      const menuWidthValue = menuWidth || rect.width;
+      if (leftPos + menuWidthValue > viewportWidth - 8) {
+        leftPos = Math.max(8, viewportWidth - menuWidthValue - 8);
       }
+
+      // Adjust if dropdown would overflow left edge
+      if (leftPos < 8) {
+        leftPos = 8;
+      }
+
+      // Calculate top position
+      if (shouldOpenAbove) {
+        // Position above the button
+        topPos = rect.top - menuHeight - 4;
+      } else {
+        // Position below the button
+        topPos = rect.bottom + 4;
+      }
+
+      setMenuStyle({
+        width: `${rect.width}px`,
+        position: 'fixed',
+        left: `${leftPos}px`,
+        top: `${topPos}px`,
+        maxWidth: `calc(100vw - 16px)`
+      });
 
       dropdownMenuRef.current.style.visibility = 'visible';
       dropdownMenuRef.current.style.display = '';

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, FileUp, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, FileUp, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortal } from '../contexts/PortalContext';
@@ -8,8 +8,34 @@ import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
+import { Dropdown } from '../components/common';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
+
+const RANKS = [
+  'Master (Captain)',
+  'Chief Engineer',
+  'Chief Officer',
+  'Second Engineer',
+  'Second Officer',
+  'Third Engineer',
+  'Third Officer',
+  'Electronic Officer',
+  'Electrical Officer',
+  'Pumpman',
+  'Bosun',
+  'AB (Able Seaman)',
+  'OS (Ordinary Seaman)',
+  'Oiler',
+  'Wiper',
+  'Fitter',
+  'Welder',
+  'Deck Cadet',
+  'Engine Cadet',
+  'Cook',
+  'Steward',
+  'Messman'
+];
 
 const MAX_SCAN_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -31,6 +57,18 @@ const formatDateOnly = (value) => {
   const yyyy = d.getFullYear();
   return `${dd}-${mm}-${yyyy}`;
 };
+
+const isDateExpired = (value) => {
+  if (!value) return false;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime() < today.getTime();
+};
+
+const normalizeText = (v) => String(v || '').trim().toLowerCase();
 
 const initialForm = {
   firstName: '',
@@ -88,6 +126,11 @@ const ClientCrewProfileList = () => {
   const [editingCrewId, setEditingCrewId] = useState('');
   const [scanFiles, setScanFiles] = useState([]);
   const scanInputRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [rankFilter, setRankFilter] = useState('all');
+  const [onlyPassportExpired, setOnlyPassportExpired] = useState(false);
+  const [onlyCertExpired, setOnlyCertExpired] = useState(false);
+  const [sortBy, setSortBy] = useState({ key: 'createdAt', dir: 'desc' });
 
   const fetchCrewRows = useCallback(async () => {
     try {
@@ -106,23 +149,74 @@ const ClientCrewProfileList = () => {
     fetchCrewRows();
   }, [fetchCrewRows]);
 
-  const sortedRows = useMemo(
-    () => [...crewRows].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()),
-    [crewRows]
-  );
-  const dashboardStats = useMemo(() => {
-    const total = sortedRows.length;
-    const withEmail = sortedRows.filter((row) => String(row.email || '').trim()).length;
-    const withPassport = sortedRows.filter((row) => String(row.passportNo || '').trim()).length;
-    const withPhone = sortedRows.filter((row) => String(row.phone || '').trim()).length;
+  const filteredRows = useMemo(() => {
+    const q = normalizeText(searchQuery);
+    const rankQ = normalizeText(rankFilter);
+    return (Array.isArray(crewRows) ? crewRows : []).filter((row) => {
+      const name = normalizeText(row.fullName || `${row.firstName || ''} ${row.lastName || ''}`);
+      const nationality = normalizeText(row.nationality);
+      const rank = normalizeText(row.rank);
+      const passportExpired = isDateExpired(row.passportExpiry);
+      const certExpired = isDateExpired(row.documentExpiry) || normalizeText(row.documentStatus) === 'expired';
 
+      const matchesQuery = !q || name.includes(q) || nationality.includes(q) || rank.includes(q);
+      const matchesRank = rankQ === 'all' || rank === rankQ;
+      const matchesPassport = !onlyPassportExpired || passportExpired;
+      const matchesCert = !onlyCertExpired || certExpired;
+      return matchesQuery && matchesRank && matchesPassport && matchesCert;
+    });
+  }, [crewRows, onlyCertExpired, onlyPassportExpired, rankFilter, searchQuery]);
+
+  const sortedRows = useMemo(() => {
+    const rows = [...filteredRows];
+    const { key, dir } = sortBy || {};
+    const mul = dir === 'asc' ? 1 : -1;
+    const getVal = (r) => {
+      if (key === 'fullName') return String(r.fullName || '').toLowerCase();
+      if (key === 'rank') return String(r.rank || '').toLowerCase();
+      if (key === 'nationality') return String(r.nationality || '').toLowerCase();
+      if (key === 'dateOfBirth') return new Date(r.dateOfBirth || 0).getTime();
+      if (key === 'passportExpiry') return new Date(r.passportExpiry || 0).getTime();
+      return new Date(r.createdAt || 0).getTime();
+    };
+    rows.sort((a, b) => {
+      const av = getVal(a);
+      const bv = getVal(b);
+      if (av < bv) return -1 * mul;
+      if (av > bv) return 1 * mul;
+      return 0;
+    });
+    return rows;
+  }, [filteredRows, sortBy]);
+  const dashboardStats = useMemo(() => {
+    const total = filteredRows.length;
+    const passportExpired = filteredRows.filter((row) => isDateExpired(row.passportExpiry)).length;
+    const certExpired = filteredRows.filter((row) => isDateExpired(row.documentExpiry) || normalizeText(row.documentStatus) === 'expired').length;
     return [
       { label: 'Total Crew', value: total },
-      { label: 'With Email', value: withEmail },
-      { label: 'With Passport', value: withPassport },
-      { label: 'With Phone', value: withPhone }
+      { label: 'Passport Expired', value: passportExpired },
+      { label: 'Certificates Expired', value: certExpired }
     ];
-  }, [sortedRows]);
+  }, [filteredRows]);
+
+  const rankOptions = useMemo(() => {
+    const ranks = new Set((Array.isArray(crewRows) ? crewRows : []).map((r) => normalizeText(r.rank)).filter(Boolean));
+    return ['all', ...Array.from(ranks).sort()];
+  }, [crewRows]);
+
+  const toggleSort = (key) => {
+    setSortBy((prev) => {
+      if (prev?.key === key) {
+        return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, dir: 'asc' };
+    });
+  };
+
+  const SortIcon = ({ columnKey }) => {
+    if (sortBy.key !== columnKey) return <span className="opacity-40"><ArrowUp className="h-3 w-3" /></span>;
+    return sortBy.dir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  };
 
   const onChangeField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -249,7 +343,9 @@ const ClientCrewProfileList = () => {
       await fetchCrewRows();
       resetForm();
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'Failed to save crew profile');
+      const apiMessage = error?.response?.data?.message;
+      const apiDetail = error?.response?.data?.detail;
+      toast.error(apiDetail ? `${apiMessage || 'Failed to save crew profile'}: ${apiDetail}` : (apiMessage || 'Failed to save crew profile'));
     } finally {
       setSaving(false);
     }
@@ -283,8 +379,8 @@ const ClientCrewProfileList = () => {
       className="bg-[#071a2f]"
       showStaffVesselPicker={false}
     >
-      <div className="mx-auto w-full max-w-[1500px] space-y-4 px-3 text-slate-100 sm:px-4">
-        <div className="rounded-2xl border border-[#1b3557] bg-gradient-to-r from-[#0a213b] to-[#0b2a4a] p-4 md:p-5 text-slate-100 shadow-[0_14px_35px_rgba(3,10,20,0.35)]">
+      <div className="w-full space-y-3 px-2 text-slate-100 sm:px-3 lg:px-4">
+        <div className="rounded-2xl border border-[#1b3557] bg-[radial-gradient(1200px_500px_at_20%_-10%,rgba(34,211,238,0.18),transparent_60%),radial-gradient(900px_400px_at_90%_0%,rgba(56,189,248,0.12),transparent_55%),linear-gradient(180deg,#0a213b,#071a2f)] p-4 md:p-5 text-slate-100 shadow-[0_18px_45px_rgba(3,10,20,0.45)]">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold">Crew List</h2>
@@ -292,33 +388,122 @@ const ClientCrewProfileList = () => {
             </div>
             <button
               onClick={openAddForm}
-              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold shadow hover:bg-cyan-500"
+              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600/90 px-3 py-2 text-xs font-semibold shadow hover:bg-cyan-500"
             >
               <Plus className="h-3.5 w-3.5" /> Add Crew
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {dashboardStats.map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-[#1b3557] bg-[#0a213b] px-4 py-3 shadow-[0_10px_20px_rgba(3,10,20,0.25)]">
-              <p className="text-2xl font-bold text-cyan-300">{stat.value}</p>
-              <p className="text-xs text-slate-400">{stat.label}</p>
+            <div
+              key={stat.label}
+              className="rounded-xl border border-[#1b3557] bg-[linear-gradient(180deg,#0a213b,#081f36)] px-4 py-3 shadow-[0_12px_26px_rgba(3,10,20,0.35)]"
+            >
+              <p className="text-2xl font-extrabold text-cyan-200">{stat.value}</p>
+              <p className="text-[11px] uppercase tracking-wide text-slate-400">{stat.label}</p>
             </div>
           ))}
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[#1b3557] bg-[#0a213b] shadow-[0_10px_25px_rgba(3,10,20,0.25)]">
-          <table className="w-full min-w-[1120px] text-left text-xs text-slate-200">
+        <div className="rounded-2xl border border-[#1b3557] bg-[linear-gradient(180deg,#0a213b,#071a2f)] p-3 shadow-[0_12px_28px_rgba(3,10,20,0.35)]">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div className="relative w-full md:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name / rank / nationality..."
+                className="w-full rounded-lg border border-[#24466d] bg-[#0b2745] py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-400 outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={rankFilter}
+                onChange={(e) => setRankFilter(e.target.value)}
+                className="rounded-lg border border-[#24466d] bg-[#0b2745] px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400"
+              >
+                {rankOptions.map((r) => (
+                  <option key={r} value={r}>
+                    {r === 'all' ? 'All Ranks' : r}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setOnlyPassportExpired((p) => !p)}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                  onlyPassportExpired
+                    ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                    : 'border-[#24466d] bg-[#0b2745] text-slate-200 hover:bg-[#12345c]'
+                }`}
+              >
+                Passport Expired
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyCertExpired((p) => !p)}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                  onlyCertExpired
+                    ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                    : 'border-[#24466d] bg-[#0b2745] text-slate-200 hover:bg-[#12345c]'
+                }`}
+              >
+                Certificates Expired
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setRankFilter('all');
+                  setOnlyPassportExpired(false);
+                  setOnlyCertExpired(false);
+                  setSortBy({ key: 'createdAt', dir: 'desc' });
+                }}
+                className="rounded-lg border border-[#24466d] bg-[#0b2745] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#12345c]"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[#1b3557] bg-[linear-gradient(180deg,#0a213b,#071a2f)] shadow-[0_14px_34px_rgba(3,10,20,0.45)]">
+          <table className="w-full min-w-[980px] text-left text-xs text-slate-200">
             <thead className="bg-[#102b49] text-slate-300">
               <tr>
-                <th className="px-4 py-3 font-semibold">Name</th>
-                <th className="px-4 py-3 font-semibold">Rank</th>
-                <th className="px-4 py-3 font-semibold">Nationality</th>
-                <th className="px-4 py-3 font-semibold">DOB</th>
+                <th className="px-4 py-3 font-semibold">
+                  <button type="button" onClick={() => toggleSort('fullName')} className="inline-flex items-center gap-1 hover:text-white">
+                    Name <SortIcon columnKey="fullName" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 font-semibold">
+                  <button type="button" onClick={() => toggleSort('rank')} className="inline-flex items-center gap-1 hover:text-white">
+                    Rank <SortIcon columnKey="rank" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 font-semibold">
+                  <button type="button" onClick={() => toggleSort('nationality')} className="inline-flex items-center gap-1 hover:text-white">
+                    Nationality <SortIcon columnKey="nationality" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 font-semibold">
+                  <button type="button" onClick={() => toggleSort('dateOfBirth')} className="inline-flex items-center gap-1 hover:text-white">
+                    DOB <SortIcon columnKey="dateOfBirth" />
+                  </button>
+                </th>
                 <th className="px-4 py-3 font-semibold">Phone</th>
                 <th className="px-4 py-3 font-semibold">Email</th>
                 <th className="px-4 py-3 font-semibold">Passport</th>
+                <th className="px-4 py-3 font-semibold">
+                  <button type="button" onClick={() => toggleSort('passportExpiry')} className="inline-flex items-center gap-1 hover:text-white">
+                    Passport Expiry <SortIcon columnKey="passportExpiry" />
+                  </button>
+                </th>
                 <th className="px-4 py-3 font-semibold">Joining Airport</th>
                 <th className="px-4 py-3 font-semibold text-right">Action</th>
               </tr>
@@ -326,14 +511,14 @@ const ClientCrewProfileList = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-slate-300">
+                  <td colSpan={10} className="px-4 py-12 text-center text-slate-300">
                     Loading crew data...
                   </td>
                 </tr>
               ) : sortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-slate-400">
-                    No crew added yet.
+                  <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
+                    No results found.
                   </td>
                 </tr>
               ) : (
@@ -346,6 +531,9 @@ const ClientCrewProfileList = () => {
                     <td className="px-4 py-3">{row.phone || '—'}</td>
                     <td className="px-4 py-3">{row.email || '—'}</td>
                     <td className="px-4 py-3">{row.passportNo || '—'}</td>
+                    <td className={`px-4 py-3 ${isDateExpired(row.passportExpiry) ? 'text-rose-200 font-semibold' : ''}`}>
+                      {formatDateOnly(row.passportExpiry)}
+                    </td>
                     <td className="px-4 py-3">{row.joiningAirport || '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
@@ -378,15 +566,19 @@ const ClientCrewProfileList = () => {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 flex min-h-full items-center justify-center overflow-y-auto bg-[#03101f]/75 p-4 backdrop-blur-[2px] sm:p-6">
-          <div className="my-auto flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-[0_25px_80px_-12px_rgba(15,23,42,0.35)]">
-            <div className="shrink-0 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-6 py-5">
+        <div className="fixed inset-0 z-[2000] flex items-center justify-center overflow-hidden bg-[#03101f]/80 p-3 backdrop-blur-[3px] sm:p-4">
+          <style>{`
+            .no-scrollbar::-webkit-scrollbar { display: none; }
+            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          `}</style>
+          <div className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-[0_25px_80px_-12px_rgba(15,23,42,0.35)] max-h-[92vh]">
+            <div className="shrink-0 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-5 py-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-xl font-bold tracking-tight text-[#113252] sm:text-2xl">
+                  <h3 className="text-lg font-bold tracking-tight text-[#113252] sm:text-xl">
                     {editingCrewId ? 'Edit Crew Profile' : 'Add Crew'}
                   </h3>
-                  <p className="mt-1 text-sm text-slate-500">Step {step} of {steps.length} — complete all steps, then save.</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Step {step} of {steps.length} — complete all steps, then save.</p>
                 </div>
                 <button
                   type="button"
@@ -397,11 +589,11 @@ const ClientCrewProfileList = () => {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 {steps.map((s) => (
                   <div
                     key={s.id}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                       s.id === step
                         ? 'bg-sky-600 text-white shadow-sm'
                         : s.id < step
@@ -415,72 +607,129 @@ const ClientCrewProfileList = () => {
               </div>
             </div>
 
-            <div className="max-h-[min(68vh,580px)] overflow-y-auto overscroll-contain px-6 py-6">
+            <div className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 py-4">
             {step === 1 && (
               <div className="space-y-2">
                 <div>
                   <h4 className="text-sm font-bold uppercase tracking-wide text-[#113252]">Personal Details</h4>
-                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <label className="text-xs font-semibold text-slate-700">
-                      First Name
-                      <input value={form.firstName} onChange={(e) => onChangeField('firstName', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Last Name
-                      <input value={form.lastName} onChange={(e) => onChangeField('lastName', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Date of Birth
-                      <input type="date" value={form.dateOfBirth} onChange={(e) => onChangeField('dateOfBirth', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Place of Birth
-                      <input value={form.placeOfBirth} onChange={(e) => onChangeField('placeOfBirth', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Nationality
-                      <input value={form.nationality} onChange={(e) => onChangeField('nationality', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Religion
-                      <input value={form.religion} onChange={(e) => onChangeField('religion', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Marital Status
-                      <select value={form.maritalStatus} onChange={(e) => onChangeField('maritalStatus', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500">
-                        <option value="">Select</option>
-                        <option value="Single">Single</option>
-                        <option value="Married">Married</option>
-                        <option value="Divorced">Divorced</option>
-                      </select>
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Blood Group
-                      <select value={form.bloodGroup} onChange={(e) => onChangeField('bloodGroup', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500">
-                        <option value="">Select</option>
-                        {BLOOD_GROUPS.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700 md:col-span-2">
-                      Home Address
-                      <input value={form.homeAddress} onChange={(e) => onChangeField('homeAddress', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Mobile Phone
-                      <input type="tel" inputMode="numeric" value={form.phone} onChange={(e) => onChangeField('phone', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700">
-                      Personal Email
-                      <input type="email" value={form.email} onChange={(e) => onChangeField('email', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-700 md:col-span-2">
-                      Joining Airport
-                      <input value={form.joiningAirport} onChange={(e) => onChangeField('joiningAirport', e.target.value)} placeholder="e.g. Mumbai International Airport" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" />
-                    </label>
+                  <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">First Name</label>
+                      <input 
+                        value={form.firstName} 
+                        onChange={(e) => onChangeField('firstName', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" 
+                        placeholder="e.g. John" 
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last Name</label>
+                      <input 
+                        value={form.lastName} 
+                        onChange={(e) => onChangeField('lastName', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" 
+                        placeholder="e.g. Doe"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
+                      <input 
+                        type="date" 
+                        value={form.dateOfBirth} 
+                        onChange={(e) => onChangeField('dateOfBirth', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Place of Birth</label>
+                      <input 
+                        value={form.placeOfBirth} 
+                        onChange={(e) => onChangeField('placeOfBirth', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" 
+                        placeholder="e.g. Mumbai, India"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nationality</label>
+                      <input 
+                        value={form.nationality} 
+                        onChange={(e) => onChangeField('nationality', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" 
+                        placeholder="e.g. Indian"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Religion</label>
+                      <input 
+                        value={form.religion} 
+                        onChange={(e) => onChangeField('religion', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                        placeholder="e.g. Hindu"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Marital Status</label>
+                      <Dropdown
+                        value={form.maritalStatus}
+                        onChange={(val) => onChangeField('maritalStatus', val)}
+                        options={[
+                          { value: 'Single', label: 'Single' },
+                          { value: 'Married', label: 'Married' },
+                          { value: 'Divorced', label: 'Divorced' }
+                        ]}
+                        placeholder="Select status"
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Blood Group</label>
+                      <Dropdown
+                        value={form.bloodGroup}
+                        onChange={(val) => onChangeField('bloodGroup', val)}
+                        options={BLOOD_GROUPS.map(b => ({ value: b, label: b }))}
+                        placeholder="Select group"
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 md:col-span-2">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Home Address</label>
+                      <input 
+                        value={form.homeAddress} 
+                        onChange={(e) => onChangeField('homeAddress', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                        placeholder="Street, City, State, ZIP"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Mobile Phone</label>
+                      <input 
+                        type="tel" 
+                        inputMode="numeric" 
+                        value={form.phone} 
+                        onChange={(e) => onChangeField('phone', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                        placeholder="+91 XXXXX XXXXX"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Personal Email</label>
+                      <input 
+                        type="email" 
+                        value={form.email} 
+                        onChange={(e) => onChangeField('email', e.target.value)} 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                        placeholder="example@mail.com"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 md:col-span-2">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Joining Airport</label>
+                      <input 
+                        value={form.joiningAirport} 
+                        onChange={(e) => onChangeField('joiningAirport', e.target.value)} 
+                        placeholder="e.g. Mumbai International Airport (BOM)" 
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" 
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -578,37 +827,42 @@ const ClientCrewProfileList = () => {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-6 md:grid-cols-2">
-                  <label className="text-xs font-semibold text-slate-700">
-                    Link to crew member
-                    <select
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Link to crew member</label>
+                    <Dropdown
                       value={form.linkedCrewMemberId}
-                      onChange={(e) => onChangeField('linkedCrewMemberId', e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500"
-                    >
-                      <option value="auto">Auto-detect from scan</option>
-                      <option value="">No link</option>
-                      {sortedRows
-                        .filter((r) => String(r.id || r._id) !== editingCrewId)
-                        .map((r) => (
-                          <option key={r.id || r._id} value={String(r.id || r._id)}>
-                            {r.fullName || 'Crew'}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label className="text-xs font-semibold text-slate-700">
-                    Document Type
-                    <select value={form.documentType} onChange={(e) => onChangeField('documentType', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500">
-                      <option value="Auto-detect">Auto-detect</option>
-                      <option value="Passport">Passport</option>
-                      <option value="CDC">CDC</option>
-                      <option value="Seaman's Book">Seaman&apos;s Book</option>
-                      <option value="STCW Certificate">STCW Certificate</option>
-                      <option value="Medical Certificate">Medical Certificate</option>
-                      <option value="Flag Endorsement">Flag Endorsement</option>
-                      <option value="CoC">CoC</option>
-                    </select>
-                  </label>
+                      onChange={(val) => onChangeField('linkedCrewMemberId', val)}
+                      options={[
+                        { value: 'auto', label: 'Auto-detect from scan' },
+                        { value: '', label: 'No link' },
+                        ...sortedRows
+                          .filter((r) => String(r.id || r._id) !== editingCrewId)
+                          .map((r) => ({
+                            value: String(r.id || r._id),
+                            label: r.fullName || 'Crew'
+                          }))
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Document Type</label>
+                    <Dropdown
+                      value={form.documentType}
+                      onChange={(val) => onChangeField('documentType', val)}
+                      options={[
+                        { value: 'Auto-detect', label: 'Auto-detect' },
+                        { value: 'Passport', label: 'Passport' },
+                        { value: 'CDC', label: 'CDC' },
+                        { value: 'Seaman\'s Book', label: 'Seaman\'s Book' },
+                        { value: 'STCW Certificate', label: 'STCW Certificate' },
+                        { value: 'Medical Certificate', label: 'Medical Certificate' },
+                        { value: 'Flag Endorsement', label: 'Flag Endorsement' },
+                        { value: 'CoC', label: 'CoC' }
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -616,17 +870,53 @@ const ClientCrewProfileList = () => {
             {step === 3 && (
               <div className="space-y-4">
                 <h4 className="text-sm font-bold uppercase tracking-wide text-[#113252]">Professional &amp; assignment</h4>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <label className="text-xs font-semibold text-slate-700">RANK<input value={form.rank} onChange={(e) => onChangeField('rank', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">LICENSE / TITLE<input value={form.masterMarinerLicense} onChange={(e) => onChangeField('masterMarinerLicense', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">YEARS EXPERIENCE<input value={form.yearsExperience} onChange={(e) => onChangeField('yearsExperience', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">CDC NO<input value={form.cdcNo} onChange={(e) => onChangeField('cdcNo', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">IMO NO<input value={form.imoNumber} onChange={(e) => onChangeField('imoNumber', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">SIGN-ON DATE<input type="date" value={form.signOnDate} onChange={(e) => onChangeField('signOnDate', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">CONTRACT END DATE<input type="date" value={form.contractEndDate} onChange={(e) => onChangeField('contractEndDate', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">CONTRACT DURATION<input value={form.contractDuration} onChange={(e) => onChangeField('contractDuration', e.target.value)} placeholder="e.g. 6 months" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">RELIEF CREW<input value={form.reliefCrew} onChange={(e) => onChangeField('reliefCrew', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
-                <label className="text-xs font-semibold text-slate-700">WAGE RATE<input value={form.wageRate} onChange={(e) => onChangeField('wageRate', e.target.value)} placeholder="e.g. $8,500 / month" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">RANK</label>
+                    <Dropdown
+                      value={form.rank}
+                      onChange={(val) => onChangeField('rank', val)}
+                      options={RANKS.map(r => ({ value: r, label: r }))}
+                      placeholder="Select Rank"
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">LICENSE / TITLE</label>
+                    <input value={form.masterMarinerLicense} onChange={(e) => onChangeField('masterMarinerLicense', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" placeholder="e.g. Master Mariner" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">YEARS EXPERIENCE</label>
+                    <input value={form.yearsExperience} onChange={(e) => onChangeField('yearsExperience', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" placeholder="e.g. 10 years" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">CDC NO</label>
+                    <input value={form.cdcNo} onChange={(e) => onChangeField('cdcNo', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" placeholder="e.g. CDC-12345" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">IMO NO</label>
+                    <input value={form.imoNumber} onChange={(e) => onChangeField('imoNumber', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" placeholder="e.g. 9123456" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">SIGN-ON DATE</label>
+                    <input type="date" value={form.signOnDate} onChange={(e) => onChangeField('signOnDate', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">CONTRACT END DATE</label>
+                    <input type="date" value={form.contractEndDate} onChange={(e) => onChangeField('contractEndDate', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">CONTRACT DURATION</label>
+                    <input value={form.contractDuration} onChange={(e) => onChangeField('contractDuration', e.target.value)} placeholder="e.g. 6 months" className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">RELIEF CREW</label>
+                    <input value={form.reliefCrew} onChange={(e) => onChangeField('reliefCrew', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10 placeholder:text-slate-400" placeholder="e.g. Name of relief" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">WAGE RATE</label>
+                    <input value={form.wageRate} onChange={(e) => onChangeField('wageRate', e.target.value)} placeholder="e.g. $8,500 / month" className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 outline-none transition-all focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-500/10" />
+                  </div>
                 </div>
               </div>
             )}

@@ -215,6 +215,24 @@ const ClientCrewProfile = () => {
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
   const [exportPreviewHtml, setExportPreviewHtml] = useState('');
 
+  // Table pagination (client-side)
+  const [seaServicePage, setSeaServicePage] = useState(1);
+  const [seaServicePageSize, setSeaServicePageSize] = useState(10);
+  const [trainingPage, setTrainingPage] = useState(1);
+  const [trainingPageSize, setTrainingPageSize] = useState(10);
+  const [medicalPage, setMedicalPage] = useState(1);
+  const [medicalPageSize, setMedicalPageSize] = useState(10);
+  const [payrollPage, setPayrollPage] = useState(1);
+  const [payrollPageSize, setPayrollPageSize] = useState(10);
+  const [documentsPage, setDocumentsPage] = useState(1);
+  const [documentsPageSize, setDocumentsPageSize] = useState(10);
+  const [travelPage, setTravelPage] = useState(1);
+  const [travelPageSize, setTravelPageSize] = useState(10);
+  const [visasPage, setVisasPage] = useState(1);
+  const [visasPageSize, setVisasPageSize] = useState(10);
+  const [identificationPage, setIdentificationPage] = useState(1);
+  const [identificationPageSize, setIdentificationPageSize] = useState(10);
+
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveCrew, setLiveCrew] = useState(null);
   const [liveAssignment, setLiveAssignment] = useState(null);
@@ -230,6 +248,87 @@ const ClientCrewProfile = () => {
       setSelectedCrewId((prev) => prev || liveCrew._id);
     }
   }, [liveCrew]);
+
+  const clampPage = (page, totalPages) => Math.min(Math.max(1, Number(page) || 1), Math.max(1, Number(totalPages) || 1));
+  const getPagedRows = (rows, page, pageSize) => {
+    const safeRows = Array.isArray(rows) ? rows : [];
+    const size = Math.max(1, Number(pageSize) || 10);
+    const total = safeRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / size));
+    const safePage = clampPage(page, totalPages);
+    const start = (safePage - 1) * size;
+    const end = Math.min(start + size, total);
+    return {
+      page: safePage,
+      pageSize: size,
+      total,
+      totalPages,
+      from: total === 0 ? 0 : start + 1,
+      to: end,
+      rows: safeRows.slice(start, end)
+    };
+  };
+
+  const TablePagination = ({ meta, onPageChange, onPageSizeChange }) => {
+    if (!meta || meta.total <= meta.pageSize) return null;
+    return (
+      <div className="flex flex-col gap-2 border-t border-[#153357] bg-[#0a213b] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-[11px] text-slate-400">
+          Showing <span className="font-semibold text-slate-200">{meta.from}</span>–<span className="font-semibold text-slate-200">{meta.to}</span>{' '}
+          of <span className="font-semibold text-slate-200">{meta.total}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={meta.pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value) || 10)}
+            className="rounded-md border border-[#24466d] bg-[#112f50] px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-cyan-400"
+          >
+            {[5, 10, 20, 50].map((n) => (
+              <option key={n} value={n}>
+                {n}/page
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => onPageChange(1)}
+            disabled={meta.page <= 1}
+            className="rounded-md border border-[#2a4b72] bg-[#133458] px-2 py-1 text-[11px] text-slate-200 hover:bg-[#1b436e] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            First
+          </button>
+          <button
+            type="button"
+            onClick={() => onPageChange(meta.page - 1)}
+            disabled={meta.page <= 1}
+            className="rounded-md border border-[#2a4b72] bg-[#133458] px-2 py-1 text-[11px] text-slate-200 hover:bg-[#1b436e] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Prev
+          </button>
+          <span className="text-[11px] text-slate-300">
+            Page <span className="font-semibold text-slate-100">{meta.page}</span> /{' '}
+            <span className="font-semibold text-slate-100">{meta.totalPages}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => onPageChange(meta.page + 1)}
+            disabled={meta.page >= meta.totalPages}
+            className="rounded-md border border-[#2a4b72] bg-[#133458] px-2 py-1 text-[11px] text-slate-200 hover:bg-[#1b436e] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+          </button>
+          <button
+            type="button"
+            onClick={() => onPageChange(meta.totalPages)}
+            disabled={meta.page >= meta.totalPages}
+            className="rounded-md border border-[#2a4b72] bg-[#133458] px-2 py-1 text-[11px] text-slate-200 hover:bg-[#1b436e] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Last
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   const placeholderProfile = {
     fullName: 'e.g. Rohan Mehta',
@@ -918,21 +1017,60 @@ const ClientCrewProfile = () => {
       return;
     }
 
-    const payload = {};
-    if (editForm.fullName?.trim()) payload.fullName = editForm.fullName.trim();
-    if (editForm.nationality?.trim()) payload.nationality = editForm.nationality.trim();
-    if (editForm.rank?.trim()) payload.rank = editForm.rank.trim();
-    if (editForm.dateOfBirth) payload.dateOfBirth = editForm.dateOfBirth;
-    if (editForm.phone?.trim()) payload.phone = editForm.phone.trim();
-    if (editForm.email?.trim()) payload.email = editForm.email.trim();
-
-    // Only attempt save if there's something to persist.
-    if (Object.keys(payload).length === 0) {
-      toast.error('Nothing to save');
-      return;
-    }
-
     try {
+      // Manual crew profiles must be saved via /client/crew/manual/:id
+      if (manualCrew?.id) {
+        const oid = String(manualCrew.id || manualCrew._id);
+        const nextCrew = {
+          ...manualCrew,
+          fullName: editForm.fullName ?? manualCrew.fullName,
+          nationality: editForm.nationality ?? manualCrew.nationality,
+          rank: editForm.rank ?? manualCrew.rank,
+          dateOfBirth: editForm.dateOfBirth ?? manualCrew.dateOfBirth,
+          phone: editForm.phone ?? manualCrew.phone,
+          email: editForm.email ?? manualCrew.email,
+          passportNo: editForm.passportNo ?? manualCrew.passportNo,
+          seamanBookNo: editForm.seamanBookNo ?? manualCrew.seamanBookNo,
+          imoNumber: editForm.imoNumber ?? manualCrew.imoNumber,
+          bloodGroup: editForm.bloodGroup ?? manualCrew.bloodGroup,
+          homeAddress: editForm.homeAddress ?? manualCrew.homeAddress
+        };
+        const manualPayload = buildManualCrewPutPayload(nextCrew);
+        await api.put(`/client/crew/manual/${oid}`, manualPayload);
+        const again = await api.get('/client/crew/manual');
+        const found = (Array.isArray(again.data?.crews) ? again.data.crews : []).find((r) => String(r.id || r._id) === oid);
+        if (found) setManualCrew(found);
+
+        setProfile((prev) =>
+          mergeNonEmpty(prev, {
+            fullName: manualPayload.fullName,
+            nationality: manualPayload.nationality,
+            dateOfBirth: manualPayload.dateOfBirth,
+            phone: manualPayload.phone,
+            email: manualPayload.email,
+            rankHeadline: manualPayload.rank ? `${manualPayload.rank} - Crew Profile` : prev.rankHeadline
+          })
+        );
+
+        toast.success('Profile saved');
+        setIsEditModalOpen(false);
+        return;
+      }
+
+      // Regular crew profiles
+      const payload = {};
+      if (editForm.fullName?.trim()) payload.fullName = editForm.fullName.trim();
+      if (editForm.nationality?.trim()) payload.nationality = editForm.nationality.trim();
+      if (editForm.rank?.trim()) payload.rank = editForm.rank.trim();
+      if (editForm.dateOfBirth) payload.dateOfBirth = editForm.dateOfBirth;
+      if (editForm.phone?.trim()) payload.phone = editForm.phone.trim();
+      if (editForm.email?.trim()) payload.email = editForm.email.trim();
+
+      if (Object.keys(payload).length === 0) {
+        toast.error('Nothing to save');
+        return;
+      }
+
       await api.put(`/crew/${crewIdToSave}`, payload);
       const crewRes = await api.get(`/client/crew/${crewIdToSave}`);
       setLiveCrew(crewRes.data || null);
@@ -2126,8 +2264,10 @@ const ClientCrewProfile = () => {
     </section>
   );
 
-  const renderSeaServiceView = () => (
-    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+  const renderSeaServiceView = () => {
+    const seaMeta = getPagedRows(seaServiceRowsLive, seaServicePage, seaServicePageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Sea Service Record</h2>
         <button
@@ -2159,8 +2299,8 @@ const ClientCrewProfile = () => {
                   Loading sea service…
                 </td>
               </tr>
-            ) : seaServiceRowsLive.length > 0 ? (
-              seaServiceRowsLive.map((row, idx) => (
+            ) : seaMeta.total > 0 ? (
+              seaMeta.rows.map((row, idx) => (
                 <tr key={`${row[0]}-${idx}`} className={idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'}>
                   <td className="px-3 py-2 text-slate-100">{row[0]}</td>
                   <td className="px-3 py-2 text-slate-200">{row[1]}</td>
@@ -2182,6 +2322,14 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={seaMeta}
+        onPageChange={setSeaServicePage}
+        onPageSizeChange={(n) => {
+          setSeaServicePageSize(n);
+          setSeaServicePage(1);
+        }}
+      />
 
       <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[#22456f] bg-[#112f50] px-3 py-2">
@@ -2202,10 +2350,13 @@ const ClientCrewProfile = () => {
         </div>
       </div>
     </section>
-  );
+    );
+  };
 
-  const renderTrainingView = () => (
-    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+  const renderTrainingView = () => {
+    const trainingMeta = getPagedRows(trainingRowsLive, trainingPage, trainingPageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Training Records</h2>
         <button
@@ -2235,8 +2386,8 @@ const ClientCrewProfile = () => {
                   Loading training records…
                 </td>
               </tr>
-            ) : trainingRowsLive.length > 0 ? (
-              trainingRowsLive.map((row, idx) => (
+            ) : trainingMeta.total > 0 ? (
+              trainingMeta.rows.map((row, idx) => (
                 <tr key={row[4] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                   <td className="px-3 py-2 text-slate-100">{row[0]}</td>
                   <td className="px-3 py-2 text-slate-200">{row[1]}</td>
@@ -2256,11 +2407,22 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={trainingMeta}
+        onPageChange={setTrainingPage}
+        onPageSizeChange={(n) => {
+          setTrainingPageSize(n);
+          setTrainingPage(1);
+        }}
+      />
     </section>
-  );
+    );
+  };
 
-  const renderMedicalView = () => (
-    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+  const renderMedicalView = () => {
+    const medicalMeta = getPagedRows(medicalRowsLive, medicalPage, medicalPageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Medical History</h2>
         <button
@@ -2290,8 +2452,8 @@ const ClientCrewProfile = () => {
                   Loading medical history…
                 </td>
               </tr>
-            ) : medicalRowsLive.length > 0 ? (
-              medicalRowsLive.map((row, idx) => (
+            ) : medicalMeta.total > 0 ? (
+              medicalMeta.rows.map((row, idx) => (
                 <tr key={row[0] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                   {row.slice(0, 6).map((col, colIdx) => (
                     <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
@@ -2310,6 +2472,14 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={medicalMeta}
+        onPageChange={setMedicalPage}
+        onPageSizeChange={(n) => {
+          setMedicalPageSize(n);
+          setMedicalPage(1);
+        }}
+      />
 
       <div className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
@@ -2330,7 +2500,8 @@ const ClientCrewProfile = () => {
         </div>
       </div>
     </section>
-  );
+    );
+  };
 
   const renderPayrollView = () => (
     <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
@@ -2391,8 +2562,8 @@ const ClientCrewProfile = () => {
                     Loading payroll…
                   </td>
                 </tr>
-              ) : payrollRowsLive.length > 0 ? (
-                payrollRowsLive.map((row, idx) => (
+              ) : getPagedRows(payrollRowsLive, payrollPage, payrollPageSize).total > 0 ? (
+                getPagedRows(payrollRowsLive, payrollPage, payrollPageSize).rows.map((row, idx) => (
                   <tr key={row[0] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                     {row.slice(0, 7).map((col, colIdx) => (
                       <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
@@ -2410,6 +2581,14 @@ const ClientCrewProfile = () => {
               )}
             </tbody>
           </table>
+          <TablePagination
+            meta={getPagedRows(payrollRowsLive, payrollPage, payrollPageSize)}
+            onPageChange={setPayrollPage}
+            onPageSizeChange={(n) => {
+              setPayrollPageSize(n);
+              setPayrollPage(1);
+            }}
+          />
         </div>
       </div>
     </section>
@@ -2518,8 +2697,10 @@ const ClientCrewProfile = () => {
     </section>
   );
 
-  const renderDocumentsView = () => (
-    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+  const renderDocumentsView = () => {
+    const docsMeta = getPagedRows(crewDocumentsRowsLive, documentsPage, documentsPageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex flex-col md:flex-row md:items-center gap-2">
         <div className="flex-1">
           <input
@@ -2559,8 +2740,8 @@ const ClientCrewProfile = () => {
                   Loading documents…
                 </td>
               </tr>
-            ) : crewDocumentsRowsLive.length > 0 ? (
-              crewDocumentsRowsLive.map((row, idx) => (
+            ) : docsMeta.total > 0 ? (
+              docsMeta.rows.map((row, idx) => (
                 <tr key={row[0] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                   {row.slice(0, 5).map((col, colIdx) => {
                     if (colIdx === 3) {
@@ -2615,11 +2796,23 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={docsMeta}
+        onPageChange={setDocumentsPage}
+        onPageSizeChange={(n) => {
+          setDocumentsPageSize(n);
+          setDocumentsPage(1);
+        }}
+      />
     </section>
-  );
+    );
+  };
 
-  const renderTravelHistoryView = () => (
-    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+  const renderTravelHistoryView = () => {
+    const travelMeta = getPagedRows(travelRowsLive, travelPage, travelPageSize);
+    const visasMeta = getPagedRows(activeVisasLive, visasPage, visasPageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Travel History &amp; Visa Records</h2>
         <button
@@ -2652,8 +2845,8 @@ const ClientCrewProfile = () => {
                   Loading travel history…
                 </td>
               </tr>
-            ) : travelRowsLive.length > 0 ? (
-              travelRowsLive.map((row, idx) => (
+            ) : travelMeta.total > 0 ? (
+              travelMeta.rows.map((row, idx) => (
                 <tr key={`${row[0] || 'row'}-${idx}`} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                   {row.slice(0, 9).map((col, colIdx) => (
                     <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
@@ -2672,6 +2865,14 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={travelMeta}
+        onPageChange={setTravelPage}
+        onPageSizeChange={(n) => {
+          setTravelPageSize(n);
+          setTravelPage(1);
+        }}
+      />
 
       <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[#225066] bg-[#0f3142] px-3 py-2">
@@ -2711,8 +2912,8 @@ const ClientCrewProfile = () => {
                   Loading visas…
                 </td>
               </tr>
-            ) : activeVisasLive.length > 0 ? (
-              activeVisasLive.map((row, idx) => (
+            ) : visasMeta.total > 0 ? (
+              visasMeta.rows.map((row, idx) => (
                 <tr key={`${row[2] || 'visa'}-${idx}`} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
                   {row.slice(0, 7).map((col, colIdx) => (
                     <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
@@ -2731,8 +2932,17 @@ const ClientCrewProfile = () => {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        meta={visasMeta}
+        onPageChange={setVisasPage}
+        onPageSizeChange={(n) => {
+          setVisasPageSize(n);
+          setVisasPage(1);
+        }}
+      />
     </section>
-  );
+    );
+  };
 
   const renderPersonalInfoView = () => (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -2791,8 +3001,8 @@ const ClientCrewProfile = () => {
                       Loading documents…
                     </td>
                   </tr>
-                ) : identificationRows.length > 0 ? (
-                  identificationRows.map((row) => (
+                ) : getPagedRows(identificationRows, identificationPage, identificationPageSize).total > 0 ? (
+                  getPagedRows(identificationRows, identificationPage, identificationPageSize).rows.map((row) => (
                     <tr key={row.key} className="border-t border-[#1d3d62]">
                       <td className="px-3 py-2 text-slate-200">{row.label}</td>
                       <td className="px-3 py-2 text-slate-300">{row.number}</td>
@@ -2845,6 +3055,14 @@ const ClientCrewProfile = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            meta={getPagedRows(identificationRows, identificationPage, identificationPageSize)}
+            onPageChange={setIdentificationPage}
+            onPageSizeChange={(n) => {
+              setIdentificationPageSize(n);
+              setIdentificationPage(1);
+            }}
+          />
         </div>
 
         <div className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-4 md:p-5">
@@ -2918,6 +3136,45 @@ const ClientCrewProfile = () => {
     >
       <style>
         {`
+          .no-scrollbar::-webkit-scrollbar { display: none; }
+          .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: rgba(3,16,31,0.82);
+            backdrop-filter: blur(3px);
+            padding: 10px;
+          }
+          @media (min-width: 1024px) {
+            .modal-overlay {
+              left: ${sidebarOpen ? 256 : 64}px;
+              width: calc(100% - ${sidebarOpen ? 256 : 64}px);
+            }
+          }
+          .modal-shell {
+            width: 100%;
+            max-height: 82vh;
+            overflow: hidden;
+            border-radius: 16px;
+            box-shadow: 0 30px 80px -20px rgba(15,23,42,0.55);
+          }
+          @media (max-width: 640px) {
+            .modal-shell { max-height: 90vh; }
+          }
+          .modal-body-scroll {
+            flex: 1;
+            overflow-y: auto;
+          }
+          .modal-compact input,
+          .modal-compact select,
+          .modal-compact textarea {
+            font-size: 13px;
+          }
           .print-sheet { display: none; }
           @media print {
             @page {
@@ -3287,8 +3544,8 @@ const ClientCrewProfile = () => {
       </div>
 
       {isExportPreviewOpen && (
-        <div className="fixed inset-0 z-[70] bg-[#03101f]/90 p-3 md:p-6">
-          <div className="mx-auto flex h-full w-full max-w-6xl flex-col rounded-2xl border border-[#2d527d] bg-[#0a213b] shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell flex w-full max-w-4xl flex-col border border-[#2d527d] bg-[#0a213b]">
             <div className="flex items-center justify-between border-b border-[#24466d] px-4 py-3">
               <div>
                 <h3 className="text-base font-semibold text-white">PDF Preview</h3>
@@ -3325,10 +3582,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-5xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-slate-200 bg-white p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-3xl font-bold text-[#113252] inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-[#113252] inline-flex items-center gap-2">
                 <Edit3 className="h-7 w-7 text-sky-600" />
                 Edit Crew Profile
               </h3>
@@ -3340,8 +3597,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-700">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-700">
                 FULL NAME
                 <input
                   value={editForm.fullName}
@@ -3350,7 +3607,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 NATIONALITY
                 <input
                   value={editForm.nationality}
@@ -3359,7 +3616,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 PASSPORT NO.
                 <input
                   value={editForm.passportNo}
@@ -3369,7 +3626,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 RANK
                 <select
                   value={editForm.rank}
@@ -3382,7 +3639,7 @@ const ClientCrewProfile = () => {
                   <option>Second Officer</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 DATE OF BIRTH
                 <input
                   type="date"
@@ -3391,7 +3648,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 SEAMAN BOOK NO.
                 <input
                   value={editForm.seamanBookNo}
@@ -3401,7 +3658,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 PHONE
                 <input
                   value={editForm.phone}
@@ -3410,7 +3667,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 BLOOD GROUP
                 <select
                   value={editForm.bloodGroup}
@@ -3424,7 +3681,7 @@ const ClientCrewProfile = () => {
                   <option>AB+</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 HOME ADDRESS
                 <textarea
                   value={editForm.homeAddress}
@@ -3435,7 +3692,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 EMAIL
                 <input
                   value={editForm.email}
@@ -3444,7 +3701,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 IMO NUMBER
                 <input
                   value={editForm.imoNumber}
@@ -3455,17 +3712,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300"
+                className="rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-300"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveProfile}
                 disabled={liveLoading}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+                className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500"
               >
                 Save Profile
               </button>
@@ -3475,10 +3732,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isAddCertificateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-slate-200 bg-white p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-3xl font-bold text-[#113252] inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-[#113252] inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-sky-600" />
                 Add Certificate
               </h3>
@@ -3530,8 +3787,8 @@ const ClientCrewProfile = () => {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-700">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-700">
                 CERTIFICATE FOR *
                 <select
                   value={certificateForm.certificateFor}
@@ -3542,7 +3799,7 @@ const ClientCrewProfile = () => {
                   <option value="Vessel">Vessel</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 CREW MEMBER / VESSEL *
                 <input
                   value={certificateForm.crewMemberOrVessel}
@@ -3557,7 +3814,7 @@ const ClientCrewProfile = () => {
                   ))}
                 </datalist>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 ISSUING AUTHORITY *
                 <input
                   value={certificateForm.issuingAuthority}
@@ -3567,7 +3824,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 CERTIFICATE TYPE *
                 <select
                   value={certificateForm.certificateType}
@@ -3581,7 +3838,7 @@ const ClientCrewProfile = () => {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 CERTIFICATE NUMBER *
                 <input
                   value={certificateForm.certificateNumber}
@@ -3590,7 +3847,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none placeholder:text-slate-500 focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 COUNTRY OF ISSUE
                 <select
                   value={certificateForm.countryOfIssue}
@@ -3606,7 +3863,7 @@ const ClientCrewProfile = () => {
                 </select>
               </label>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 ISSUE DATE *
                 <input
                   type="date"
@@ -3615,7 +3872,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 STCW REGULATION
                 <select
                   value={certificateForm.stcwRegulation}
@@ -3627,7 +3884,7 @@ const ClientCrewProfile = () => {
                   ))}
                 </select>
               </label>
-              <div className="flex flex-col justify-end gap-2 pb-1 text-sm font-semibold text-slate-700">
+              <div className="flex flex-col justify-end gap-2 pb-1 text-[11px] font-semibold text-slate-700">
                 <label className="inline-flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -3648,7 +3905,7 @@ const ClientCrewProfile = () => {
                 </label>
               </div>
 
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-[11px] font-semibold text-slate-700">
                 EXPIRY DATE *
                 <input
                   type="date"
@@ -3657,7 +3914,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+              <label className="text-[11px] font-semibold text-slate-700 md:col-span-2">
                 UPLOAD SCAN *
                 <input
                   type="file"
@@ -3668,17 +3925,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsAddCertificateModalOpen(false)}
-                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300"
+                className="rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-300"
               >
                 Cancel
               </button>
               <button
                 onClick={saveCertificate}
                 disabled={certificateSaving || isCrewReadOnlyUser || certificateAccessBlocked || certificateEligibilityLoading}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {certificateSaving ? 'Saving...' : 'Save Certificate'}
               </button>
@@ -3688,8 +3945,8 @@ const ClientCrewProfile = () => {
       )}
 
       {scheduleRenewalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-xl flex-col border border-[#1a426f] bg-[#081a30] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[#1a426f] pb-2">
               <h3 className="text-xl font-bold text-slate-100">Schedule Renewal</h3>
               <button
@@ -3731,10 +3988,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isAddTrainingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-cyan-400" />
                 Add Training Record
               </h3>
@@ -3746,8 +4003,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-200">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CREW MEMBER *
                 <select
                   value={trainingForm.crewMember}
@@ -3758,7 +4015,7 @@ const ClientCrewProfile = () => {
                   <option>Anand Kumar Sharma</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 COURSE NAME *
                 <input
                   value={trainingForm.courseName}
@@ -3767,7 +4024,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 START DATE
                 <input
                   type="date"
@@ -3777,7 +4034,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 TRAINING TYPE *
                 <select
                   value={trainingForm.trainingType}
@@ -3789,7 +4046,7 @@ const ClientCrewProfile = () => {
                   <option>Advanced Course</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 PROVIDER / INSTITUTE
                 <input
                   value={trainingForm.providerInstitute}
@@ -3798,7 +4055,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 END DATE
                 <input
                   type="date"
@@ -3808,7 +4065,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CERTIFICATE NUMBER
                 <input
                   value={trainingForm.certificateNumber}
@@ -3817,7 +4074,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 RESULT
                 <select
                   value={trainingForm.result}
@@ -3828,7 +4085,7 @@ const ClientCrewProfile = () => {
                   <option>Merit</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CERTIFICATE EXPIRY
                 <input
                   type="date"
@@ -3838,7 +4095,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200 md:col-span-2">
+              <label className="text-[11px] font-semibold text-slate-200 md:col-span-2">
                 UPLOAD CERTIFICATE
                 <input
                   type="file"
@@ -3847,17 +4104,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsAddTrainingModalOpen(false)}
-                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+                className="rounded-lg bg-[#24466d] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2d527d]"
               >
                 Cancel
               </button>
               <button
                 onClick={saveTraining}
                 disabled={liveLoading}
-                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
               >
                 Save Training
               </button>
@@ -3867,10 +4124,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isAddMedicalEntryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-rose-400" />
                 New Medical Entry
               </h3>
@@ -3882,8 +4139,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-200">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-200">
                 VESSEL *
                 <select
                   value={medicalForm.vessel}
@@ -3893,7 +4150,7 @@ const ClientCrewProfile = () => {
                   <option>MV Atlantic Pioneer</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 DATE & TIME *
                 <input
                   type="datetime-local"
@@ -3902,7 +4159,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 COMPLAINT / SYMPTOMS *
                 <textarea
                   rows={2}
@@ -3913,7 +4170,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CREW MEMBER *
                 <select
                   value={medicalForm.crewMember}
@@ -3924,7 +4181,7 @@ const ClientCrewProfile = () => {
                   <option>Anand Kumar Sharma</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CATEGORY *
                 <select
                   value={medicalForm.category}
@@ -3935,7 +4192,7 @@ const ClientCrewProfile = () => {
                   <option>Illness</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 DIAGNOSIS
                 <input
                   value={medicalForm.diagnosis}
@@ -3945,7 +4202,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 TREATMENT GIVEN *
                 <textarea
                   rows={2}
@@ -3955,7 +4212,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 MEDICATIONS ADMINISTERED
                 <input
                   value={medicalForm.medicationsAdministered}
@@ -3964,7 +4221,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 DAYS OFF DUTY
                 <input
                   type="number"
@@ -3974,7 +4231,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CASE TREATED BY
                 <select
                   value={medicalForm.treatedBy}
@@ -3986,7 +4243,7 @@ const ClientCrewProfile = () => {
                   <option>Doctor</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 FOLLOW-UP DATE
                 <input
                   type="date"
@@ -3995,7 +4252,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 ATTACH PHOTOS / REPORT
                 <input
                   type="file"
@@ -4003,7 +4260,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 EVACUATION REQUIRED
                 <select
                   value={medicalForm.evacuationRequired}
@@ -4014,7 +4271,7 @@ const ClientCrewProfile = () => {
                   <option>Yes</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 FITNESS FOR DUTY
                 <select
                   value={medicalForm.fitnessForDuty}
@@ -4026,7 +4283,7 @@ const ClientCrewProfile = () => {
                   <option>Unfit</option>
                 </select>
               </label>
-              <div className="flex flex-col justify-end gap-2 pb-1 text-sm font-semibold text-slate-200">
+              <div className="flex flex-col justify-end gap-2 pb-1 text-[11px] font-semibold text-slate-200">
                 <label className="inline-flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -4048,17 +4305,17 @@ const ClientCrewProfile = () => {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsAddMedicalEntryModalOpen(false)}
-                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+                className="rounded-lg bg-[#24466d] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2d527d]"
               >
                 Cancel
               </button>
               <button
                 onClick={saveMedicalEntry}
                 disabled={liveLoading}
-                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
               >
                 Save Medical Entry
               </button>
@@ -4068,10 +4325,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isEditNextOfKinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
                 <Edit3 className="h-7 w-7 text-rose-400" />
                 Edit Next of Kin
               </h3>
@@ -4083,8 +4340,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-200">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-200">
                 FULL NAME *
                 <input
                   value={nextOfKinForm.fullName}
@@ -4093,7 +4350,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 PHONE
                 <input
                   value={nextOfKinForm.phone}
@@ -4102,7 +4359,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 ADDRESS
                 <textarea
                   rows={2}
@@ -4113,7 +4370,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 RELATIONSHIP
                 <select
                   value={nextOfKinForm.relationship}
@@ -4129,7 +4386,7 @@ const ClientCrewProfile = () => {
                   <option>Sister</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 EMAIL
                 <input
                   value={nextOfKinForm.email}
@@ -4140,7 +4397,7 @@ const ClientCrewProfile = () => {
               </label>
               <div />
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 EMERGENCY CONTACT PRIORITY
                 <select
                   value={nextOfKinForm.emergencyPriority}
@@ -4151,7 +4408,7 @@ const ClientCrewProfile = () => {
                   <option>Secondary</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 ALLOTMENT BENEFICIARY
                 <select
                   value={nextOfKinForm.allotmentBeneficiary}
@@ -4164,17 +4421,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsEditNextOfKinModalOpen(false)}
-                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+                className="rounded-lg bg-[#24466d] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2d527d]"
               >
                 Cancel
               </button>
               <button
                 onClick={saveNextOfKin}
                 disabled={liveLoading}
-                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
               >
                 Save
               </button>
@@ -4184,8 +4441,8 @@ const ClientCrewProfile = () => {
       )}
 
       {isUploadDocumentModalOpen && (
-        <div className="fixed inset-0 z-50 flex min-h-full items-center justify-center overflow-y-auto bg-[#03101f]/80 p-4 backdrop-blur-[1px]">
-          <div className="my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-lg flex-col border border-slate-200 bg-white p-4">
             <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-[#113252]">Upload document for AI scan</h3>
@@ -4225,7 +4482,7 @@ const ClientCrewProfile = () => {
                 e.stopPropagation();
                 addIdDocModalFiles(e.dataTransfer?.files);
               }}
-              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-sky-400"
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-sky-400"
             >
               <Upload className="mb-2 h-8 w-8 text-sky-500" />
               <span className="text-sm font-semibold text-slate-800">Drag &amp; drop files or click to browse</span>
@@ -4313,7 +4570,7 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={idDocUploading}
@@ -4321,7 +4578,7 @@ const ClientCrewProfile = () => {
                   setIsUploadDocumentModalOpen(false);
                   setIdDocModalFiles([]);
                 }}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -4329,7 +4586,7 @@ const ClientCrewProfile = () => {
                 type="button"
                 disabled={idDocUploading}
                 onClick={submitIdentificationUpload}
-                className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
+                className="rounded-xl bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
               >
                 {idDocUploading ? 'Uploading…' : 'Upload'}
               </button>
@@ -4339,10 +4596,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isAddTravelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-sky-400" />
                 Add Travel Record
               </h3>
@@ -4354,8 +4611,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-200">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-200">
                 CREW MEMBER
                 <select
                   value={travelForm.crewMember}
@@ -4366,7 +4623,7 @@ const ClientCrewProfile = () => {
                   <option>Anand Sharma</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 ORIGIN
                 <input
                   value={travelForm.origin}
@@ -4375,7 +4632,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 TRAVEL DATE
                 <input
                   type="date"
@@ -4385,7 +4642,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 TRAVEL TYPE *
                 <select
                   value={travelForm.travelType}
@@ -4397,7 +4654,7 @@ const ClientCrewProfile = () => {
                   <option>Transit</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 DESTINATION
                 <input
                   value={travelForm.destination}
@@ -4406,7 +4663,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 ARRIVAL DATE
                 <input
                   type="date"
@@ -4457,17 +4714,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsAddTravelModalOpen(false)}
-                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+                className="rounded-lg bg-[#24466d] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2d527d]"
               >
                 Cancel
               </button>
               <button
                 onClick={saveTravel}
                 disabled={liveLoading}
-                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500"
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
               >
                 Save Travel
               </button>
@@ -4477,10 +4734,10 @@ const ClientCrewProfile = () => {
       )}
 
       {isAddSeaServiceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 md:p-6 shadow-2xl">
+        <div className="modal-overlay">
+          <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-cyan-400" />
                 Add Sea Service
               </h3>
@@ -4492,8 +4749,8 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label className="text-sm font-semibold text-slate-200">
+            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-[11px] font-semibold text-slate-200">
                 VESSEL NAME *
                 <input
                   value={seaServiceForm.vesselName}
@@ -4502,7 +4759,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 VESSEL TYPE
                 <input
                   value={seaServiceForm.vesselType}
@@ -4511,7 +4768,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 RANK *
                 <input
                   value={seaServiceForm.rank}
@@ -4521,7 +4778,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 FROM DATE
                 <input
                   type="date"
@@ -4530,7 +4787,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 TO DATE
                 <input
                   type="date"
@@ -4539,7 +4796,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 GRT
                 <input
                   value={seaServiceForm.grt}
@@ -4549,7 +4806,7 @@ const ClientCrewProfile = () => {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 FLAG
                 <input
                   value={seaServiceForm.flag}
@@ -4558,7 +4815,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 COMPANY
                 <input
                   value={seaServiceForm.company}
@@ -4567,7 +4824,7 @@ const ClientCrewProfile = () => {
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400"
                 />
               </label>
-              <label className="text-sm font-semibold text-slate-200">
+              <label className="text-[11px] font-semibold text-slate-200">
                 IMO NUMBER
                 <input
                   value={seaServiceForm.imoNumber}
@@ -4578,17 +4835,17 @@ const ClientCrewProfile = () => {
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => setIsAddSeaServiceModalOpen(false)}
-                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+                className="rounded-lg bg-[#24466d] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2d527d]"
               >
                 Cancel
               </button>
               <button
                 onClick={saveSeaService}
                 disabled={liveLoading}
-                className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 disabled:opacity-60"
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500 disabled:opacity-60"
               >
                 Save Service
               </button>

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useDropzone } from 'react-dropzone';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -10,7 +10,7 @@ import { api, BACKEND_HOST_URL } from '../utils/api';
 import ClientSidebar from '../components/ClientSidebar';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { Card } from '../components/common';
+import { Card, Dropdown } from '../components/common';
 import Modal from '../components/common/Modal';
 import '../components/PageLayout.css';
 
@@ -22,13 +22,48 @@ const RANKS = [
   'Second Officer',
   'Third Engineer',
   'Third Officer',
+  'Electronic Officer',
+  'Electrical Officer',
+  'Pumpman',
   'Bosun',
   'AB (Able Seaman)',
-  'Oiler',
+  'OS (Ordinary Seaman)',
   'Fitter',
-  'Welder',
+  'Oiler',
+  'Wiper',
+  'Cook',
+  'Steward',
   'Deck Cadet'
 ];
+
+const COUNTRY_CODES = [
+  { value: '+91', label: '+91 (India)' },
+  { value: '+1', label: '+1 (USA/Canada)' },
+  { value: '+44', label: '+44 (UK)' },
+  { value: '+61', label: '+61 (Australia)' },
+  { value: '+65', label: '+65 (Singapore)' },
+  { value: '+971', label: '+971 (UAE)' },
+  { value: '+63', label: '+63 (Philippines)' },
+  { value: '+62', label: '+62 (Indonesia)' },
+  { value: '+880', label: '+880 (Bangladesh)' },
+  { value: '+92', label: '+92 (Pakistan)' },
+  { value: '+94', label: '+94 (Sri Lanka)' },
+  { value: '+380', label: '+380 (Ukraine)' },
+  { value: '+7', label: '+7 (Russia)' },
+  { value: '+30', label: '+30 (Greece)' },
+  { value: '+31', label: '+31 (Netherlands)' },
+  { value: '+49', label: '+49 (Germany)' },
+  { value: '+33', label: '+33 (France)' },
+  { value: '+39', label: '+39 (Italy)' },
+  { value: '+34', label: '+34 (Spain)' },
+  { value: '+55', label: '+55 (Brazil)' },
+  { value: '+52', label: '+52 (Mexico)' },
+  { value: '+20', label: '+20 (Egypt)' },
+  { value: '+27', label: '+27 (South Africa)' },
+  { value: '+234', label: '+234 (Nigeria)' }
+];
+
+const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const VESSEL_TYPES = ['AHT', 'AHTS', 'PSV', 'FSV', 'OSV', 'MSV', 'MPSV', 'CSV', 'DSV', 'ROVSV', 'ERRV', 'SOV', 'SPMV', 'IMR', 'CLV', 'CWV', 'CB', 'UV', 'TUG']
 
@@ -169,13 +204,13 @@ const SeaServiceRecordForm = ({ record, onSave, onCancel }) => {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Rank</label>
-          <input
-            type="text"
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Rank</label>
+          <Dropdown
             value={formData.rank}
-            onChange={(e) => handleChange('rank', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Enter rank"
+            onChange={(val) => handleChange('rank', val)}
+            options={RANKS.map(r => ({ label: r, value: r }))}
+            placeholder="Select rank"
+            className="w-full"
           />
         </div>
 
@@ -364,7 +399,7 @@ const ClientCrewRegistration = () => {
   const { user, logout, loading: authLoading } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const vesselId = location.state?.vesselId;
-  const { register, handleSubmit, formState: { errors }, watch, reset, trigger, setValue } = useForm({
+  const { register, handleSubmit, formState: { errors }, watch, reset, trigger, setValue, control } = useForm({
     mode: 'onChange', // Validate on change for real-time validation
     reValidateMode: 'onChange' // Re-validate on change
   });
@@ -1603,175 +1638,21 @@ const ClientCrewRegistration = () => {
                               <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
                                 <div className="flex gap-2">
-                                  <select
-                                    {...register('phoneCountryCode', { required: 'Country code is required' })}
-                                    className="w-20 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                    defaultValue="+1"
-                                  >
-                                    <option value="+1">+1</option>
-                                    <option value="+44">+44</option>
-                                    <option value="+91">+91</option>
-                                    <option value="+86">+86</option>
-                                    <option value="+81">+81</option>
-                                    <option value="+49">+49</option>
-                                    <option value="+33">+33</option>
-                                    <option value="+39">+39</option>
-                                    <option value="+34">+34</option>
-                                    <option value="+7">+7</option>
-                                    <option value="+61">+61</option>
-                                    <option value="+82">+82</option>
-                                    <option value="+971">+971</option>
-                                    <option value="+966">+966</option>
-                                    <option value="+974">+974</option>
-                                    <option value="+965">+965</option>
-                                    <option value="+973">+973</option>
-                                    <option value="+968">+968</option>
-                                    <option value="+961">+961</option>
-                                    <option value="+962">+962</option>
-                                    <option value="+20">+20</option>
-                                    <option value="+27">+27</option>
-                                    <option value="+234">+234</option>
-                                    <option value="+254">+254</option>
-                                    <option value="+92">+92</option>
-                                    <option value="+880">+880</option>
-                                    <option value="+94">+94</option>
-                                    <option value="+95">+95</option>
-                                    <option value="+66">+66</option>
-                                    <option value="+60">+60</option>
-                                    <option value="+65">+65</option>
-                                    <option value="+62">+62</option>
-                                    <option value="+63">+63</option>
-                                    <option value="+84">+84</option>
-                                    <option value="+852">+852</option>
-                                    <option value="+853">+853</option>
-                                    <option value="+886">+886</option>
-                                    <option value="+90">+90</option>
-                                    <option value="+98">+98</option>
-                                    <option value="+964">+964</option>
-                                    <option value="+961">+961</option>
-                                    <option value="+972">+972</option>
-                                    <option value="+212">+212</option>
-                                    <option value="+213">+213</option>
-                                    <option value="+216">+216</option>
-                                    <option value="+218">+218</option>
-                                    <option value="+249">+249</option>
-                                    <option value="+251">+251</option>
-                                    <option value="+254">+254</option>
-                                    <option value="+256">+256</option>
-                                    <option value="+260">+260</option>
-                                    <option value="+263">+263</option>
-                                    <option value="+264">+264</option>
-                                    <option value="+267">+267</option>
-                                    <option value="+268">+268</option>
-                                    <option value="+269">+269</option>
-                                    <option value="+290">+290</option>
-                                    <option value="+291">+291</option>
-                                    <option value="+297">+297</option>
-                                    <option value="+298">+298</option>
-                                    <option value="+299">+299</option>
-                                    <option value="+350">+350</option>
-                                    <option value="+351">+351</option>
-                                    <option value="+352">+352</option>
-                                    <option value="+353">+353</option>
-                                    <option value="+354">+354</option>
-                                    <option value="+355">+355</option>
-                                    <option value="+356">+356</option>
-                                    <option value="+357">+357</option>
-                                    <option value="+358">+358</option>
-                                    <option value="+359">+359</option>
-                                    <option value="+370">+370</option>
-                                    <option value="+371">+371</option>
-                                    <option value="+372">+372</option>
-                                    <option value="+373">+373</option>
-                                    <option value="+374">+374</option>
-                                    <option value="+375">+375</option>
-                                    <option value="+376">+376</option>
-                                    <option value="+377">+377</option>
-                                    <option value="+378">+378</option>
-                                    <option value="+380">+380</option>
-                                    <option value="+381">+381</option>
-                                    <option value="+382">+382</option>
-                                    <option value="+383">+383</option>
-                                    <option value="+385">+385</option>
-                                    <option value="+386">+386</option>
-                                    <option value="+387">+387</option>
-                                    <option value="+389">+389</option>
-                                    <option value="+420">+420</option>
-                                    <option value="+421">+421</option>
-                                    <option value="+423">+423</option>
-                                    <option value="+500">+500</option>
-                                    <option value="+501">+501</option>
-                                    <option value="+502">+502</option>
-                                    <option value="+503">+503</option>
-                                    <option value="+504">+504</option>
-                                    <option value="+505">+505</option>
-                                    <option value="+506">+506</option>
-                                    <option value="+507">+507</option>
-                                    <option value="+508">+508</option>
-                                    <option value="+509">+509</option>
-                                    <option value="+590">+590</option>
-                                    <option value="+591">+591</option>
-                                    <option value="+592">+592</option>
-                                    <option value="+593">+593</option>
-                                    <option value="+594">+594</option>
-                                    <option value="+595">+595</option>
-                                    <option value="+596">+596</option>
-                                    <option value="+597">+597</option>
-                                    <option value="+598">+598</option>
-                                    <option value="+599">+599</option>
-                                    <option value="+670">+670</option>
-                                    <option value="+672">+672</option>
-                                    <option value="+673">+673</option>
-                                    <option value="+674">+674</option>
-                                    <option value="+675">+675</option>
-                                    <option value="+676">+676</option>
-                                    <option value="+677">+677</option>
-                                    <option value="+678">+678</option>
-                                    <option value="+679">+679</option>
-                                    <option value="+680">+680</option>
-                                    <option value="+681">+681</option>
-                                    <option value="+682">+682</option>
-                                    <option value="+683">+683</option>
-                                    <option value="+684">+684</option>
-                                    <option value="+685">+685</option>
-                                    <option value="+686">+686</option>
-                                    <option value="+687">+687</option>
-                                    <option value="+688">+688</option>
-                                    <option value="+689">+689</option>
-                                    <option value="+690">+690</option>
-                                    <option value="+691">+691</option>
-                                    <option value="+692">+692</option>
-                                    <option value="+850">+850</option>
-                                    <option value="+852">+852</option>
-                                    <option value="+853">+853</option>
-                                    <option value="+855">+855</option>
-                                    <option value="+856">+856</option>
-                                    <option value="+880">+880</option>
-                                    <option value="+886">+886</option>
-                                    <option value="+960">+960</option>
-                                    <option value="+961">+961</option>
-                                    <option value="+962">+962</option>
-                                    <option value="+963">+963</option>
-                                    <option value="+964">+964</option>
-                                    <option value="+965">+965</option>
-                                    <option value="+966">+966</option>
-                                    <option value="+967">+967</option>
-                                    <option value="+968">+968</option>
-                                    <option value="+970">+970</option>
-                                    <option value="+971">+971</option>
-                                    <option value="+972">+972</option>
-                                    <option value="+973">+973</option>
-                                    <option value="+974">+974</option>
-                                    <option value="+975">+975</option>
-                                    <option value="+976">+976</option>
-                                    <option value="+977">+977</option>
-                                    <option value="+992">+992</option>
-                                    <option value="+993">+993</option>
-                                    <option value="+994">+994</option>
-                                    <option value="+995">+995</option>
-                                    <option value="+996">+996</option>
-                                    <option value="+998">+998</option>
-                                  </select>
+                                  <div className="w-24 sm:w-32">
+                                    <Controller
+                                      name="phoneCountryCode"
+                                      control={control}
+                                      defaultValue="+91"
+                                      render={({ field }) => (
+                                        <Dropdown
+                                          {...field}
+                                          options={COUNTRY_CODES}
+                                          placeholder="+91"
+                                          className="w-full"
+                                        />
+                                      )}
+                                    />
+                                  </div>
                                   <input
                                     type="tel"
                                     {...register('phone', { required: 'Required' })}
@@ -1783,30 +1664,40 @@ const ClientCrewRegistration = () => {
                                 {errors.phoneCountryCode && <p className="text-red-500 text-xs mt-1">{errors.phoneCountryCode.message}</p>}
                               </div>
 
-                              <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Rank *</label>
-                                <select
-                                  {...register('rank', { required: 'Required' })}
-                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                  defaultValue=""
-                                >
-                                  <option value="" disabled className="text-gray-500">Select rank</option>
-                                  {RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
-                                </select>
-                                {errors.rank && <p className="text-red-500 text-xs mt-1">{errors.rank.message}</p>}
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rank *</label>
+                                <Controller
+                                  name="rank"
+                                  control={control}
+                                  rules={{ required: 'Required' }}
+                                  render={({ field }) => (
+                                    <Dropdown
+                                      {...field}
+                                      options={RANKS.map(r => ({ label: r, value: r }))}
+                                      placeholder="Select rank"
+                                      error={errors.rank?.message}
+                                      className="w-full"
+                                    />
+                                  )}
+                                />
                               </div>
 
-                              <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Nationality *</label>
-                                <select
-                                  {...register('nationality', { required: 'Required' })}
-                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm text-gray-700"
-                                  defaultValue=""
-                                >
-                                  <option value="" disabled className="text-gray-500">Select nationality</option>
-                                  {COUNTRIES.map(country => <option key={country} value={country}>{country}</option>)}
-                                </select>
-                                {errors.nationality && <p className="text-red-500 text-xs mt-1">{errors.nationality.message}</p>}
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Nationality *</label>
+                                <Controller
+                                  name="nationality"
+                                  control={control}
+                                  rules={{ required: 'Required' }}
+                                  render={({ field }) => (
+                                    <Dropdown
+                                      {...field}
+                                      options={COUNTRIES.map(c => ({ label: c, value: c }))}
+                                      placeholder="Select nationality"
+                                      error={errors.nationality?.message}
+                                      className="w-full"
+                                    />
+                                  )}
+                                />
                               </div>
 
                               <div>
@@ -1829,24 +1720,22 @@ const ClientCrewRegistration = () => {
                                 {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth.message}</p>}
                               </div>
 
-                              <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Blood Type *</label>
-                                <select
-                                  {...register('bloodType', { required: 'Required' })}
-                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-                                  defaultValue=""
-                                >
-                                  <option value="" disabled>Select Blood Type</option>
-                                  <option value="A+">A+</option>
-                                  <option value="A-">A-</option>
-                                  <option value="B+">B+</option>
-                                  <option value="B-">B-</option>
-                                  <option value="AB+">AB+</option>
-                                  <option value="AB-">AB-</option>
-                                  <option value="O+">O+</option>
-                                  <option value="O-">O-</option>
-                                </select>
-                                {errors.bloodType && <p className="text-red-500 text-xs mt-1">{errors.bloodType.message}</p>}
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Blood Type *</label>
+                                <Controller
+                                  name="bloodType"
+                                  control={control}
+                                  rules={{ required: 'Required' }}
+                                  render={({ field }) => (
+                                    <Dropdown
+                                      {...field}
+                                      options={BLOOD_TYPES.map(bt => ({ label: bt, value: bt }))}
+                                      placeholder="Select blood type"
+                                      error={errors.bloodType?.message}
+                                      className="w-full"
+                                    />
+                                  )}
+                                />
                               </div>
 
                               <div>
@@ -2323,68 +2212,56 @@ const ClientCrewRegistration = () => {
                                 </div>
                               </div>
 
-                              {/* Sea Service Records Table - Same as Excel format */}
+                              {/* Sea Service Records Table - Enhanced Styling */}
                               {seaServiceRecords.length > 0 ? (
-                                <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
-                                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                                    <table className="min-w-full divide-y divide-gray-200">
-                                      <thead className="bg-gray-50 sticky top-0">
+                                <div className="mt-4 border border-gray-200 rounded-xl overflow-hidden shadow-sm bg-white">
+                                  <div className="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar-table">
+                                    <table className="min-w-full divide-y divide-gray-200 border-collapse">
+                                      <thead className="bg-gray-50/80 backdrop-blur-sm sticky top-0 z-10 border-b border-gray-200">
                                         <tr>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">IMO Number</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Name</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Rank</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Vessel Type</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Flag</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Company / Operator</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Joined</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Date of Signed Off</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Total Days (Auto)</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Trading Area</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Reason for Sign-off</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">GRT</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DWT</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Type</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Engine Power</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">DP Class</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Status</th>
-                                          <th className="px-2 py-2 text-left text-xs font-medium text-gray-700 whitespace-nowrap">Actions</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">IMO No.</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Vessel Name</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Rank</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Vessel Type</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Flag</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Company</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Joined</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Signed Off</th>
+                                          <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Total Days</th>
+                                          <th scope="col" className="px-4 py-3 text-center text-[10px] font-bold text-gray-500 uppercase tracking-wider sticky right-0 bg-gray-50 shadow-[-4px_0_4px_-2px_rgba(0,0,0,0.05)]">Actions</th>
                                         </tr>
                                       </thead>
-                                      <tbody className="bg-white divide-y divide-gray-200">
+                                      <tbody className="bg-white divide-y divide-gray-100">
                                         {seaServiceRecords.map((record, index) => (
-                                          <tr key={index} className="hover:bg-gray-50">
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.imoNumber || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselName || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.rank || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.vesselType || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.flag || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.company || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.fromDate || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.toDate || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.totalDays || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.tradingArea || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.reasonSignOff || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.grt || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dwt || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.engineType || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.enginePower || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.dpClass || '-'}</td>
-                                            <td className="px-2 py-2 text-xs text-gray-900 whitespace-nowrap">{record.status || '-'}</td>
-                                            <td className="px-2 py-2 text-xs whitespace-nowrap">
-                                              <div className="flex gap-1">
+                                          <tr key={index} className="hover:bg-blue-50/30 transition-colors group">
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap font-medium">{record.imoNumber || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-gray-900 whitespace-nowrap font-semibold">{record.vesselName || '-'}</td>
+                                            <td className="px-4 py-3 text-xs whitespace-nowrap">
+                                              <span className="px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-medium">
+                                                {record.rank || '-'}
+                                              </span>
+                                            </td>
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{record.vesselType || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{record.flag || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{record.company || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{record.fromDate || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{record.toDate || '-'}</td>
+                                            <td className="px-4 py-3 text-xs text-blue-600 whitespace-nowrap font-bold">{record.totalDays || '-'}</td>
+                                            <td className="px-4 py-3 text-xs whitespace-nowrap sticky right-0 bg-white group-hover:bg-blue-50/30 shadow-[-4px_0_4px_-2px_rgba(0,0,0,0.05)] transition-colors">
+                                              <div className="flex items-center justify-center gap-2">
                                                 <button
                                                   type="button"
                                                   onClick={() => handleEditSeaServiceRecord(index)}
-                                                  className="text-blue-600 hover:text-blue-800"
-                                                  title="Edit"
+                                                  className="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                                                  title="Edit Record"
                                                 >
                                                   <Edit className="h-4 w-4" />
                                                 </button>
                                                 <button
                                                   type="button"
                                                   onClick={() => handleDeleteSeaServiceRecord(index)}
-                                                  className="text-red-600 hover:text-red-800"
-                                                  title="Delete"
+                                                  className="p-1.5 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+                                                  title="Delete Record"
                                                 >
                                                   <Trash2 className="h-4 w-4" />
                                                 </button>
