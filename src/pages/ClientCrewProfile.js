@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePortal } from '../contexts/PortalContext';
 import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -118,6 +118,23 @@ function scoreTone(value) {
 
 const MAX_ID_SCAN_BYTES = 10 * 1024 * 1024;
 const SCAN_EXT_REGEX = /\.(pdf|jpe?g|png)$/i;
+const CREW_DOCUMENT_FIELDS = new Set([
+  'cv',
+  'passport',
+  'stcw',
+  'coc',
+  'seamanBook',
+  'visa',
+  'photo',
+  'aramcoApproveLetter',
+  'lastAppraisals',
+  'additionalVisas',
+  'adnocApproveLetter',
+  'marlinsScoreCard',
+  'nebosh',
+  'poshSafety',
+  'contract'
+]);
 
 function isAllowedIdScanFile(file) {
   const mime = file?.type || '';
@@ -241,6 +258,28 @@ const ClientCrewProfile = () => {
   const [manualCrew, setManualCrew] = useState(null);
   const isManualProfileRoute = Boolean(crewId);
   const activeCrewId = selectedCrewId || liveCrew?._id || manualCrew?.id || crewId || null;
+  const normalizedNextOfKin = useMemo(() => {
+    const sourceCrew = liveCrew || manualCrew || {};
+    const next = sourceCrew?.nextOfKin || {};
+    return {
+      fullName: String(next.fullName ?? sourceCrew?.nextOfKinFullName ?? '').trim(),
+      phone: String(next.phone ?? sourceCrew?.nextOfKinPhone ?? '').trim(),
+      address: String(next.address ?? sourceCrew?.nextOfKinAddress ?? '').trim(),
+      relationship: String(next.relationship ?? sourceCrew?.nextOfKinRelationship ?? '').trim(),
+      email: String(next.email ?? sourceCrew?.nextOfKinEmail ?? '').trim(),
+      emergencyPriority: String(next.emergencyPriority ?? sourceCrew?.nextOfKinEmergencyPriority ?? '').trim() || 'Primary',
+      allotmentBeneficiary: String(next.allotmentBeneficiary ?? sourceCrew?.nextOfKinAllotmentBeneficiary ?? '').trim() || 'Yes'
+    };
+  }, [liveCrew, manualCrew]);
+  const hasNextOfKinData = useMemo(() => (
+    Boolean(
+      normalizedNextOfKin.fullName ||
+      normalizedNextOfKin.phone ||
+      normalizedNextOfKin.address ||
+      normalizedNextOfKin.relationship ||
+      normalizedNextOfKin.email
+    )
+  ), [normalizedNextOfKin]);
 
   // Ensure we always have a selected crew once data is loaded.
   useEffect(() => {
@@ -576,7 +615,7 @@ const ClientCrewProfile = () => {
     imoNumber: ''
   });
   const [certificateForm, setCertificateForm] = useState({
-    certificateFor: 'Crew Member',
+    certificateFor: 'Vessel',
     crewMemberOrVessel: '',
     issuingAuthority: '',
     certificateType: 'coc',
@@ -593,10 +632,10 @@ const ClientCrewProfile = () => {
   const [certificateModalWarning, setCertificateModalWarning] = useState('');
   const [certificateSaving, setCertificateSaving] = useState(false);
   const [certificateStatusFilter, setCertificateStatusFilter] = useState('all');
+  const [selectedCertificateDetail, setSelectedCertificateDetail] = useState(null);
+  const [selectedTrainingDetail, setSelectedTrainingDetail] = useState(null);
+  const [trainingCertificateFile, setTrainingCertificateFile] = useState(null);
   const [scheduleRenewalItem, setScheduleRenewalItem] = useState(null);
-  const [certificateEligibilityLoading, setCertificateEligibilityLoading] = useState(false);
-  const [certificateEligibilityAllowed, setCertificateEligibilityAllowed] = useState(true);
-  const [certificateEligibilityMessage, setCertificateEligibilityMessage] = useState('');
   const [seaServiceForm, setSeaServiceForm] = useState({
     vesselName: '',
     vesselType: '',
@@ -673,9 +712,9 @@ const ClientCrewProfile = () => {
     () =>
       String(
         manualCrew?.fullName ||
-          liveCrew?.fullName ||
-          profile.fullName ||
-          ''
+        liveCrew?.fullName ||
+        profile.fullName ||
+        ''
       ).trim(),
     [liveCrew?.fullName, manualCrew?.fullName, profile.fullName]
   );
@@ -683,6 +722,23 @@ const ClientCrewProfile = () => {
   const currentCertificateVesselName = useMemo(
     () => String(liveAssignment?.vesselName || '').trim(),
     [liveAssignment?.vesselName]
+  );
+  const assignedVesselNameSet = useMemo(() => {
+    const names = Array.isArray(user?.assignedVessels)
+      ? user.assignedVessels
+        .map((v) => String(v?.name || '').trim().toLowerCase())
+        .filter(Boolean)
+      : [];
+    return new Set(names);
+  }, [user?.assignedVessels]);
+  const assignedVesselNames = useMemo(
+    () =>
+      Array.isArray(user?.assignedVessels)
+        ? user.assignedVessels
+          .map((v) => String(v?.name || '').trim())
+          .filter(Boolean)
+        : [],
+    [user?.assignedVessels]
   );
   const roleHint = String(
     user?.role ||
@@ -693,15 +749,23 @@ const ClientCrewProfile = () => {
   ).toLowerCase();
   const isCrewReadOnlyUser = /(^|\s)(crew|seafarer)(\s|$)/i.test(roleHint);
   const isMasterOrCrewingOfficer = /(master|crewing officer|crewing)/i.test(roleHint);
-  const certificateAccessBlocked = isMasterOrCrewingOfficer && !certificateEligibilityAllowed;
+  const isStaffWithAssignedVessels = Boolean(user?.isStaff) && assignedVesselNames.length > 0;
 
   const certificateTargetOptions = useMemo(() => {
-    const crewNames = fleetCrewList
+    const limitedFleetCrew = isStaffWithAssignedVessels && assignedVesselNameSet.size
+      ? fleetCrewList.filter((c) =>
+        assignedVesselNameSet.has(String(c?.vesselName || '').trim().toLowerCase())
+      )
+      : fleetCrewList;
+
+    const crewNames = limitedFleetCrew
       .map((c) => c.crewName || c.crew?.fullName || '')
       .filter((v, i, arr) => v && arr.indexOf(v) === i);
-    const vesselNames = fleetCrewList
-      .map((c) => c.vesselName || '')
-      .filter((v, i, arr) => v && arr.indexOf(v) === i);
+    const vesselNames = (isStaffWithAssignedVessels
+      ? assignedVesselNames
+      : limitedFleetCrew.map((c) => c.vesselName || '')
+    ).filter((v, i, arr) => v && arr.indexOf(v) === i);
+
     if (certificateForm.certificateFor === 'Vessel') {
       const fromCurrent = currentCertificateVesselName ? [currentCertificateVesselName] : [];
       return [...new Set([...fromCurrent, ...vesselNames])];
@@ -710,14 +774,13 @@ const ClientCrewProfile = () => {
     return [...new Set([...fromCurrent, ...crewNames])];
   }, [
     certificateForm.certificateFor,
+    assignedVesselNameSet,
     currentCertificateCrewName,
     currentCertificateVesselName,
-    fleetCrewList
+    fleetCrewList,
+    isStaffWithAssignedVessels,
+    assignedVesselNames
   ]);
-
-  const signOnRoute = (location.pathname || '').startsWith('/operation')
-    ? '/operation/crew/crewing'
-    : '/client/crew/crewing';
 
   const handleEditFormChange = (field, value) => {
     setEditForm((prev) => ({ ...prev, [field]: value }));
@@ -725,11 +788,10 @@ const ClientCrewProfile = () => {
   const handleCertificateFormChange = (field, value) => {
     setCertificateForm((prev) => {
       if (field === 'certificateFor') {
-        const nextTarget =
-          value === 'Vessel'
-            ? (currentCertificateVesselName || '')
-            : (currentCertificateCrewName || '');
-        return { ...prev, certificateFor: value, crewMemberOrVessel: nextTarget || prev.crewMemberOrVessel || '' };
+        if (isStaffWithAssignedVessels) {
+          return { ...prev, certificateFor: 'Vessel', crewMemberOrVessel: value };
+        }
+        return { ...prev, certificateFor: value, crewMemberOrVessel: '' };
       }
       return { ...prev, [field]: value };
     });
@@ -743,6 +805,18 @@ const ClientCrewProfile = () => {
   const handleNextOfKinFormChange = (field, value) => {
     setNextOfKinForm((prev) => ({ ...prev, [field]: value }));
   };
+  const openNextOfKinEditor = () => {
+    setNextOfKinForm({
+      fullName: normalizedNextOfKin.fullName,
+      phone: normalizedNextOfKin.phone,
+      address: normalizedNextOfKin.address,
+      relationship: normalizedNextOfKin.relationship,
+      email: normalizedNextOfKin.email,
+      emergencyPriority: normalizedNextOfKin.emergencyPriority,
+      allotmentBeneficiary: normalizedNextOfKin.allotmentBeneficiary
+    });
+    setIsEditNextOfKinModalOpen(true);
+  };
   const handleUploadDocumentFormChange = (field, value) => {
     setUploadDocumentForm((prev) => ({ ...prev, [field]: value }));
   };
@@ -750,10 +824,10 @@ const ClientCrewProfile = () => {
   useEffect(() => {
     if (!isAddCertificateModalOpen) return;
     setCertificateForm((prev) => {
-      const defaultTarget = currentCertificateCrewName || currentCertificateVesselName || prev.crewMemberOrVessel || '';
+      const defaultTarget = certificateTargetOptions[0] || currentCertificateCrewName || currentCertificateVesselName || prev.crewMemberOrVessel || '';
       return {
         ...prev,
-        certificateFor: 'Crew Member',
+        certificateFor: isStaffWithAssignedVessels ? 'Vessel' : 'Crew Member',
         crewMemberOrVessel: defaultTarget
       };
     });
@@ -761,82 +835,31 @@ const ClientCrewProfile = () => {
     setCertificateModalWarning('');
     setCertificateScanFile(null);
   }, [
+    certificateTargetOptions,
     currentCertificateCrewName,
     currentCertificateVesselName,
     isAddCertificateModalOpen,
-    certificateAccessBlocked
+    isStaffWithAssignedVessels
   ]);
 
   useEffect(() => {
     if (!isAddCertificateModalOpen) return;
-    if (!isMasterOrCrewingOfficer) {
-      setCertificateEligibilityAllowed(true);
-      setCertificateEligibilityMessage('');
-      setCertificateEligibilityLoading(false);
-      return;
-    }
-
-    const selectedCrewId = String(activeCrewId || liveCrew?._id || manualCrew?.id || '').trim();
-    if (!selectedCrewId) {
-      setCertificateEligibilityAllowed(false);
-      setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
-      return;
-    }
-
-    const assignedVesselIds = Array.isArray(user?.assignedVessels)
-      ? user.assignedVessels
-        .map((v) => String(v?._id || v?.id || '').trim())
-        .filter(Boolean)
-      : [];
-
-    if (assignedVesselIds.length === 0) {
-      setCertificateEligibilityAllowed(false);
-      setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
-      return;
-    }
-
-    let cancelled = false;
-    const run = async () => {
-      setCertificateEligibilityLoading(true);
-      try {
-        let found = false;
-        for (const vesselId of assignedVesselIds) {
-          // eslint-disable-next-line no-await-in-loop
-          const res = await api.get(`/client/vessels/${vesselId}/crew`);
-          const members = Array.isArray(res.data?.crew) ? res.data.crew : [];
-          const hasCrew = members.some((m) => {
-            const id1 = String(m?.crewId || '').trim();
-            const id2 = String(m?.crew?._id || '').trim();
-            return id1 === selectedCrewId || id2 === selectedCrewId;
-          });
-          if (hasCrew) {
-            found = true;
-            break;
-          }
-        }
-        if (cancelled) return;
-        setCertificateEligibilityAllowed(found);
-        setCertificateEligibilityMessage(found ? '' : 'Crew member is not assigned to your vessels');
-      } catch (_) {
-        if (cancelled) return;
-        setCertificateEligibilityAllowed(false);
-        setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
-      } finally {
-        if (!cancelled) setCertificateEligibilityLoading(false);
+    setCertificateForm((prev) => {
+      const currentTarget = String(prev.crewMemberOrVessel || '').trim();
+      if (currentTarget && certificateTargetOptions.includes(currentTarget)) {
+        return prev;
       }
-    };
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activeCrewId,
-    isAddCertificateModalOpen,
-    isMasterOrCrewingOfficer,
-    liveCrew,
-    manualCrew,
-    user?.assignedVessels
-  ]);
+      return { ...prev, crewMemberOrVessel: certificateTargetOptions[0] || '' };
+    });
+  }, [certificateTargetOptions, isAddCertificateModalOpen]);
+
+  useEffect(() => {
+    if (!isAddTrainingModalOpen) return;
+    setTrainingForm((prev) => ({
+      ...prev,
+      crewMember: currentCertificateCrewName || prev.crewMember || ''
+    }));
+  }, [currentCertificateCrewName, isAddTrainingModalOpen]);
 
   useEffect(() => {
     const issue = certificateForm.issueDate ? new Date(certificateForm.issueDate) : null;
@@ -915,6 +938,34 @@ const ClientCrewProfile = () => {
     };
   };
 
+  const resolveCrewDocumentField = (documentType) => {
+    const raw = String(documentType || '').trim();
+    const normalized = raw.toLowerCase();
+    if (CREW_DOCUMENT_FIELDS.has(raw)) return raw;
+    const mapping = {
+      passport: 'passport',
+      cdc: 'seamanBook',
+      "seaman's book": 'seamanBook',
+      'stcw certificate': 'stcw',
+      'medical certificate': 'additionalVisas',
+      'flag endorsement': 'additionalVisas',
+      coc: 'coc',
+      cv: 'cv',
+      visa: 'visa',
+      photo: 'photo'
+    };
+    return mapping[normalized] || '';
+  };
+
+  const getCrewDocumentEndpoint = (crewDocId, documentType) => {
+    if (!crewDocId) return '';
+    const key = String(documentType || '').trim();
+    if (!key) return '';
+    if (key === 'cv') return `/client/crew/${crewDocId}/cv`;
+    if (!CREW_DOCUMENT_FIELDS.has(key)) return '';
+    return `/client/crew/${crewDocId}/certificate/${key}`;
+  };
+
   const addIdDocModalFiles = (fileList) => {
     const next = Array.from(fileList || []);
     const added = [];
@@ -947,45 +998,73 @@ const ClientCrewProfile = () => {
   };
 
   const openIdentificationUploadModal = () => {
-    if (!manualCrew?.id) {
-      toast.error('Open this profile from the crew list to add documents.');
+    const manualCrewId = manualCrew?.id || manualCrew?._id || null;
+    const liveCrewId = activeCrewId || liveCrew?._id || null;
+    if (!manualCrewId && !liveCrewId) {
+      toast.error('No crew selected for document upload.');
       return;
     }
     setUploadDocumentForm({
       linkedCrewMemberId:
-        manualCrew.linkedCrewMemberId === undefined || manualCrew.linkedCrewMemberId === null
+        manualCrew?.linkedCrewMemberId === undefined || manualCrew?.linkedCrewMemberId === null
           ? 'auto'
           : String(manualCrew.linkedCrewMemberId),
-      documentType: manualCrew.documentType || 'Auto-detect'
+      documentType: manualCrew?.documentType || 'Passport'
     });
     setIdDocModalFiles([]);
     setIsUploadDocumentModalOpen(true);
   };
 
   const submitIdentificationUpload = async () => {
-    if (!manualCrew?.id) return;
-    const oid = String(manualCrew.id);
+    const manualCrewId = manualCrew?.id || manualCrew?._id || null;
+    const liveCrewId = activeCrewId || liveCrew?._id || null;
     setIdDocUploading(true);
     try {
-      if (idDocModalFiles.length > 0) {
+      if (manualCrewId) {
+        const oid = String(manualCrewId);
+        if (idDocModalFiles.length > 0) {
+          const fd = new FormData();
+          idDocModalFiles.forEach((f) => fd.append('files', f));
+          await api.post(`/client/crew/manual/${oid}/ai-scans`, fd);
+        }
+        const refreshed = await api.get('/client/crew/manual');
+        const rows = Array.isArray(refreshed.data?.crews) ? refreshed.data.crews : [];
+        const latest = rows.find((r) => String(r.id || r._id) === oid) || manualCrew;
+        const payload = buildManualCrewPutPayload(latest, {
+          documentType: uploadDocumentForm.documentType,
+          linkedCrewMemberId: uploadDocumentForm.linkedCrewMemberId || 'auto'
+        });
+        await api.put(`/client/crew/manual/${oid}`, payload);
+        const again = await api.get('/client/crew/manual');
+        const found = again.data?.crews?.find((r) => String(r.id || r._id) === oid);
+        if (found) setManualCrew(found);
+        toast.success(
+          idDocModalFiles.length ? 'Documents uploaded and saved.' : 'Document settings saved.'
+        );
+      } else {
+        if (!liveCrewId) {
+          toast.error('No crew selected');
+          return;
+        }
+        if (!idDocModalFiles.length) {
+          toast.error('Please select at least one document file.');
+          return;
+        }
+        const field = resolveCrewDocumentField(uploadDocumentForm.documentType);
+        if (!field) {
+          toast.error('Please select a valid document type for this upload.');
+          return;
+        }
         const fd = new FormData();
-        idDocModalFiles.forEach((f) => fd.append('files', f));
-        await api.post(`/client/crew/manual/${oid}/ai-scans`, fd);
+        fd.append(field, idDocModalFiles[0]);
+        if (idDocModalFiles.length > 1) {
+          toast('Only first file was uploaded for selected document type.');
+        }
+        await api.put(`/crew/${liveCrewId}`, fd);
+        const crewRes = await api.get(`/client/crew/${liveCrewId}`);
+        setLiveCrew(crewRes.data || null);
+        toast.success('Document uploaded and saved.');
       }
-      const refreshed = await api.get('/client/crew/manual');
-      const rows = Array.isArray(refreshed.data?.crews) ? refreshed.data.crews : [];
-      const latest = rows.find((r) => String(r.id || r._id) === oid) || manualCrew;
-      const payload = buildManualCrewPutPayload(latest, {
-        documentType: uploadDocumentForm.documentType,
-        linkedCrewMemberId: uploadDocumentForm.linkedCrewMemberId || 'auto'
-      });
-      await api.put(`/client/crew/manual/${oid}`, payload);
-      const again = await api.get('/client/crew/manual');
-      const found = again.data?.crews?.find((r) => String(r.id || r._id) === oid);
-      if (found) setManualCrew(found);
-      toast.success(
-        idDocModalFiles.length ? 'Documents uploaded and saved.' : 'Document settings saved.'
-      );
       setIsUploadDocumentModalOpen(false);
       setIdDocModalFiles([]);
     } catch (e) {
@@ -1008,6 +1087,24 @@ const ClientCrewProfile = () => {
   }, [isUploadDocumentModalOpen]);
   const handleTravelFormChange = (field, value) => {
     setTravelForm((prev) => ({ ...prev, [field]: value }));
+  };
+  const getCurrentTravelCrewName = () =>
+    String(manualCrew?.fullName || liveCrew?.fullName || profile.fullName || '').trim();
+  const openAddTravelModal = () => {
+    const crewName = getCurrentTravelCrewName();
+    setTravelForm({
+      crewMember: crewName,
+      origin: '',
+      travelDate: '',
+      travelType: 'Join Vessel',
+      destination: '',
+      arrivalDate: '',
+      flightTransport: '',
+      visaRequired: 'No',
+      bookingRef: '',
+      estimatedCost: ''
+    });
+    setIsAddTravelModalOpen(true);
   };
 
   const handleSaveProfile = async () => {
@@ -1198,7 +1295,18 @@ const ClientCrewProfile = () => {
       toast.error('No file is stored for this row. Edit the crew profile and upload the document again to open it here.');
       return;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const trimmed = String(url).trim();
+    const isAbsolute = /^https?:\/\//i.test(trimmed);
+    if (isAbsolute) {
+      window.open(trimmed, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const token = localStorage.getItem('token');
+    const apiUrl = getFullApiUrl(trimmed);
+    const fullUrl = token
+      ? `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+      : apiUrl;
+    window.open(fullUrl, '_blank', 'noopener,noreferrer');
   };
 
   const getPrintCss = () => `
@@ -1473,7 +1581,8 @@ const ClientCrewProfile = () => {
   };
 
   const certificateRows = useMemo(() => {
-    const fromRecords = Array.isArray(liveCrew?.certificateRecords) ? liveCrew.certificateRecords : [];
+    const sourceCrew = liveCrew || manualCrew || null;
+    const fromRecords = Array.isArray(sourceCrew?.certificateRecords) ? sourceCrew.certificateRecords : [];
     if (fromRecords.length > 0) {
       return fromRecords.map((r, idx) => {
         const expRaw = r.expiryDate || null;
@@ -1487,22 +1596,30 @@ const ClientCrewProfile = () => {
         return {
           key: r._id || `record-${idx}`,
           name: r.certificateTypeLabel || r.certificateType || `Certificate ${idx + 1}`,
+          certificateFor: r.certificateFor || 'Crew Member',
+          targetName: r.crewMemberOrVessel || '—',
           issuedBy: r.issuingAuthority || '—',
+          countryOfIssue: r.countryOfIssue || '—',
           number: r.certificateNumber || '—',
           issueDate: r.issueDate ? formatShortDate(r.issueDate) : '—',
+          issueDateRaw: r.issueDate || null,
           expiry: r.expiryDate
             ? `${formatShortDate(r.expiryDate)}${typeof daysLeft === 'number' && daysLeft >= 0 ? ` (${daysLeft} days)` : ''}`
             : '—',
+          expiryDateRaw: r.expiryDate || null,
           status,
           statusText: status === 'valid' ? 'Valid' : status === 'expiring' ? 'Expiring' : 'Expired',
           stcwRegulation: r.stcwRegulation || 'N/A',
+          autoAlert: Boolean(r.autoAlert),
+          aiVerifyRequested: Boolean(r.aiVerify),
           aiVerified: Boolean(r.aiVerified),
+          scanUrl: r?.scan?.url || '',
           daysLeft
         };
       });
     }
 
-    const certs = liveCrew?.certifications || {};
+    const certs = sourceCrew?.certifications || {};
     const entries = Object.entries(certs)
       .filter(([, v]) => v && (v.issueDate || v.expiryDate))
       .map(([key, v]) => {
@@ -1521,18 +1638,27 @@ const ClientCrewProfile = () => {
         return {
           key,
           name: title,
+          certificateFor: 'Crew Member',
+          targetName: currentCertificateCrewName || '—',
           issuedBy: '—',
+          countryOfIssue: '—',
           number: '—',
+          issueDate: v.issueDate ? formatShortDate(v.issueDate) : '—',
+          issueDateRaw: v.issueDate || null,
           expiry: expiryText,
+          expiryDateRaw: v.expiryDate || null,
           status,
           statusText: status === 'valid' ? 'Valid' : status === 'expiring' ? 'Expiring' : 'Expired',
           stcwRegulation: 'N/A',
+          autoAlert: false,
+          aiVerifyRequested: false,
           aiVerified: false,
+          scanUrl: '',
           daysLeft
         };
       });
     return entries;
-  }, [liveCrew]);
+  }, [currentCertificateCrewName, liveCrew, manualCrew]);
 
   const seaServiceRowsLive = useMemo(() => {
     const records = Array.isArray(liveCrew?.seaServiceRecords) ? liveCrew.seaServiceRecords : [];
@@ -1617,16 +1743,23 @@ const ClientCrewProfile = () => {
   const ruleFlags = liveCrew?.ruleFlags || profileSummary?.rules || {};
 
   const trainingRowsLive = useMemo(() => {
-    const records = Array.isArray(liveCrew?.trainingRecords) ? liveCrew.trainingRecords : [];
-    return records.map((r, idx) => ([
-      r.courseName || `Training ${idx + 1}`,
-      r.providerInstitute || '—',
-      r.endDate ? formatShortDate(r.endDate) : (r.startDate ? formatShortDate(r.startDate) : '—'),
-      r.certificateExpiry ? formatShortDate(r.certificateExpiry) : '—',
-      r.certificateNumber || '—',
-      r.result || r.trainingType || '—'
-    ]));
-  }, [liveCrew]);
+    const sourceCrew = liveCrew || manualCrew || null;
+    const records = Array.isArray(sourceCrew?.trainingRecords) ? sourceCrew.trainingRecords : [];
+    return records.map((r, idx) => ({
+      key: r._id || `training-${idx}`,
+      courseName: r.courseName || `Training ${idx + 1}`,
+      providerInstitute: r.providerInstitute || '—',
+      completedOn: r.endDate ? formatShortDate(r.endDate) : (r.startDate ? formatShortDate(r.startDate) : '—'),
+      validUntil: r.certificateExpiry ? formatShortDate(r.certificateExpiry) : '—',
+      certificateNumber: r.certificateNumber || '—',
+      status: r.result || r.trainingType || '—',
+      trainingType: r.trainingType || '—',
+      startDate: r.startDate ? formatShortDate(r.startDate) : '—',
+      endDate: r.endDate ? formatShortDate(r.endDate) : '—',
+      result: r.result || '—',
+      documentUrl: r.documentUrl || ''
+    }));
+  }, [liveCrew, manualCrew]);
   const medicalRowsLive = useMemo(() => {
     const records = Array.isArray(liveCrew?.medicalRecords) ? liveCrew.medicalRecords : [];
     return records.map((r, idx) => ([
@@ -1640,30 +1773,44 @@ const ClientCrewProfile = () => {
   }, [liveCrew]);
   const payrollRowsLive = useMemo(() => [], []);
   const crewDocumentsRowsLive = useMemo(() => {
-    const fromSummary = Array.isArray(profileSummary?.documentsSummary)
-      ? profileSummary.documentsSummary.map((d) => ([
-          DOC_LABELS[d.key] || d.key || d.name || 'Document',
-          d.key || 'document',
-          d.uploadedAt ? formatShortDate(d.uploadedAt) : '—',
-          d.status || 'Pending',
-          d.url ? 'Available' : 'Missing',
-          d.url || ''
+    const crewDocId = activeCrewId || liveCrew?._id || manualCrew?.id || manualCrew?._id || null;
+    const manualRows = Array.isArray(manualCrew?.aiScanDocuments)
+      ? manualCrew.aiScanDocuments
+        .filter((doc) => doc && (doc.url || doc.name))
+        .map((doc, idx) => ([
+          doc.name || `AI Scan ${idx + 1}`,
+          'manual-ai-scan',
+          '—',
+          doc.expiryDate ? identificationValidity(doc.expiryDate, null).label : 'Pending',
+          doc.url ? 'Available' : 'Missing',
+          doc.url || ''
         ]))
       : [];
-    if (fromSummary.length > 0) return fromSummary;
+    const fromSummary = Array.isArray(profileSummary?.documentsSummary)
+      ? profileSummary.documentsSummary.map((d) => ([
+        DOC_LABELS[d.key] || d.key || d.name || 'Document',
+        d.key || 'document',
+        d.uploadedAt ? formatShortDate(d.uploadedAt) : '—',
+        d.status || 'Pending',
+        d.url ? 'Available' : 'Missing',
+        d.url || getCrewDocumentEndpoint(crewDocId, d.key) || ''
+      ]))
+      : [];
+    if (fromSummary.length > 0) return [...fromSummary, ...manualRows];
 
     const docs = liveCrew?.documents || {};
-    return Object.entries(docs)
+    const liveRows = Object.entries(docs)
       .filter(([, meta]) => meta && (meta.url || meta.name || meta.fileName))
       .map(([key, meta]) => ([
         DOC_LABELS[key] || key,
         key,
         meta.uploadedAt ? formatShortDate(meta.uploadedAt) : '—',
         meta.status || 'Pending',
-        meta.url ? 'Available' : 'Missing',
-        meta.url || ''
+        (meta.url || getCrewDocumentEndpoint(crewDocId, key)) ? 'Available' : 'Missing',
+        meta.url || getCrewDocumentEndpoint(crewDocId, key) || ''
       ]));
-  }, [liveCrew, profileSummary?.documentsSummary]);
+    return [...liveRows, ...manualRows];
+  }, [activeCrewId, getCrewDocumentEndpoint, liveCrew, manualCrew, profileSummary?.documentsSummary]);
   const travelRowsLive = useMemo(() => {
     const records = Array.isArray(liveCrew?.travelHistory) ? liveCrew.travelHistory : [];
     return records.map((r, idx) => ([
@@ -1869,31 +2016,39 @@ const ClientCrewProfile = () => {
     }
 
     try {
-      const existing = Array.isArray(liveCrew?.trainingRecords) ? liveCrew.trainingRecords : [];
-      const next = [
-        ...existing,
-        {
-          trainingType: trainingForm.trainingType || '',
-          courseName: trainingForm.courseName,
-          providerInstitute: trainingForm.providerInstitute || '',
-          startDate: trainingForm.startDate || undefined,
-          endDate: trainingForm.endDate || undefined,
-          certificateNumber: trainingForm.certificateNumber || '',
-          certificateExpiry: trainingForm.certificateExpiry || undefined,
-          result: trainingForm.result || ''
+      if (trainingCertificateFile) {
+        const mime = String(trainingCertificateFile.type || '').toLowerCase();
+        const allowedMime = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+        if (!allowedMime.includes(mime)) {
+          toast.error('Upload certificate must be PDF, JPG, or PNG.');
+          return;
         }
-      ];
+      }
 
-      await api.put(`/crew/${crewIdToSave}`, {
-        trainingRecords: JSON.stringify(next)
+      const fd = new FormData();
+      fd.append('trainingType', trainingForm.trainingType || '');
+      fd.append('courseName', trainingForm.courseName || '');
+      fd.append('providerInstitute', trainingForm.providerInstitute || '');
+      fd.append('startDate', trainingForm.startDate || '');
+      fd.append('endDate', trainingForm.endDate || '');
+      fd.append('certificateNumber', trainingForm.certificateNumber || '');
+      fd.append('certificateExpiry', trainingForm.certificateExpiry || '');
+      fd.append('result', trainingForm.result || '');
+      if (trainingCertificateFile) fd.append('certificate', trainingCertificateFile);
+
+      const saveRes = await api.post(`/crew/${crewIdToSave}/training-records`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
-
-      const crewRes = await api.get(`/client/crew/${crewIdToSave}`);
-      setLiveCrew(crewRes.data || null);
+      if (saveRes?.data?.crew) {
+        setLiveCrew(saveRes.data.crew);
+      } else {
+        const crewRes = await api.get(`/client/crew/${crewIdToSave}`);
+        setLiveCrew(crewRes.data || null);
+      }
       toast.success('Training saved');
       setIsAddTrainingModalOpen(false);
       setTrainingForm({
-        crewMember: '',
+        crewMember: currentCertificateCrewName || '',
         courseName: '',
         startDate: '',
         trainingType: 'STCW Mandatory',
@@ -1903,6 +2058,7 @@ const ClientCrewProfile = () => {
         result: 'Pass',
         certificateExpiry: ''
       });
+      setTrainingCertificateFile(null);
     } catch (e) {
       const message =
         e?.response?.data?.message ||
@@ -1923,26 +2079,20 @@ const ClientCrewProfile = () => {
       setCertificateModalError('Crew users can only view certificates.');
       return;
     }
-    if (certificateAccessBlocked) {
-      const msg = 'Crew member is not assigned to your vessels';
-      setCertificateModalError(msg);
-      toast.error(msg);
-      return;
-    }
-
     const typeKey = String(certificateForm.certificateType || '').trim();
     const issueDate = certificateForm.issueDate;
     const expiryDate = certificateForm.expiryDate;
     const certificateNumber = String(certificateForm.certificateNumber || '').trim();
     const issuingAuthority = String(certificateForm.issuingAuthority || '').trim();
+    const targetName = String(certificateForm.crewMemberOrVessel || '').trim();
 
     const allowed = new Set(CERTIFICATE_MODAL_TYPES.map((o) => o.key));
     if (!allowed.has(typeKey)) {
       setCertificateModalError('Please select a valid certificate type.');
       return;
     }
-    if (!certificateNumber || !issuingAuthority || !issueDate || !expiryDate) {
-      setCertificateModalError('Certificate Number, Issuing Authority, Issue Date and Expiry Date are required.');
+    if (!targetName || !certificateNumber || !issuingAuthority || !issueDate || !expiryDate) {
+      setCertificateModalError('Certificate For target, Certificate Number, Issuing Authority, Issue Date and Expiry Date are required.');
       return;
     }
 
@@ -1958,13 +2108,16 @@ const ClientCrewProfile = () => {
       return;
     }
 
-    if (certificateScanFile) {
-      const mime = String(certificateScanFile.type || '').toLowerCase();
-      const allowedMime = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-      if (!allowedMime.includes(mime)) {
-        setCertificateModalError('Upload scan must be PDF, JPG, or PNG.');
-        return;
-      }
+    if (!certificateScanFile) {
+      setCertificateModalError('Certificate scan upload is required.');
+      return;
+    }
+
+    const mime = String(certificateScanFile.type || '').toLowerCase();
+    const allowedMime = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedMime.includes(mime)) {
+      setCertificateModalError('Upload scan must be PDF, JPG, or PNG.');
+      return;
     }
 
     setCertificateModalError('');
@@ -1972,7 +2125,7 @@ const ClientCrewProfile = () => {
     try {
       const fd = new FormData();
       fd.append('certificateFor', certificateForm.certificateFor || 'Crew Member');
-      fd.append('crewMemberOrVessel', certificateForm.crewMemberOrVessel || currentCertificateCrewName || '');
+      fd.append('crewMemberOrVessel', targetName || currentCertificateCrewName || '');
       fd.append('certificateType', typeKey);
       fd.append('certificateNumber', certificateNumber);
       fd.append('issuingAuthority', issuingAuthority);
@@ -2033,9 +2186,9 @@ const ClientCrewProfile = () => {
       const signOffDueText =
         endRaw && !Number.isNaN(new Date(endRaw).getTime())
           ? (() => {
-              const diff = daysBetween(new Date(), new Date(endRaw));
-              return `${signOff}${typeof diff === 'number' ? ` (${diff} days)` : ''}`;
-            })()
+            const diff = daysBetween(new Date(), new Date(endRaw));
+            return `${signOff}${typeof diff === 'number' ? ` (${diff} days)` : ''}`;
+          })()
           : '—';
 
       return {
@@ -2062,9 +2215,9 @@ const ClientCrewProfile = () => {
     const signOffDueText =
       a.signOffDate && !Number.isNaN(new Date(a.signOffDate).getTime())
         ? (() => {
-            const diff = daysBetween(new Date(), new Date(a.signOffDate));
-            return `${signOff}${typeof diff === 'number' ? ` (${diff} days)` : ''}`;
-          })()
+          const diff = daysBetween(new Date(), new Date(a.signOffDate));
+          return `${signOff}${typeof diff === 'number' ? ` (${diff} days)` : ''}`;
+        })()
         : '—';
 
     return {
@@ -2129,10 +2282,10 @@ const ClientCrewProfile = () => {
     const aiBadge =
       Number.isFinite(aiNum) && aiNum > 0
         ? {
-            key: 'ai-match',
-            label: `AI Match: ${Math.round(aiNum)}%`,
-            tone: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
-          }
+          key: 'ai-match',
+          label: `AI Match: ${Math.round(aiNum)}%`,
+          tone: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+        }
         : null;
 
     return [
@@ -2144,12 +2297,12 @@ const ClientCrewProfile = () => {
         : null,
       a.daysOnboard && a.daysOnboard !== '—'
         ? {
-            key: 'days',
-            label: a.daysOnboard,
-            tone: ruleFlags?.daysOnboardExceeded
-              ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
-              : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-          }
+          key: 'days',
+          label: a.daysOnboard,
+          tone: ruleFlags?.daysOnboardExceeded
+            ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+            : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+        }
         : null,
       aiBadge
     ].filter(Boolean);
@@ -2228,13 +2381,12 @@ const ClientCrewProfile = () => {
                     <p className="text-xs text-slate-400">Expiry: {item.expiry}</p>
                     <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          isExpired
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${isExpired
                             ? 'bg-rose-500/20 text-rose-200'
                             : isExpiring
                               ? 'bg-amber-500/20 text-amber-200'
                               : 'bg-emerald-500/20 text-emerald-200'
-                        }`}
+                          }`}
                       >
                         {item.statusText || (isExpired ? 'Expired' : isExpiring ? 'Expiring' : 'Valid')}
                       </span>
@@ -2243,6 +2395,13 @@ const ClientCrewProfile = () => {
                           AI Verified
                         </span>
                       ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCertificateDetail(item)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#2d527d] bg-[#0b2745] px-2 py-0.5 text-[11px] text-slate-100 hover:bg-[#12345c]"
+                      >
+                        <Eye className="h-3 w-3" /> View
+                      </button>
                       {(isExpiring || isExpired) ? (
                         <button
                           type="button"
@@ -2377,29 +2536,39 @@ const ClientCrewProfile = () => {
               <th className="px-3 py-2 text-left font-semibold">VALID UNTIL</th>
               <th className="px-3 py-2 text-left font-semibold">CERTIFICATE NO.</th>
               <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+              <th className="px-3 py-2 text-left font-semibold">ACTIONS</th>
             </tr>
           </thead>
           <tbody>
             {liveLoading ? (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-slate-300">
+                <td colSpan={7} className="px-3 py-6 text-slate-300">
                   Loading training records…
                 </td>
               </tr>
-            ) : trainingMeta.total > 0 ? (
-              trainingMeta.rows.map((row, idx) => (
-                <tr key={row[4] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
-                  <td className="px-3 py-2 text-slate-100">{row[0]}</td>
-                  <td className="px-3 py-2 text-slate-200">{row[1]}</td>
-                  <td className="px-3 py-2 text-slate-200">{row[2]}</td>
-                  <td className="px-3 py-2 text-slate-200">{row[3]}</td>
-                  <td className="px-3 py-2 text-slate-200">{row[4]}</td>
-                  <td className="px-3 py-2 text-slate-200">{row[5]}</td>
+            ) : trainingRowsLive.length > 0 ? (
+              trainingRowsLive.map((row, idx) => (
+                <tr key={row.key || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                  <td className="px-3 py-2 text-slate-100">{row.courseName}</td>
+                  <td className="px-3 py-2 text-slate-200">{row.providerInstitute}</td>
+                  <td className="px-3 py-2 text-slate-200">{row.completedOn}</td>
+                  <td className="px-3 py-2 text-slate-200">{row.validUntil}</td>
+                  <td className="px-3 py-2 text-slate-200">{row.certificateNumber}</td>
+                  <td className="px-3 py-2 text-slate-200">{row.status}</td>
+                  <td className="px-3 py-2 text-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTrainingDetail(row)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#2d527d] bg-[#0b2745] px-2 py-1 text-[11px] text-slate-100 hover:bg-[#12345c]"
+                    >
+                      <Eye className="h-3 w-3" /> View
+                    </button>
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-slate-300">
+                <td colSpan={7} className="px-3 py-6 text-slate-300">
                   No training records found.
                 </td>
               </tr>
@@ -2512,33 +2681,33 @@ const ClientCrewProfile = () => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">Base Wage</span>
-                <span className="font-semibold text-slate-100">—</span>
+              <span className="font-semibold text-slate-100">—</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">CBA Standard</span>
-                <span className="text-slate-200">—</span>
+              <span className="text-slate-200">—</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">Monthly Overtime (Avg)</span>
-                <span className="text-slate-200">—</span>
+              <span className="text-slate-200">—</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">Bank Account</span>
-                <span className="text-slate-200">—</span>
+              <span className="text-slate-200">—</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">Allotment</span>
-                <span className="text-slate-200">—</span>
+              <span className="text-slate-200">—</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">P&I Contribution</span>
-                <span className="text-slate-200">—</span>
+              <span className="text-slate-200">—</span>
             </div>
           </div>
 
           <div className="mt-5 rounded-md border border-[#1f4f3b] bg-[#0f3342] px-3 py-2">
             <p className="text-[11px] uppercase tracking-wide text-slate-400">Total Voyage Earnings</p>
-              <p className="text-3xl font-extrabold text-emerald-300">—</p>
+            <p className="text-3xl font-extrabold text-emerald-300">—</p>
           </div>
         </div>
 
@@ -2599,10 +2768,11 @@ const ClientCrewProfile = () => {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Next of Kin Details</h2>
         <button
-          onClick={() => setIsEditNextOfKinModalOpen(true)}
+          onClick={openNextOfKinEditor}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
         >
-          <Edit3 className="h-3.5 w-3.5" /> Edit
+          {hasNextOfKinData ? <Edit3 className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+          {hasNextOfKinData ? 'Edit' : 'Add'}
         </button>
       </div>
 
@@ -2610,31 +2780,31 @@ const ClientCrewProfile = () => {
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Name</p>
           <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-            {liveCrew?.nextOfKin?.fullName || '—'}
+            {normalizedNextOfKin.fullName || '—'}
           </div>
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Relationship</p>
           <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-            {liveCrew?.nextOfKin?.relationship || '—'}
+            {normalizedNextOfKin.relationship || '—'}
           </div>
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Mobile</p>
           <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-            {liveCrew?.nextOfKin?.phone || '—'}
+            {normalizedNextOfKin.phone || '—'}
           </div>
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Email</p>
           <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-            {liveCrew?.nextOfKin?.email || '—'}
+            {normalizedNextOfKin.email || '—'}
           </div>
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">NOK Address</p>
           <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-            {liveCrew?.nextOfKin?.address || '—'}
+            {normalizedNextOfKin.address || '—'}
           </div>
         </div>
       </div>
@@ -2642,7 +2812,7 @@ const ClientCrewProfile = () => {
       <div className="mt-3 max-w-sm">
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Emergency Priority</p>
         <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2 text-sm text-slate-100">
-          {liveCrew?.nextOfKin?.emergencyPriority || '—'}
+          {normalizedNextOfKin.emergencyPriority || '—'}
         </div>
       </div>
     </section>
@@ -2710,7 +2880,7 @@ const ClientCrewProfile = () => {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setIsUploadDocumentModalOpen(true)}
+            onClick={openIdentificationUploadModal}
             className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold hover:bg-cyan-500"
           >
             <Plus className="h-3.5 w-3.5" /> Upload
@@ -2769,14 +2939,14 @@ const ClientCrewProfile = () => {
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => row[5] && window.open(row[5], '_blank', 'noopener,noreferrer')}
+                        onClick={() => openIdentificationDocument(row[5])}
                         disabled={!row[5]}
                         className="rounded-md border border-[#2a4b72] bg-[#133458] p-1.5 text-slate-200 hover:bg-[#1b436e] disabled:opacity-60"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        onClick={() => row[5] && window.open(row[5], '_blank', 'noopener,noreferrer')}
+                        onClick={() => openIdentificationDocument(row[5])}
                         disabled={!row[5]}
                         className="rounded-md border border-[#2a4b72] bg-[#133458] p-1.5 text-slate-200 hover:bg-[#1b436e] disabled:opacity-60"
                       >
@@ -2816,7 +2986,7 @@ const ClientCrewProfile = () => {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm md:text-base font-semibold text-slate-100">Travel History &amp; Visa Records</h2>
         <button
-          onClick={() => setIsAddTravelModalOpen(true)}
+          onClick={openAddTravelModal}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
         >
           <Plus className="h-3.5 w-3.5" /> Add Entry
@@ -3014,15 +3184,14 @@ const ClientCrewProfile = () => {
                           </span>
                         ) : (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
-                              row.validity?.tone === 'emerald'
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${row.validity?.tone === 'emerald'
                                 ? 'bg-emerald-500/20 text-emerald-200'
                                 : row.validity?.tone === 'rose'
                                   ? 'bg-rose-500/20 text-rose-200'
                                   : row.validity?.tone === 'amber'
                                     ? 'bg-amber-500/20 text-amber-200'
                                     : 'bg-slate-500/20 text-slate-300'
-                            }`}
+                              }`}
                           >
                             {row.validity?.key === 'expired' || row.validity?.key === 'valid' ? (
                               <CheckCircle2 className="h-3 w-3" />
@@ -3378,11 +3547,10 @@ const ClientCrewProfile = () => {
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`shrink-0 rounded-md px-3 py-2 text-xs font-semibold ${
-                  activeTab === tab
+                className={`shrink-0 rounded-md px-3 py-2 text-xs font-semibold ${activeTab === tab
                     ? 'bg-cyan-500 text-slate-950'
                     : 'text-slate-300 hover:text-white hover:bg-[#143255]'
-                }`}
+                  }`}
               >
                 {tab}
               </button>
@@ -3752,67 +3920,52 @@ const ClientCrewProfile = () => {
                 {certificateModalError}
               </div>
             ) : null}
-            {isMasterOrCrewingOfficer ? (
-              <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${
-                certificateEligibilityAllowed
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-300 bg-amber-50 text-amber-800'
-              }`}>
-                {certificateEligibilityLoading
-                  ? 'Checking vessel assignment...'
-                  : certificateEligibilityAllowed
-                    ? 'Crew assignment verified for your vessel access.'
-                    : (certificateEligibilityMessage || 'Crew member is not assigned to your vessels')}
-                {!certificateEligibilityLoading && !certificateEligibilityAllowed ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAddCertificateModalOpen(false);
-                      navigate(signOnRoute);
-                    }}
-                    className="ml-2 text-xs font-semibold underline"
-                  >
-                    Record Sign-On first →
-                  </button>
-                ) : null}
+            {isStaffWithAssignedVessels ? (
+              <div className="mb-3 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800">
+                Assigned vessel{assignedVesselNames.length === 1 ? '' : 's'}: {assignedVesselNames.join(', ') || 'Not assigned'}
               </div>
             ) : null}
             {certificateModalWarning ? (
-              <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${
-                certificateModalWarning.toLowerCase().includes('already expired')
+              <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${certificateModalWarning.toLowerCase().includes('already expired')
                   ? 'border-rose-300 bg-rose-50 text-rose-700'
                   : 'border-amber-300 bg-amber-50 text-amber-700'
-              }`}>
+                }`}>
                 {certificateModalWarning}
               </div>
             ) : null}
 
-            <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
-              <label className="text-[11px] font-semibold text-slate-700">
-                CERTIFICATE FOR *
-                <select
-                  value={certificateForm.certificateFor}
-                  onChange={(e) => handleCertificateFormChange('certificateFor', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
-                >
-                  <option value="Crew Member">Crew Member</option>
-                  <option value="Vessel">Vessel</option>
-                </select>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <label className="text-sm font-semibold text-slate-700">
+                {isStaffWithAssignedVessels ? 'PROFILE NAME *' : 'CERTIFICATE FOR *'}
+                {isStaffWithAssignedVessels ? (
+                  <input
+                    value={currentCertificateCrewName || 'N/A'}
+                    readOnly
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none"
+                  />
+                ) : (
+                  <select
+                    value={certificateForm.certificateFor}
+                    onChange={(e) => handleCertificateFormChange('certificateFor', e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
+                  >
+                    <option value="Crew Member">Crew Member</option>
+                    <option value="Vessel">Vessel</option>
+                  </select>
+                )}
               </label>
               <label className="text-[11px] font-semibold text-slate-700">
                 CREW MEMBER / VESSEL *
-                <input
+                <select
                   value={certificateForm.crewMemberOrVessel}
                   onChange={(e) => handleCertificateFormChange('crewMemberOrVessel', e.target.value)}
-                  list="certificate-target-options"
-                  placeholder="Search..."
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
-                />
-                <datalist id="certificate-target-options">
-                  {certificateTargetOptions.map((name) => (
-                    <option key={`cert-target-${name}`} value={name} />
+                >
+                  <option value="" disabled>Select one</option>
+                  {(isStaffWithAssignedVessels ? assignedVesselNames : certificateTargetOptions).map((name) => (
+                    <option key={`cert-target-${name}`} value={name}>{name}</option>
                   ))}
-                </datalist>
+                </select>
               </label>
               <label className="text-[11px] font-semibold text-slate-700">
                 ISSUING AUTHORITY *
@@ -3934,10 +4087,65 @@ const ClientCrewProfile = () => {
               </button>
               <button
                 onClick={saveCertificate}
-                disabled={certificateSaving || isCrewReadOnlyUser || certificateAccessBlocked || certificateEligibilityLoading}
-                className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={certificateSaving || isCrewReadOnlyUser}
+                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {certificateSaving ? 'Saving...' : 'Save Certificate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedCertificateDetail && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-2xl font-bold text-[#113252] inline-flex items-center gap-2">
+                <Eye className="h-6 w-6 text-sky-600" />
+                Certificate Details
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedCertificateDetail(null)}
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 text-sm text-slate-700 md:grid-cols-2">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Certificate Type:</span> {selectedCertificateDetail.name || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Certificate For:</span> {selectedCertificateDetail.certificateFor || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Crew Member / Vessel:</span> {selectedCertificateDetail.targetName || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Certificate Number:</span> {selectedCertificateDetail.number || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Issuing Authority:</span> {selectedCertificateDetail.issuedBy || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Country Of Issue:</span> {selectedCertificateDetail.countryOfIssue || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Issue Date:</span> {selectedCertificateDetail.issueDate || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Expiry Date:</span> {selectedCertificateDetail.expiry || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">STCW Regulation:</span> {selectedCertificateDetail.stcwRegulation || 'N/A'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Status:</span> {selectedCertificateDetail.statusText || '—'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">Auto Alert:</span> {selectedCertificateDetail.autoAlert ? 'Enabled' : 'Disabled'}</div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><span className="font-semibold">AI Verify Requested:</span> {selectedCertificateDetail.aiVerifyRequested ? 'Yes' : 'No'}</div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-end gap-2">
+              {selectedCertificateDetail.scanUrl ? (
+                <a
+                  href={selectedCertificateDetail.scanUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                >
+                  <Download className="h-3.5 w-3.5" /> View Scan
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setSelectedCertificateDetail(null)}
+                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300"
+              >
+                Close
               </button>
             </div>
           </div>
@@ -3987,6 +4195,55 @@ const ClientCrewProfile = () => {
         </div>
       )}
 
+      {selectedTrainingDetail && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between border-b border-[#1a426f] pb-2">
+              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
+                <Eye className="h-5 w-5 text-cyan-300" />
+                Training Details
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedTrainingDetail(null)}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-[#12345c] hover:text-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 text-sm text-slate-200 md:grid-cols-2">
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Course:</span> {selectedTrainingDetail.courseName}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Training Type:</span> {selectedTrainingDetail.trainingType}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Provider:</span> {selectedTrainingDetail.providerInstitute}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Certificate No:</span> {selectedTrainingDetail.certificateNumber}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Start Date:</span> {selectedTrainingDetail.startDate}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">End Date:</span> {selectedTrainingDetail.endDate}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Certificate Expiry:</span> {selectedTrainingDetail.validUntil}</div>
+              <div className="rounded-lg border border-[#22456f] bg-[#112f50] px-3 py-2"><span className="font-semibold">Result/Status:</span> {selectedTrainingDetail.result}</div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              {selectedTrainingDetail.documentUrl ? (
+                <a
+                  href={selectedTrainingDetail.documentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mr-2 inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-[#12345c]"
+                >
+                  <Download className="h-4 w-4" /> View Certificate
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setSelectedTrainingDetail(null)}
+                className="rounded-lg bg-[#24466d] px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-[#2d527d]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isAddTrainingModalOpen && (
         <div className="modal-overlay">
           <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
@@ -4006,14 +4263,11 @@ const ClientCrewProfile = () => {
             <div className="no-scrollbar modal-body-scroll grid grid-cols-1 md:grid-cols-3 gap-3">
               <label className="text-[11px] font-semibold text-slate-200">
                 CREW MEMBER *
-                <select
-                  value={trainingForm.crewMember}
-                  onChange={(e) => handleTrainingFormChange('crewMember', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
-                >
-                  <option value="">Select crew...</option>
-                  <option>Anand Kumar Sharma</option>
-                </select>
+                <input
+                  value={trainingForm.crewMember || currentCertificateCrewName || 'N/A'}
+                  readOnly
+                  className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none"
+                />
               </label>
               <label className="text-[11px] font-semibold text-slate-200">
                 COURSE NAME *
@@ -4099,6 +4353,8 @@ const ClientCrewProfile = () => {
                 UPLOAD CERTIFICATE
                 <input
                   type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => setTrainingCertificateFile(e.target.files?.[0] || null)}
                   className="mt-1 block w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-[#274f79] file:px-3 file:py-1.5 file:text-slate-100"
                 />
               </label>
@@ -4328,9 +4584,9 @@ const ClientCrewProfile = () => {
         <div className="modal-overlay">
           <div className="modal-shell modal-compact flex w-full max-w-3xl flex-col border border-[#1a426f] bg-[#081a30] p-4 md:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[#1a426f] pb-3">
-              <h3 className="text-xl font-bold text-slate-100 inline-flex items-center gap-2">
-                <Edit3 className="h-7 w-7 text-rose-400" />
-                Edit Next of Kin
+              <h3 className="text-3xl font-bold text-slate-100 inline-flex items-center gap-2">
+                {hasNextOfKinData ? <Edit3 className="h-7 w-7 text-rose-400" /> : <Plus className="h-7 w-7 text-cyan-300" />}
+                {hasNextOfKinData ? 'Edit Next of Kin' : 'Add Next of Kin'}
               </h3>
               <button
                 onClick={() => setIsEditNextOfKinModalOpen(false)}
@@ -4616,11 +4872,12 @@ const ClientCrewProfile = () => {
                 CREW MEMBER
                 <select
                   value={travelForm.crewMember}
-                  onChange={(e) => handleTravelFormChange('crewMember', e.target.value)}
+                  disabled
                   className="mt-1 w-full rounded-lg border border-[#24466d] bg-[#1a3557] px-3 py-2 text-slate-100 outline-none focus:border-cyan-400"
                 >
-                  <option value="">{placeholderTravel.crewMember}</option>
-                  <option>Anand Sharma</option>
+                  <option value={travelForm.crewMember || ''}>
+                    {travelForm.crewMember || placeholderTravel.crewMember}
+                  </option>
                 </select>
               </label>
               <label className="text-[11px] font-semibold text-slate-200">
