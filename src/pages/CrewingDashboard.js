@@ -315,6 +315,24 @@ const CrewingDashboard = () => {
   };
 
   const submitContract = async () => {
+    // Client-side validation
+    if (contractForm.crewSource === 'pool' && !contractForm.crewId) {
+      setError('Please select a crew member from the manning pool.');
+      return;
+    }
+    if (contractForm.crewSource === 'walk_in' && !contractForm.walkInFullName) {
+      setError('Please enter the full name for the walk-in crew member.');
+      return;
+    }
+    if (!contractForm.vesselId) {
+      setError('Please select a vessel.');
+      return;
+    }
+    if (!contractForm.contractStartDate) {
+      setError('Please select a sign-on date.');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -332,12 +350,12 @@ const CrewingDashboard = () => {
         contractType: contractForm.contractType,
         startDate: contractForm.contractStartDate,
         durationMonths: parseInt(contractForm.durationMonths, 10) || 8,
-        basicWageUsd: parseFloat(contractForm.basicWage, 10),
+        basicWageUsd: parseFloat(contractForm.basicWage || '0'),
         signOnPort: contractForm.signOnPort,
         leavePayRateNote: contractForm.leavePayRate,
-        overtimeHourlyUsd: contractForm.overtimeRate ? parseFloat(contractForm.overtimeRate, 10) : undefined,
+        overtimeHourlyUsd: contractForm.overtimeRate ? parseFloat(contractForm.overtimeRate) : undefined,
         cbaStandard: contractForm.cbaAgreement,
-        allotmentPercent: parseFloat(contractForm.allotmentPercent, 10),
+        allotmentPercent: parseFloat(contractForm.allotmentPercent || '80'),
         allotmentBankRef: contractForm.allotmentBankAccount,
         generatePdf: contractForm.autoCreateSeaContract && contractForm.generateSeaPdf,
         autoAddVisualPlanner: contractForm.autoAddVisualPlanner,
@@ -348,7 +366,13 @@ const CrewingDashboard = () => {
       await loadCore();
       await loadTabData();
     } catch (e) {
-      setError(e.response?.data?.message || e.message || 'Contract failed');
+      const backendErrors = e.response?.data?.errors;
+      if (Array.isArray(backendErrors)) {
+        const msg = backendErrors.map(err => `${err.path || err.param}: ${err.msg}`).join(', ');
+        setError(`Validation failed: ${msg}`);
+      } else {
+        setError(e.response?.data?.message || e.message || 'Contract failed');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -993,12 +1017,20 @@ const CrewingDashboard = () => {
                 onClick={() => {
                   setSelectedAssignCrew(null);
                   setIsNewContractModalOpen(false);
+                  setError(null);
                 }}
                 className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-[#12345c] hover:text-slate-100"
               >
                 x
               </button>
             </div>
+
+            {error && (
+              <div className="mb-3 rounded-lg border border-rose-700/50 bg-rose-950/40 px-3 py-2 text-sm text-rose-100 flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
 
             {selectedAssignCrew && (
               <div className="mb-3 rounded-lg border border-[#2a4f79] bg-[#183455] px-3 py-2">
