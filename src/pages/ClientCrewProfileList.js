@@ -22,6 +22,16 @@ const isAllowedScanFile = (file) => {
   return mimeOk || extOk;
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+};
+
 const initialForm = {
   firstName: '',
   lastName: '',
@@ -332,7 +342,7 @@ const ClientCrewProfileList = () => {
                     <td className="px-4 py-3 font-semibold text-slate-100">{row.fullName || '—'}</td>
                     <td className="px-4 py-3">{row.rank || '—'}</td>
                     <td className="px-4 py-3">{row.nationality || '—'}</td>
-                    <td className="px-4 py-3">{row.dateOfBirth || '—'}</td>
+                    <td className="px-4 py-3">{formatDateOnly(row.dateOfBirth)}</td>
                     <td className="px-4 py-3">{row.phone || '—'}</td>
                     <td className="px-4 py-3">{row.email || '—'}</td>
                     <td className="px-4 py-3">{row.passportNo || '—'}</td>

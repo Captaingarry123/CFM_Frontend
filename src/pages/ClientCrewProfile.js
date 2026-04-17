@@ -28,12 +28,6 @@ import {
   XCircle
 } from 'lucide-react';
 
-const statCards = [
-  { label: 'AI Fit Score', value: '—', tone: 'text-slate-200' },
-  { label: 'Welfare Score', value: '—', tone: 'text-slate-200' },
-  { label: 'Compliance', value: '—', tone: 'text-slate-200' }
-];
-
 const tabs = [
   'Personal Info',
   'Certificates',
@@ -114,6 +108,14 @@ function daysUntil(dateValue) {
   return Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+function scoreTone(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 'text-slate-200';
+  if (n < 50) return 'text-rose-300';
+  if (n < 70) return 'text-amber-300';
+  return 'text-emerald-300';
+}
+
 const MAX_ID_SCAN_BYTES = 10 * 1024 * 1024;
 const SCAN_EXT_REGEX = /\.(pdf|jpe?g|png)$/i;
 
@@ -168,6 +170,30 @@ const CERT_TYPE_OPTIONS = [
   { key: 'h2s', label: 'H2S' }
 ];
 
+const CERTIFICATE_MODAL_TYPES = [
+  { key: 'coc', label: 'Certificate of Competency (CoC)' },
+  { key: 'stcwTraining', label: 'STCW Training Certificate' },
+  { key: 'flagStateEndorsement', label: 'Flag State Endorsement' },
+  { key: 'medicalFitness', label: 'Medical Fitness Certificate' },
+  { key: 'gmdss', label: 'GMDSS Certificate' },
+  { key: 'tankerEndorsement', label: 'Tanker Endorsement' },
+  { key: 'vesselClass', label: 'Vessel Class Certificate' },
+  { key: 'safetyEquipment', label: 'Safety Equipment Certificate' },
+  { key: 'iopp', label: 'IOPP Certificate' },
+  { key: 'smc', label: 'SMC Certificate' }
+];
+
+const STCW_REGULATION_OPTIONS = [
+  'N/A',
+  'STCW II/1',
+  'STCW II/2',
+  'STCW III/1',
+  'STCW III/2',
+  'STCW IV/2',
+  'STCW VI/1',
+  'STCW VI/6'
+];
+
 // NOTE: All data below must be live (no hardcoded tables).
 
 const ClientCrewProfile = () => {
@@ -186,6 +212,8 @@ const ClientCrewProfile = () => {
   const [isUploadDocumentModalOpen, setIsUploadDocumentModalOpen] = useState(false);
   const [isAddTravelModalOpen, setIsAddTravelModalOpen] = useState(false);
   const [isAddSeaServiceModalOpen, setIsAddSeaServiceModalOpen] = useState(false);
+  const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
+  const [exportPreviewHtml, setExportPreviewHtml] = useState('');
 
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveCrew, setLiveCrew] = useState(null);
@@ -461,6 +489,15 @@ const ClientCrewProfile = () => {
     autoAlert: true,
     aiVerify: false
   });
+  const [certificateScanFile, setCertificateScanFile] = useState(null);
+  const [certificateModalError, setCertificateModalError] = useState('');
+  const [certificateModalWarning, setCertificateModalWarning] = useState('');
+  const [certificateSaving, setCertificateSaving] = useState(false);
+  const [certificateStatusFilter, setCertificateStatusFilter] = useState('all');
+  const [scheduleRenewalItem, setScheduleRenewalItem] = useState(null);
+  const [certificateEligibilityLoading, setCertificateEligibilityLoading] = useState(false);
+  const [certificateEligibilityAllowed, setCertificateEligibilityAllowed] = useState(true);
+  const [certificateEligibilityMessage, setCertificateEligibilityMessage] = useState('');
   const [seaServiceForm, setSeaServiceForm] = useState({
     vesselName: '',
     vesselType: '',
@@ -516,6 +553,8 @@ const ClientCrewProfile = () => {
   });
   const [idDocModalFiles, setIdDocModalFiles] = useState([]);
   const idDocScanInputRef = useRef(null);
+  const printSheetRef = useRef(null);
+  const exportPreviewFrameRef = useRef(null);
   const [idDocCrewOptions, setIdDocCrewOptions] = useState([]);
   const [idDocUploading, setIdDocUploading] = useState(false);
   const [travelForm, setTravelForm] = useState({
@@ -531,11 +570,70 @@ const ClientCrewProfile = () => {
     estimatedCost: ''
   });
 
+  const currentCertificateCrewName = useMemo(
+    () =>
+      String(
+        manualCrew?.fullName ||
+          liveCrew?.fullName ||
+          profile.fullName ||
+          ''
+      ).trim(),
+    [liveCrew?.fullName, manualCrew?.fullName, profile.fullName]
+  );
+
+  const currentCertificateVesselName = useMemo(
+    () => String(liveAssignment?.vesselName || '').trim(),
+    [liveAssignment?.vesselName]
+  );
+  const roleHint = String(
+    user?.role ||
+    user?.designation ||
+    user?.staffDesignation ||
+    user?.userType ||
+    ''
+  ).toLowerCase();
+  const isCrewReadOnlyUser = /(^|\s)(crew|seafarer)(\s|$)/i.test(roleHint);
+  const isMasterOrCrewingOfficer = /(master|crewing officer|crewing)/i.test(roleHint);
+  const certificateAccessBlocked = isMasterOrCrewingOfficer && !certificateEligibilityAllowed;
+
+  const certificateTargetOptions = useMemo(() => {
+    const crewNames = fleetCrewList
+      .map((c) => c.crewName || c.crew?.fullName || '')
+      .filter((v, i, arr) => v && arr.indexOf(v) === i);
+    const vesselNames = fleetCrewList
+      .map((c) => c.vesselName || '')
+      .filter((v, i, arr) => v && arr.indexOf(v) === i);
+    if (certificateForm.certificateFor === 'Vessel') {
+      const fromCurrent = currentCertificateVesselName ? [currentCertificateVesselName] : [];
+      return [...new Set([...fromCurrent, ...vesselNames])];
+    }
+    const fromCurrent = currentCertificateCrewName ? [currentCertificateCrewName] : [];
+    return [...new Set([...fromCurrent, ...crewNames])];
+  }, [
+    certificateForm.certificateFor,
+    currentCertificateCrewName,
+    currentCertificateVesselName,
+    fleetCrewList
+  ]);
+
+  const signOnRoute = (location.pathname || '').startsWith('/operation')
+    ? '/operation/crew/crewing'
+    : '/client/crew/crewing';
+
   const handleEditFormChange = (field, value) => {
     setEditForm((prev) => ({ ...prev, [field]: value }));
   };
   const handleCertificateFormChange = (field, value) => {
-    setCertificateForm((prev) => ({ ...prev, [field]: value }));
+    setCertificateForm((prev) => {
+      if (field === 'certificateFor') {
+        const nextTarget =
+          value === 'Vessel'
+            ? (currentCertificateVesselName || '')
+            : (currentCertificateCrewName || '');
+        return { ...prev, certificateFor: value, crewMemberOrVessel: nextTarget || prev.crewMemberOrVessel || '' };
+      }
+      return { ...prev, [field]: value };
+    });
   };
   const handleTrainingFormChange = (field, value) => {
     setTrainingForm((prev) => ({ ...prev, [field]: value }));
@@ -549,6 +647,120 @@ const ClientCrewProfile = () => {
   const handleUploadDocumentFormChange = (field, value) => {
     setUploadDocumentForm((prev) => ({ ...prev, [field]: value }));
   };
+
+  useEffect(() => {
+    if (!isAddCertificateModalOpen) return;
+    setCertificateForm((prev) => {
+      const defaultTarget = currentCertificateCrewName || currentCertificateVesselName || prev.crewMemberOrVessel || '';
+      return {
+        ...prev,
+        certificateFor: 'Crew Member',
+        crewMemberOrVessel: defaultTarget
+      };
+    });
+    setCertificateModalError('');
+    setCertificateModalWarning('');
+    setCertificateScanFile(null);
+  }, [
+    currentCertificateCrewName,
+    currentCertificateVesselName,
+    isAddCertificateModalOpen,
+    certificateAccessBlocked
+  ]);
+
+  useEffect(() => {
+    if (!isAddCertificateModalOpen) return;
+    if (!isMasterOrCrewingOfficer) {
+      setCertificateEligibilityAllowed(true);
+      setCertificateEligibilityMessage('');
+      setCertificateEligibilityLoading(false);
+      return;
+    }
+
+    const selectedCrewId = String(activeCrewId || liveCrew?._id || manualCrew?.id || '').trim();
+    if (!selectedCrewId) {
+      setCertificateEligibilityAllowed(false);
+      setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
+      return;
+    }
+
+    const assignedVesselIds = Array.isArray(user?.assignedVessels)
+      ? user.assignedVessels
+        .map((v) => String(v?._id || v?.id || '').trim())
+        .filter(Boolean)
+      : [];
+
+    if (assignedVesselIds.length === 0) {
+      setCertificateEligibilityAllowed(false);
+      setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
+      return;
+    }
+
+    let cancelled = false;
+    const run = async () => {
+      setCertificateEligibilityLoading(true);
+      try {
+        let found = false;
+        for (const vesselId of assignedVesselIds) {
+          // eslint-disable-next-line no-await-in-loop
+          const res = await api.get(`/client/vessels/${vesselId}/crew`);
+          const members = Array.isArray(res.data?.crew) ? res.data.crew : [];
+          const hasCrew = members.some((m) => {
+            const id1 = String(m?.crewId || '').trim();
+            const id2 = String(m?.crew?._id || '').trim();
+            return id1 === selectedCrewId || id2 === selectedCrewId;
+          });
+          if (hasCrew) {
+            found = true;
+            break;
+          }
+        }
+        if (cancelled) return;
+        setCertificateEligibilityAllowed(found);
+        setCertificateEligibilityMessage(found ? '' : 'Crew member is not assigned to your vessels');
+      } catch (_) {
+        if (cancelled) return;
+        setCertificateEligibilityAllowed(false);
+        setCertificateEligibilityMessage('Crew member is not assigned to your vessels');
+      } finally {
+        if (!cancelled) setCertificateEligibilityLoading(false);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeCrewId,
+    isAddCertificateModalOpen,
+    isMasterOrCrewingOfficer,
+    liveCrew,
+    manualCrew,
+    user?.assignedVessels
+  ]);
+
+  useEffect(() => {
+    const issue = certificateForm.issueDate ? new Date(certificateForm.issueDate) : null;
+    const expiry = certificateForm.expiryDate ? new Date(certificateForm.expiryDate) : null;
+    if (!issue || !expiry || Number.isNaN(issue.getTime()) || Number.isNaN(expiry.getTime())) {
+      setCertificateModalWarning('');
+      return;
+    }
+    if (expiry <= issue) {
+      setCertificateModalWarning('Expiry Date must be after Issue Date.');
+      return;
+    }
+    const days = Math.ceil((expiry.getTime() - new Date().getTime()) / 86400000);
+    if (days < 0) {
+      setCertificateModalWarning('This certificate is already expired. Please select a valid future expiry date.');
+      return;
+    }
+    if (days <= 90) {
+      setCertificateModalWarning(`Warning: This certificate will expire in ${days} days.`);
+      return;
+    }
+    setCertificateModalWarning('');
+  }, [certificateForm.expiryDate, certificateForm.issueDate]);
 
   const safeYmd = (v) => {
     if (v === undefined || v === null || v === '') return '';
@@ -778,19 +990,6 @@ const ClientCrewProfile = () => {
           validity: identificationValidity(expRaw, null)
         });
       }
-      if (String(m.cdcNo || '').trim()) {
-        const expRaw = docType === 'CDC' || docType === 'Auto-detect' ? m.documentExpiry : null;
-        rows.push({
-          key: 'manual-cdc',
-          label: 'CDC',
-          number: String(m.cdcNo).trim(),
-          expiry: expRaw ? formatShortDate(expRaw) : '—',
-          status: 'available',
-          uploadedAt: null,
-          viewUrl: null,
-          validity: identificationValidity(expRaw, docType === 'CDC' ? m.documentStatus : null)
-        });
-      }
       const docNum = String(m.documentNumber || '').trim();
       if (docNum && docType && docType !== 'Auto-detect') {
         rows.push({
@@ -864,7 +1063,307 @@ const ClientCrewProfile = () => {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
+  const getPrintCss = () => `
+    body {
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      line-height: 1.35;
+      margin: 0;
+      padding: 14mm;
+      background: #fff;
+    }
+    .print-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f2f55;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .print-logo {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+    .print-title {
+      margin: 0;
+      color: #0f2f55;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .print-subtitle {
+      margin: 2px 0 0;
+      color: #334155;
+      font-size: 12px;
+    }
+    .print-meta {
+      text-align: right;
+      color: #334155;
+      font-size: 11px;
+    }
+    .print-section {
+      margin-top: 12px;
+      page-break-inside: avoid;
+    }
+    .print-section h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #0f2f55;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+    }
+    .print-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px 10px;
+    }
+    .print-item {
+      border: 1px solid #dbe3ee;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .print-label {
+      color: #475569;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+    .print-value {
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .print-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .print-table th,
+    .print-table td {
+      border: 1px solid #d4deea;
+      padding: 6px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .print-table th {
+      background: #eff5fb;
+      color: #0f2f55;
+      font-size: 11px;
+    }
+    .print-link {
+      color: #0f2f55;
+      text-decoration: underline;
+      word-break: break-all;
+    }
+  `;
+
+  const buildPrintableDocumentHtml = (printHtml, withToolbar = false) => `
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Crew Profile Report</title>
+        <base href="${window.location.origin}/" />
+        <style>
+          ${getPrintCss()}
+          ${withToolbar ? `
+            body {
+              background: #eef2f7;
+              padding: 16px;
+            }
+            .export-toolbar {
+              position: sticky;
+              top: 0;
+              z-index: 5;
+              margin-bottom: 12px;
+              display: flex;
+              gap: 8px;
+              align-items: center;
+              justify-content: space-between;
+              background: #ffffff;
+              border: 1px solid #d4deea;
+              border-radius: 10px;
+              padding: 10px 12px;
+              box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+            }
+            .export-toolbar h2 {
+              margin: 0;
+              font: 600 14px/1.2 Arial, Helvetica, sans-serif;
+              color: #0f2f55;
+            }
+            .export-toolbar p {
+              margin: 2px 0 0;
+              font: 400 12px/1.2 Arial, Helvetica, sans-serif;
+              color: #475569;
+            }
+            .export-actions {
+              display: inline-flex;
+              gap: 8px;
+            }
+            .export-btn {
+              border: 1px solid #1f4b77;
+              background: #0f2f55;
+              color: #fff;
+              border-radius: 7px;
+              padding: 7px 10px;
+              font: 600 12px/1 Arial, Helvetica, sans-serif;
+              cursor: pointer;
+            }
+            .export-btn.secondary {
+              background: #fff;
+              color: #0f2f55;
+            }
+            .print-sheet {
+              display: block !important;
+              background: #fff;
+              border: 1px solid #d4deea;
+              border-radius: 10px;
+              padding: 14mm;
+              max-width: 210mm;
+              margin: 0 auto;
+              box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
+            }
+            @media print {
+              body {
+                background: #fff;
+                padding: 0;
+              }
+              .export-toolbar {
+                display: none !important;
+              }
+              .print-sheet {
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                max-width: none;
+                margin: 0;
+              }
+            }
+          ` : ''}
+        </style>
+      </head>
+      <body>
+        ${withToolbar ? `
+          <div class="export-toolbar">
+            <div>
+              <h2>PDF Preview</h2>
+              <p>Same layout as print. Use Download to save PDF.</p>
+            </div>
+            <div class="export-actions">
+              <button class="export-btn secondary" onclick="window.print()">Download PDF</button>
+              <button class="export-btn" onclick="window.close()">Close</button>
+            </div>
+          </div>
+        ` : ''}
+        ${printHtml}
+      </body>
+    </html>
+  `;
+
+  const handlePrintProfile = () => {
+    const printHtml = printSheetRef.current?.innerHTML;
+    if (!printHtml) {
+      toast.error('Printable data is not ready yet.');
+      return;
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!frameDoc) {
+      document.body.removeChild(iframe);
+      toast.error('Unable to open print preview.');
+      return;
+    }
+
+    frameDoc.open();
+    frameDoc.write(buildPrintableDocumentHtml(printHtml, false));
+    frameDoc.close();
+
+    const clean = () => {
+      window.setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 800);
+    };
+
+    iframe.onload = () => {
+      const fw = iframe.contentWindow;
+      if (!fw) {
+        clean();
+        return;
+      }
+      fw.focus();
+      fw.print();
+      if ('onafterprint' in fw) {
+        fw.onafterprint = clean;
+      } else {
+        clean();
+      }
+    };
+  };
+
+  const handleExportPdf = () => {
+    const printHtml = printSheetRef.current?.innerHTML;
+    if (!printHtml) {
+      toast.error('Export preview is not ready yet.');
+      return;
+    }
+    setExportPreviewHtml(buildPrintableDocumentHtml(printHtml, false));
+    setIsExportPreviewOpen(true);
+  };
+
+  const handleDownloadFromPreview = () => {
+    const frameWin = exportPreviewFrameRef.current?.contentWindow;
+    if (!frameWin) {
+      toast.error('Preview not ready yet.');
+      return;
+    }
+    frameWin.focus();
+    frameWin.print();
+  };
+
   const certificateRows = useMemo(() => {
+    const fromRecords = Array.isArray(liveCrew?.certificateRecords) ? liveCrew.certificateRecords : [];
+    if (fromRecords.length > 0) {
+      return fromRecords.map((r, idx) => {
+        const expRaw = r.expiryDate || null;
+        const expDate = expRaw ? new Date(expRaw) : null;
+        const daysLeft = expDate && !Number.isNaN(expDate.getTime()) ? daysUntil(expDate) : null;
+        let status = 'valid';
+        if (typeof daysLeft === 'number') {
+          if (daysLeft < 0) status = 'expired';
+          else if (daysLeft <= 90) status = 'expiring';
+        }
+        return {
+          key: r._id || `record-${idx}`,
+          name: r.certificateTypeLabel || r.certificateType || `Certificate ${idx + 1}`,
+          issuedBy: r.issuingAuthority || '—',
+          number: r.certificateNumber || '—',
+          issueDate: r.issueDate ? formatShortDate(r.issueDate) : '—',
+          expiry: r.expiryDate
+            ? `${formatShortDate(r.expiryDate)}${typeof daysLeft === 'number' && daysLeft >= 0 ? ` (${daysLeft} days)` : ''}`
+            : '—',
+          status,
+          statusText: status === 'valid' ? 'Valid' : status === 'expiring' ? 'Expiring' : 'Expired',
+          stcwRegulation: r.stcwRegulation || 'N/A',
+          aiVerified: Boolean(r.aiVerified),
+          daysLeft
+        };
+      });
+    }
+
     const certs = liveCrew?.certifications || {};
     const entries = Object.entries(certs)
       .filter(([, v]) => v && (v.issueDate || v.expiryDate))
@@ -876,8 +1375,7 @@ const ClientCrewProfile = () => {
         let status = 'valid';
         if (typeof daysLeft === 'number') {
           if (daysLeft < 0) status = 'expired';
-          else if (daysLeft <= 10) status = 'due-soon';
-          else if (daysLeft <= 45) status = 'expiring';
+          else if (daysLeft <= 90) status = 'expiring';
         }
         const expiryText = v.expiryDate
           ? `${formatShortDate(v.expiryDate)}${typeof daysLeft === 'number' && daysLeft >= 0 ? ` (${daysLeft} days)` : ''}`
@@ -888,7 +1386,11 @@ const ClientCrewProfile = () => {
           issuedBy: '—',
           number: '—',
           expiry: expiryText,
-          status
+          status,
+          statusText: status === 'valid' ? 'Valid' : status === 'expiring' ? 'Expiring' : 'Expired',
+          stcwRegulation: 'N/A',
+          aiVerified: false,
+          daysLeft
         };
       });
     return entries;
@@ -973,6 +1475,9 @@ const ClientCrewProfile = () => {
     }
   };
 
+  const profileSummary = liveCrew?.profileSummary || null;
+  const ruleFlags = liveCrew?.ruleFlags || profileSummary?.rules || {};
+
   const trainingRowsLive = useMemo(() => {
     const records = Array.isArray(liveCrew?.trainingRecords) ? liveCrew.trainingRecords : [];
     return records.map((r, idx) => ([
@@ -997,6 +1502,18 @@ const ClientCrewProfile = () => {
   }, [liveCrew]);
   const payrollRowsLive = useMemo(() => [], []);
   const crewDocumentsRowsLive = useMemo(() => {
+    const fromSummary = Array.isArray(profileSummary?.documentsSummary)
+      ? profileSummary.documentsSummary.map((d) => ([
+          DOC_LABELS[d.key] || d.key || d.name || 'Document',
+          d.key || 'document',
+          d.uploadedAt ? formatShortDate(d.uploadedAt) : '—',
+          d.status || 'Pending',
+          d.url ? 'Available' : 'Missing',
+          d.url || ''
+        ]))
+      : [];
+    if (fromSummary.length > 0) return fromSummary;
+
     const docs = liveCrew?.documents || {};
     return Object.entries(docs)
       .filter(([, meta]) => meta && (meta.url || meta.name || meta.fileName))
@@ -1004,11 +1521,11 @@ const ClientCrewProfile = () => {
         DOC_LABELS[key] || key,
         key,
         meta.uploadedAt ? formatShortDate(meta.uploadedAt) : '—',
-        '—',
+        meta.status || 'Pending',
         meta.url ? 'Available' : 'Missing',
         meta.url || ''
       ]));
-  }, [liveCrew]);
+  }, [liveCrew, profileSummary?.documentsSummary]);
   const travelRowsLive = useMemo(() => {
     const records = Array.isArray(liveCrew?.travelHistory) ? liveCrew.travelHistory : [];
     return records.map((r, idx) => ([
@@ -1023,7 +1540,36 @@ const ClientCrewProfile = () => {
       r.status || '—'
     ]));
   }, [liveCrew]);
-  const activeVisasLive = useMemo(() => [], []);
+  const activeVisasLive = useMemo(() => {
+    const visaDocs = identificationRows
+      .filter((row) => /visa/i.test(String(row.label || '')))
+      .map((row) => ([
+        row.label || 'Visa',
+        row.country || '—',
+        row.number || '—',
+        row.issueDate || '—',
+        row.expiry || '—',
+        '—',
+        row.validity?.label || 'Pending'
+      ]));
+    return visaDocs;
+  }, [identificationRows]);
+
+  const travelStats = useMemo(() => {
+    const rows = Array.isArray(liveCrew?.travelHistory) ? liveCrew.travelHistory : [];
+    const countries = new Set();
+    let totalCost = 0;
+    rows.forEach((r) => {
+      if (r?.destination) countries.add(String(r.destination).trim().toLowerCase());
+      const parsed = Number(String(r?.costUsd || '').replace(/[^0-9.-]/g, ''));
+      if (Number.isFinite(parsed)) totalCost += parsed;
+    });
+    return {
+      countriesVisited: countries.size,
+      totalFlights: rows.length,
+      totalTravelCost: totalCost
+    };
+  }, [liveCrew]);
 
   const saveTravel = async () => {
     const crewIdToSave = activeCrewId;
@@ -1235,29 +1781,82 @@ const ClientCrewProfile = () => {
       return;
     }
 
-    const typeKey = certificateForm.certificateType;
+    if (isCrewReadOnlyUser) {
+      setCertificateModalError('Crew users can only view certificates.');
+      return;
+    }
+    if (certificateAccessBlocked) {
+      const msg = 'Crew member is not assigned to your vessels';
+      setCertificateModalError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const typeKey = String(certificateForm.certificateType || '').trim();
     const issueDate = certificateForm.issueDate;
     const expiryDate = certificateForm.expiryDate;
+    const certificateNumber = String(certificateForm.certificateNumber || '').trim();
+    const issuingAuthority = String(certificateForm.issuingAuthority || '').trim();
 
-    const allowed = new Set(CERT_TYPE_OPTIONS.map((o) => o.key));
+    const allowed = new Set(CERTIFICATE_MODAL_TYPES.map((o) => o.key));
     if (!allowed.has(typeKey)) {
-      toast.error('Invalid certificate type');
+      setCertificateModalError('Please select a valid certificate type.');
       return;
     }
-    if (!issueDate || !expiryDate) {
-      toast.error('Please select Issue Date and Expiry Date');
+    if (!certificateNumber || !issuingAuthority || !issueDate || !expiryDate) {
+      setCertificateModalError('Certificate Number, Issuing Authority, Issue Date and Expiry Date are required.');
       return;
     }
 
+    const issue = new Date(issueDate);
+    const expiry = new Date(expiryDate);
+    if (Number.isNaN(issue.getTime()) || Number.isNaN(expiry.getTime()) || expiry <= issue) {
+      setCertificateModalError('Expiry Date must be after Issue Date.');
+      return;
+    }
+    const expDays = Math.ceil((expiry.getTime() - new Date().getTime()) / 86400000);
+    if (expDays < 0) {
+      setCertificateModalError('Certificate expiry date is already in the past.');
+      return;
+    }
+
+    if (certificateScanFile) {
+      const mime = String(certificateScanFile.type || '').toLowerCase();
+      const allowedMime = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedMime.includes(mime)) {
+        setCertificateModalError('Upload scan must be PDF, JPG, or PNG.');
+        return;
+      }
+    }
+
+    setCertificateModalError('');
+    setCertificateSaving(true);
     try {
-      const payload = {
-        [`${typeKey}IssueDate`]: issueDate,
-        [`${typeKey}ExpiryDate`]: expiryDate
-      };
+      const fd = new FormData();
+      fd.append('certificateFor', certificateForm.certificateFor || 'Crew Member');
+      fd.append('crewMemberOrVessel', certificateForm.crewMemberOrVessel || currentCertificateCrewName || '');
+      fd.append('certificateType', typeKey);
+      fd.append('certificateNumber', certificateNumber);
+      fd.append('issuingAuthority', issuingAuthority);
+      fd.append('countryOfIssue', certificateForm.countryOfIssue || '');
+      fd.append('issueDate', issueDate);
+      fd.append('expiryDate', expiryDate);
+      fd.append('stcwRegulation', certificateForm.stcwRegulation || 'N/A');
+      fd.append('autoAlert', String(Boolean(certificateForm.autoAlert)));
+      fd.append('aiVerify', String(Boolean(certificateForm.aiVerify)));
+      if (certificateScanFile) {
+        fd.append('scan', certificateScanFile);
+      }
 
-      await api.put(`/crew/${crewIdToSave}`, payload);
-      const crewRes = await api.get(`/client/crew/${crewIdToSave}`);
-      setLiveCrew(crewRes.data || null);
+      const saveRes = await api.post(`/crew/${crewIdToSave}/certificates`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (saveRes?.data?.crew) {
+        setLiveCrew(saveRes.data.crew);
+      } else {
+        const crewRes = await api.get(`/client/crew/${crewIdToSave}`);
+        setLiveCrew(crewRes.data || null);
+      }
 
       toast.success('Certificate saved');
       setIsAddCertificateModalOpen(false);
@@ -1268,14 +1867,19 @@ const ClientCrewProfile = () => {
         countryOfIssue: 'India',
         issueDate: '',
         expiryDate: '',
-        stcwRegulation: 'N/A'
+        stcwRegulation: 'N/A',
+        autoAlert: true,
+        aiVerify: false
       }));
+      setCertificateScanFile(null);
     } catch (e) {
       const message =
         e?.response?.data?.message ||
         e?.message ||
         'Failed to save certificate';
-      toast.error(message);
+      setCertificateModalError(message);
+    } finally {
+      setCertificateSaving(false);
     }
   };
 
@@ -1309,7 +1913,7 @@ const ClientCrewProfile = () => {
       };
     }
 
-    const a = liveAssignment;
+    const a = liveAssignment || liveCrew?.currentAssignmentSummary;
     if (!a) return null;
 
     const signOn = a.joiningDate ? formatShortDate(a.joiningDate) : '—';
@@ -1336,91 +1940,185 @@ const ClientCrewProfile = () => {
       wageRate: '—',
       statusLabel
     };
-  }, [liveAssignment, manualCrew]);
+  }, [liveAssignment, liveCrew, manualCrew]);
+
+  const statCards = useMemo(() => {
+    const aiValue = Number(profileSummary?.aiFitScore);
+    const welfareValue = Number(profileSummary?.welfareScore);
+    const complianceValue = Number(profileSummary?.compliancePercent);
+    return [
+      {
+        label: 'AI Fit Score',
+        value: Number.isFinite(aiValue) ? `${Math.round(aiValue)}` : '—',
+        tone: scoreTone(aiValue)
+      },
+      {
+        label: 'Welfare Score',
+        value: Number.isFinite(welfareValue) ? `${Math.round(welfareValue)}` : '—',
+        tone: scoreTone(welfareValue)
+      },
+      {
+        label: 'Compliance',
+        value: Number.isFinite(complianceValue) ? `${Math.round(complianceValue)}%` : '—',
+        tone: scoreTone(complianceValue)
+      }
+    ];
+  }, [profileSummary]);
 
   const headerBadges = useMemo(() => {
     const a = assignmentView;
     if (!a) {
       return [];
     }
+
+    const normalizedStatus = String(a.statusLabel || '').trim().toLowerCase();
+    const statusTone =
+      normalizedStatus === 'onboard'
+        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+        : normalizedStatus === 'manual profile'
+          ? 'bg-slate-500/20 text-slate-200 border-slate-400/40'
+          : 'bg-cyan-500/20 text-cyan-200 border-cyan-400/30';
+
+    const aiRaw =
+      profileSummary?.aiFitScore ??
+      liveAssignment?.aiMatch ??
+      liveAssignment?.aiFit ??
+      liveAssignment?.aiFitScore ??
+      manualCrew?.aiMatch ??
+      manualCrew?.aiFit ??
+      manualCrew?.aiFitScore;
+    const aiNum = Number(aiRaw);
+    const aiBadge =
+      Number.isFinite(aiNum) && aiNum > 0
+        ? {
+            key: 'ai-match',
+            label: `AI Match: ${Math.round(aiNum)}%`,
+            tone: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+          }
+        : null;
+
     return [
-      a.statusLabel && a.statusLabel !== '—' ? a.statusLabel : null,
-      a.vessel && a.vessel !== '—' ? a.vessel : null,
-      a.daysOnboard && a.daysOnboard !== '—' ? a.daysOnboard : null
+      a.statusLabel && a.statusLabel !== '—'
+        ? { key: 'status', label: a.statusLabel, tone: statusTone }
+        : null,
+      a.vessel && a.vessel !== '—'
+        ? { key: 'vessel', label: a.vessel, tone: 'bg-blue-500/20 text-blue-200 border-blue-400/40' }
+        : null,
+      a.daysOnboard && a.daysOnboard !== '—'
+        ? {
+            key: 'days',
+            label: a.daysOnboard,
+            tone: ruleFlags?.daysOnboardExceeded
+              ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+              : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+          }
+        : null,
+      aiBadge
     ].filter(Boolean);
-  }, [assignmentView]);
+  }, [assignmentView, liveAssignment, manualCrew, profileSummary?.aiFitScore, ruleFlags?.daysOnboardExceeded]);
 
   const renderCertificatesView = () => (
     <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        {!isCrewReadOnlyUser && (
+          <button
+            onClick={() => setIsAddCertificateModalOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Certificate
+          </button>
+        )}
         <button
-          onClick={() => setIsAddCertificateModalOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
+          onClick={() => {
+            setActiveTab('Documents');
+            setIsUploadDocumentModalOpen(true);
+          }}
+          className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs text-slate-200 hover:bg-[#12345c]"
         >
-          <Plus className="h-3.5 w-3.5" /> Add Certificate
-        </button>
-        <button className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs text-slate-200 hover:bg-[#12345c]">
           <ScanSearch className="h-3.5 w-3.5" /> AI Scan
         </button>
-        <button className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs text-slate-200 hover:bg-[#12345c]">
-          <Filter className="h-3.5 w-3.5" /> All Status
-        </button>
+        <label className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-2 py-1 text-xs text-slate-200">
+          <Filter className="h-3.5 w-3.5" />
+          <select
+            value={certificateStatusFilter}
+            onChange={(e) => setCertificateStatusFilter(e.target.value)}
+            className="bg-transparent px-1 py-0.5 text-xs text-slate-100 outline-none"
+          >
+            <option value="all">All</option>
+            <option value="valid">Valid</option>
+            <option value="expiring">Expiring</option>
+            <option value="expired">Expired</option>
+          </select>
+        </label>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[#1a385f] bg-[#0a213b]">
         {liveLoading ? (
           <div className="px-4 py-6 text-sm text-slate-300">Loading certificates…</div>
-        ) : certificateRows.length > 0 ? (
-          certificateRows.map((item) => {
-          const isValid = item.status === 'valid';
-          const isExpiring = item.status === 'expiring';
-          const isDueSoon = item.status === 'due-soon';
-          const isExpired = item.status === 'expired';
-          return (
-            <div
-              key={item.name}
-              className="flex items-center justify-between gap-3 border-b border-[#153357] px-4 py-3 last:border-b-0"
-            >
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5">
-                  {isValid && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
-                  {isExpiring && <AlertTriangle className="h-4 w-4 text-amber-300" />}
-                  {isDueSoon && <CalendarDays className="h-4 w-4 text-yellow-300" />}
-                  {isExpired && <XCircle className="h-4 w-4 text-rose-300" />}
+        ) : certificateRows.filter((c) => certificateStatusFilter === 'all' ? true : c.status === certificateStatusFilter).length > 0 ? (
+          certificateRows
+            .filter((c) => (certificateStatusFilter === 'all' ? true : c.status === certificateStatusFilter))
+            .map((item) => {
+              const isValid = item.status === 'valid';
+              const isExpiring = item.status === 'expiring';
+              const isExpired = item.status === 'expired';
+              const borderTone = isExpired
+                ? 'border-l-rose-400'
+                : isExpiring
+                  ? 'border-l-amber-400'
+                  : 'border-l-emerald-400';
+              return (
+                <div
+                  key={item.key || item.name}
+                  className={`flex items-center justify-between gap-3 border-b border-[#153357] border-l-4 ${borderTone} px-4 py-3 last:border-b-0`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5">
+                      {isValid && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
+                      {isExpiring && <AlertTriangle className="h-4 w-4 text-amber-300" />}
+                      {isExpired && <XCircle className="h-4 w-4 text-rose-300" />}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-100">{item.name}</p>
+                      <p className="text-xs text-slate-400">
+                        {item.stcwRegulation || 'N/A'} · {item.issuedBy || '—'} · No: {item.number}
+                      </p>
+                      <p className="text-[11px] text-slate-500">Issue: {item.issueDate || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">Expiry: {item.expiry}</p>
+                    <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          isExpired
+                            ? 'bg-rose-500/20 text-rose-200'
+                            : isExpiring
+                              ? 'bg-amber-500/20 text-amber-200'
+                              : 'bg-emerald-500/20 text-emerald-200'
+                        }`}
+                      >
+                        {item.statusText || (isExpired ? 'Expired' : isExpiring ? 'Expiring' : 'Valid')}
+                      </span>
+                      {item.aiVerified ? (
+                        <span className="inline-flex rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">
+                          AI Verified
+                        </span>
+                      ) : null}
+                      {(isExpiring || isExpired) ? (
+                        <button
+                          type="button"
+                          onClick={() => setScheduleRenewalItem(item)}
+                          className="rounded-md border border-[#2d527d] bg-[#0b2745] px-2 py-0.5 text-[11px] text-slate-100 hover:bg-[#12345c]"
+                        >
+                          Schedule Renewal
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-100">{item.name}</p>
-                  <p className="text-xs text-slate-400">
-                    Issued: {item.issuedBy} - No: {item.number}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-slate-400">Expiry: {item.expiry}</p>
-                {isValid && (
-                  <span className="mt-1 inline-flex rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
-                    Valid
-                  </span>
-                )}
-                {isExpiring && (
-                  <span className="mt-1 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
-                    Expiring
-                  </span>
-                )}
-                {isDueSoon && (
-                  <span className="mt-1 inline-flex rounded-full bg-yellow-500/20 px-2 py-0.5 text-[11px] font-semibold text-yellow-200">
-                    Due Soon
-                  </span>
-                )}
-                {isExpired && (
-                  <span className="mt-1 inline-flex rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-semibold text-rose-200">
-                    Expired
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })
+              );
+            })
         ) : (
           <div className="px-4 py-6 text-sm text-slate-300">No certificates found.</div>
         )}
@@ -1776,27 +2474,37 @@ const ClientCrewProfile = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
           <p className="text-[11px] uppercase tracking-wide text-slate-400">Welfare Score</p>
-          <p className="mt-1 text-5xl font-extrabold text-amber-300">72</p>
+          <p className={`mt-1 text-5xl font-extrabold ${scoreTone(profileSummary?.welfareScore)}`}>
+            {Number.isFinite(Number(profileSummary?.welfareScore)) ? Math.round(Number(profileSummary?.welfareScore)) : '—'}
+          </p>
           <div className="mt-3 h-2 rounded-full bg-[#17385e]">
-            <div className="h-2 w-[72%] rounded-full bg-amber-400" />
+            <div
+              className="h-2 rounded-full bg-amber-400"
+              style={{ width: `${Math.max(0, Math.min(100, Number(profileSummary?.welfareScore || 0)))}%` }}
+            />
           </div>
         </div>
         <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
           <p className="text-[11px] uppercase tracking-wide text-slate-400">Fatigue Risk</p>
-          <p className="mt-1 text-2xl font-bold text-amber-300">Moderate</p>
+          <p className="mt-1 text-2xl font-bold text-amber-300">{profileSummary?.fatigueRisk || '—'}</p>
         </div>
         <div className="rounded-xl border border-[#22456f] bg-[#0a213b] p-4">
           <p className="text-[11px] uppercase tracking-wide text-slate-400">Days Onboard</p>
-          <p className="mt-1 text-5xl font-extrabold text-rose-300">182</p>
+          <p className={`mt-1 text-5xl font-extrabold ${ruleFlags?.daysOnboardExceeded ? 'text-rose-300' : 'text-emerald-300'}`}>
+            {Number.isFinite(Number(ruleFlags?.daysOnboard)) ? Number(ruleFlags.daysOnboard) : '—'}
+          </p>
         </div>
       </div>
 
       <div className="mt-4 rounded-xl border border-[#1f446a] bg-[#0a213b] p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300">AI Analysis</p>
         <p className="mt-2 text-sm leading-relaxed text-slate-200">
-          Crew member approaching maximum contract length (182 days). Rest hours compliant but trending toward limits.
-          Isolation signals from reduced communication frequency. Recommendation: schedule welfare call within 48 hours and
-          prioritize relief planning.
+          {ruleFlags?.daysOnboardExceeded
+            ? `Days onboard (${ruleFlags.daysOnboard || '—'}) has crossed contract duration (${ruleFlags.contractDurationDays || '—'} days).`
+            : `Crew welfare is tracked from assignment duration and compliance signals. Current welfare score is ${Number.isFinite(Number(profileSummary?.welfareScore)) ? Math.round(Number(profileSummary?.welfareScore)) : 'N/A'}.`}{' '}
+          {ruleFlags?.signOffDueCritical
+            ? `Sign-off is due in ${typeof ruleFlags?.signOffDaysLeft === 'number' ? ruleFlags.signOffDaysLeft : 'few'} days. Plan relief urgently.`
+            : 'No immediate sign-off red-flag detected.'}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-500">
@@ -1854,11 +2562,29 @@ const ClientCrewProfile = () => {
             ) : crewDocumentsRowsLive.length > 0 ? (
               crewDocumentsRowsLive.map((row, idx) => (
                 <tr key={row[0] || idx} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
-                  {row.slice(0, 5).map((col, colIdx) => (
-                    <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
-                      {col}
-                    </td>
-                  ))}
+                  {row.slice(0, 5).map((col, colIdx) => {
+                    if (colIdx === 3) {
+                      const statusLower = String(col || '').toLowerCase();
+                      const tone =
+                        statusLower.includes('expired')
+                          ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                          : statusLower.includes('expiring')
+                            ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                            : statusLower.includes('valid')
+                              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                              : 'bg-slate-500/20 text-slate-200 border-slate-400/40';
+                      return (
+                        <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
+                          <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tone}`}>{col || 'Pending'}</span>
+                        </td>
+                      );
+                    }
+                    return (
+                      <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">
+                        {col}
+                      </td>
+                    );
+                  })}
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <button
@@ -1949,15 +2675,17 @@ const ClientCrewProfile = () => {
 
       <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[#225066] bg-[#0f3142] px-3 py-2">
-          <p className="text-3xl font-extrabold text-cyan-300">47</p>
+          <p className="text-3xl font-extrabold text-cyan-300">{travelStats.countriesVisited}</p>
           <p className="text-[11px] text-slate-400">Countries Visited</p>
         </div>
         <div className="rounded-xl border border-[#1c5d66] bg-[#0f3342] px-3 py-2">
-          <p className="text-3xl font-extrabold text-emerald-300">28</p>
+          <p className="text-3xl font-extrabold text-emerald-300">{travelStats.totalFlights}</p>
           <p className="text-[11px] text-slate-400">Total Flights</p>
         </div>
         <div className="rounded-xl border border-[#5f4c1f] bg-[#3a3015] px-3 py-2">
-          <p className="text-3xl font-extrabold text-amber-300">$18,400</p>
+          <p className="text-3xl font-extrabold text-amber-300">
+            ${Number(travelStats.totalTravelCost || 0).toLocaleString()}
+          </p>
           <p className="text-[11px] text-slate-400">Total Travel Cost</p>
         </div>
       </div>
@@ -2140,11 +2868,15 @@ const ClientCrewProfile = () => {
             </p>
             <p className="flex justify-between text-slate-300">
               <span>Days Onboard</span>{' '}
-              <span className="font-semibold text-amber-300">{assignmentView?.daysOnboard || '—'}</span>
+              <span className={`font-semibold ${ruleFlags?.daysOnboardExceeded ? 'text-rose-300' : 'text-amber-300'}`}>
+                {assignmentView?.daysOnboard || '—'}
+              </span>
             </p>
             <p className="flex justify-between text-slate-300">
               <span>Sign-Off Due</span>{' '}
-              <span className="font-semibold text-rose-300">{assignmentView?.signOffDue || '—'}</span>
+              <span className={`font-semibold ${ruleFlags?.signOffDueCritical ? 'text-rose-300' : 'text-slate-100'}`}>
+                {assignmentView?.signOffDue || '—'}
+              </span>
             </p>
             <p className="flex justify-between text-slate-300">
               <span>Relief Crew</span>{' '}
@@ -2160,7 +2892,7 @@ const ClientCrewProfile = () => {
               <CalendarDays className="h-3.5 w-3.5" /> {assignmentView?.statusLabel || '—'}
             </span>
             <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-emerald-200 inline-flex items-center justify-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" /> Compliant
+              <ShieldCheck className="h-3.5 w-3.5" /> {Number.isFinite(Number(profileSummary?.compliancePercent)) ? `${Math.round(Number(profileSummary?.compliancePercent))}% compliant` : 'Compliant'}
             </span>
             <span className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-indigo-200 inline-flex items-center justify-center gap-1">
               <FileBadge2 className="h-3.5 w-3.5" /> Audited
@@ -2182,8 +2914,118 @@ const ClientCrewProfile = () => {
       }}
       sidebarOpen={sidebarOpen}
       className="bg-[#071a2f]"
+      showStaffVesselPicker={false}
     >
-      <div className="mx-auto max-w-[1500px] space-y-4 text-slate-100">
+      <style>
+        {`
+          .print-sheet { display: none; }
+          @media print {
+            @page {
+              size: A4;
+              margin: 12mm;
+            }
+            body {
+              background: #fff !important;
+            }
+            .screen-only {
+              display: none !important;
+            }
+            .print-sheet {
+              display: block !important;
+              color: #0f172a;
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 12px;
+              line-height: 1.35;
+            }
+            .print-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              border-bottom: 2px solid #0f2f55;
+              padding-bottom: 10px;
+              margin-bottom: 12px;
+            }
+            .print-logo {
+              height: 44px;
+              width: auto;
+              object-fit: contain;
+            }
+            .print-title {
+              margin: 0;
+              color: #0f2f55;
+              font-size: 20px;
+              font-weight: 700;
+            }
+            .print-subtitle {
+              margin: 2px 0 0;
+              color: #334155;
+              font-size: 12px;
+            }
+            .print-meta {
+              text-align: right;
+              color: #334155;
+              font-size: 11px;
+            }
+            .print-section {
+              margin-top: 12px;
+              page-break-inside: avoid;
+            }
+            .print-section h3 {
+              margin: 0 0 6px;
+              font-size: 13px;
+              color: #0f2f55;
+              border-bottom: 1px solid #cbd5e1;
+              padding-bottom: 4px;
+            }
+            .print-grid {
+              display: grid;
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+              gap: 6px 10px;
+            }
+            .print-item {
+              border: 1px solid #dbe3ee;
+              border-radius: 6px;
+              padding: 6px 8px;
+            }
+            .print-label {
+              color: #475569;
+              font-size: 10px;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              margin-bottom: 2px;
+            }
+            .print-value {
+              color: #0f172a;
+              font-size: 12px;
+              font-weight: 600;
+              word-break: break-word;
+            }
+            .print-table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+            .print-table th,
+            .print-table td {
+              border: 1px solid #d4deea;
+              padding: 6px 7px;
+              text-align: left;
+              vertical-align: top;
+            }
+            .print-table th {
+              background: #eff5fb;
+              color: #0f2f55;
+              font-size: 11px;
+            }
+            .print-link {
+              color: #0f2f55;
+              text-decoration: underline;
+              word-break: break-all;
+            }
+          }
+        `}
+      </style>
+
+      <div className="screen-only mx-auto max-w-[1500px] space-y-4 text-slate-100">
         <div className="flex items-center">
           <button
             onClick={() => navigate('/client/crew/profile')}
@@ -2210,10 +3052,10 @@ const ClientCrewProfile = () => {
                   {headerBadges.length > 0 ? (
                     headerBadges.map((b) => (
                       <span
-                        key={b}
-                        className="rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30 px-2 py-1"
+                        key={b.key}
+                        className={`rounded-full border px-2 py-1 ${b.tone}`}
                       >
-                        {b}
+                        {b.label}
                       </span>
                     ))
                   ) : (
@@ -2249,13 +3091,25 @@ const ClientCrewProfile = () => {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2 justify-end">
-            <button className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs hover:bg-[#12345c]">
+            <button
+              type="button"
+              onClick={handlePrintProfile}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs hover:bg-[#12345c]"
+            >
               <Printer className="h-3.5 w-3.5" /> Print
             </button>
-            <button className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs hover:bg-[#12345c]">
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs hover:bg-[#12345c]"
+            >
               <ClipboardList className="h-3.5 w-3.5" /> Export PDF
             </button>
-            <button className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold hover:bg-cyan-500"
+            >
               <Edit3 className="h-3.5 w-3.5" /> Edit Profile
             </button>
           </div>
@@ -2290,6 +3144,185 @@ const ClientCrewProfile = () => {
         {activeTab === 'Travel History' && renderTravelHistoryView()}
         {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Payroll' && activeTab !== 'Welfare AI' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Travel History' && renderPersonalInfoView()}
       </div>
+
+      <div ref={printSheetRef} className="print-sheet">
+        <div className="print-header">
+          <div>
+            <img src="/Crewdex.png" alt="Crewdex Logo" className="print-logo" />
+            <h1 className="print-title">Crew Profile Report</h1>
+            <p className="print-subtitle">{profile.fullName || 'Crew Profile'}</p>
+          </div>
+          <div className="print-meta">
+            <div><strong>Date:</strong> {new Date().toLocaleDateString()}</div>
+            <div><strong>Generated:</strong> {new Date().toLocaleTimeString()}</div>
+            <div><strong>Rank:</strong> {assignmentView?.rank || '—'}</div>
+          </div>
+        </div>
+
+        <section className="print-section">
+          <h3>Personal Information</h3>
+          <div className="print-grid">
+            {detailFields.map(([label, value]) => (
+              <div key={`print-${label}`} className="print-item">
+                <div className="print-label">{label}</div>
+                <div className="print-value">{value || '—'}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="print-section">
+          <h3>Current Assignment</h3>
+          <div className="print-grid">
+            {[
+              ['Vessel', assignmentView?.vessel || '—'],
+              ['Rank', assignmentView?.rank || '—'],
+              ['Sign-On Date', assignmentView?.signOn || '—'],
+              ['Contract Duration', assignmentView?.contractDuration || '—'],
+              ['Days Onboard', assignmentView?.daysOnboard || '—'],
+              ['Sign-Off Due', assignmentView?.signOffDue || '—'],
+              ['Relief Crew', assignmentView?.reliefCrew || '—'],
+              ['Wage Rate', assignmentView?.wageRate || '—'],
+              ['Status', assignmentView?.statusLabel || '—']
+            ].map(([label, value]) => (
+              <div key={`assign-${label}`} className="print-item">
+                <div className="print-label">{label}</div>
+                <div className="print-value">{value || '—'}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="print-section">
+          <h3>Identification Documents</h3>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Number</th>
+                <th>Expiry</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {identificationRows.length > 0 ? (
+                identificationRows.map((row) => (
+                  <tr key={`pid-${row.key}`}>
+                    <td>{row.label || '—'}</td>
+                    <td>{row.number || '—'}</td>
+                    <td>{row.expiry || '—'}</td>
+                    <td>{row.validity?.label || 'Pending'}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4}>No identification documents found.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="print-section">
+          <h3>Certificates</h3>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Number</th>
+                <th>Expiry</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {certificateRows.length > 0 ? (
+                certificateRows.map((item) => (
+                  <tr key={`pc-${item.name}`}>
+                    <td>{item.name || '—'}</td>
+                    <td>{item.number || '—'}</td>
+                    <td>{item.expiry || '—'}</td>
+                    <td>{item.statusText || item.status || '—'}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4}>No certificate records found.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="print-section">
+          <h3>Uploaded Document Links</h3>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Open File</th>
+              </tr>
+            </thead>
+            <tbody>
+              {identificationRows.filter((row) => row.viewUrl).length > 0 ? (
+                identificationRows
+                  .filter((row) => row.viewUrl)
+                  .map((row) => (
+                    <tr key={`plink-${row.key}`}>
+                      <td>{`${row.label || 'Document'} (${row.number || 'No number'})`}</td>
+                      <td>
+                        <a className="print-link" href={row.viewUrl} target="_blank" rel="noreferrer">
+                          {row.viewUrl}
+                        </a>
+                      </td>
+                    </tr>
+                  ))
+              ) : (
+                <tr>
+                  <td colSpan={2}>No uploaded document links available.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      {isExportPreviewOpen && (
+        <div className="fixed inset-0 z-[70] bg-[#03101f]/90 p-3 md:p-6">
+          <div className="mx-auto flex h-full w-full max-w-6xl flex-col rounded-2xl border border-[#2d527d] bg-[#0a213b] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#24466d] px-4 py-3">
+              <div>
+                <h3 className="text-base font-semibold text-white">PDF Preview</h3>
+                <p className="text-xs text-slate-300">Same style as print report</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadFromPreview}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs text-slate-100 hover:bg-[#12345c]"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsExportPreviewOpen(false)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-500"
+                >
+                  <X className="h-3.5 w-3.5" /> Close
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 bg-slate-200 p-2 md:p-3">
+              <iframe
+                ref={exportPreviewFrameRef}
+                title="Export PDF Preview"
+                srcDoc={exportPreviewHtml}
+                className="h-full w-full rounded-lg border border-slate-300 bg-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
@@ -2443,7 +3476,7 @@ const ClientCrewProfile = () => {
 
       {isAddCertificateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-3xl font-bold text-[#113252] inline-flex items-center gap-2">
                 <Plus className="h-7 w-7 text-sky-600" />
@@ -2457,6 +3490,46 @@ const ClientCrewProfile = () => {
               </button>
             </div>
 
+            {certificateModalError ? (
+              <div className="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                {certificateModalError}
+              </div>
+            ) : null}
+            {isMasterOrCrewingOfficer ? (
+              <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${
+                certificateEligibilityAllowed
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-300 bg-amber-50 text-amber-800'
+              }`}>
+                {certificateEligibilityLoading
+                  ? 'Checking vessel assignment...'
+                  : certificateEligibilityAllowed
+                    ? 'Crew assignment verified for your vessel access.'
+                    : (certificateEligibilityMessage || 'Crew member is not assigned to your vessels')}
+                {!certificateEligibilityLoading && !certificateEligibilityAllowed ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddCertificateModalOpen(false);
+                      navigate(signOnRoute);
+                    }}
+                    className="ml-2 text-xs font-semibold underline"
+                  >
+                    Record Sign-On first →
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {certificateModalWarning ? (
+              <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${
+                certificateModalWarning.toLowerCase().includes('already expired')
+                  ? 'border-rose-300 bg-rose-50 text-rose-700'
+                  : 'border-amber-300 bg-amber-50 text-amber-700'
+              }`}>
+                {certificateModalWarning}
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="text-sm font-semibold text-slate-700">
                 CERTIFICATE FOR *
@@ -2465,27 +3538,24 @@ const ClientCrewProfile = () => {
                   onChange={(e) => handleCertificateFormChange('certificateFor', e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 >
-                  <option>Crew Member</option>
-                  <option>Vessel</option>
+                  <option value="Crew Member">Crew Member</option>
+                  <option value="Vessel">Vessel</option>
                 </select>
               </label>
               <label className="text-sm font-semibold text-slate-700">
                 CREW MEMBER / VESSEL *
-                <select
+                <input
                   value={certificateForm.crewMemberOrVessel}
                   onChange={(e) => handleCertificateFormChange('crewMemberOrVessel', e.target.value)}
+                  list="certificate-target-options"
+                  placeholder="Search..."
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
-                >
-                  <option value="">Select...</option>
-                  {fleetCrewList.map((c) => (
-                    <option key={`${c.crewId || c._id}-crew`} value={c.crewName || c.crew?.fullName || ''}>
-                      {c.crewName || c.crew?.fullName || 'Unknown Crew'}
-                    </option>
+                />
+                <datalist id="certificate-target-options">
+                  {certificateTargetOptions.map((name) => (
+                    <option key={`cert-target-${name}`} value={name} />
                   ))}
-                  {liveAssignment?.vesselName ? (
-                    <option value={liveAssignment.vesselName}>{liveAssignment.vesselName}</option>
-                  ) : null}
-                </select>
+                </datalist>
               </label>
               <label className="text-sm font-semibold text-slate-700">
                 ISSUING AUTHORITY *
@@ -2504,7 +3574,7 @@ const ClientCrewProfile = () => {
                   onChange={(e) => handleCertificateFormChange('certificateType', e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 >
-                  {CERT_TYPE_OPTIONS.map((opt) => (
+                  {CERTIFICATE_MODAL_TYPES.map((opt) => (
                     <option key={opt.key} value={opt.key}>
                       {opt.label}
                     </option>
@@ -2530,6 +3600,9 @@ const ClientCrewProfile = () => {
                   <option>India</option>
                   <option>UAE</option>
                   <option>Singapore</option>
+                  <option>Qatar</option>
+                  <option>Saudi Arabia</option>
+                  <option>United Kingdom</option>
                 </select>
               </label>
 
@@ -2549,9 +3622,9 @@ const ClientCrewProfile = () => {
                   onChange={(e) => handleCertificateFormChange('stcwRegulation', e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
                 >
-                  <option>N/A</option>
-                  <option>II/2</option>
-                  <option>II/1</option>
+                  {STCW_REGULATION_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
                 </select>
               </label>
               <div className="flex flex-col justify-end gap-2 pb-1 text-sm font-semibold text-slate-700">
@@ -2588,6 +3661,8 @@ const ClientCrewProfile = () => {
                 UPLOAD SCAN *
                 <input
                   type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => setCertificateScanFile(e.target.files?.[0] || null)}
                   className="mt-1 block w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-slate-200 file:px-3 file:py-1.5 file:text-slate-700"
                 />
               </label>
@@ -2602,9 +3677,53 @@ const ClientCrewProfile = () => {
               </button>
               <button
                 onClick={saveCertificate}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+                disabled={certificateSaving || isCrewReadOnlyUser || certificateAccessBlocked || certificateEligibilityLoading}
+                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Save Certificate
+                {certificateSaving ? 'Saving...' : 'Save Certificate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {scheduleRenewalItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
+          <div className="w-full max-w-xl rounded-2xl border border-[#1a426f] bg-[#081a30] p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between border-b border-[#1a426f] pb-2">
+              <h3 className="text-xl font-bold text-slate-100">Schedule Renewal</h3>
+              <button
+                type="button"
+                onClick={() => setScheduleRenewalItem(null)}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-[#12345c] hover:text-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-200">
+              {scheduleRenewalItem.name} is {scheduleRenewalItem.statusText?.toLowerCase() || 'expiring'}.
+            </p>
+            <p className="mt-2 text-xs text-slate-400">
+              Open training scheduler to plan renewal course.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setScheduleRenewalItem(null)}
+                className="rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-1.5 text-xs text-slate-200 hover:bg-[#12345c]"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduleRenewalItem(null);
+                  setTrainingForm((prev) => ({ ...prev, courseName: `${scheduleRenewalItem.name} Renewal` }));
+                  setIsAddTrainingModalOpen(true);
+                }}
+                className="rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-500"
+              >
+                Schedule Course
               </button>
             </div>
           </div>
