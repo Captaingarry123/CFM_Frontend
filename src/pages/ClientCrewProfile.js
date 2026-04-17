@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,6 +22,8 @@ import {
   Printer,
   ScanSearch,
   ShieldCheck,
+  Upload,
+  FileUp,
   X,
   XCircle
 } from 'lucide-react';
@@ -110,6 +112,49 @@ function daysUntil(dateValue) {
   if (Number.isNaN(d.getTime())) return null;
   const now = new Date();
   return Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+const MAX_ID_SCAN_BYTES = 10 * 1024 * 1024;
+const SCAN_EXT_REGEX = /\.(pdf|jpe?g|png)$/i;
+
+function isAllowedIdScanFile(file) {
+  const mime = file?.type || '';
+  const mimeOk = /^(application\/pdf|image\/(jpeg|png))$/i.test(mime);
+  const extOk = SCAN_EXT_REGEX.test(file?.name || '');
+  return mimeOk || extOk;
+}
+
+/** Expiry + optional profile documentStatus (Valid/Expiring/Expired from Add Crew). */
+function identificationValidity(expiryRaw, profileDocStatus) {
+  const st = String(profileDocStatus || '').trim();
+  if (st === 'Expired') {
+    return { key: 'expired', label: 'Expired', tone: 'rose' };
+  }
+  if (st === 'Expiring') {
+    return { key: 'expiring', label: 'Expiring', tone: 'amber' };
+  }
+  if (st === 'Valid' && !expiryRaw) {
+    return { key: 'valid', label: 'Valid', tone: 'emerald' };
+  }
+  if (!expiryRaw) {
+    return { key: 'pending', label: 'Pending', tone: 'amber' };
+  }
+  const d = new Date(expiryRaw);
+  if (Number.isNaN(d.getTime())) {
+    return { key: 'pending', label: 'Pending', tone: 'amber' };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const exp = new Date(d);
+  exp.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+  if (diffDays < 0) {
+    return { key: 'expired', label: 'Expired', tone: 'rose' };
+  }
+  if (diffDays <= 30) {
+    return { key: 'expiring', label: 'Expiring', tone: 'amber' };
+  }
+  return { key: 'valid', label: 'Valid', tone: 'emerald' };
 }
 
 const CERT_TYPE_OPTIONS = [
@@ -466,9 +511,13 @@ const ClientCrewProfile = () => {
     allotmentBeneficiary: 'Yes'
   });
   const [uploadDocumentForm, setUploadDocumentForm] = useState({
-    linkCrewMember: 'Auto-detect from scan',
+    linkedCrewMemberId: 'auto',
     documentType: 'Auto-detect'
   });
+  const [idDocModalFiles, setIdDocModalFiles] = useState([]);
+  const idDocScanInputRef = useRef(null);
+  const [idDocCrewOptions, setIdDocCrewOptions] = useState([]);
+  const [idDocUploading, setIdDocUploading] = useState(false);
   const [travelForm, setTravelForm] = useState({
     crewMember: '',
     origin: '',
@@ -500,6 +549,152 @@ const ClientCrewProfile = () => {
   const handleUploadDocumentFormChange = (field, value) => {
     setUploadDocumentForm((prev) => ({ ...prev, [field]: value }));
   };
+
+  const safeYmd = (v) => {
+    if (v === undefined || v === null || v === '') return '';
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toISOString().slice(0, 10);
+  };
+
+  const buildManualCrewPutPayload = (crew, overrides = {}) => {
+    const parts = getNameParts(crew.fullName || '');
+    const first = String(crew.firstName || parts.firstName || '').trim();
+    const last = String(crew.lastName || parts.lastName || '').trim();
+    const dob = safeYmd(crew.dateOfBirth);
+    const pe = safeYmd(crew.passportExpiry);
+    const sod = safeYmd(crew.signOnDate);
+    const ced = safeYmd(crew.contractEndDate);
+    const dex = safeYmd(crew.documentExpiry);
+    return {
+      firstName: first,
+      lastName: last,
+      fullName: crew.fullName || `${first} ${last}`.trim(),
+      email: crew.email,
+      phone: crew.phone,
+      rank: crew.rank,
+      nationality: crew.nationality,
+      dateOfBirth: dob,
+      placeOfBirth: crew.placeOfBirth || '',
+      religion: crew.religion || '',
+      maritalStatus: crew.maritalStatus || '',
+      bloodGroup: crew.bloodGroup || '',
+      homeAddress: crew.homeAddress || '',
+      joiningAirport: crew.joiningAirport || '',
+      passportNo: crew.passportNo || '',
+      passportExpiry: pe,
+      seamanBookNo: crew.seamanBookNo || '',
+      cdcNo: crew.cdcNo || '',
+      contractDuration: crew.contractDuration || '',
+      signOnDate: sod,
+      contractEndDate: ced,
+      reliefCrew: crew.reliefCrew || '',
+      wageRate: crew.wageRate || '',
+      imoNumber: crew.imoNumber || '',
+      masterMarinerLicense: crew.masterMarinerLicense || '',
+      yearsExperience: crew.yearsExperience || '',
+      documentType: crew.documentType || 'Auto-detect',
+      documentNumber: crew.documentNumber || '',
+      documentExpiry: dex,
+      documentStatus: crew.documentStatus || 'Valid',
+      linkedCrewMemberId:
+        crew.linkedCrewMemberId === undefined || crew.linkedCrewMemberId === null ? 'auto' : String(crew.linkedCrewMemberId),
+      aiScanDocuments: Array.isArray(crew.aiScanDocuments) ? crew.aiScanDocuments : [],
+      ...overrides
+    };
+  };
+
+  const addIdDocModalFiles = (fileList) => {
+    const next = Array.from(fileList || []);
+    const added = [];
+    const bad = [];
+    for (const f of next) {
+      if (!isAllowedIdScanFile(f)) {
+        bad.push(f.name);
+        continue;
+      }
+      if (f.size > MAX_ID_SCAN_BYTES) {
+        bad.push(`${f.name} (too large)`);
+        continue;
+      }
+      added.push(f);
+    }
+    if (bad.length) {
+      toast.error(`Skipped: ${bad.slice(0, 2).join(' · ')}${bad.length > 2 ? '…' : ''}`);
+    }
+    if (!added.length) return;
+    setIdDocModalFiles((prev) => {
+      const seen = new Set(prev.map((p) => `${p.name}::${p.size}`));
+      const unique = added.filter((f) => {
+        const s = `${f.name}::${f.size}`;
+        if (seen.has(s)) return false;
+        seen.add(s);
+        return true;
+      });
+      return [...prev, ...unique];
+    });
+  };
+
+  const openIdentificationUploadModal = () => {
+    if (!manualCrew?.id) {
+      toast.error('Open this profile from the crew list to add documents.');
+      return;
+    }
+    setUploadDocumentForm({
+      linkedCrewMemberId:
+        manualCrew.linkedCrewMemberId === undefined || manualCrew.linkedCrewMemberId === null
+          ? 'auto'
+          : String(manualCrew.linkedCrewMemberId),
+      documentType: manualCrew.documentType || 'Auto-detect'
+    });
+    setIdDocModalFiles([]);
+    setIsUploadDocumentModalOpen(true);
+  };
+
+  const submitIdentificationUpload = async () => {
+    if (!manualCrew?.id) return;
+    const oid = String(manualCrew.id);
+    setIdDocUploading(true);
+    try {
+      if (idDocModalFiles.length > 0) {
+        const fd = new FormData();
+        idDocModalFiles.forEach((f) => fd.append('files', f));
+        await api.post(`/client/crew/manual/${oid}/ai-scans`, fd);
+      }
+      const refreshed = await api.get('/client/crew/manual');
+      const rows = Array.isArray(refreshed.data?.crews) ? refreshed.data.crews : [];
+      const latest = rows.find((r) => String(r.id || r._id) === oid) || manualCrew;
+      const payload = buildManualCrewPutPayload(latest, {
+        documentType: uploadDocumentForm.documentType,
+        linkedCrewMemberId: uploadDocumentForm.linkedCrewMemberId || 'auto'
+      });
+      await api.put(`/client/crew/manual/${oid}`, payload);
+      const again = await api.get('/client/crew/manual');
+      const found = again.data?.crews?.find((r) => String(r.id || r._id) === oid);
+      if (found) setManualCrew(found);
+      toast.success(
+        idDocModalFiles.length ? 'Documents uploaded and saved.' : 'Document settings saved.'
+      );
+      setIsUploadDocumentModalOpen(false);
+      setIdDocModalFiles([]);
+    } catch (e) {
+      toast.error(e?.response?.data?.message || e?.message || 'Upload failed');
+    } finally {
+      setIdDocUploading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isUploadDocumentModalOpen) return;
+    (async () => {
+      try {
+        const res = await api.get('/client/crew/manual');
+        setIdDocCrewOptions(Array.isArray(res.data?.crews) ? res.data.crews : []);
+      } catch {
+        setIdDocCrewOptions([]);
+      }
+    })();
+  }, [isUploadDocumentModalOpen]);
   const handleTravelFormChange = (field, value) => {
     setTravelForm((prev) => ({ ...prev, [field]: value }));
   };
@@ -553,24 +748,121 @@ const ClientCrewProfile = () => {
   };
 
   const identificationRows = useMemo(() => {
+    const rows = [];
+
+    if (manualCrew) {
+      const m = manualCrew;
+      const docType = String(m.documentType || '').trim();
+      if (String(m.passportNo || '').trim()) {
+        rows.push({
+          key: 'manual-passport',
+          label: 'Passport',
+          number: String(m.passportNo).trim(),
+          expiry: m.passportExpiry ? formatShortDate(m.passportExpiry) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: null,
+          validity: identificationValidity(m.passportExpiry, null)
+        });
+      }
+      if (String(m.seamanBookNo || '').trim()) {
+        const expRaw = /seaman/i.test(docType) ? m.documentExpiry : null;
+        rows.push({
+          key: 'manual-seaman',
+          label: DOC_LABELS.seamanBook,
+          number: String(m.seamanBookNo).trim(),
+          expiry: expRaw ? formatShortDate(expRaw) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: null,
+          validity: identificationValidity(expRaw, null)
+        });
+      }
+      if (String(m.cdcNo || '').trim()) {
+        const expRaw = docType === 'CDC' || docType === 'Auto-detect' ? m.documentExpiry : null;
+        rows.push({
+          key: 'manual-cdc',
+          label: 'CDC',
+          number: String(m.cdcNo).trim(),
+          expiry: expRaw ? formatShortDate(expRaw) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: null,
+          validity: identificationValidity(expRaw, docType === 'CDC' ? m.documentStatus : null)
+        });
+      }
+      const docNum = String(m.documentNumber || '').trim();
+      if (docNum && docType && docType !== 'Auto-detect') {
+        rows.push({
+          key: 'manual-doc',
+          label: docType,
+          number: docNum,
+          expiry: m.documentExpiry ? formatShortDate(m.documentExpiry) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: null,
+          validity: identificationValidity(m.documentExpiry, m.documentStatus)
+        });
+      } else if (docNum && (!docType || docType === 'Auto-detect')) {
+        rows.push({
+          key: 'manual-doc-generic',
+          label: 'Document',
+          number: docNum,
+          expiry: m.documentExpiry ? formatShortDate(m.documentExpiry) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: null,
+          validity: identificationValidity(m.documentExpiry, m.documentStatus)
+        });
+      }
+      (Array.isArray(m.aiScanDocuments) ? m.aiScanDocuments : []).forEach((doc, i) => {
+        if (!doc?.name) return;
+        const scanExpiry = doc.expiryDate || (docType && docType !== 'Auto-detect' ? m.documentExpiry : null);
+        rows.push({
+          key: `manual-ai-${i}-${doc.name}`,
+          label: docType && docType !== 'Auto-detect' ? `${docType} (AI scan)` : 'AI scan upload',
+          number: doc.name,
+          expiry: scanExpiry ? formatShortDate(scanExpiry) : '—',
+          status: 'available',
+          uploadedAt: null,
+          viewUrl: doc.url || null,
+          validity: identificationValidity(scanExpiry, null)
+        });
+      });
+    }
+
     const docs = liveCrew?.documents || {};
-    const entries = Object.entries(docs)
+    const fromLive = Object.entries(docs)
       .filter(([, meta]) => meta && (meta.url || meta.name))
       .map(([key, meta]) => {
         const label = DOC_LABELS[key] || key;
         const number = meta.number || meta.documentNumber || '—';
-        const expiry = meta.expiryDate ? formatShortDate(meta.expiryDate) : '—';
+        const rawExp = meta.expiryDate || meta.expiry;
+        const expiry = rawExp ? formatShortDate(rawExp) : '—';
         const status = meta.url ? 'available' : 'missing';
         const uploadedAt = meta.uploadedAt ? formatShortDate(meta.uploadedAt) : null;
-        return { key, label, number, expiry, status, uploadedAt };
+        const viewUrl = meta.url || meta.fileUrl || null;
+        const validity = identificationValidity(rawExp || null, null);
+        return { key, label, number, expiry, status, uploadedAt, viewUrl, validity };
       });
 
-    // If backend doesn't return expiry/number, still show useful "uploaded" info.
-    return entries.map((e) => ({
+    const combined = [...rows, ...fromLive];
+
+    return combined.map((e) => ({
       ...e,
+      viewUrl: e.viewUrl || null,
+      validity: e.validity || identificationValidity(null, null),
       expiry: e.expiry !== '—' ? e.expiry : e.uploadedAt ? `Uploaded ${e.uploadedAt}` : '—'
     }));
-  }, [liveCrew]);
+  }, [liveCrew, manualCrew]);
+
+  const openIdentificationDocument = (url) => {
+    if (!url || typeof url !== 'string') {
+      toast.error('No file is stored for this row. Edit the crew profile and upload the document again to open it here.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const certificateRows = useMemo(() => {
     const certs = liveCrew?.certifications || {};
@@ -988,6 +1280,35 @@ const ClientCrewProfile = () => {
   };
 
   const assignmentView = useMemo(() => {
+    if (manualCrew) {
+      const m = manualCrew;
+      const signOnRaw = m.signOnDate;
+      const endRaw = m.contractEndDate;
+      const signOn = signOnRaw ? formatShortDate(signOnRaw) : '—';
+      const daysOnboard = signOnRaw ? daysBetween(signOnRaw) : null;
+      const signOff = endRaw ? formatShortDate(endRaw) : '—';
+
+      const signOffDueText =
+        endRaw && !Number.isNaN(new Date(endRaw).getTime())
+          ? (() => {
+              const diff = daysBetween(new Date(), new Date(endRaw));
+              return `${signOff}${typeof diff === 'number' ? ` (${diff} days)` : ''}`;
+            })()
+          : '—';
+
+      return {
+        vessel: '—',
+        rank: m.rank || '—',
+        signOn,
+        contractDuration: m.contractDuration || '—',
+        daysOnboard: typeof daysOnboard === 'number' ? `${daysOnboard} days` : '—',
+        signOffDue: signOffDueText,
+        reliefCrew: m.reliefCrew || '—',
+        wageRate: m.wageRate || '—',
+        statusLabel: m.rank ? 'Manual profile' : '—'
+      };
+    }
+
     const a = liveAssignment;
     if (!a) return null;
 
@@ -1015,7 +1336,7 @@ const ClientCrewProfile = () => {
       wageRate: '—',
       statusLabel
     };
-  }, [liveAssignment]);
+  }, [liveAssignment, manualCrew]);
 
   const headerBadges = useMemo(() => {
     const a = assignmentView;
@@ -1714,7 +2035,13 @@ const ClientCrewProfile = () => {
         <div className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-4 md:p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm md:text-base font-semibold">Identification Documents</h2>
-            <button className="inline-flex items-center gap-1 rounded-lg bg-cyan-700/90 px-2.5 py-1 text-xs font-semibold hover:bg-cyan-600">
+            <button
+              type="button"
+              onClick={openIdentificationUploadModal}
+              disabled={!manualCrew?.id}
+              title={!manualCrew?.id ? 'Only available for manually added crew profiles' : 'Add document scans'}
+              className="inline-flex items-center gap-1 rounded-lg bg-cyan-700/90 px-2.5 py-1 text-xs font-semibold hover:bg-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
               <Plus className="h-3.5 w-3.5" /> Add
             </button>
           </div>
@@ -1726,12 +2053,13 @@ const ClientCrewProfile = () => {
                   <th className="px-3 py-2 text-left font-semibold">Number</th>
                   <th className="px-3 py-2 text-left font-semibold">Expiry</th>
                   <th className="px-3 py-2 text-left font-semibold">Status</th>
+                  <th className="px-3 py-2 text-right font-semibold">View</th>
                 </tr>
               </thead>
               <tbody>
-                {liveLoading ? (
+                {liveLoading && !manualCrew ? (
                   <tr className="border-t border-[#1d3d62]">
-                    <td className="px-3 py-3 text-slate-300" colSpan={4}>
+                    <td className="px-3 py-3 text-slate-300" colSpan={5}>
                       Loading documents…
                     </td>
                   </tr>
@@ -1742,21 +2070,46 @@ const ClientCrewProfile = () => {
                       <td className="px-3 py-2 text-slate-300">{row.number}</td>
                       <td className="px-3 py-2 text-slate-300">{row.expiry}</td>
                       <td className="px-3 py-2">
-                        {row.status === 'available' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-200 px-2 py-0.5">
-                            <CheckCircle2 className="h-3 w-3" /> Available
-                          </span>
-                        ) : (
+                        {row.status === 'missing' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 text-rose-200 px-2 py-0.5">
                             <XCircle className="h-3 w-3" /> Missing
                           </span>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
+                              row.validity?.tone === 'emerald'
+                                ? 'bg-emerald-500/20 text-emerald-200'
+                                : row.validity?.tone === 'rose'
+                                  ? 'bg-rose-500/20 text-rose-200'
+                                  : row.validity?.tone === 'amber'
+                                    ? 'bg-amber-500/20 text-amber-200'
+                                    : 'bg-slate-500/20 text-slate-300'
+                            }`}
+                          >
+                            {row.validity?.key === 'expired' || row.validity?.key === 'valid' ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3" />
+                            )}
+                            {row.validity?.label || '—'}
+                          </span>
                         )}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <button
+                          type="button"
+                          disabled={!row.viewUrl}
+                          onClick={() => openIdentificationDocument(row.viewUrl)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/50 bg-cyan-500/10 px-2 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-cyan-500/10"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> View
+                        </button>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr className="border-t border-[#1d3d62]">
-                    <td className="px-3 py-3 text-slate-300" colSpan={4}>
+                    <td className="px-3 py-3 text-slate-300" colSpan={5}>
                       No documents found for this crew.
                     </td>
                   </tr>
@@ -2712,78 +3065,154 @@ const ClientCrewProfile = () => {
       )}
 
       {isUploadDocumentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#03101f]/80 p-4">
-          <div className="w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-3xl font-bold text-[#113252] inline-flex items-center gap-2">
-                <Plus className="h-7 w-7 text-amber-500" />
-                Upload Document for AI Scan
-              </h3>
+        <div className="fixed inset-0 z-50 flex min-h-full items-center justify-center overflow-y-auto bg-[#03101f]/80 p-4 backdrop-blur-[1px]">
+          <div className="my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-[#113252]">Upload document for AI scan</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Expiry dates show as Valid / Expiring / Expired when a date exists on the profile or when AI attaches
+                  dates to scans.
+                </p>
+              </div>
               <button
-                onClick={() => setIsUploadDocumentModalOpen(false)}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                type="button"
+                onClick={() => {
+                  setIsUploadDocumentModalOpen(false);
+                  setIdDocModalFiles([]);
+                }}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
               >
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 px-4 py-8 text-center">
-              <div className="mx-auto mb-2 w-fit rounded-full bg-amber-100 p-3">
-                <Plus className="h-6 w-6 text-amber-700" />
-              </div>
-              <p className="text-xl font-semibold text-slate-800">Drag & Drop files or click to browse</p>
-              <p className="text-sm text-slate-500">PDF, JPG, PNG - Max 10MB per file</p>
+            <div
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  idDocScanInputRef.current?.click();
+                }
+              }}
+              onClick={() => idDocScanInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                addIdDocModalFiles(e.dataTransfer?.files);
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-sky-400"
+            >
+              <Upload className="mb-2 h-8 w-8 text-sky-500" />
+              <span className="text-sm font-semibold text-slate-800">Drag &amp; drop files or click to browse</span>
+              <span className="mt-1 text-xs text-slate-500">PDF, JPG, PNG — max 10MB per file · add multiple rounds</span>
               <input
+                ref={idDocScanInputRef}
                 type="file"
+                className="hidden"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 multiple
-                className="mx-auto mt-4 block w-full max-w-3xl rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-slate-200 file:px-3 file:py-1.5 file:text-slate-700"
+                onChange={(e) => {
+                  addIdDocModalFiles(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </div>
 
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <label className="text-sm font-semibold text-slate-700">
-                LINK TO CREW MEMBER
+            {idDocModalFiles.length > 0 && (
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-600">{idDocModalFiles.length} file(s)</span>
+                  <button
+                    type="button"
+                    onClick={() => idDocScanInputRef.current?.click()}
+                    className="text-xs font-semibold text-sky-700 hover:underline"
+                  >
+                    + Add more
+                  </button>
+                </div>
+                <ul className="max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-700">
+                  {idDocModalFiles.map((f, idx) => (
+                    <li key={`${f.name}-${idx}`} className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5 truncate">
+                        <FileUp className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+                        {f.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIdDocModalFiles((p) => p.filter((_, i) => i !== idx))}
+                        className="shrink-0 text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Link to crew member
                 <select
-                  value={uploadDocumentForm.linkCrewMember}
-                  onChange={(e) => handleUploadDocumentFormChange('linkCrewMember', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
+                  value={uploadDocumentForm.linkedCrewMemberId}
+                  onChange={(e) => handleUploadDocumentFormChange('linkedCrewMemberId', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500"
                 >
-                  <option>Auto-detect from scan</option>
-                  <option>Anand Sharma</option>
-                  <option>Ivan Petrenko</option>
-                  <option>Rajesh Kumar</option>
+                  <option value="auto">Auto-detect from scan</option>
+                  <option value="">No link</option>
+                  {idDocCrewOptions
+                    .filter((r) => String(r.id || r._id) !== String(manualCrew?.id))
+                    .map((r) => (
+                      <option key={r.id || r._id} value={String(r.id || r._id)}>
+                        {r.fullName || 'Crew'}
+                      </option>
+                    ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
-                DOCUMENT TYPE
+              <label className="text-xs font-semibold text-slate-700">
+                Document type
                 <select
                   value={uploadDocumentForm.documentType}
                   onChange={(e) => handleUploadDocumentFormChange('documentType', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500"
                 >
-                  <option>Auto-detect</option>
-                  <option>CoC</option>
-                  <option>Medical Certificate</option>
-                  <option>Passport</option>
-                  <option>Seaman&apos;s Book</option>
-                  <option>STCW Certificate</option>
-                  <option>Flag Endorsement</option>
+                  <option value="Auto-detect">Auto-detect</option>
+                  <option value="Passport">Passport</option>
+                  <option value="CDC">CDC</option>
+                  <option value="Seaman's Book">Seaman&apos;s Book</option>
+                  <option value="STCW Certificate">STCW Certificate</option>
+                  <option value="Medical Certificate">Medical Certificate</option>
+                  <option value="Flag Endorsement">Flag Endorsement</option>
+                  <option value="CoC">CoC</option>
                 </select>
               </label>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
-                onClick={() => setIsUploadDocumentModalOpen(false)}
-                className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300"
+                type="button"
+                disabled={idDocUploading}
+                onClick={() => {
+                  setIsUploadDocumentModalOpen(false);
+                  setIdDocModalFiles([]);
+                }}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
-                onClick={() => setIsUploadDocumentModalOpen(false)}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+                type="button"
+                disabled={idDocUploading}
+                onClick={submitIdentificationUpload}
+                className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
               >
-                Upload &amp; Scan
+                {idDocUploading ? 'Uploading…' : 'Upload'}
               </button>
             </div>
           </div>
