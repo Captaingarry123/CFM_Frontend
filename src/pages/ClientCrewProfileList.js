@@ -498,7 +498,6 @@ const ClientCrewProfileList = () => {
                 </th>
                 <th className="px-4 py-3 font-semibold">Phone</th>
                 <th className="px-4 py-3 font-semibold">Email</th>
-                <th className="px-4 py-3 font-semibold">Passport</th>
                 <th className="px-4 py-3 font-semibold">
                   <button type="button" onClick={() => toggleSort('passportExpiry')} className="inline-flex items-center gap-1 hover:text-white">
                     Passport Expiry <SortIcon columnKey="passportExpiry" />
@@ -511,13 +510,13 @@ const ClientCrewProfileList = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center text-slate-300">
+                  <td colSpan={9} className="px-4 py-12 text-center text-slate-300">
                     Loading crew data...
                   </td>
                 </tr>
               ) : sortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
+                  <td colSpan={9} className="px-4 py-12 text-center text-slate-400">
                     No results found.
                   </td>
                 </tr>
@@ -530,7 +529,6 @@ const ClientCrewProfileList = () => {
                     <td className="px-4 py-3">{formatDateOnly(row.dateOfBirth)}</td>
                     <td className="px-4 py-3">{row.phone || '—'}</td>
                     <td className="px-4 py-3">{row.email || '—'}</td>
-                    <td className="px-4 py-3">{row.passportNo || '—'}</td>
                     <td className={`px-4 py-3 ${isDateExpired(row.passportExpiry) ? 'text-rose-200 font-semibold' : ''}`}>
                       {formatDateOnly(row.passportExpiry)}
                     </td>
