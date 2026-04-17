@@ -32,10 +32,12 @@ const PageLayout = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const pathname = location.pathname || '';
   const isAdminRoute = (location.pathname || '').startsWith('/admin');
   const isClientOrOperationRoute = (location.pathname || '').startsWith('/client') || (location.pathname || '').startsWith('/operation');
+  const isDashboardRoute = pathname.includes('/dashboard');
   const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
-  const shouldShowStaffVesselPicker = Boolean(user?.isStaff) && isClientOrOperationRoute && assignedVessels.length > 0;
+  const shouldShowStaffVesselPicker = Boolean(user?.isStaff) && isClientOrOperationRoute && isDashboardRoute && assignedVessels.length > 0;
   const [selectedStaffVesselId, setSelectedStaffVesselId] = useState('');
 
   const getProfilePath = () => {
