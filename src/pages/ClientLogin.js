@@ -8,17 +8,32 @@ import ClientPortalGrid from '../components/ClientPortalGrid';
 import { CLIENT_LOGIN_PORTALS, getPortalLabel } from '../constants/clientLoginPortals';
 
 const VALID_PORTAL_IDS = new Set(CLIENT_LOGIN_PORTALS.map((p) => p.id));
+const HR_CREWING_ROLE_LOGINS = [
+  { value: 'md-director', label: 'MD / Director Login' },
+  { value: 'fleet-director', label: 'Fleet Director Login' },
+  { value: 'hr-director', label: 'HR Director Login' },
+  { value: 'dpa', label: 'DPA Login' },
+  { value: 'crewing-manager', label: 'Crewing Manager Login' },
+  { value: 'crew-supt', label: 'Crew Supt. Login' },
+  { value: 'crewing-officer', label: 'Crewing Officer Login' },
+  { value: 'crewing-asst', label: 'Crewing Asst Login' }
+];
+const VALID_HR_CREWING_ROLE_VALUES = new Set(HR_CREWING_ROLE_LOGINS.map((r) => r.value));
 
 const ClientLogin = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const rawPortal = searchParams.get('portal');
+  const rawRole = searchParams.get('role');
   const isMainLogin = searchParams.get('main') === '1';
   const portal = rawPortal && VALID_PORTAL_IDS.has(rawPortal) ? rawPortal : null;
+  const initialHrCrewingRole =
+    rawRole && VALID_HR_CREWING_ROLE_VALUES.has(rawRole) ? rawRole : '';
 
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedHrCrewingRole, setSelectedHrCrewingRole] = useState(initialHrCrewingRole);
   
   const { register, handleSubmit, formState: { errors } } = useForm();
   const smoothNavigate = (to, options) => {
@@ -30,8 +45,17 @@ const ClientLogin = () => {
   };
 
   const onSubmit = async (data) => {
+    if (portal === 'hr-crewing' && !selectedHrCrewingRole) {
+      toast.error('Please select HR / Crewing login type.');
+      return;
+    }
+
     setIsLoading(true);
-    const result = await login(data.email, data.password, 'client', portal ? { portal } : {});
+    const extras = portal ? { portal } : {};
+    if (portal === 'hr-crewing' && selectedHrCrewingRole) {
+      extras.role = selectedHrCrewingRole;
+    }
+    const result = await login(data.email, data.password, 'client', extras);
     
     if (result.success) {
       toast.success('Login successful!');
@@ -43,11 +67,25 @@ const ClientLogin = () => {
   };
 
   const portalTitle = portal ? getPortalLabel(portal) : (isMainLogin ? 'Main Client Login' : null);
+  const selectedHrCrewingRoleLabel =
+    HR_CREWING_ROLE_LOGINS.find((role) => role.value === selectedHrCrewingRole)?.label || '';
+  const visiblePortalTitle =
+    portal === 'hr-crewing' && selectedHrCrewingRoleLabel ? selectedHrCrewingRoleLabel : portalTitle;
+  const pageBackgroundStyle = {
+    backgroundImage:
+      'linear-gradient(rgba(248, 250, 252, 0.45), rgba(239, 246, 255, 0.35)), url("/images/login-portal-bg.png")',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+  };
 
   // Step 1: choose department portal
   if (!portal && !isMainLogin) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-green-50 to-blue-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div
+        className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+        style={pageBackgroundStyle}
+      >
         <div className="w-full max-w-2xl">
           <button
             type="button"
@@ -86,11 +124,14 @@ const ClientLogin = () => {
 
   // Step 2: email / password for selected portal
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-green-50 to-blue-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div
+      className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+      style={pageBackgroundStyle}
+    >
       <div className="w-full max-w-md">
         <button
           type="button"
-          onClick={() => smoothNavigate('/login?openClientPortal=1')}
+          onClick={() => smoothNavigate('/client/login')}
           className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4 transition-colors"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -107,11 +148,42 @@ const ClientLogin = () => {
               />
             </div>
             <h1 className="text-2xl font-bold text-gray-900">Client Login</h1>
-            <p className="text-sm font-semibold text-primary-600 mt-2">{portalTitle}</p>
+            <p className="text-sm font-semibold text-primary-600 mt-2">{visiblePortalTitle}</p>
             <p className="text-sm text-gray-500 mt-1">Access the client portal</p>
           </div>
 
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+            {portal === 'hr-crewing' && (
+              <div>
+                <label htmlFor="hrRole" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
+                  HR / CREWING LOGIN TYPE
+                </label>
+                <div className="relative">
+                  <select
+                    id="hrRole"
+                    value={selectedHrCrewingRole}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setSelectedHrCrewingRole(nextRole);
+                      if (portal === 'hr-crewing') {
+                        const next = nextRole
+                          ? `/client/login?portal=hr-crewing&role=${encodeURIComponent(nextRole)}`
+                          : '/client/login?portal=hr-crewing';
+                        smoothNavigate(next, { replace: true });
+                      }
+                    }}
+                    className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  >
+                    <option value="">Select login type</option>
+                    {HR_CREWING_ROLE_LOGINS.map((role) => (
+                      <option key={role.value} value={role.value}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
             <div>
               <label htmlFor="email" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
                 EMAIL

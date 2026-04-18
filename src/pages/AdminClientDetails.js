@@ -35,6 +35,39 @@ const deptLabel = (cat) => {
   return '—';
 };
 
+const HR_CREWING_LOGIN_CARDS = [
+  'MD / Director Login',
+  'Fleet Director Login',
+  'HR Director Login',
+  'DPA Login',
+  'Crewing Manager Login',
+  'Crew Supt. Login',
+  'Crewing Officer Login',
+  'Crewing Asst Login'
+];
+
+const CLICKABLE_HR_LOGIN_CARDS = new Set([
+  'MD / Director Login',
+  'Fleet Director Login',
+  'HR Director Login'
+]);
+
+const normalizeText = (value) =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const normalizeHrRoleLabel = (roleLabel) => normalizeText(String(roleLabel || '').replace(/\s+login$/i, ''));
+
+const matchesHrRoleDesignation = (designation, roleLabel) => {
+  const roleKey = normalizeHrRoleLabel(roleLabel);
+  const designationKey = normalizeText(designation);
+  if (!roleKey || !designationKey) return false;
+  return designationKey === roleKey || designationKey.includes(roleKey) || roleKey.includes(designationKey);
+};
+
 const fmtDate = (v) => {
   if (!v) return '—';
   const d = new Date(v);
@@ -99,6 +132,7 @@ export default function AdminClientDetails() {
   const [showVesselEditModal, setShowVesselEditModal] = useState(false);
   const [showVesselDeleteModal, setShowVesselDeleteModal] = useState(false);
   const [activeDepartment, setActiveDepartment] = useState('');
+  const [selectedHrLoginRole, setSelectedHrLoginRole] = useState('');
   const [selectedStaffForView, setSelectedStaffForView] = useState(null);
   const [showStaffViewModal, setShowStaffViewModal] = useState(false);
   const [selectedStaffForEdit, setSelectedStaffForEdit] = useState(null);
@@ -384,14 +418,14 @@ export default function AdminClientDetails() {
     }
   };
 
-  const openAddStaff = (departmentCategory = '') => {
+  const openAddStaff = (departmentCategory = '', designation = '') => {
     setStaffForm({
       fullName: '',
       email: '',
       password: '',
       phone: '',
-      designation: '',
-      department: '',
+      designation,
+      department: departmentCategory === 'HR_Crewing' ? 'HR / Crewing' : '',
       departmentCategory,
       responsibilityVessel: [],
       employeeId: '',
@@ -410,6 +444,15 @@ export default function AdminClientDetails() {
     setShowPassword(false);
     setShowStaffModal(true);
   };
+
+  const getHrRoleMemberCount = (roleLabel) => {
+    return (grouped.HR_Crewing || []).filter((member) => matchesHrRoleDesignation(member?.designation, roleLabel)).length;
+  };
+
+  const selectedHrRoleMembers = useMemo(
+    () => (grouped.HR_Crewing || []).filter((member) => matchesHrRoleDesignation(member?.designation, selectedHrLoginRole)),
+    [grouped.HR_Crewing, selectedHrLoginRole]
+  );
 
   const handleCreateStaff = async () => {
     if (!client?._id) return;
@@ -683,23 +726,24 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('HR_Crewing')}
+                      onClick={() => {
+                        setActiveDepartment('HR_Crewing');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('HR_Crewing');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-[#534ab7]/35 bg-[#eeedfe] p-3 flex flex-col cursor-pointer ${activeDepartment === 'HR_Crewing' ? 'ring-2 ring-[#534ab7]/50' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-[#3c3489]">HR / Crewing</div>
                           <div className="text-xs text-[#534ab7]">Crewing officers for vessels</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('HR_Crewing')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 text-[#3c3489] text-[11px] font-semibold border border-[#534ab7]/35">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -708,24 +752,25 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('Technical')}
+                      onClick={() => {
+                        setActiveDepartment('Technical');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Technical');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-[#993c1d]/35 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Technical' ? 'ring-2 ring-[#993c1d]/50' : ''}`}
                       style={{ background: '#faecE7' }}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-[#712b13]">Technical</div>
                           <div className="text-xs text-[#993c1d]">Operations / vessel technical</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('Technical')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 text-[#712b13] text-[11px] font-semibold border border-[#993c1d]/35">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -734,23 +779,24 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('Finance')}
+                      onClick={() => {
+                        setActiveDepartment('Finance');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Finance');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-amber-300/60 bg-amber-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Finance' ? 'ring-2 ring-amber-400/60' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-amber-950">Finance</div>
                           <div className="text-xs text-amber-800/90">Accounts & payroll support</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('Finance')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-amber-950 text-[11px] font-semibold border border-amber-200">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -759,23 +805,24 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('Administration')}
+                      onClick={() => {
+                        setActiveDepartment('Administration');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Administration');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-slate-300 bg-slate-50 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Administration' ? 'ring-2 ring-slate-400/50' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-slate-800">QHSE Department</div>
                           <div className="text-xs text-slate-600">Office & management</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('Administration')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-slate-800 text-[11px] font-semibold border border-slate-200">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -784,23 +831,24 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('Purchasing')}
+                      onClick={() => {
+                        setActiveDepartment('Purchasing');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Purchasing');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-cyan-300/70 bg-cyan-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Purchasing' ? 'ring-2 ring-cyan-400/60' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-cyan-950">Purchasing Dept</div>
                           <div className="text-xs text-cyan-800/90">Procurement & purchasing operations</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('Purchasing')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-cyan-950 text-[11px] font-semibold border border-cyan-200">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -809,23 +857,24 @@ export default function AdminClientDetails() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveDepartment('Warehouse')}
+                      onClick={() => {
+                        setActiveDepartment('Warehouse');
+                        setSelectedHrLoginRole('');
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Warehouse');
+                          setSelectedHrLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-sky-300/70 bg-sky-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Warehouse' ? 'ring-2 ring-sky-400/60' : ''}`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="mb-2">
                         <div>
                           <div className="text-sm font-medium text-sky-950">Warehouse</div>
                           <div className="text-xs text-sky-800/90">Inventory, stores and warehouse operations</div>
                         </div>
-                        <button type="button" onClick={() => openAddStaff('Warehouse')} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white text-sky-950 text-[11px] font-semibold border border-sky-200">
-                          <Plus className="h-3 w-3" /> Add
-                        </button>
                       </div>
                       <div className="flex-1">
                         {null}
@@ -838,12 +887,130 @@ export default function AdminClientDetails() {
               {activeDepartment ? (
                 <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-slate-800">{deptLabel(activeDepartment)} staff details</h3>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      {activeDepartment === 'HR_Crewing' ? 'HR / Crewing login cards' : `${deptLabel(activeDepartment)} staff details`}
+                    </h3>
                     <span className="text-xs text-slate-500">
                       {(grouped[activeDepartment] || []).length} members
                     </span>
                   </div>
-                  {(grouped[activeDepartment] || []).length === 0 ? null : (
+
+                  {activeDepartment === 'HR_Crewing' ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {HR_CREWING_LOGIN_CARDS.map((roleLabel) => {
+                          const isClickableRole = CLICKABLE_HR_LOGIN_CARDS.has(roleLabel);
+                          return (
+                          <div
+                            key={roleLabel}
+                            role={isClickableRole ? 'button' : undefined}
+                            tabIndex={isClickableRole ? 0 : -1}
+                            onClick={isClickableRole ? () => setSelectedHrLoginRole(roleLabel) : undefined}
+                            onKeyDown={isClickableRole ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedHrLoginRole(roleLabel);
+                              }
+                            } : undefined}
+                            className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                              selectedHrLoginRole === roleLabel
+                                ? 'border-[#4a42b6] bg-[#ece9ff] ring-1 ring-[#534ab7]/35'
+                                : 'border-[#534ab7]/25 bg-[#f5f4ff]'
+                            } ${isClickableRole ? 'cursor-pointer hover:bg-[#efecff]' : 'cursor-default'}`}
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#312a7e]">{roleLabel}</p>
+                              <p className="text-xs text-[#5a54ad] mt-0.5">
+                                {getHrRoleMemberCount(roleLabel)} member{getHrRoleMemberCount(roleLabel) === 1 ? '' : 's'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isClickableRole) {
+                                  openAddStaff('HR_Crewing', roleLabel.replace(/\s+Login$/i, '').trim());
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white text-[#3c3489] text-xs font-semibold border border-[#534ab7]/35 hover:bg-[#ece9ff]"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add
+                            </button>
+                          </div>
+                        );
+                        })}
+                      </div>
+
+                      {selectedHrLoginRole ? (
+                        <div className="mt-4 overflow-auto rounded-xl border border-slate-200">
+                          <div className="px-3 py-2 border-b border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
+                            {selectedHrLoginRole} details ({selectedHrRoleMembers.length})
+                          </div>
+                          {selectedHrRoleMembers.length === 0 ? (
+                            <div className="px-3 py-5 text-sm text-slate-500">
+                              No staff added for this login card yet.
+                            </div>
+                          ) : (
+                            <table className="w-full text-sm">
+                              <thead className="bg-slate-100 text-slate-700">
+                                <tr>
+                                  <th className="text-left px-3 py-2 font-semibold">Name</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Designation</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Email</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Count</th>
+                                  <th className="text-right px-3 py-2 font-semibold">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {selectedHrRoleMembers.map((s) => {
+                                  const names = assignedVesselNames(s);
+                                  return (
+                                    <tr key={s._id} className="border-t border-slate-200">
+                                      <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{names.length > 0 ? names.join(', ') : '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{assignedVesselCount(s)}</td>
+                                      <td className="px-3 py-2 text-right">
+                                        <div className="flex items-center justify-end gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setSelectedStaffForView(s);
+                                              setShowStaffViewModal(true);
+                                            }}
+                                            className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                          >
+                                            View
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => openEditStaff(s)}
+                                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                                          >
+                                            Edit
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => openDeleteStaff(s)}
+                                            className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                                          >
+                                            Delete
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          )}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (grouped[activeDepartment] || []).length === 0 ? null : (
                     <div className="overflow-auto rounded-xl border border-slate-200">
                       <table className="w-full text-sm">
                         <thead className="bg-slate-100 text-slate-700">

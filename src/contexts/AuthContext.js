@@ -213,6 +213,9 @@ export const AuthProvider = ({ children }) => {
       if (extras.portal) {
         payload.portal = extras.portal;
       }
+      if (extras.role) {
+        payload.role = extras.role;
+      }
       const response = await api.post(`/auth/${type}/login`, payload);
 
       const { token, user: userData } = response.data;

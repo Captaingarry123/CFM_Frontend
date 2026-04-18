@@ -442,7 +442,111 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'profile', label: 'My Profile', icon: User, path: '/client/profile' }
   ];
 
-  const menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;
+  const currentRole = normalizeDesignation(user?.staffDesignation || user?.designation);
+  const currentUserName = normalizeDesignation(user?.staffName || user?.fullName || '');
+  const isCrewingAssistantRole = currentRole === 'crewing assistant' || currentRole.includes('crewing assistant') || currentRole.includes('crew assistant') || currentRole === 'assist' || currentRole === 'assistant' || currentRole.includes('crewing assist') || currentUserName === 'assist' || currentUserName === 'crewing assistant' || currentUserName === 'ca';
+  const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
+  const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
+  const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
+  const isDpaRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && (currentRole === 'dpa' || currentRole.includes('designated person ashore') || currentRole.includes('dpa'));
+  const isHrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && (currentRole === 'hr director' || currentRole.includes('hr director'));
+  const isFleetDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && (currentRole === 'fleet director' || currentRole.includes('fleet director'));
+  const isMdOrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && !isFleetDirectorRole && (currentRole === 'md' || currentRole.includes('managing director') || currentRole.includes('director') || currentRole === 'ceo');
+
+  let menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;
+
+  if (isCrewingAssistantRole) {
+    menuItems = [
+      { id: 'ca-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'ca-data-entry', label: 'Data Entry Queue', icon: FileText, path: '#' },
+      { id: 'ca-doc-scanning', label: 'Document Scanning', icon: LayoutDashboard, path: '#' },
+      { id: 'ca-correspondence', label: 'Correspondence', icon: Bell, path: '#' }
+    ];
+  } else if (isCrewingOfficerCustomRole) {
+    menuItems = [
+      { id: 'cod-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'cod-daily-tasks', label: 'Daily Tasks', icon: LayoutDashboard, path: '#' },
+      { id: 'cod-doc-processing', label: 'Doc Processing', icon: FileText, path: '#' },
+      { id: 'cod-travel', label: 'Travel', icon: Plane, path: '#' },
+      { id: 'cod-crew-pool', label: 'Crew Pool', icon: Users, path: '#' },
+      { id: 'cod-submit-approval', label: 'Submit Approval', icon: ShieldCheck, path: '#' }
+    ];
+  } else if (isCrewingManagerRole) {
+    menuItems = [
+      { id: 'cm-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'cm-manning-plan', label: 'Manning Plan', icon: FileText, path: '#' },
+      { id: 'cm-relief', label: 'Relief', icon: Users, path: '#' },
+      { id: 'cm-rotation-matrix', label: 'Rotation Matrix', icon: LayoutDashboard, path: '#' },
+      { id: 'cm-budget', label: 'Budget', icon: DollarSign, path: '#' },
+      { id: 'cm-agents', label: 'Agents', icon: MapPin, path: '#' },
+      { id: 'cm-approvals', label: 'Approvals', icon: ShieldCheck, path: '#' }
+    ];
+  } else if (isCrewSuperintendentRole) {
+    menuItems = [
+      { id: 'cs-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'cs-my-vessels', label: 'My Vessels', icon: Ship, path: '#' },
+      { id: 'cs-performance', label: 'Performance', icon: Monitor, path: '#' },
+      { id: 'cs-sign-on-off', label: 'Sign-On/Off', icon: Users, path: '#' },
+      { id: 'cs-visits', label: 'Visits', icon: MapPin, path: '#' },
+      { id: 'cs-duty-roster', label: 'Duty Roster', icon: Calendar, path: '#' },
+      { id: 'cs-escalate', label: 'Escalate', icon: ShieldCheck, path: '#' }
+    ];
+  } else if (isDpaRole) {
+    menuItems = [
+      { id: 'dpa-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'dpa-safety-dashboard', label: 'Safety Dashboard', icon: ShieldCheck, path: '#' },
+      { id: 'dpa-competency', label: 'Competency', icon: Users, path: '#' },
+      { id: 'dpa-audit-findings', label: 'Audit Findings', icon: FileText, path: '#' },
+      { id: 'dpa-emergency', label: 'Emergency', icon: Bell, path: '#' },
+      { id: 'dpa-da', label: 'D&A', icon: Monitor, path: '#' }
+    ];
+  } else if (isHrDirectorRole) {
+    menuItems = [
+      { id: 'hr-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'hr-workforce', label: 'Workforce', icon: Users, path: '#' },
+      { id: 'hr-compensation', label: 'Compensation', icon: DollarSign, path: '#' },
+      { id: 'hr-contracts', label: 'Contracts', icon: FileText, path: '#' },
+      { id: 'hr-disciplinary', label: 'Disciplinary', icon: ShieldCheck, path: '#' },
+      { id: 'hr-mlc', label: 'MLC', icon: ShieldCheck, path: '#' },
+      { id: 'hr-training-budget', label: 'Training Budget', icon: DollarSign, path: '#' }
+    ];
+  } else if (isFleetDirectorRole) {
+    menuItems = [
+      { id: 'fd-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'fd-vessel-allocation', label: 'Vessel Allocation', icon: Ship, path: '#' },
+      { id: 'fd-crew-deployment', label: 'Crew Deployment', icon: Users, path: '#' },
+      { id: 'fd-performance', label: 'Performance', icon: Monitor, path: '#' },
+      { id: 'fd-escalations', label: 'Escalations', icon: ShieldCheck, path: '#' }
+    ];
+  } else if (isMdOrDirectorRole) {
+    menuItems = [
+      { id: 'md-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
+      { id: 'md-executive-summary', label: 'Executive Summary', icon: LayoutDashboard, path: '#' },
+      { id: 'md-budget-approvals', label: 'Budget Approvals', icon: DollarSign, path: '#' },
+      { id: 'md-fleet-kpis', label: 'Fleet KPIs', icon: Monitor, path: '#' },
+      { id: 'md-board-reports', label: 'Board Reports', icon: FileText, path: '#' }
+    ];
+  }
+
+  const getApprovalWorkflow = (isViewOnly) => ({
+    id: 'approval-workflow-group',
+    label: isViewOnly ? 'Approval Workflow (View)' : 'Approval Workflow',
+    icon: ShieldCheck,
+    path: '#',
+    submenu: [
+      { id: 'aw-overview', label: 'Workflow Overview', path: '#' },
+      { id: 'aw-active', label: 'Active Approvals', path: '#' },
+      { id: 'aw-rules', label: 'Rules', path: '#' },
+      { id: 'aw-matrix', label: 'Matrix', path: '#' },
+      { id: 'aw-escalation', label: 'Escalation', path: '#' }
+    ]
+  });
+
+  if (isMdOrDirectorRole || isCrewingManagerRole) {
+    menuItems.push(getApprovalWorkflow(false));
+  } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole || isCrewSuperintendentRole || isCrewingOfficerCustomRole) {
+    menuItems.push(getApprovalWorkflow(true));
+  }
 
   const isActive = (path, itemId) => {
     // Exact match for most paths
@@ -502,6 +606,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const handleNavigation = (path, e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (!path || path === '#') return;
 
     const shouldKeepSidebarOpen = path === '/client/crew/profile';
 
