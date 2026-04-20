@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import { useNotifications } from '../contexts/NotificationContext';
 import { getPortalLabel } from '../constants/clientLoginPortals';
+import toast from 'react-hot-toast';
 import {
   Home,
   Users,
@@ -31,6 +32,8 @@ import {
   LayoutDashboard,
   Package
 } from 'lucide-react';
+
+const MAIL_INBOX_PLACEHOLDER_PATH = '__coming_soon_mail__';
 
 const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const navigate = useNavigate();
@@ -107,6 +110,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
     const can = (key, fallback = false) =>
       perms?.[key] !== undefined ? Boolean(perms[key]) : fallback;
+    const emailInboxMenuItem = { id: 'email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH };
+    const withEmailInbox = (items) => ([...items, emailInboxMenuItem]);
     const withCommonTail = (items) => ([
       ...items,
       { id: 'notifications', label: 'Notifications', icon: Bell, path: '/client/notifications', badge: unreadCount },
@@ -237,7 +242,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
     // Crew Manager / HR Staff
     if (isCrewManagerOrHrStaff) {
-      return withCommonTail([
+      return withCommonTail(withEmailInbox([
         {
           id: 'crew-management-dropdown',
           label: 'Crew Management',
@@ -289,12 +294,12 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           icon: Download,
           path: '/client/payroll/reports'
         }] : [])
-      ]);
+      ]));
     }
 
     // Crewing Officer
     if (isCrewingOfficer || isHrOfficer) {
-      return withCommonTail([
+      return withCommonTail(withEmailInbox([
         ...(can('assignmentView', true) ? [{
           id: 'crew-planning',
           label: 'Crew Planning',
@@ -319,7 +324,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           icon: ShieldCheck,
           path: '/client/crew/register'
         }
-      ]);
+      ]));
     }
 
     // Payroll Officer
@@ -460,7 +465,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'ca-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
       { id: 'ca-data-entry', label: 'Data Entry Queue', icon: FileText, path: '#' },
       { id: 'ca-doc-scanning', label: 'Document Scanning', icon: LayoutDashboard, path: '#' },
-      { id: 'ca-correspondence', label: 'Correspondence', icon: Bell, path: '#' }
+      { id: 'ca-correspondence', label: 'Correspondence', icon: Bell, path: '#' },
+      { id: 'ca-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isCrewingOfficerCustomRole) {
     menuItems = [
@@ -469,7 +475,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'cod-doc-processing', label: 'Doc Processing', icon: FileText, path: '#' },
       { id: 'cod-travel', label: 'Travel', icon: Plane, path: '#' },
       { id: 'cod-crew-pool', label: 'Crew Pool', icon: Users, path: '#' },
-      { id: 'cod-submit-approval', label: 'Submit Approval', icon: ShieldCheck, path: '#' }
+      { id: 'cod-submit-approval', label: 'Submit Approval', icon: ShieldCheck, path: '#' },
+      { id: 'cod-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isCrewingManagerRole) {
     menuItems = [
@@ -479,7 +486,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'cm-rotation-matrix', label: 'Rotation Matrix', icon: LayoutDashboard, path: '#' },
       { id: 'cm-budget', label: 'Budget', icon: DollarSign, path: '#' },
       { id: 'cm-agents', label: 'Agents', icon: MapPin, path: '#' },
-      { id: 'cm-approvals', label: 'Approvals', icon: ShieldCheck, path: '#' }
+      { id: 'cm-approvals', label: 'Approvals', icon: ShieldCheck, path: '#' },
+      { id: 'cm-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isCrewSuperintendentRole) {
     menuItems = [
@@ -489,7 +497,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'cs-sign-on-off', label: 'Sign-On/Off', icon: Users, path: '#' },
       { id: 'cs-visits', label: 'Visits', icon: MapPin, path: '#' },
       { id: 'cs-duty-roster', label: 'Duty Roster', icon: Calendar, path: '#' },
-      { id: 'cs-escalate', label: 'Escalate', icon: ShieldCheck, path: '#' }
+      { id: 'cs-escalate', label: 'Escalate', icon: ShieldCheck, path: '#' },
+      { id: 'cs-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isDpaRole) {
     menuItems = [
@@ -498,7 +507,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'dpa-competency', label: 'Competency', icon: Users, path: '#' },
       { id: 'dpa-audit-findings', label: 'Audit Findings', icon: FileText, path: '#' },
       { id: 'dpa-emergency', label: 'Emergency', icon: Bell, path: '#' },
-      { id: 'dpa-da', label: 'D&A', icon: Monitor, path: '#' }
+      { id: 'dpa-da', label: 'D&A', icon: Monitor, path: '#' },
+      { id: 'dpa-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isHrDirectorRole) {
     menuItems = [
@@ -508,7 +518,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'hr-contracts', label: 'Contracts', icon: FileText, path: '#' },
       { id: 'hr-disciplinary', label: 'Disciplinary', icon: ShieldCheck, path: '#' },
       { id: 'hr-mlc', label: 'MLC', icon: ShieldCheck, path: '#' },
-      { id: 'hr-training-budget', label: 'Training Budget', icon: DollarSign, path: '#' }
+      { id: 'hr-training-budget', label: 'Training Budget', icon: DollarSign, path: '#' },
+      { id: 'hr-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isFleetDirectorRole) {
     menuItems = [
@@ -516,7 +527,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'fd-vessel-allocation', label: 'Vessel Allocation', icon: Ship, path: '#' },
       { id: 'fd-crew-deployment', label: 'Crew Deployment', icon: Users, path: '#' },
       { id: 'fd-performance', label: 'Performance', icon: Monitor, path: '#' },
-      { id: 'fd-escalations', label: 'Escalations', icon: ShieldCheck, path: '#' }
+      { id: 'fd-escalations', label: 'Escalations', icon: ShieldCheck, path: '#' },
+      { id: 'fd-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isMdOrDirectorRole) {
     menuItems = [
@@ -524,7 +536,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'md-executive-summary', label: 'Executive Summary', icon: LayoutDashboard, path: '#' },
       { id: 'md-budget-approvals', label: 'Budget Approvals', icon: DollarSign, path: '#' },
       { id: 'md-fleet-kpis', label: 'Fleet KPIs', icon: Monitor, path: '#' },
-      { id: 'md-board-reports', label: 'Board Reports', icon: FileText, path: '#' }
+      { id: 'md-board-reports', label: 'Board Reports', icon: FileText, path: '#' },
+      { id: 'md-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   }
 
@@ -606,6 +619,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const handleNavigation = (path, e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (path === MAIL_INBOX_PLACEHOLDER_PATH) {
+      toast('Mail system coming soon');
+      return;
+    }
 
     if (!path || path === '#') return;
 

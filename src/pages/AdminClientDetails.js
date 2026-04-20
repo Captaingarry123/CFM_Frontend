@@ -46,12 +46,6 @@ const HR_CREWING_LOGIN_CARDS = [
   'Crewing Asst Login'
 ];
 
-const CLICKABLE_HR_LOGIN_CARDS = new Set([
-  'MD / Director Login',
-  'Fleet Director Login',
-  'HR Director Login'
-]);
-
 const normalizeText = (value) =>
   String(value || '')
     .toLowerCase()
@@ -899,7 +893,7 @@ export default function AdminClientDetails() {
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         {HR_CREWING_LOGIN_CARDS.map((roleLabel) => {
-                          const isClickableRole = CLICKABLE_HR_LOGIN_CARDS.has(roleLabel);
+                          const isClickableRole = true;
                           return (
                           <div
                             key={roleLabel}
