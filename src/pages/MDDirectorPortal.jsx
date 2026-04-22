@@ -8,7 +8,12 @@ import {
   PieChart as RechartsPieChart,
   Pie,
   Cell,
-  Tooltip as RechartsTooltip
+  Tooltip as RechartsTooltip,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid
 } from "recharts";
 import {
   Gauge,
@@ -53,7 +58,9 @@ import {
   Building2,
   BadgeCheck,
   Calendar,
-  AtSign
+  AtSign,
+  Sun,
+  Moon
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 
@@ -188,6 +195,41 @@ const MDDirectorPortal = () => {
   const [profileUploading, setProfileUploading] = useState(false);
   const [openTopbarMenu, setOpenTopbarMenu] = useState(null);
   const [selectedTopbarPeriod, setSelectedTopbarPeriod] = useState('Q2 2026');
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("mdDirectorPortal.theme") || 'light';
+    } catch (error) {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("mdDirectorPortal.theme", theme);
+    } catch (error) {
+      // Ignore storage failures
+    }
+  }, [theme]);
+  const [opexPeriod, setOpexPeriod] = useState('12m');
+  const [fleetVesselsList, setFleetVesselsList] = useState([]);
+  const [vesselPage, setVesselPage] = useState(1);
+  const vesselsPerPage = 3;
+
+  useEffect(() => {
+    const fetchTotalVessels = async () => {
+      try {
+        const res = await api.get('/admin/vessels');
+        if (res.data?.vessels) {
+          setFleetVesselsList(res.data.vessels);
+        } else if (Array.isArray(res.data)) {
+          setFleetVesselsList(res.data);
+        }
+      } catch (error) {
+        console.error('Error fetching total vessels:', error);
+      }
+    };
+    fetchTotalVessels();
+  }, []);
 
   const [policyData, setPolicyData] = useState({});
   const [budgetData, setBudgetData] = useState({});
@@ -199,7 +241,19 @@ const MDDirectorPortal = () => {
   const topbarDropdownRef = useRef(null);
   const profileFileInputRef = useRef(null);
 
-  const monthlyOpexData = [
+  const allOpexData = [
+    { month: "May '24", value: 3.82, color: "var(--accent)" },
+    { month: "Jun '24", value: 3.85, color: "var(--accent)" },
+    { month: "Jul '24", value: 3.91, color: "var(--accent)" },
+    { month: "Aug '24", value: 3.88, color: "var(--accent)" },
+    { month: "Sep '24", value: 4.05, color: "var(--accent)" },
+    { month: "Oct '24", value: 4.12, color: "var(--accent)" },
+    { month: "Nov '24", value: 4.15, color: "var(--accent)" },
+    { month: "Dec '24", value: 4.20, color: "var(--accent)" },
+    { month: "Jan '25", value: 4.18, color: "var(--accent)" },
+    { month: "Feb '25", value: 4.25, color: "var(--accent)" },
+    { month: "Mar '25", value: 4.30, color: "var(--accent)" },
+    { month: "Apr '25", value: 4.35, color: "var(--accent)" },
     { month: "May", value: 4.38, color: "var(--accent)" },
     { month: "Jun", value: 4.42, color: "var(--accent)" },
     { month: "Jul", value: 4.35, color: "var(--accent)" },
@@ -213,6 +267,8 @@ const MDDirectorPortal = () => {
     { month: "Mar", value: 4.19, color: "var(--success)" },
     { month: "Apr", value: 4.21, color: "var(--gold)" }
   ];
+
+  const monthlyOpexData = opexPeriod === '6m' ? allOpexData.slice(-6) : opexPeriod === '12m' ? allOpexData.slice(-12) : allOpexData;
   const monthlyOpexMin = Math.min(...monthlyOpexData.map((item) => item.value));
   const monthlyOpexRange = Math.max(...monthlyOpexData.map((item) => item.value)) - monthlyOpexMin || 1;
 
@@ -248,92 +304,7 @@ const MDDirectorPortal = () => {
   const ratingsShare = totalCrew ? Math.round((ratingsCount / totalCrew) * 100) : 0;
   const supportShare = totalCrew ? Math.round((supportCount / totalCrew) * 100) : 0;
   const costPerCrewK = totalCrew ? (latestOpex.value * 1000) / totalCrew : 0;
-  const fleetMapData = [
-    {
-      name: "MV Atlantic Pioneer",
-      latitude: 40.7128,
-      longitude: -38.0060,
-      status: "Operating",
-      color: "var(--success)",
-      location: "North Atlantic",
-      route: "Rotterdam -> New York",
-      speed: "14.2 kn",
-      eta: "23 Apr 06:00 UTC",
-      crew: 24
-    },
-    {
-      name: "MV Pacific Dawn",
-      latitude: 1.2644,
-      longitude: 103.8223,
-      status: "In Port",
-      color: "var(--accent)",
-      location: "Singapore Roads",
-      route: "Singapore -> Busan",
-      speed: "0.0 kn",
-      eta: "Berthing window 22 Apr",
-      crew: 26
-    },
-    {
-      name: "MT Coral Sea",
-      latitude: 17.3850,
-      longitude: 66.9110,
-      status: "Issue Alert",
-      color: "var(--danger)",
-      location: "Arabian Sea",
-      route: "Fujairah -> Mumbai",
-      speed: "11.8 kn",
-      eta: "22 Apr 19:30 UTC",
-      crew: 23
-    },
-    {
-      name: "MV Nordic Star",
-      latitude: -25.2744,
-      longitude: -14.7750,
-      status: "Operating",
-      color: "var(--success)",
-      location: "South Atlantic",
-      route: "Santos -> Cape Town",
-      speed: "13.5 kn",
-      eta: "25 Apr 03:15 UTC",
-      crew: 22
-    },
-    {
-      name: "MT LNG Spirit",
-      latitude: 35.4437,
-      longitude: 139.6380,
-      status: "Dry Dock",
-      color: "var(--gold)",
-      location: "Yokohama",
-      route: "Docked for LNG system overhaul",
-      speed: "0.0 kn",
-      eta: "Rejoin fleet 29 Apr",
-      crew: 29
-    },
-    {
-      name: "MV Eastern Wind",
-      latitude: -18.2871,
-      longitude: 151.7817,
-      status: "Operating",
-      color: "var(--accent2)",
-      location: "Coral Sea",
-      route: "Brisbane -> Auckland",
-      speed: "16.1 kn",
-      eta: "22 Apr 22:40 UTC",
-      crew: 25
-    },
-    {
-      name: "MT Gulf Trader",
-      latitude: 34.0522,
-      longitude: 19.1731,
-      status: "In Port",
-      color: "var(--accent)",
-      location: "Mediterranean",
-      route: "Piraeus -> Alexandria",
-      speed: "0.0 kn",
-      eta: "Cargo ops underway",
-      crew: 21
-    }
-  ];
+  const fleetMapData = [];
   const liveMapUpdatedAt = new Date().toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -347,9 +318,10 @@ const MDDirectorPortal = () => {
     acc[item.name] = item;
     return acc;
   }, {});
-  const liveFleetMapData = (vesselLocations.length > 0 ? vesselLocations : fleetMapData)
+  const rawFleetData = vesselLocations;
+  const processedFleetMapData = React.useMemo(() => rawFleetData
     .map((item) => {
-      const fallback = fallbackFleetMapLookup[item.vesselName] || fallbackFleetMapLookup[item.name] || {};
+      const fallback = {};
       const latitude = clampLatitude(item.latitude ?? fallback.latitude);
       const longitude = normalizeLongitude(item.longitude ?? fallback.longitude);
       return {
@@ -368,11 +340,15 @@ const MDDirectorPortal = () => {
         crew: fallback.crew || "--"
       };
     })
-    .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude));
-  const mapOperatingCount = liveFleetMapData.filter((item) => item.status === "Operating").length;
-  const mapInPortCount = liveFleetMapData.filter((item) => item.status === "In Port").length;
-  const mapIssueCount = liveFleetMapData.filter((item) => item.status === "Issue Alert").length;
-  const mapDryDockCount = liveFleetMapData.filter((item) => item.status === "Dry Dock").length;
+    .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)), [rawFleetData, fallbackFleetMapLookup]);
+
+  const totalVesselPages = Math.ceil(processedFleetMapData.length / vesselsPerPage);
+  const paginatedVessels = React.useMemo(() => processedFleetMapData.slice((vesselPage - 1) * vesselsPerPage, vesselPage * vesselsPerPage), [processedFleetMapData, vesselPage]);
+  
+  const mapOperatingCount = processedFleetMapData.filter((item) => item.status === "Operating").length;
+  const mapInPortCount = processedFleetMapData.filter((item) => item.status === "In Port").length;
+  const mapIssueCount = processedFleetMapData.filter((item) => item.status === "Issue Alert").length;
+  const mapDryDockCount = processedFleetMapData.filter((item) => item.status === "Dry Dock").length;
 
   const nav = (screen) => setActiveScreen(screen);
   
@@ -382,6 +358,15 @@ const MDDirectorPortal = () => {
 
   const openModal = (id) => setActiveModal(id);
   const closeModal = () => setActiveModal(null);
+
+  const focusOnVessel = (vessel) => {
+    if (!worldMapRef.current) return;
+    worldMapRef.current.setView([vessel.latitude, vessel.longitude], 6, { animate: true });
+    
+    // Find and open popup
+    const marker = worldMarkersRef.current.find(m => m.options.title === vessel.vesselName || m.options.title === vessel.name);
+    if (marker) marker.openPopup();
+  };
 
   const openPolicyModal = (id, subject, amount, escalator, desc) => {
     setPolicyData({ id, subject, amount, escalator, desc });
@@ -559,81 +544,79 @@ const MDDirectorPortal = () => {
     return () => clearInterval(interval);
   }, [activeScreen]);
 
+  // 1. Initial Map Setup
   useEffect(() => {
-    if (activeScreen !== 'worldmap' || !mapLoaded || !window.L) return;
-    const timer = setTimeout(() => {
-      const mapContainer = document.getElementById('md-director-world-map');
-      if (!mapContainer) return;
+    if (activeScreen !== 'worldmap' || !mapLoaded || !window.L || worldMapRef.current) return;
+    
+    const mapContainer = document.getElementById('md-director-world-map');
+    if (!mapContainer) return;
 
-      worldMarkersRef.current.forEach((marker) => {
-        if (marker) marker.remove();
+    const map = window.L.map(mapContainer, {
+      center: [15, 10],
+      zoom: 2,
+      zoomControl: true,
+      worldCopyJump: true,
+      minZoom: 2,
+      maxZoom: 18,
+      inertia: true
+    });
+    worldMapRef.current = map;
+    map.invalidateSize();
+  }, [activeScreen, mapLoaded]);
+
+  // 2. Tile Layer Update (Style)
+  useEffect(() => {
+    if (!worldMapRef.current || !window.L) return;
+    const map = worldMapRef.current;
+
+    if (worldTileLayerRef.current) worldTileLayerRef.current.remove();
+    if (worldOverlayLayerRef.current) {
+      worldOverlayLayerRef.current.remove();
+      worldOverlayLayerRef.current = null;
+    }
+
+    worldTileLayerRef.current = mapStyle === 'satellite'
+      ? window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri', maxZoom: 18, noWrap: false
+        })
+      : window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors', maxZoom: 18, noWrap: false
+        });
+    
+    worldTileLayerRef.current.addTo(map);
+
+    if (mapStyle === 'satellite') {
+      worldOverlayLayerRef.current = window.L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Labels © Esri', maxZoom: 18, noWrap: false, pane: 'overlayPane'
       });
+      worldOverlayLayerRef.current.addTo(map);
+    }
+  }, [mapStyle, mapLoaded]);
+
+  // 3. Markers Update
+  useEffect(() => {
+    if (!worldMapRef.current || !window.L) return;
+    const map = worldMapRef.current;
+
+    const timer = setTimeout(() => {
+      // Clear existing markers
+      worldMarkersRef.current.forEach(m => m && m.remove());
       worldMarkersRef.current = [];
 
-      if (!worldMapRef.current) {
-        const map = window.L.map(mapContainer, {
-          center: [15, 0],
-          zoom: 2,
-          zoomControl: true,
-          worldCopyJump: false,
-          maxBounds: [[-85, -180], [85, 180]],
-          maxBoundsViscosity: 1.0,
-          minZoom: 1
-        });
-        worldMapRef.current = map;
-      }
-
-      const map = worldMapRef.current;
-      if (worldTileLayerRef.current) {
-        worldTileLayerRef.current.remove();
-      }
-      if (worldOverlayLayerRef.current) {
-        worldOverlayLayerRef.current.remove();
-        worldOverlayLayerRef.current = null;
-      }
-      worldTileLayerRef.current = mapStyle === 'satellite'
-        ? window.L.tileLayer(
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            {
-              attribution: 'Tiles © Esri',
-              maxZoom: 19,
-              noWrap: true
-            }
-          )
-        : window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 19,
-            noWrap: true
-          });
-      worldTileLayerRef.current.addTo(map);
-      if (mapStyle === 'satellite') {
-        worldOverlayLayerRef.current = window.L.tileLayer(
-          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-          {
-            attribution: 'Labels © Esri',
-            maxZoom: 19,
-            noWrap: true,
-            pane: 'overlayPane'
-          }
-        );
-        worldOverlayLayerRef.current.addTo(map);
-      }
-      map.invalidateSize(true);
-
-      liveFleetMapData.forEach((loc) => {
+      processedFleetMapData.forEach((loc) => {
+        const isOperating = loc.status === "Operating";
         const icon = window.L.divIcon({
           className: 'md-world-vessel-marker',
           html: `
-            <div class="md-world-vessel-pin" style="color:${loc.color}; border-color:${loc.color}; box-shadow:0 0 0 5px ${loc.color}22;">
+            <div class="md-world-vessel-pin ${isOperating ? 'pulse' : ''}" style="color:${loc.color}; border-color:${loc.color}; box-shadow:0 0 0 5px ${loc.color}22;">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 17.5 12 20l9-2.5M5 15.5 12 18l7-2.5M7 4.5h10v7.2l-5 2.2-5-2.2zM12 4.5v9.4" />
               </svg>
             </div>
           `,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-          popupAnchor: [0, -14]
+          iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
         });
+
         const marker = window.L.marker([loc.latitude, loc.longitude], { icon, title: loc.vesselName }).addTo(map);
         const popup = `
           <div style="padding:8px;min-width:210px;">
@@ -649,16 +632,12 @@ const MDDirectorPortal = () => {
         marker.bindPopup(popup);
         worldMarkersRef.current.push(marker);
       });
-
-      if (!worldMapHasFitRef.current) {
-        map.setView([15, 0], 2);
-        worldMapHasFitRef.current = true;
-      }
-      setTimeout(() => map.invalidateSize(true), 180);
+      
+      map.invalidateSize();
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [activeScreen, mapLoaded, liveFleetMapData, liveMapUpdatedAt, mapStyle]);
+  }, [processedFleetMapData, liveMapUpdatedAt]);
 
   useEffect(() => {
     if (activeScreen !== 'worldmap' || !worldMapRef.current) return;
@@ -832,12 +811,6 @@ const MDDirectorPortal = () => {
   const isScreenActive = (name) => activeScreen === name;
   const isTabActive = (group, idx, defaultIdx = 0) => (activeTabs[group] !== undefined ? activeTabs[group] : defaultIdx) === idx;
   const staticSidebarScreens = new Set([
-    'fleet-overview',
-    'crew-overview',
-    'worldmap',
-    'compliance',
-    'safety',
-    'psc',
     'kpi-targets',
     'ai-insights',
     'strategy',
@@ -850,17 +823,24 @@ const MDDirectorPortal = () => {
   });
 
   return (
-    <div className="md-portal-wrapper">
+    <div className={`md-portal-wrapper ${theme === 'dark' ? 'dark-theme' : ''}`}>
       
 
 {/*  ═══════ SIDEBAR — MD Director View ═══════  */}
 <nav id="sb" className={sidebarCollapsed ? "collapsed" : ""}>
   <div className="sb-logo">
-    <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="sb-logo-image" />
+    <div className="li">
+      <img 
+        src={theme === 'dark' ? '/DarkML.jpeg' : '/Crewdex.png'} 
+        alt="CrewDex Logo" 
+        className="sb-logo-image"
+        style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
+      />
+    </div>
     {!sidebarCollapsed && (
     <div className="sb-logo-text">
       <div className="sb-app-name">Crew<span>Dex</span></div>
-      <div className="sb-user-name">{displayRole}</div>
+      <div className="sb-user-name">MD Director Portal</div>
     </div>
     )}
     <button
@@ -924,8 +904,39 @@ const MDDirectorPortal = () => {
       <Search size={13} strokeWidth={2.2} />
       <input placeholder="Search fleet, crew, approvals..." />
     </div>
+    <div className="topbar-menu-wrap">
+      <button className={`tbtn ${openTopbarMenu === 'fleet-vessels' ? 'active' : ''}`} style={{background: 'var(--bg-hover)', color: 'var(--accent)', border: '1px solid var(--border)'}} onClick={() => setOpenTopbarMenu((prev) => (prev === 'fleet-vessels' ? null : 'fleet-vessels'))}>
+        <Ship size={13} strokeWidth={2.2} /> Fleet Vessels <span style={{background: "var(--accent)", color: "#fff", fontSize: "10px", padding: "2px 6px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700"}}>{fleetVesselsList.length}</span>
+      </button>
+      {openTopbarMenu === 'fleet-vessels' && (
+        <div className="topbar-dropdown-menu" style={{right: 'auto', left: 0, minWidth: '240px', maxHeight: '360px', overflowY: 'auto', padding: '0'}}>
+          <div style={{padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--card2)', fontWeight: '600', fontSize: '12px', color: 'var(--text)', borderTopLeftRadius: '12px', borderTopRightRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+            Managed Vessels
+            <button className="tbtn" style={{padding: '4px 8px', fontSize: '10px'}} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>View Map</button>
+          </div>
+          <div style={{padding: '8px'}}>
+          {fleetVesselsList.length > 0 ? fleetVesselsList.map((v, i) => (
+             <button type="button" key={i} className="topbar-dropdown-item" style={{display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px'}} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
+               <Ship size={13} strokeWidth={2.2} style={{color: 'var(--accent)'}} />
+               {v.name || v.vesselName || `Vessel #${i+1}`}
+             </button>
+          )) : (
+             <div style={{padding: '16px', fontSize: '13px', color: 'var(--text2)', textAlign: 'center'}}>No vessels found</div>
+          )}
+          </div>
+        </div>
+      )}
+    </div>
     <button className="tbtn gold" onClick={() => openModal('escalations')}><AlertTriangle size={13} strokeWidth={2.2} /> Escalations <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700"}}>4</span></button>
     <button className="tbtn" onClick={() => openModal('notifications')}><Bell size={13} strokeWidth={2.2} /> <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "2px", fontWeight: "700"}}>9</span></button>
+    
+    <button 
+      className="tbtn" 
+      onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+      title={theme === 'light' ? "Switch to Dark Mode" : "Switch to Light Mode"}
+    >
+      {theme === 'light' ? <Moon size={14} strokeWidth={2.2} /> : <Sun size={14} strokeWidth={2.2} />}
+    </button>
     <div className="topbar-dropdown-zone" ref={topbarDropdownRef}>
       <div className="topbar-menu-wrap">
         <button
@@ -1027,23 +1038,35 @@ const MDDirectorPortal = () => {
   <div className="dashboard-chart-row">
     {/*  Fleet Performance Chart  */}
     <div className="card opex-chart-card">
-      <div className="ch"><h3><BarChart3 size={14} strokeWidth={2.2} style={{color: "var(--gold)", marginRight: "5px"}} /> Monthly Crew OPEX ($K)</h3><select className="fsel"><option>Last 12 Months</option><option>Last 6 Months</option></select></div>
-      <div className="chart-bars">
-        {monthlyOpexData.map((item) => (
-          <div className="bar-col" key={item.month}>
-            <div className="bar-val">${item.value.toFixed(2)}</div>
-            <div className="bar-track">
-              <div
-                className="bar"
-                style={{
-                  height: `${58 + (((item.value - monthlyOpexMin) / monthlyOpexRange) * 42)}%`,
-                  background: item.color
-                }}
-              ></div>
-            </div>
-            <div className="bar-lbl">{item.month}</div>
-          </div>
-        ))}
+      <div className="ch">
+        <h3><BarChart3 size={14} strokeWidth={2.2} style={{color: "var(--accent)", marginRight: "5px"}} /> Monthly Crew OPEX ($M)</h3>
+        <select className="fsel" value={opexPeriod} onChange={(e) => setOpexPeriod(e.target.value)}>
+          <option value="12m">Last 12 Months</option>
+          <option value="6m">Last 6 Months</option>
+          <option value="all">All Year</option>
+        </select>
+      </div>
+      <div className="chart-container" style={{ flex: 1, width: "100%", marginTop: "16px", minHeight: "260px" }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={monthlyOpexData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} dy={10} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} tickFormatter={(value) => `$${value}`} domain={['dataMin - 0.1', 'dataMax + 0.1']} />
+            <RechartsTooltip
+              formatter={(value) => [`$${value}M`, "OPEX"]}
+              contentStyle={{
+                background: theme === 'dark' ? "var(--card2)" : "#ffffff",
+                border: theme === 'dark' ? "1px solid var(--border)" : "1px solid #e2e8f0",
+                borderRadius: "10px",
+                color: theme === 'dark' ? "var(--text)" : "#0f172a",
+                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)"
+              }}
+              itemStyle={{ color: theme === 'dark' ? "var(--text)" : "#0f172a", fontWeight: "600" }}
+              labelStyle={{ color: theme === 'dark' ? "var(--text2)" : "#475569", marginBottom: "4px" }}
+            />
+            <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={3} dot={{ r: 4, fill: "var(--accent)", strokeWidth: 2, stroke: theme === 'dark' ? "var(--card)" : "#fff" }} activeDot={{ r: 6, strokeWidth: 0, fill: "var(--accent)" }} />
+          </LineChart>
+        </ResponsiveContainer>
       </div>
     </div>
 
@@ -1060,11 +1083,11 @@ const MDDirectorPortal = () => {
                 nameKey="label"
                 cx="50%"
                 cy="50%"
-                innerRadius={34}
-                outerRadius={52}
-                paddingAngle={1}
-                stroke="rgba(13,27,42,0.85)"
-                strokeWidth={2}
+                innerRadius={55}
+                outerRadius={80}
+                paddingAngle={2}
+                stroke={theme === 'dark' ? "var(--card)" : "#ffffff"}
+                strokeWidth={3}
               >
                 {crewDepartmentData.map((item) => (
                   <Cell key={item.label} fill={item.color} />
@@ -1075,13 +1098,14 @@ const MDDirectorPortal = () => {
                 offset={18}
                 position={{ x: 12, y: 12 }}
                 contentStyle={{
-                  background: "#13253d",
-                  border: "1px solid #1e3a58",
+                  background: theme === 'dark' ? "var(--card2)" : "#ffffff",
+                  border: theme === 'dark' ? "1px solid var(--border)" : "1px solid #e2e8f0",
                   borderRadius: "10px",
-                  color: "#e2eaf4"
+                  color: theme === 'dark' ? "var(--text)" : "#0f172a",
+                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)"
                 }}
-                itemStyle={{ color: "#e2eaf4" }}
-                labelStyle={{ color: "#98afc7" }}
+                itemStyle={{ color: theme === 'dark' ? "var(--text)" : "#0f172a", fontWeight: "600" }}
+                labelStyle={{ color: theme === 'dark' ? "var(--text2)" : "#475569" }}
               />
             </RechartsPieChart>
           </ResponsiveContainer>
@@ -1144,7 +1168,7 @@ const MDDirectorPortal = () => {
      ═══════════════════════════════════════════════════  */}
 <div className={`screen ${isScreenActive('financials') ? 'active' : ''}`} id="sc-financials">
   <div className="sh"><div><h2>Financial Overview</h2><div className="sub">Budget vs Actual · OPEX breakdown · Cost per vessel · Forecast</div></div>
-    <div className="sh-actions"><select className="fsel"><option>YTD 2026</option><option>Q1 2026</option><option>2025 Full Year</option></select><button className="tbtn gold"><i className="fa-solid fa-file-export"></i> Export Report</button></div>
+    <div className="sh-actions"><select className="fsel"><option>YTD 2026</option><option>Q1 2026</option><option>2025 Full Year</option></select><button className="tbtn gold"><Download size={14} strokeWidth={2.2} /> Export Report</button></div>
   </div>
 
   <div className="tabs">
@@ -1644,9 +1668,9 @@ const MDDirectorPortal = () => {
 
 {/*  SCREEN 8: WORLD MAP  */}
 <div className={`screen ${isScreenActive('worldmap') ? 'active' : ''}`} id="sc-worldmap">
-  <div className="sh"><div><h2>World Map — Fleet Positions</h2><div className="sub">Real-time vessel positions — 47 vessels across global trade routes</div></div></div>
+  <div className="sh"><div><h2>World Map — Fleet Positions</h2><div className="sub">Real-time vessel positions — {processedFleetMapData.length} vessels across global trade routes</div></div></div>
   <div className="row">
-    <div className="sc c4"><div className="si" style={{background: "rgba(15,196,181,.14)", color: "var(--accent2)"}}><Globe size={18} strokeWidth={2.2} /></div><div className="sl">TRACKED LIVE</div><div className="sv">47</div><div className="ss">AIS-linked fleet monitoring</div></div>
+    <div className="sc c4"><div className="si" style={{background: "rgba(15,196,181,.14)", color: "var(--accent2)"}}><Globe size={18} strokeWidth={2.2} /></div><div className="sl">TRACKED LIVE</div><div className="sv">{processedFleetMapData.length}</div><div className="ss">AIS-linked fleet monitoring</div></div>
     <div className="sc c4"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><Ship size={18} strokeWidth={2.2} /></div><div className="sl">AT SEA</div><div className="sv">{mapOperatingCount}</div><div className="ss">Underway on active trade lanes</div></div>
     <div className="sc c4"><div className="si" style={{background: "rgba(26,143,227,.14)", color: "var(--accent)"}}><Anchor size={18} strokeWidth={2.2} /></div><div className="sl">IN PORT</div><div className="sv">{mapInPortCount}</div><div className="ss">Loading, bunkering or crew change</div></div>
     <div className="sc c4"><div className="si" style={{background: "rgba(232,69,69,.14)", color: "var(--danger)"}}><AlertTriangle size={18} strokeWidth={2.2} /></div><div className="sl">ALERTS</div><div className="sv">{mapIssueCount + mapDryDockCount}</div><div className="ss">Issues and maintenance watchlist</div></div>
@@ -1697,12 +1721,37 @@ const MDDirectorPortal = () => {
 
     <div className="world-map-sidebar">
       <div className="world-map-sidebar-head">
-        <h3>Live Vessel Locations</h3>
-        <span>{liveFleetMapData.length} tracked vessels</span>
+        <div>
+          <h3>Live Vessel Locations</h3>
+          <span>{processedFleetMapData.length} tracked vessels</span>
+        </div>
+        {totalVesselPages > 1 && (
+          <div className="vessel-pagination">
+            <button 
+              className="p-btn" 
+              onClick={() => setVesselPage(p => Math.max(1, p - 1))}
+              disabled={vesselPage === 1}
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <span className="p-info">{vesselPage} / {totalVesselPages}</span>
+            <button 
+              className="p-btn" 
+              onClick={() => setVesselPage(p => Math.min(totalVesselPages, p + 1))}
+              disabled={vesselPage === totalVesselPages}
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
       </div>
       <div className="world-vessel-list">
-        {liveFleetMapData.map((vessel) => (
-          <div className="world-vessel-item" key={`${vessel.name}-card`}>
+        {paginatedVessels.map((vessel) => (
+          <div 
+            className="world-vessel-item" 
+            key={`${vessel.name}-card`}
+            onClick={() => focusOnVessel(vessel)}
+          >
             <div className="world-vessel-top">
               <div>
                 <strong>{vessel.name}</strong>
@@ -1925,6 +1974,7 @@ const MDDirectorPortal = () => {
 <div className={`screen ${isScreenActive('profile') ? 'active' : ''}`} id="sc-profile">
   <div className="sh"><div><h2>My Profile</h2><div className="sub">View your account details created by admin and manage your profile picture</div></div></div>
   <div className="card profile-card">
+    <div className="profile-banner"></div>
     <div className="profile-hero">
       <input
         ref={profileFileInputRef}
@@ -1952,7 +2002,7 @@ const MDDirectorPortal = () => {
         <div className="profile-summary-head">
           <div>
             <h3>{displayName}</h3>
-            <p>{displayRole}</p>
+            <div className="profile-role-tag">{displayRole}</div>
           </div>
           <span className={`profile-status-chip ${profileStatus === 'Active' ? 'active' : ''}`}>
             <BadgeCheck size={13} strokeWidth={2.2} />
@@ -1974,6 +2024,25 @@ const MDDirectorPortal = () => {
         <p className="profile-help-text">
           Admin-created profile details are shown below. You can update only your profile picture from this screen.
         </p>
+      </div>
+    </div>
+
+    <div className="profile-stats-row">
+      <div className="profile-stat-tile">
+        <div className="st-val">{fleetVesselsList.length}</div>
+        <div className="st-lbl"><Ship size={12} /> Vessels Managed</div>
+      </div>
+      <div className="profile-stat-tile">
+        <div className="st-val">12</div>
+        <div className="st-lbl"><Users size={12} /> Direct Reports</div>
+      </div>
+      <div className="profile-stat-tile">
+        <div className="st-val">98%</div>
+        <div className="st-lbl"><ShieldCheck size={12} /> Compliance Rate</div>
+      </div>
+      <div className="profile-stat-tile">
+        <div className="st-val">4</div>
+        <div className="st-lbl"><AlertTriangle size={12} /> Active Escalations</div>
       </div>
     </div>
 
@@ -2391,25 +2460,25 @@ const MDDirectorPortal = () => {
 
   {/*  Escalations Modal  */}
   <div id="modal-escalations" className={`md-modal ${activeModal === 'escalations' ? 'show' : ''}`}>
-    <div className="mhdr"><h3><i className="fa fa-triangle-exclamation" style={{color: "var(--gold)"}}></i> Active Escalations</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
+    <div className="mhdr"><h3><AlertTriangle size={18} strokeWidth={2.2} style={{color: "var(--gold)", marginRight: "8px"}} /> Active Escalations</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-d"><i className="fa fa-gavel"></i> <strong>LEGAL:</strong> MLC complaint — MV Pacific Dawn — $12,000 settlement <button className="tbtn danger" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-legal'), 200) }}>Review</button></div>
-      <div className="al al-w"><i className="fa fa-dollar-sign"></i> <strong>BUDGET:</strong> STCW Training — $45,000 <button className="tbtn gold" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-budget'), 200) }}>Review</button></div>
-      <div className="al al-w"><i className="fa fa-ship"></i> <strong>MANNING:</strong> MT Coral Sea — 2 critical vacancies for 12 days <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('crew-overview'), 200) }}>View</button></div>
-      <div className="al al-i"><i className="fa fa-users"></i> <strong>RETENTION:</strong> AI flags 8 officers at risk — recommend preemptive action <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('ai-insights'), 200) }}>View AI Report</button></div>
+      <div className="al al-d"><Gavel size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>LEGAL:</strong> MLC complaint — MV Pacific Dawn — $12,000 settlement <button className="tbtn danger" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-legal'), 200) }}>Review</button></div>
+      <div className="al al-w"><DollarSign size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>BUDGET:</strong> STCW Training — $45,000 <button className="tbtn gold" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-budget'), 200) }}>Review</button></div>
+      <div className="al al-w"><Ship size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>MANNING:</strong> MT Coral Sea — 2 critical vacancies for 12 days <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('crew-overview'), 200) }}>View</button></div>
+      <div className="al al-i"><Users size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>RETENTION:</strong> AI flags 8 officers at risk — recommend preemptive action <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('ai-insights'), 200) }}>View AI Report</button></div>
     </div>
     <div className="mfoot"><button className="tbtn" onClick={closeModal}>Close</button></div>
   </div>
 
   {/*  Notifications Modal  */}
   <div id="modal-notifications" className={`md-modal ${activeModal === 'notifications' ? 'show' : ''}`}>
-    <div className="mhdr"><h3><i className="fa fa-bell"></i> Notifications</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
+    <div className="mhdr"><h3><Bell size={18} strokeWidth={2.2} style={{marginRight: "8px"}} /> Notifications</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(232,69,69,.15)", borderColor: "var(--danger)", color: "var(--danger)"}}><i className="fa fa-gavel"></i></div><div className="tl-body"><div className="tt">Legal escalation requires immediate action</div><div className="tm">2 hours ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(244,185,66,.15)", borderColor: "var(--gold)", color: "var(--gold)"}}><i className="fa fa-stamp"></i></div><div className="tl-body"><div className="tt">Budget approval SLA due today — STCW Training $45K</div><div className="tm">4 hours ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(26,143,227,.15)", borderColor: "var(--accent)", color: "var(--accent)"}}><i className="fa fa-file"></i></div><div className="tl-body"><div className="tt">Q1 Safety Report ready for your review</div><div className="tm">1 day ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(46,204,113,.15)", borderColor: "var(--success)", color: "var(--success)"}}><i className="fa fa-check"></i></div><div className="tl-body"><div className="tt">DPA monthly report submitted — no escalations</div><div className="tm">2 days ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(15,196,181,.15)", borderColor: "var(--accent2)", color: "var(--accent2)"}}><i className="fa fa-robot"></i></div><div className="tl-body"><div className="tt">AI weekly digest: 3 cost-saving recommendations</div><div className="tm">3 days ago</div></div></div>
+      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(232,69,69,.15)", borderColor: "var(--danger)", color: "var(--danger)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Gavel size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Legal escalation requires immediate action</div><div className="tm">2 hours ago</div></div></div>
+      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(244,185,66,.15)", borderColor: "var(--gold)", color: "var(--gold)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><DollarSign size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Budget approval SLA due today — STCW Training $45K</div><div className="tm">4 hours ago</div></div></div>
+      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(26,143,227,.15)", borderColor: "var(--accent)", color: "var(--accent)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><FileText size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Q1 Safety Report ready for your review</div><div className="tm">1 day ago</div></div></div>
+      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(46,204,113,.15)", borderColor: "var(--success)", color: "var(--success)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Check size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">DPA monthly report submitted — no escalations</div><div className="tm">2 days ago</div></div></div>
+      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(15,196,181,.15)", borderColor: "var(--accent2)", color: "var(--accent2)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Bot size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">AI weekly digest: 3 cost-saving recommendations</div><div className="tm">3 days ago</div></div></div>
     </div>
     <div className="mfoot"><button className="tbtn" onClick={closeModal}>Close</button> <button className="tbtn pri">Mark All Read</button></div>
   </div>
