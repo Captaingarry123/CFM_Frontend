@@ -838,7 +838,10 @@
 }
 .md-portal-wrapper .profile-banner {
   height: 180px;
-  background-image: linear-gradient(rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.6)), url('file:///C:/Users/siddh/.gemini/antigravity/brain/01afc126-a9bc-4ec7-85ab-60c0b81eb285/maritime_executive_banner_1776849759344.png');
+  background:
+    radial-gradient(circle at top right, rgba(14, 165, 233, 0.35), transparent 36%),
+    radial-gradient(circle at left center, rgba(217, 119, 6, 0.24), transparent 30%),
+    linear-gradient(135deg, #0f172a 0%, #12345a 55%, #1e3a8a 100%);
   background-size: cover;
   background-position: center;
   position: relative;
