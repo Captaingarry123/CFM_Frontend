@@ -12,7 +12,7 @@ const Footer = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
                     <div>
                         <div className="flex items-center mb-4">
-                            <img src="/images/Logo.png" alt="Crewdex Logo" className="h-10 w-auto brightness-0 invert opacity-80 hover:opacity-100 transition-opacity" />
+                            <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="h-10 w-auto brightness-0 invert opacity-80 hover:opacity-100 transition-opacity" />
                         </div>
                         <p className="text-slate-400 max-w-xs mb-6 leading-relaxed opacity-90">
                             The world&apos;s leading maritime crew planning and management ecosystem. Built for trust and scale.

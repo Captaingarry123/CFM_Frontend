@@ -20,7 +20,7 @@ const AdminLogin = () => {
         <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
             <div className="bg-white dark:bg-slate-800 p-10 rounded-3xl shadow-2xl w-full max-w-md">
                 <div className="text-center mb-8">
-                    <img src="/images/Logo.png" alt="Crewdex Logo" className="h-12 w-auto mx-auto mb-4" />
+                    <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="h-12 w-auto mx-auto mb-4" />
                     <h1 className="text-2xl font-bold text-primary dark:text-white">Admin Login</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Access the Crewdex admin panel</p>
                 </div>

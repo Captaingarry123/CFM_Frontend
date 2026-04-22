@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 // Common Components
 import { Loading, Card, Badge, Table, Button } from '../components/common';
+import MDDirectorPortal from './MDDirectorPortal';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
@@ -987,6 +988,17 @@ const ClientDashboardContent = () => {
 };
 
 const ClientDashboard = () => {
+  const { user } = useAuth();
+  const normalizeRoleText = (text = '') =>
+    String(text).toLowerCase().trim().replace(/[_-]/g, ' ').replace(/\s+/g, ' ');
+
+  const currentRole = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const isMdOrDirectorRole = (currentRole === 'md' || currentRole.includes('managing director') || currentRole.includes('director') || currentRole === 'ceo');
+
+  if (isMdOrDirectorRole) {
+    return <MDDirectorPortal />;
+  }
+
   return <ClientDashboardContent />;
 };
 

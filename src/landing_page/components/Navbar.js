@@ -80,7 +80,7 @@ const Navbar = ({ transparent = false }) => {
                 <div className="flex justify-between items-center h-20">
                     {/* Logo - Left Side Corner */}
                     <Link to="/" className="flex items-center shrink-0">
-                        <img src="/images/Logo.png" alt="Crewdex Logo" className="h-12 w-auto" />
+                        <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="h-12 w-auto" />
                     </Link>
 
                     {/* Navigation - Properly Set Center-Left */}

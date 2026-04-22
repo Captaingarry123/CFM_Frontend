@@ -863,10 +863,10 @@ const CrewManagementContent = () => {
             }
           };
           img2.onerror = () => resolve(null);
-          img2.src = window.location.origin + '/logo-main1.png';
+          img2.src = window.location.origin + '/Crewdex.png?v=1';
         };
         // Try multiple paths
-        img.src = '/logo-main1.png';
+        img.src = '/Crewdex.png?v=1';
       });
     };
     
@@ -874,8 +874,8 @@ const CrewManagementContent = () => {
     const logoBase64 = await getLogoBase64();
     // Use base64 if available, otherwise try direct path
     const logoImg = logoBase64 
-      ? `<img src="${logoBase64}" alt="CFM Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none';" />`
-      : `<img src="${window.location.origin}/logo-main1.png" alt="CFM Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none'; console.error('Logo failed to load');" />`;
+      ? `<img src="${logoBase64}" alt="Crewdex Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none';" />`
+      : `<img src="${window.location.origin}/Crewdex.png?v=1" alt="Crewdex Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none'; console.error('Logo failed to load');" />`;
     
     const printWindow = window.open('', '_blank');
     const printContent = `

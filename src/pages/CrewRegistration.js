@@ -377,8 +377,8 @@ const CrewRegistration = () => {
               <div className="h-6 w-px bg-gray-300"></div>
               <div className="flex items-center">
                 <img 
-                  src="/logo-main1.png" 
-                  alt="CFM Logo" 
+                  src="/Crewdex.png?v=1" 
+                  alt="Crewdex Logo" 
                   className="h-12 w-auto"
                 />
               </div>

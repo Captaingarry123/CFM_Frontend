@@ -89,7 +89,7 @@ export default function About() {
                     <div className="flex flex-col gap-16">
                         <div className="max-w-4xl">
                             <h2 className="text-primary dark:text-white text-4xl lg:text-5xl font-black mb-8 leading-tight">
-                                <img src="/images/Logo.png" alt="CrewDex Logo" className="inline-block h-12 w-auto mr-4 mb-2" /> Flexible &amp; Structured Payment Models for Marine Procurement
+                                <img src="/Crewdex.png?v=1" alt="CrewDex Logo" className="inline-block h-12 w-auto mr-4 mb-2" /> Flexible &amp; Structured Payment Models for Marine Procurement
                             </h2>
                             <div className="space-y-6 text-lg text-primary/70 dark:text-slate-400 leading-relaxed">
                                 <p>

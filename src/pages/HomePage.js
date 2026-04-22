@@ -840,8 +840,8 @@ const HomePage = () => {
             <div className="flex items-center">
               <Link to="/">
                 <img
-                  src="/logo-main1.png"
-                  alt="CFM Logo"
+                  src="/Crewdex.png?v=1"
+                  alt="Crewdex Logo"
                   className="h-12 sm:h-16 w-auto"
                 />
               </Link>
@@ -1973,7 +1973,7 @@ const HomePage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
             <div>
               <div className="flex items-center mb-4">
-                <img src="/images/Logo.png" alt="Crewdex Logo" className="h-10 w-auto brightness-0 invert opacity-90" />
+                <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="h-10 w-auto brightness-0 invert opacity-90" />
                 <span className="ml-2 text-xl font-bold text-white">Crewdex</span>
               </div>
               <p className="text-slate-400 max-w-xs mb-6 leading-relaxed text-sm">

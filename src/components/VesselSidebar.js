@@ -143,8 +143,8 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             {sidebarOpen && (
               <div className="flex items-center">
                 <img
-                  src="/logo-main1.png"
-                  alt="CFM Logo"
+                  src="/Crewdex.png?v=1"
+                  alt="Crewdex Logo"
                   className="h-8 w-auto"
                 />
                 <div className="ml-3">
