@@ -139,6 +139,7 @@
 .md-portal-wrapper.dark-theme .b-red { background: rgba(232,69,69,0.14); color: #e84545; border: 1px solid rgba(232,69,69,0.28); }
 .md-portal-wrapper.dark-theme .b-gold { background: rgba(244,185,66,0.14); color: var(--gold); border: 1px solid rgba(244,185,66,0.28); }
 .md-portal-wrapper.dark-theme .b-blue { background: rgba(26,143,227,0.14); color: var(--accent); border: 1px solid rgba(26,143,227,0.28); }
+.md-portal-wrapper.dark-theme .b-gray { background: rgba(176,196,222,0.14); color: #d9e3f0; border: 1px solid rgba(176,196,222,0.30); }
 
 /* Tabs Overrides */
 .md-portal-wrapper.dark-theme .tabs { background: var(--card2); border-color: var(--border); }

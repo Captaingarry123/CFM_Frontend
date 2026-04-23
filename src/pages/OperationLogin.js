@@ -19,7 +19,7 @@ const OperationLogin = () => {
 
     if (result.success) {
       toast.success('Login successful!');
-      navigate('/operation/dashboard');
+      navigate('/operation/dashboard', { replace: true });
     } else {
       toast.error(result.message);
     }

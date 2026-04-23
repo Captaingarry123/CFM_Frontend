@@ -59,7 +59,7 @@ const ClientLogin = () => {
     
     if (result.success) {
       toast.success('Login successful!');
-      navigate('/client/dashboard');
+      navigate('/client/dashboard', { replace: true });
     } else {
       toast.error(result.message);
     }

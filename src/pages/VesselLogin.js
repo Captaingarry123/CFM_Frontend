@@ -167,7 +167,7 @@ const VesselLogin = () => {
       console.log('[FRONTEND VESSEL LOGIN] Auth context updated, navigating...');
       
       toast.success('Login successful!');
-      navigate('/vessel/dashboard');
+      navigate('/vessel/dashboard', { replace: true });
     } catch (error) {
       console.error('[FRONTEND VESSEL LOGIN] Error:', error);
       console.error('[FRONTEND VESSEL LOGIN] Error response:', error.response);

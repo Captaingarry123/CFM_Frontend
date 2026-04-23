@@ -340,6 +340,29 @@ const ProtectedRoute = ({ children, userType }) => {
   return children;
 };
 
+// Prevent authenticated users from landing on login/public auth pages via browser back.
+const PublicAuthRoute = ({ children }) => {
+  const { user, userType, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return children;
+
+  if (userType === 'client') return <Navigate to="/client/dashboard" replace />;
+  if (userType === 'vessel') return <Navigate to="/vessel/dashboard" replace />;
+  if (userType === 'operation') return <Navigate to="/operation/dashboard" replace />;
+  return <Navigate to="/admin/dashboard" replace />;
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -397,7 +420,14 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
-              <Route path="/login" element={<LandingLayout><CrewdexLogin /></LandingLayout>} />
+              <Route
+                path="/login"
+                element={
+                  <PublicAuthRoute>
+                    <LandingLayout><CrewdexLogin /></LandingLayout>
+                  </PublicAuthRoute>
+                }
+              />
               <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
               <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
               <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
@@ -414,10 +444,38 @@ function App() {
               <Route path="/register" element={<HomePage />} />
               <Route path="/track-application" element={<TrackApplication />} />
               <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/client/login" element={<ClientLogin />} />
-              <Route path="/vessel/login" element={<VesselLogin />} />
-              <Route path="/operation/login" element={<OperationLogin />} />
+              <Route
+                path="/admin/login"
+                element={
+                  <PublicAuthRoute>
+                    <AdminLogin />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path="/client/login"
+                element={
+                  <PublicAuthRoute>
+                    <ClientLogin />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path="/vessel/login"
+                element={
+                  <PublicAuthRoute>
+                    <VesselLogin />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path="/operation/login"
+                element={
+                  <PublicAuthRoute>
+                    <OperationLogin />
+                  </PublicAuthRoute>
+                }
+              />
 
               {/* Admin Routes */}
               <Route

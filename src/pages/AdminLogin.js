@@ -19,7 +19,7 @@ const AdminLogin = () => {
     
     if (result.success) {
       toast.success('Login successful!');
-      navigate('/admin/dashboard');
+      navigate('/admin/dashboard', { replace: true });
     } else {
       toast.error(result.message);
     }
