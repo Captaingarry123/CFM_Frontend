@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 
 const crewdexItems = [
     {
-        to: "/client/login",
+        to: "/client/login?force=1",
         label: "Client Login",
         icon: "person",
         description: "Client portal — choose HR/Crewing, Operational/Technical, Finance, and more",
     },
     {
-        to: "/vessel/login",
+        to: "/vessel/login?force=1",
         label: "Vessel Login",
         icon: "sailing",
         description: "Onboard vessel access and operations",

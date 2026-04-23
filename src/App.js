@@ -340,9 +340,11 @@ const ProtectedRoute = ({ children, userType }) => {
   return children;
 };
 
-// Prevent authenticated users from landing on login/public auth pages via browser back.
+// Redirect authenticated users away from auth pages,
+// unless explicitly forcing a fresh login with ?force=1.
 const PublicAuthRoute = ({ children }) => {
   const { user, userType, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -355,7 +357,9 @@ const PublicAuthRoute = ({ children }) => {
     );
   }
 
-  if (!user) return children;
+  const params = new URLSearchParams(location.search || '');
+  const forceFreshLogin = params.get('force') === '1';
+  if (!user || forceFreshLogin) return children;
 
   if (userType === 'client') return <Navigate to="/client/dashboard" replace />;
   if (userType === 'vessel') return <Navigate to="/vessel/dashboard" replace />;

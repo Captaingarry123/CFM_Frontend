@@ -199,6 +199,15 @@
 .md-portal-wrapper.dark-theme .profile-stat-tile { background: var(--card); border-color: var(--border); }
 .md-portal-wrapper.dark-theme .profile-stat-tile:hover { background: var(--card2); }
 .md-portal-wrapper.dark-theme .profile-info-card { background: var(--card2); border-color: var(--border); border-left-color: var(--accent); }
+.md-portal-wrapper.dark-theme .profile-info-card:hover {
+  background: #1f3f63;
+  border-top-color: #346790;
+  border-right-color: #346790;
+  border-bottom-color: #346790;
+  box-shadow: 0 12px 24px -8px rgba(7, 16, 29, 0.7);
+}
+.md-portal-wrapper.dark-theme .profile-info-card:hover span { color: #d9e9ff; }
+.md-portal-wrapper.dark-theme .profile-info-card:hover strong { color: #ffffff; }
 .md-portal-wrapper.dark-theme .profile-info-icon { background: var(--bg-hover); color: var(--text2); }
 .md-portal-wrapper.dark-theme .profile-stat-tile .st-lbl { color: var(--text2); }
 
