@@ -167,12 +167,14 @@ const AdminManagementContent = () => {
     if (isCreatingAdmin) return;
     
     // Form validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!newAdmin.name.trim()) {
-      alert('Please enter admin name');
+      toast.error('Please enter admin name');
       return;
     }
-    if (!newAdmin.email.trim()) {
-      alert('Please enter admin email');
+    if (!newAdmin.email.trim() || !emailRegex.test(newAdmin.email.trim())) {
+      toast.error('Please enter a valid admin email');
       return;
     }
     if (!newAdmin.password.trim()) {

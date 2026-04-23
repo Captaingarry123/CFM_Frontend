@@ -69,7 +69,10 @@ export default function StaffOnboardingFields({
                 type="text"
                 required
                 value={staffForm.fullName}
-                onChange={(e) => setStaffForm((prev) => ({ ...prev, fullName: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                  setStaffForm((prev) => ({ ...prev, fullName: val }));
+                }}
                 className={inputClass}
                 placeholder="Full name"
               />
@@ -85,7 +88,10 @@ export default function StaffOnboardingFields({
               <input
                 type="text"
                 value={staffForm.employeeId}
-                onChange={(e) => setStaffForm((prev) => ({ ...prev, employeeId: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  setStaffForm((prev) => ({ ...prev, employeeId: val }));
+                }}
                 className={inputClass}
                 placeholder="Employee ID"
               />
@@ -134,7 +140,10 @@ export default function StaffOnboardingFields({
               <input
                 type="text"
                 value={staffForm.directSupervisor}
-                onChange={(e) => setStaffForm((prev) => ({ ...prev, directSupervisor: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                  setStaffForm((prev) => ({ ...prev, directSupervisor: val }));
+                }}
                 className={inputClass}
                 placeholder="Supervisor name"
               />
@@ -214,7 +223,10 @@ export default function StaffOnboardingFields({
                 type="tel"
                 required
                 value={staffForm.phone}
-                onChange={(e) => setStaffForm((prev) => ({ ...prev, phone: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  setStaffForm((prev) => ({ ...prev, phone: val }));
+                }}
                 className={inputClass}
                 placeholder="Phone number"
               />
@@ -291,7 +303,10 @@ export default function StaffOnboardingFields({
               <input
                 type="text"
                 value={staffForm.temporaryPasswordSetBy}
-                onChange={(e) => setStaffForm((prev) => ({ ...prev, temporaryPasswordSetBy: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                  setStaffForm((prev) => ({ ...prev, temporaryPasswordSetBy: val }));
+                }}
                 className={inputClass}
                 placeholder="e.g. Admin name"
               />
@@ -387,36 +402,7 @@ export default function StaffOnboardingFields({
             </p>
           </div>
 
-          <div className="md:col-span-2 pt-2 border-t border-slate-100 mt-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="block text-[14px] font-bold text-slate-900 leading-tight">Password Reset Required</span>
-                <span className="text-[12px] text-slate-500 font-medium mt-0.5 inline-block">Force user to change their password on first login</span>
-              </div>
-              <div className="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200">
-                <label className={`cursor-pointer px-5 py-2 rounded-lg text-[13px] font-bold transition-all ${staffForm.mustChangePassword === true ? 'bg-white shadow-sm text-blue-700 ring-1 ring-slate-200/50' : 'text-slate-500 hover:text-slate-700'}`}>
-                  <input
-                    type="radio"
-                    name="staffMustChangePw"
-                    checked={staffForm.mustChangePassword === true}
-                    onChange={() => setStaffForm((prev) => ({ ...prev, mustChangePassword: true }))}
-                    className="sr-only"
-                  />
-                  Yes
-                </label>
-                <label className={`cursor-pointer px-5 py-2 rounded-lg text-[13px] font-bold transition-all ${staffForm.mustChangePassword === false ? 'bg-white shadow-sm text-slate-800 ring-1 ring-slate-200/50' : 'text-slate-500 hover:text-slate-700'}`}>
-                  <input
-                    type="radio"
-                    name="staffMustChangePw"
-                    checked={staffForm.mustChangePassword === false}
-                    onChange={() => setStaffForm((prev) => ({ ...prev, mustChangePassword: false }))}
-                    className="sr-only"
-                  />
-                  No
-                </label>
-              </div>
-            </div>
-          </div>
+
         </div>
       </div>
 

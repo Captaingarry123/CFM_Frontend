@@ -215,6 +215,32 @@ const MDDirectorPortal = () => {
   const [vesselPage, setVesselPage] = useState(1);
   const vesselsPerPage = 3;
 
+  const pendingApprovals = [
+    { id: 'MD-2026-041', type: 'Legal', typeColor: 'red', subject: 'MLC complaint resolution — MV Pacific Dawn crew member', amount: '$12,000', escalatedBy: 'HR Director', date: '17 Apr', sla: 'Overdue 1d', slaColor: 'red', priority: 'critical', modal: 'approve-legal' },
+    { id: 'MD-2026-040', type: 'Budget', typeColor: 'gold', subject: 'STCW training budget increase — 12 officers', amount: '$45,000', escalatedBy: 'HR Director', date: '16 Apr', sla: 'Due Today', slaColor: 'gold', priority: 'critical', modal: 'approve-budget' },
+    { id: 'MD-2026-039', type: 'Policy', typeColor: 'purple', subject: 'Fleet-wide Wi-Fi upgrade for crew welfare', amount: '$82,000', escalatedBy: 'Fleet Director', date: '15 Apr', sla: '1 day left', slaColor: 'gold', priority: 'critical', modal: 'approve-policy', desc: 'Upgrade satellite internet and crew Wi-Fi across all 47 vessels. Current system outdated — avg 0.5 Mbps. New system provides 10 Mbps dedicated crew bandwidth. Expected +5% retention improvement based on crew surveys.' },
+    { id: 'MD-2026-038', type: 'Budget', typeColor: 'gold', subject: 'Medical evacuation insurance fleet-wide upgrade', amount: '$112,000', escalatedBy: 'Fleet Director', date: '14 Apr', sla: '3 days', slaColor: 'green', priority: 'standard', modal: 'approve-genbudget', desc: 'Upgrade medevac insurance from basic to comprehensive cover for all 47 vessels. Current policy has $50K max — upgrade to $250K per incident. 2 medevac cases in 2025 cost $78K out-of-pocket.', costCenter: 'Insurance & Medical — CC-1200', vendor: 'West of England P&I' },
+    { id: 'MD-2026-037', type: 'Budget', typeColor: 'gold', subject: 'Recruitment drive — 15 officers (Philippines)', amount: '$68,000', escalatedBy: 'HR Director', date: '13 Apr', sla: '4 days', slaColor: 'green', priority: 'standard', modal: 'approve-genbudget', desc: 'Recruit 15 deck/engine officers from Philippines manning pool. Covers: agency fees ($2,800/officer), pre-employment medical ($400), PDOS ($200), travel ($1,200). Addresses 40 current vacancies fleet-wide.', costCenter: 'Manning Agency — CC-2400', vendor: 'Manila Maritime Services' },
+    { id: 'MD-2026-036', type: 'Contract', typeColor: 'blue', subject: 'Master contract — Capt. Mendoza (special terms +10%)', amount: '$10,120/mo', escalatedBy: 'HR Director', date: '12 Apr', sla: '5 days', slaColor: 'green', priority: 'standard', modal: 'approve-contract' },
+    { id: 'MD-2026-035', type: 'Termination', typeColor: 'red', subject: 'Crew termination — John Okafor (disciplinary)', amount: '$4,200 severance', escalatedBy: 'HR Director', date: '11 Apr', sla: '5 days', slaColor: 'green', priority: 'standard', modal: 'approve-termination' },
+    { id: 'MD-2026-034', type: 'Policy', typeColor: 'purple', subject: 'New retention bonus scheme — senior officers', amount: '$96,000/yr', escalatedBy: 'HR Director', date: '10 Apr', sla: '6 days', slaColor: 'green', priority: 'standard', modal: 'approve-policy', desc: 'Introduce annual retention bonuses for senior officers (Master, C/O, C/E) with 3+ year tenure. $2,000-$4,000 per officer based on performance rating. Targets 15% reduction in senior officer turnover.' },
+  ];
+
+  const escalationsList = [
+    { type: 'LEGAL', subject: 'MLC complaint — MV Pacific Dawn — $12,000 settlement', icon: <Gavel size={14} strokeWidth={2.2} />, color: 'danger', link: 'approve-legal' },
+    { type: 'BUDGET', subject: 'STCW Training — $45,000', icon: <DollarSign size={14} strokeWidth={2.2} />, color: 'gold', link: 'approve-budget' },
+    { type: 'MANNING', subject: 'MT Coral Sea — 2 critical vacancies for 12 days', icon: <Ship size={14} strokeWidth={2.2} />, color: 'gold', link: 'crew-overview', isNav: true },
+    { type: 'RETENTION', subject: 'AI flags 8 officers at risk — recommend preemptive action', icon: <Users size={14} strokeWidth={2.2} />, color: 'accent', link: 'ai-insights', isNav: true },
+  ];
+
+  const notificationsList = [
+    { subject: 'Legal escalation requires immediate action', time: '2 hours ago', icon: <Gavel size={13} strokeWidth={2.4} />, color: 'danger' },
+    { subject: 'Budget approval SLA due today — STCW Training $45K', time: '4 hours ago', icon: <DollarSign size={13} strokeWidth={2.4} />, color: 'gold' },
+    { subject: 'Q1 Safety Report ready for your review', time: '1 day ago', icon: <FileText size={13} strokeWidth={2.4} />, color: 'accent' },
+    { subject: 'DPA monthly report submitted — no escalations', time: '2 days ago', icon: <Check size={13} strokeWidth={2.4} />, color: 'success' },
+    { subject: 'AI weekly digest: 3 cost-saving recommendations', time: '3 days ago', icon: <Bot size={13} strokeWidth={2.4} />, color: 'accent2' },
+  ];
+
   useEffect(() => {
     const fetchTotalVessels = async () => {
       try {
@@ -233,6 +259,7 @@ const MDDirectorPortal = () => {
 
   const [policyData, setPolicyData] = useState({});
   const [budgetData, setBudgetData] = useState({});
+  const [originalBudgetData, setOriginalBudgetData] = useState({});
   const worldMapRef = useRef(null);
   const worldMarkersRef = useRef([]);
   const worldMapHasFitRef = useRef(false);
@@ -349,6 +376,8 @@ const MDDirectorPortal = () => {
   const mapInPortCount = processedFleetMapData.filter((item) => item.status === "In Port").length;
   const mapIssueCount = processedFleetMapData.filter((item) => item.status === "Issue Alert").length;
   const mapDryDockCount = processedFleetMapData.filter((item) => item.status === "Dry Dock").length;
+  const sidebarFleetCount = processedFleetMapData.length || fleetVesselsList.length;
+  const sidebarFinancialValue = latestOpex ? `$${latestOpex.value.toFixed(1)}M` : '$0.0M';
 
   const nav = (screen) => setActiveScreen(screen);
   
@@ -376,6 +405,11 @@ const MDDirectorPortal = () => {
   const openGenBudgetModal = (id, subject, amount, escalator, desc, costCenter, vendor) => {
     setBudgetData({ id, subject, amount, escalator, desc, costCenter, vendor });
     openModal('approve-genbudget');
+  };
+
+  const openOriginalBudgetModal = (id, subject, amount, escalator, desc, costCenter, vendor) => {
+    setOriginalBudgetData({ id, subject, amount, escalator, desc, costCenter, vendor });
+    openModal('view-original-budget');
   };
 
   useEffect(() => {
@@ -810,13 +844,7 @@ const MDDirectorPortal = () => {
 
   const isScreenActive = (name) => activeScreen === name;
   const isTabActive = (group, idx, defaultIdx = 0) => (activeTabs[group] !== undefined ? activeTabs[group] : defaultIdx) === idx;
-  const staticSidebarScreens = new Set([
-    'kpi-targets',
-    'ai-insights',
-    'strategy',
-    'audit-log',
-    'settings'
-  ]);
+  const staticSidebarScreens = new Set([]);
   const getSidebarItemProps = (screen) => ({
     className: `ni ${isScreenActive(screen) ? 'active' : ''} ${staticSidebarScreens.has(screen) ? 'static' : ''}`.trim(),
     ...(staticSidebarScreens.has(screen) ? {} : { onClick: () => nav(screen) })
@@ -856,15 +884,15 @@ const MDDirectorPortal = () => {
 
   {!sidebarCollapsed && <div className="sbl">My Portal</div>}
   <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
-  <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span>{!sidebarCollapsed && <span className="nb g">$4.2M</span>}</div>
-  <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span>{!sidebarCollapsed && <span className="nb">12</span>}</div>
+  <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span>{!sidebarCollapsed && <span className="nb g">{sidebarFinancialValue}</span>}</div>
+  <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span>{!sidebarCollapsed && <span className="nb">{pendingApprovals.length}</span>}</div>
   <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>
   <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>
 
   {!sidebarCollapsed && <div className="sbl">Fleet Oversight</div>}
   <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>
   <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>
-  <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span>{!sidebarCollapsed && <span className="nb b">47</span>}</div>
+  <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span>{!sidebarCollapsed && <span className="nb b">{sidebarFleetCount}</span>}</div>
 
   {!sidebarCollapsed && <div className="sbl">Risk & Compliance</div>}
   <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>
@@ -927,8 +955,8 @@ const MDDirectorPortal = () => {
         </div>
       )}
     </div>
-    <button className="tbtn gold" onClick={() => openModal('escalations')}><AlertTriangle size={13} strokeWidth={2.2} /> Escalations <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700"}}>4</span></button>
-    <button className="tbtn" onClick={() => openModal('notifications')}><Bell size={13} strokeWidth={2.2} /> <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "2px", fontWeight: "700"}}>9</span></button>
+    <button className="tbtn gold" onClick={() => openModal('escalations')}><AlertTriangle size={13} strokeWidth={2.2} /> Escalations <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700"}}>{escalationsList.length}</span></button>
+    <button className="tbtn" onClick={() => openModal('notifications')}><Bell size={13} strokeWidth={2.2} /> <span style={{background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "2px", fontWeight: "700"}}>{notificationsList.length}</span></button>
     
     <button 
       className="tbtn" 
@@ -1009,25 +1037,25 @@ const MDDirectorPortal = () => {
 <div className={`screen ${isScreenActive('dashboard') ? 'active' : ''}`} id="sc-dashboard">
   <div className="sh"><div><h2>Executive Dashboard</h2><div className="sub">Real-time fleet & crew operations overview — MD Level</div></div>
     <div className="sh-actions">
-      <select className="fsel"><option>All Vessels (47)</option><option>Bulk Carriers (18)</option><option>Tankers (12)</option><option>Containers (10)</option><option>Gas Carriers (7)</option></select>
+      <select className="fsel"><option>All Vessels ({fleetVesselsList.length || 47})</option><option>Bulk Carriers (18)</option><option>Tankers (12)</option><option>Containers (10)</option><option>Gas Carriers (7)</option></select>
       <button className="tbtn gold"><Download size={13} strokeWidth={2.2} /> Export Board Pack</button>
     </div>
   </div>
 
   {/*  KPI Row 1  */}
   <div className="row">
-    <div className="sc c4"><div className="si" style={{background: "rgba(26,143,227,.14)", color: "var(--accent)"}}><Ship size={17} strokeWidth={2.2} /></div><div className="sl">FLEET SIZE</div><div className="sv">47</div><div className="ss">43 operating · 4 dry dock</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(15,196,181,.14)", color: "var(--accent2)"}}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">1,284</div><div className="ss">1,196 onboard · 88 on leave</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(244,185,66,.14)", color: "var(--gold)"}}><PieChart size={17} strokeWidth={2.2} /></div><div className="sl">MONTHLY OPEX</div><div className="sv">$4.21M</div><div className="ss"><span style={{color: "var(--success)"}}>↓ 3.1%</span> vs budget</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><Gauge size={17} strokeWidth={2.2} /></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{color: "var(--gold)"}}>· ↓ 1.6%</span></div></div>
+    <div className="sc c4" onClick={() => nav('worldmap')} style={{cursor: 'pointer'}} title="View World Map"><div className="si" style={{background: "rgba(26,143,227,.14)", color: "var(--accent)"}}><Ship size={17} strokeWidth={2.2} /></div><div className="sl">FLEET SIZE</div><div className="sv">{fleetVesselsList.length || 47}</div><div className="ss">{mapOperatingCount} operating · {mapDryDockCount} dry dock</div></div>
+    <div className="sc c4" onClick={() => nav('crew-overview')} style={{cursor: 'pointer'}} title="View Crew Summary"><div className="si" style={{background: "rgba(15,196,181,.14)", color: "var(--accent2)"}}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">{totalCrew.toLocaleString()}</div><div className="ss">1,196 onboard · 88 on leave</div></div>
+    <div className="sc c4" onClick={() => nav('financials')} style={{cursor: 'pointer'}} title="View Financial Overview"><div className="si" style={{background: "rgba(244,185,66,.14)", color: "var(--gold)"}}><PieChart size={17} strokeWidth={2.2} /></div><div className="sl">MONTHLY OPEX</div><div className="sv">{latestOpex ? `$${latestOpex.value.toFixed(2)}M` : '$4.21M'}</div><div className="ss"><span style={{color: opexChangePct <= 0 ? "var(--success)" : "var(--danger)"}}>{opexChangePct <= 0 ? '↓' : '↑'} {Math.abs(opexChangePct).toFixed(1)}%</span> vs budget</div></div>
+    <div className="sc c4" onClick={() => nav('crew-overview')} style={{cursor: 'pointer'}} title="View Manning Status"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><Gauge size={17} strokeWidth={2.2} /></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{color: "var(--gold)"}}>· ↓ 1.6%</span></div></div>
   </div>
 
   {/*  KPI Row 2  */}
   <div className="row">
-    <div className="sc c4"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><Target size={17} strokeWidth={2.2} /></div><div className="sl">CREW RETENTION</div><div className="sv">87.2%</div><div className="ss"><span style={{color: "var(--success)"}}>↑ 2.2%</span> vs target 85%</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(232,69,69,.14)", color: "var(--danger)"}}><FileText size={17} strokeWidth={2.2} /></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{color: "var(--danger)"}}>37</div><div className="ss">7 already expired</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><ShieldCheck size={17} strokeWidth={2.2} /></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{color: "var(--success)"}}>0</div><div className="ss">YTD — Zero tolerance maintained</div></div>
-    <div className="sc c4"><div className="si" style={{background: "rgba(232,69,69,.14)", color: "var(--danger)"}}><ClipboardCheck size={17} strokeWidth={2.2} /></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{color: "var(--gold)"}}>12</div><div className="ss">4 escalated · 3 budget · 5 policy</div></div>
+    <div className="sc c4" onClick={() => nav('kpi-targets')} style={{cursor: 'pointer'}} title="View KPI Targets"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><Target size={17} strokeWidth={2.2} /></div><div className="sl">CREW RETENTION</div><div className="sv">87.2%</div><div className="ss"><span style={{color: "var(--success)"}}>↑ 2.2%</span> vs target 85%</div></div>
+    <div className="sc c4" onClick={() => nav('compliance')} style={{cursor: 'pointer'}} title="View Compliance Status"><div className="si" style={{background: "rgba(232,69,69,.14)", color: "var(--danger)"}}><FileText size={17} strokeWidth={2.2} /></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{color: "var(--danger)"}}>37</div><div className="ss">7 already expired</div></div>
+    <div className="sc c4" onClick={() => nav('psc')} style={{cursor: 'pointer'}} title="View PSC Readiness"><div className="si" style={{background: "rgba(46,204,113,.14)", color: "var(--success)"}}><ShieldCheck size={17} strokeWidth={2.2} /></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{color: "var(--success)"}}>0</div><div className="ss">YTD — Zero tolerance maintained</div></div>
+    <div className="sc c4" onClick={() => nav('approvals')} style={{cursor: 'pointer'}} title="Open Approvals Center"><div className="si" style={{background: "rgba(232,69,69,.14)", color: "var(--danger)"}}><ClipboardCheck size={17} strokeWidth={2.2} /></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{color: "var(--gold)"}}>{pendingApprovals.length}</div><div className="ss">{pendingApprovals.filter(a => a.priority === 'critical').length} escalated · {pendingApprovals.filter(a => a.type === 'Budget').length} budget · {pendingApprovals.filter(a => a.type === 'Policy').length} policy</div></div>
   </div>
 
   {/*  Escalation Alerts  */}
@@ -1264,11 +1292,11 @@ const MDDirectorPortal = () => {
      ═══════════════════════════════════════════════════  */}
 <div className={`screen ${isScreenActive('approvals') ? 'active' : ''}`} id="sc-approvals">
   <div className="sh"><div><h2>Approvals Center</h2><div className="sub">Items escalated to MD level — budget &gt;$10K, policy, legal, termination</div></div>
-    <div className="sh-actions"><span className="b b-gold">12 Pending</span></div>
+    <div className="sh-actions"><span className="b b-gold">{pendingApprovals.length} Pending</span></div>
   </div>
 
   <div className="tabs">
-    <button className={`tb ${isTabActive('app-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 0)}>Pending Approvals (12)</button>
+    <button className={`tb ${isTabActive('app-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 0)}>Pending Approvals ({pendingApprovals.length})</button>
     <button className={`tb ${isTabActive('app-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 1)}>Recently Approved</button>
     <button className={`tb ${isTabActive('app-tabs', 2) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 2)}>Rejected / Returned</button>
     <button className={`tb ${isTabActive('app-tabs', 3) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 3)}>Approval History</button>
@@ -1284,20 +1312,70 @@ const MDDirectorPortal = () => {
         <div className="ch"><h3 style={{color: "var(--danger)"}}><i className="fa-solid fa-triangle-exclamation"></i> Critical — Requires Immediate Action</h3></div>
         <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
         <tbody>
-          <tr><td>MD-2026-041</td><td><span className="b b-red">Legal</span></td><td>MLC complaint resolution — MV Pacific Dawn crew member</td><td>$12,000</td><td>HR Director</td><td>17 Apr</td><td><span className="b b-red">Overdue 1d</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openModal('approve-legal')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger"><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
-          <tr><td>MD-2026-040</td><td><span className="b b-gold">Budget</span></td><td>STCW training budget increase — 12 officers</td><td>$45,000</td><td>HR Director</td><td>16 Apr</td><td><span className="b b-gold">Due Today</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openModal('approve-budget')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger"><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
-          <tr><td>MD-2026-039</td><td><span className="b b-purple">Policy</span></td><td>Fleet-wide Wi-Fi upgrade for crew welfare</td><td>$82,000</td><td>Fleet Director</td><td>15 Apr</td><td><span className="b b-gold">1 day left</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openPolicyModal('MD-2026-039','Fleet-wide Wi-Fi upgrade for crew welfare','$82,000','Fleet Director','Upgrade satellite internet and crew Wi-Fi across all 47 vessels. Current system outdated — avg 0.5 Mbps. New system provides 10 Mbps dedicated crew bandwidth. Expected +5% retention improvement based on crew surveys.')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openPolicyModal('MD-2026-039','Fleet-wide Wi-Fi upgrade for crew welfare','$82,000','Fleet Director','')}><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
+          {pendingApprovals.filter(a => a.priority === 'critical').map((app) => (
+            <tr key={app.id}>
+              <td>{app.id}</td>
+              <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
+              <td>{app.subject}</td>
+              <td>{app.amount}</td>
+              <td>{app.escalatedBy}</td>
+              <td>{app.date}</td>
+              <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
+              <td>
+                <div className="action-stack">
+                  {app.type === 'Policy' ? (
+                    <>
+                      <button className="tbtn success" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                      <button className="tbtn danger" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, '')}><X size={12} strokeWidth={2.2} /> Reject</button>
+                    </>
+                  ) : (
+                    <>
+                      <button className="tbtn success" onClick={() => openModal(app.modal)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                      <button className="tbtn danger" onClick={() => openModal(app.modal)}><X size={12} strokeWidth={2.2} /> Reject</button>
+                    </>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
         </tbody></table></div>
       </div>
       <div className="card">
         <div className="ch"><h3>Standard Approvals</h3></div>
         <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
         <tbody>
-          <tr><td>MD-2026-038</td><td><span className="b b-gold">Budget</span></td><td>Medical evacuation insurance fleet-wide upgrade</td><td>$112,000</td><td>Fleet Director</td><td>14 Apr</td><td><span className="b b-green">3 days</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openGenBudgetModal('MD-2026-038','Medical evacuation insurance fleet-wide upgrade','$112,000','Fleet Director','Upgrade medevac insurance from basic to comprehensive cover for all 47 vessels. Current policy has $50K max — upgrade to $250K per incident. 2 medevac cases in 2025 cost $78K out-of-pocket.','Insurance &amp; Medical — CC-1200','West of England P&amp;I')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openGenBudgetModal('MD-2026-038','Medical evacuation insurance fleet-wide upgrade','$112,000','Fleet Director','','','')}><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
-          <tr><td>MD-2026-037</td><td><span className="b b-gold">Budget</span></td><td>Recruitment drive — 15 officers (Philippines)</td><td>$68,000</td><td>HR Director</td><td>13 Apr</td><td><span className="b b-green">4 days</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openGenBudgetModal('MD-2026-037','Recruitment drive — 15 officers (Philippines)','$68,000','HR Director','Recruit 15 deck/engine officers from Philippines manning pool. Covers: agency fees ($2,800/officer), pre-employment medical ($400), PDOS ($200), travel ($1,200). Addresses 40 current vacancies fleet-wide.','Manning Agency — CC-2400','Manila Maritime Services')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openGenBudgetModal('MD-2026-037','Recruitment drive — 15 officers (Philippines)','$68,000','HR Director','','','')}><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
-          <tr><td>MD-2026-036</td><td><span className="b b-blue">Contract</span></td><td>Master contract — Capt. Mendoza (special terms +10%)</td><td>$10,120/mo</td><td>HR Director</td><td>12 Apr</td><td><span className="b b-green">5 days</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openModal('approve-contract')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openModal('approve-contract')}><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
-          <tr><td>MD-2026-035</td><td><span className="b b-red">Termination</span></td><td>Crew termination — John Okafor (disciplinary)</td><td>$4,200 severance</td><td>HR Director</td><td>11 Apr</td><td><span className="b b-green">5 days</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openModal('approve-termination')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openModal('approve-termination')}><X size={12} strokeWidth={2.2} /> Reject</button><button className="tbtn" onClick={() => openModal('approve-termination')}><Eye size={12} strokeWidth={2.2} /> Review Case</button></div></td></tr>
-          <tr><td>MD-2026-034</td><td><span className="b b-purple">Policy</span></td><td>New retention bonus scheme — senior officers</td><td>$96,000/yr</td><td>HR Director</td><td>10 Apr</td><td><span className="b b-green">6 days</span></td><td><div className="action-stack"><button className="tbtn success" onClick={() => openPolicyModal('MD-2026-034','New retention bonus scheme — senior officers','$96,000/yr','HR Director','Introduce annual retention bonuses for senior officers (Master, C/O, C/E) with 3+ year tenure. $2,000-$4,000 per officer based on performance rating. Targets 15% reduction in senior officer turnover.')}><Check size={12} strokeWidth={2.2} /> Approve</button><button className="tbtn danger" onClick={() => openPolicyModal('MD-2026-034','New retention bonus scheme — senior officers','$96,000/yr','HR Director','')}><X size={12} strokeWidth={2.2} /> Reject</button></div></td></tr>
+          {pendingApprovals.filter(a => a.priority === 'standard').map((app) => (
+            <tr key={app.id}>
+              <td>{app.id}</td>
+              <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
+              <td>{app.subject}</td>
+              <td>{app.amount}</td>
+              <td>{app.escalatedBy}</td>
+              <td>{app.date}</td>
+              <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
+              <td>
+                <div className="action-stack">
+                  {app.type === 'Policy' ? (
+                    <>
+                      <button className="tbtn success" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                      <button className="tbtn danger" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, '')}><X size={12} strokeWidth={2.2} /> Reject</button>
+                    </>
+                  ) : app.type === 'Budget' ? (
+                    <>
+                      <button className="tbtn success" onClick={() => openGenBudgetModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc, app.costCenter, app.vendor)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                      <button className="tbtn danger" onClick={() => openGenBudgetModal(app.id, app.subject, app.amount, app.escalatedBy, '', '', '')}><X size={12} strokeWidth={2.2} /> Reject</button>
+                    </>
+                  ) : (
+                    <>
+                      <button className="tbtn success" onClick={() => openModal(app.modal)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                      <button className="tbtn danger" onClick={() => openModal(app.modal)}><X size={12} strokeWidth={2.2} /> Reject</button>
+                      {(app.type === 'Termination' || app.type === 'Contract') && <button className="tbtn" onClick={() => openModal(app.modal)}><Eye size={12} strokeWidth={2.2} /> Review</button>}
+                    </>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
         </tbody></table></div>
       </div>
     </div>
@@ -1315,8 +1393,8 @@ const MDDirectorPortal = () => {
       <div className="card"><div className="ch"><h3>Rejected / Returned for Review</h3></div>
         <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Rejected</th><th>Reason</th><th>Returned To</th><th>Resubmission</th><th>Actions</th></tr></thead>
         <tbody>
-          <tr><td>MD-2026-029</td><td>Premium travel class for all officers</td><td>$240,000/yr</td><td>28 Mar</td><td>Cost not justified — request economy + exceptions</td><td>Fleet Director</td><td><span className="b b-gold">Revised — Awaiting Resubmission</span></td><td><div className="action-stack"><button className="tbtn"><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn pri"><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
-          <tr><td>MD-2026-027</td><td>New manning agent contract (Indonesia)</td><td>$180,000/yr</td><td>20 Mar</td><td>Need 3 vendor quotes — resubmit with comparison</td><td>Crewing Manager</td><td><span className="b b-blue">Resubmitted 12 Apr — 3 quotes attached</span></td><td><div className="action-stack"><button className="tbtn"><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn success" onClick={() => openGenBudgetModal('MD-2026-027','New manning agent contract (Indonesia) — RESUBMITTED','$180,000/yr','Crewing Manager','Resubmitted with 3 vendor quotes: (1) PT Indo Maritime $180K, (2) Jakarta Crew Services $195K, (3) Bali Shipping HR $210K. PT Indo Maritime recommended — best rate + 92% KPI from references.','Manning Agency — CC-2400','PT Indo Maritime')}><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
+          <tr><td>MD-2026-029</td><td>Premium travel class for all officers</td><td>$240,000/yr</td><td>28 Mar</td><td>Cost not justified — request economy + exceptions</td><td>Fleet Director</td><td><span className="b b-gold">Revised — Awaiting Resubmission</span></td><td><div className="action-stack"><button className="tbtn" onClick={() => openOriginalBudgetModal('MD-2026-029','Premium travel class for all officers','$240,000/yr','Fleet Director','Original submission requested business class for all officers. MD asked for economy default with exception criteria.','Travel & Crew Change — CC-4800','Global Air Partner')}><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn pri" onClick={() => openModal('review-resubmission')}><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
+          <tr><td>MD-2026-027</td><td>New manning agent contract (Indonesia)</td><td>$180,000/yr</td><td>20 Mar</td><td>Need 3 vendor quotes — resubmit with comparison</td><td>Crewing Manager</td><td><span className="b b-blue">Resubmitted 12 Apr — 3 quotes attached</span></td><td><div className="action-stack"><button className="tbtn" onClick={() => openOriginalBudgetModal('MD-2026-027','New manning agent contract (Indonesia)','$180,000/yr','Crewing Manager','Original submission — missing quotes.','Manning Agency — CC-2400','PT Indo Maritime')}><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn success" onClick={() => openModal('review-resubmission')}><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
         </tbody></table></div>
       </div>
     </div>
@@ -1352,21 +1430,21 @@ const MDDirectorPortal = () => {
       <div className="row">
         <div className="card c3" style={{borderLeft: "3px solid var(--accent)"}}>
           <h3 style={{marginBottom: "12px"}}><i className="fa-solid fa-compass" style={{color: "var(--accent)"}}></i> James Henderson — Fleet Director</h3>
-          <div style={{fontSize: "12px", color: "var(--text2)", marginBottom: "8px"}}>Responsible for: 47 vessels, fleet operations, vessel allocation</div>
+          <div style={{fontSize: "12px", color: "var(--text2)", marginBottom: "8px"}}>Responsible for: {fleetVesselsList.length || 47} vessels, fleet operations, vessel allocation</div>
           <div className="tw"><table><tbody>
-            <tr><td style={{color: "var(--text2)", width: "140px"}}>Pending Actions</td><td><span className="b b-gold">3 items</span></td></tr>
+            <tr><td style={{color: "var(--text2)", width: "140px"}}>Pending Actions</td><td><span className="b b-gold">{pendingApprovals.filter(a => a.escalatedBy === 'Fleet Director').length} items</span></td></tr>
             <tr><td style={{color: "var(--text2)"}}>Last Report Submitted</td><td>15 Apr 2026</td></tr>
-            <tr><td style={{color: "var(--text2)"}}>Items Escalated to MD</td><td>2 this month</td></tr>
+            <tr><td style={{color: "var(--text2)"}}>Items Escalated to MD</td><td>{pendingApprovals.filter(a => a.escalatedBy === 'Fleet Director').length} this month</td></tr>
             <tr><td style={{color: "var(--text2)"}}>KPI Score (Q1)</td><td><span className="b b-green">92/100</span></td></tr>
           </tbody></table></div>
         </div>
         <div className="card c3" style={{borderLeft: "3px solid var(--accent2)"}}>
           <h3 style={{marginBottom: "12px"}}><i className="fa-solid fa-user-tie" style={{color: "var(--accent2)"}}></i> Maria Santos — HR Director</h3>
-          <div style={{fontSize: "12px", color: "var(--text2)", marginBottom: "8px"}}>Responsible for: 1,284 crew, HR policies, contracts, payroll</div>
+          <div style={{fontSize: "12px", color: "var(--text2)", marginBottom: "8px"}}>Responsible for: {totalCrew.toLocaleString()} crew, HR policies, contracts, payroll</div>
           <div className="tw"><table><tbody>
-            <tr><td style={{color: "var(--text2)", width: "140px"}}>Pending Actions</td><td><span className="b b-blue">5 items</span></td></tr>
+            <tr><td style={{color: "var(--text2)", width: "140px"}}>Pending Actions</td><td><span className="b b-blue">{pendingApprovals.filter(a => a.escalatedBy === 'HR Director').length} items</span></td></tr>
             <tr><td style={{color: "var(--text2)"}}>Last Report Submitted</td><td>14 Apr 2026</td></tr>
-            <tr><td style={{color: "var(--text2)"}}>Items Escalated to MD</td><td>4 this month</td></tr>
+            <tr><td style={{color: "var(--text2)"}}>Items Escalated to MD</td><td>{pendingApprovals.filter(a => a.escalatedBy === 'HR Director').length} this month</td></tr>
             <tr><td style={{color: "var(--text2)"}}>KPI Score (Q1)</td><td><span className="b b-green">88/100</span></td></tr>
           </tbody></table></div>
         </div>
@@ -1427,8 +1505,8 @@ const MDDirectorPortal = () => {
           <div className="h-node" style={{background: "linear-gradient(135deg,var(--gold),#d4a030)", color: "#000"}}><i className="fa-solid fa-crown"></i> Managing Director (You)<small>Strategic Approvals &gt;$50K · Policy · Board</small></div>
           <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
           <div className="h-row">
-            <div className="h-node" style={{background: "rgba(26,143,227,.2)", border: "1px solid var(--accent)", color: "var(--text)"}}><i className="fa-solid fa-compass"></i> Fleet Director<small>James Henderson · 47 vessels</small></div>
-            <div className="h-node" style={{background: "rgba(15,196,181,.2)", border: "1px solid var(--accent2)", color: "var(--text)"}}><i className="fa-solid fa-user-tie"></i> HR Director<small>Maria Santos · 1,284 crew</small></div>
+            <div className="h-node" style={{background: "rgba(26,143,227,.2)", border: "1px solid var(--accent)", color: "var(--text)"}}><i className="fa-solid fa-compass"></i> Fleet Director<small>James Henderson · {fleetVesselsList.length || 47} vessels</small></div>
+            <div className="h-node" style={{background: "rgba(15,196,181,.2)", border: "1px solid var(--accent2)", color: "var(--text)"}}><i className="fa-solid fa-user-tie"></i> HR Director<small>Maria Santos · {totalCrew.toLocaleString()} crew</small></div>
             <div className="h-node" style={{background: "rgba(232,69,69,.2)", border: "1px solid var(--danger)", color: "var(--text)"}}><i className="fa-solid fa-shield-halved"></i> DPA<small>Capt. Richard Osei · Safety</small></div>
           </div>
           <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
@@ -1524,7 +1602,7 @@ const MDDirectorPortal = () => {
      SCREEN 6: FLEET OVERVIEW
      ═══════════════════════════════════════════════════  */}
 <div className={`screen ${isScreenActive('fleet-overview') ? 'active' : ''}`} id="sc-fleet-overview">
-  <div className="sh"><div><h2>Fleet Performance</h2><div className="sub">47 vessels — utilization, CII, manning, cost performance</div></div></div>
+  <div className="sh"><div><h2>Fleet Performance</h2><div className="sub">{fleetVesselsList.length || 47} vessels — utilization, CII, manning, cost performance</div></div></div>
   <div className="tabs">
     <button className={`tb ${isTabActive('fo-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('fo-tabs', 0)}>Fleet Summary</button>
     <button className={`tb ${isTabActive('fo-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('fo-tabs', 1)}>By Segment</button>
@@ -1538,7 +1616,7 @@ const MDDirectorPortal = () => {
         <div className="sc c4"><div className="sl">AVG CII RATING</div><div className="sv" style={{color: "var(--success)"}}>B</div><div className="ss">38 vessels A/B, 9 vessels C</div></div>
         <div className="sc c4"><div className="sl">FLEET MANNING</div><div className="sv">96.4%</div><div className="pb"><div className="pf o" style={{width: "96%"}}></div></div></div>
       </div>
-      <div className="card"><div className="ch"><h3>Fleet Status — All 47 Vessels</h3></div>
+      <div className="card"><div className="ch"><h3>Fleet Status — All {fleetVesselsList.length || 47} Vessels</h3></div>
         <div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Status</th><th>POB</th><th>Manning %</th><th>CII</th><th>Cost/Day</th><th>Safety Score</th><th>Issues</th></tr></thead>
         <tbody>
           <tr><td><strong>MV Atlantic Pioneer</strong></td><td>Bulk</td><td><span className="b b-green">At Sea</span></td><td>22/23</td><td>96%</td><td><span className="b b-green">A</span></td><td>$8,270</td><td>A</td><td>1 vacancy</td></tr>
@@ -1547,7 +1625,7 @@ const MDDirectorPortal = () => {
           <tr><td><strong>MV Nordic Star</strong></td><td>Reefer</td><td><span className="b b-green">At Sea</span></td><td>20/20</td><td>100%</td><td><span className="b b-green">B</span></td><td>$7,200</td><td>A</td><td>—</td></tr>
           <tr><td><strong>MT LNG Spirit</strong></td><td>Gas</td><td><span className="b b-green">At Sea</span></td><td>30/30</td><td>100%</td><td><span className="b b-green">A</span></td><td>$11,500</td><td>A</td><td>—</td></tr>
         </tbody></table></div>
-        <div style={{textAlign: "center", padding: "8px", color: "var(--text2)", fontSize: "11px"}}>Showing 5 of 47 vessels · <a href="#" style={{color: "var(--gold)"}} onClick={(e) => e.preventDefault()}>View All →</a></div>
+        <div style={{textAlign: "center", padding: "8px", color: "var(--text2)", fontSize: "11px"}}>Showing 5 of {fleetVesselsList.length || 47} vessels · <a href="#" style={{color: "var(--gold)"}} onClick={(e) => e.preventDefault()}>View All →</a></div>
       </div>
     </div>
     <div className={`tp ${isTabActive('fo-tabs', 1) ? 'active' : ''}`}>
@@ -1570,7 +1648,7 @@ const MDDirectorPortal = () => {
           <tr><td style={{color: "var(--gold)", fontWeight: "700"}}>2</td><td><strong>MT LNG Spirit</strong></td><td>Gas</td><td>100</td><td>72</td><td>96</td><td>98</td><td><span className="b b-green">91.5</span></td><td>→ 0</td></tr>
           <tr><td>3</td><td><strong>MV Nordic Star</strong></td><td>Reefer</td><td>100</td><td>92</td><td>94</td><td>88</td><td><span className="b b-green">93.5</span></td><td>↑ +1</td></tr>
           <tr><td>4</td><td><strong>MV Atlantic Pioneer</strong></td><td>Bulk</td><td>96</td><td>90</td><td>92</td><td>95</td><td><span className="b b-green">93.3</span></td><td>↓ -1</td></tr>
-          <tr><td style={{color: "var(--danger)"}}>47</td><td><strong>MT Coral Sea</strong></td><td>Tanker</td><td>93</td><td>68</td><td>78</td><td>72</td><td><span className="b b-red">77.8</span></td><td>↓ -3</td></tr>
+          <tr><td style={{color: "var(--danger)"}}>{fleetVesselsList.length || 47}</td><td><strong>MT Coral Sea</strong></td><td>Tanker</td><td>93</td><td>68</td><td>78</td><td>72</td><td><span className="b b-red">77.8</span></td><td>↓ -3</td></tr>
         </tbody></table></div>
       </div>
     </div>
@@ -1581,7 +1659,7 @@ const MDDirectorPortal = () => {
      SCREEN 7: CREW SUMMARY
      ═══════════════════════════════════════════════════  */}
 <div className={`screen ${isScreenActive('crew-overview') ? 'active' : ''}`} id="sc-crew-overview">
-  <div className="sh"><div><h2>Crew Summary</h2><div className="sub">1,284 seafarers — headcount, retention, nationality, cost</div></div></div>
+  <div className="sh"><div><h2>Crew Summary</h2><div className="sub">{totalCrew.toLocaleString()} seafarers — headcount, retention, nationality, cost</div></div></div>
   <div className="tabs">
     <button className={`tb ${isTabActive('co-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('co-tabs', 0)}>Headcount</button>
     <button className={`tb ${isTabActive('co-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('co-tabs', 1)}>Retention & Turnover</button>
@@ -1591,7 +1669,7 @@ const MDDirectorPortal = () => {
   <div className="tab-panels" id="co-tabs">
     <div className={`tp ${isTabActive('co-tabs', 0) ? 'active' : ''}`}>
       <div className="row">
-        <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">1,284</div><div className="ss">Officers: 464 · Ratings: 820</div></div>
+        <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">{totalCrew.toLocaleString()}</div><div className="ss">Officers: 464 · Ratings: 820</div></div>
         <div className="sc c3"><div className="sl">ONBOARD</div><div className="sv">1,196</div><div className="ss">93.1% of total</div></div>
         <div className="sc c3"><div className="sl">ON LEAVE / STANDBY</div><div className="sv">88</div><div className="ss">42 leave · 28 standby · 18 training</div></div>
       </div>
@@ -1608,7 +1686,7 @@ const MDDirectorPortal = () => {
           <div className="bar-col"><div className="bar-val">1,275</div><div className="bar" style={{height: "82%", background: "var(--accent)"}}></div><div className="bar-lbl">Jan</div></div>
           <div className="bar-col"><div className="bar-val">1,278</div><div className="bar" style={{height: "82%", background: "var(--accent)"}}></div><div className="bar-lbl">Feb</div></div>
           <div className="bar-col"><div className="bar-val">1,280</div><div className="bar" style={{height: "83%", background: "var(--accent)"}}></div><div className="bar-lbl">Mar</div></div>
-          <div className="bar-col"><div className="bar-val">1,284</div><div className="bar" style={{height: "83%", background: "var(--gold)"}}></div><div className="bar-lbl">Apr</div></div>
+          <div className="bar-col"><div className="bar-val">{totalCrew.toLocaleString()}</div><div className="bar" style={{height: "83%", background: "var(--gold)"}}></div><div className="bar-lbl">Apr</div></div>
         </div>
       </div>
     </div>
@@ -1649,9 +1727,9 @@ const MDDirectorPortal = () => {
       <div className="card"><div className="ch"><h3>Rank Distribution</h3></div>
         <div className="tw"><table><thead><tr><th>Rank Category</th><th>Authorized</th><th>Filled</th><th>Vacant</th><th>Fill Rate</th></tr></thead>
         <tbody>
-          <tr><td><strong>Masters</strong></td><td>47</td><td>47</td><td>0</td><td><span className="b b-green">100%</span></td></tr>
-          <tr><td><strong>Chief Officers</strong></td><td>47</td><td>45</td><td>2</td><td><span className="b b-gold">96%</span></td></tr>
-          <tr><td><strong>Chief Engineers</strong></td><td>47</td><td>46</td><td>1</td><td><span className="b b-gold">98%</span></td></tr>
+          <tr><td><strong>Masters</strong></td><td>{fleetVesselsList.length || 47}</td><td>{fleetVesselsList.length || 47}</td><td>0</td><td><span className="b b-green">100%</span></td></tr>
+          <tr><td><strong>Chief Officers</strong></td><td>{fleetVesselsList.length || 47}</td><td>45</td><td>2</td><td><span className="b b-gold">96%</span></td></tr>
+          <tr><td><strong>Chief Engineers</strong></td><td>{fleetVesselsList.length || 47}</td><td>46</td><td>1</td><td><span className="b b-gold">98%</span></td></tr>
           <tr><td><strong>2nd/3rd Officers</strong></td><td>141</td><td>134</td><td>7</td><td><span className="b b-gold">95%</span></td></tr>
           <tr><td><strong>2nd/3rd Engineers</strong></td><td>94</td><td>91</td><td>3</td><td><span className="b b-gold">97%</span></td></tr>
           <tr><td><strong>Ratings (Deck)</strong></td><td>376</td><td>362</td><td>14</td><td><span className="b b-gold">96%</span></td></tr>
@@ -2179,7 +2257,7 @@ const MDDirectorPortal = () => {
 <div id="modal-overlay" className={`md-modal-overlay ${activeModal ? 'open' : ''}`} onClick={(e) => { if(e.target === e.currentTarget) closeModal() }}>
 
   {/*  Approve Legal Modal  */}
-  <div id="modal-approve-legal" className={`md-modal ${activeModal === 'approve-legal' ? 'show' : ''}`}>
+  <div id="modal-approve-legal" className={`md-modal md-modal-approval ${activeModal === 'approve-legal' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa-solid fa-gavel" style={{color: "var(--danger)"}}></i> Legal — MLC Complaint Resolution</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>Escalated by HR Director</strong> — Maria Santos, 17 Apr 2026</div>
@@ -2223,7 +2301,7 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  Approve Budget Modal  */}
-  <div id="modal-approve-budget" className={`md-modal ${activeModal === 'approve-budget' ? 'show' : ''}`}>
+  <div id="modal-approve-budget" className={`md-modal md-modal-approval ${activeModal === 'approve-budget' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa-solid fa-dollar-sign" style={{color: "var(--gold)"}}></i> Budget Approval — STCW Training</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-w"><i className="fa-solid fa-clock"></i> <strong>SLA: Due Today</strong> — Submitted 16 Apr, approved by HR Director</div>
@@ -2269,7 +2347,7 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  Approve Policy Modal  */}
-  <div id="modal-approve-policy" className={`md-modal ${activeModal === 'approve-policy' ? 'show' : ''}`}>
+  <div id="modal-approve-policy" className={`md-modal md-modal-approval ${activeModal === 'approve-policy' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-scroll" style={{color: "var(--purple)"}}></i> Policy Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-i"><i className="fa fa-info-circle"></i> <strong>Policy Change Request</strong> — Requires MD strategic sign-off</div>
@@ -2316,7 +2394,7 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  Approve Contract Modal  */}
-  <div id="modal-approve-contract" className={`md-modal ${activeModal === 'approve-contract' ? 'show' : ''}`}>
+  <div id="modal-approve-contract" className={`md-modal md-modal-approval ${activeModal === 'approve-contract' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-file-contract" style={{color: "var(--accent)"}}></i> Senior Officer Contract Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-i"><i className="fa fa-user-tie"></i> <strong>Special Terms Contract</strong> — Deviation from standard CBA requires MD sign-off</div>
@@ -2363,7 +2441,7 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  Approve Termination Modal  */}
-  <div id="modal-approve-termination" className={`md-modal ${activeModal === 'approve-termination' ? 'show' : ''}`}>
+  <div id="modal-approve-termination" className={`md-modal md-modal-approval ${activeModal === 'approve-termination' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-user-xmark" style={{color: "var(--danger)"}}></i> Crew Termination Review</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-d"><i className="fa fa-triangle-exclamation"></i> <strong>Disciplinary Termination</strong> — Requires MD final approval per company policy</div>
@@ -2409,7 +2487,7 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  General Budget Approval Modal  */}
-  <div id="modal-approve-genbudget" className={`md-modal ${activeModal === 'approve-genbudget' ? 'show' : ''}`}>
+  <div id="modal-approve-genbudget" className={`md-modal md-modal-approval ${activeModal === 'approve-genbudget' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-coins" style={{color: "var(--gold)"}}></i> Budget Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
       <div className="al al-w"><i className="fa fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</div>
@@ -2458,14 +2536,153 @@ const MDDirectorPortal = () => {
     </div>
   </div>
 
+  {/*  View Original Budget Request (read-only)  */}
+  <div id="modal-view-original-budget" className={`md-modal ${activeModal === 'view-original-budget' ? 'show' : ''}`}>
+    <div className="mhdr"><h3><Eye size={16} strokeWidth={2.2} style={{color: "var(--accent)", marginRight: "8px"}} /> Original Submission Details</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
+    <div className="mbody">
+      <div className="al al-i"><FileText size={14} strokeWidth={2.2} /> Read-only original request data</div>
+      <div className="fg" style={{gridTemplateColumns: "1fr 1fr"}}>
+        <div className="fgroup"><label>Approval ID</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.id || '-'}</div></div>
+        <div className="fgroup"><label>Requested Amount</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.amount || '-'}</div></div>
+        <div className="fgroup"><label>Subject</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.subject || '-'}</div></div>
+        <div className="fgroup"><label>Escalated By</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.escalator || '-'}</div></div>
+        <div className="fgroup"><label>Cost Center</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.costCenter || '-'}</div></div>
+        <div className="fgroup"><label>Vendor / Supplier</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.vendor || '-'}</div></div>
+        <div className="fgroup" style={{gridColumn: "1/-1"}}><label>Description & Justification</label><div className="fc" style={{minHeight: "86px", whiteSpace: "pre-wrap"}}>{originalBudgetData.desc || '-'}</div></div>
+      </div>
+    </div>
+    <div className="mfoot">
+      <button className="tbtn" onClick={closeModal}>Close</button>
+    </div>
+  </div>
+
+  {/*  Review Resubmission Modal — MD-2026-027  */}
+  <div id="modal-review-resubmission" className={`md-modal md-modal-lg ${activeModal === 'review-resubmission' ? 'show' : ''}`}>
+    <div className="mhdr"><h3><i className="fa-solid fa-coins" style={{color: "var(--gold)"}}></i> Budget Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
+    <div className="mbody">
+      <div className="al al-w" style={{marginBottom: "16px"}}><i className="fa-solid fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</div>
+      
+      {/* Approval Chain */}
+      <div className="card" style={{marginBottom: "20px", padding: "14px 18px", background: "var(--card2)"}}>
+        <div style={{fontSize: "10px", fontWeight: "800", textTransform: "uppercase", color: "var(--text2)", letterSpacing: "1px", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px"}}><Network size={12} strokeWidth={2.4} /> APPROVAL CHAIN</div>
+        <div style={{display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", fontSize: "12px"}}>
+          <span className="b b-green" style={{padding: "6px 14px", borderRadius: "8px"}}><Check size={11} strokeWidth={2.2} /> Originator Submitted</span>
+          <ArrowRight size={14} style={{color: "var(--text2)", opacity: 0.5}} />
+          <span className="b b-green" style={{padding: "6px 14px", borderRadius: "8px"}}><Check size={11} strokeWidth={2.2} /> Director Approved</span>
+          <ArrowRight size={14} style={{color: "var(--text2)", opacity: 0.5}} />
+          <span className="b b-gold" style={{padding: "6px 14px", borderRadius: "8px"}}><Clock3 size={11} strokeWidth={2.2} /> MD — Pending (You)</span>
+        </div>
+      </div>
+
+      <div className="fg" style={{gridTemplateColumns: "1fr 1fr"}}>
+        <div className="fgroup"><label>APPROVAL ID</label><input className="fc" value="MD-2026-027" readOnly={true} /></div>
+        <div className="fgroup"><label>PRIORITY</label>
+          <select className="fc"><option>Critical</option><option>High</option><option defaultValue={true}>Normal</option></select>
+        </div>
+        
+        <div className="fgroup"><label>SUBJECT</label><input className="fc" value="New manning agent contract (Indonesia) — RESUBMIT" readOnly={true} /></div>
+        <div className="fgroup"><label>REQUESTED AMOUNT</label><input className="fc" value="$180,000/yr" readOnly={true} /></div>
+        
+        <div className="fgroup"><label>ESCALATED BY</label>
+          <select className="fc" defaultValue="Fleet Director">
+            <option>Fleet Director</option>
+            <option>HR Director</option>
+            <option>DPA</option>
+          </select>
+        </div>
+        <div className="fgroup"><label>COST CENTER</label>
+          <select className="fc" defaultValue="insurance">
+            <option value="training">Training & Development — CC-3600</option>
+            <option value="wages">Crew Wages — CC-3300</option>
+            <option value="travel">Travel & Crew Change — CC-4800</option>
+            <option value="manning">Manning Agency — CC-2400</option>
+            <option value="insurance">Insurance & Medical — CC-1200</option>
+            <option value="victualling">Victualling — CC-1200</option>
+            <option value="capital">Capital — Fleet Expansion</option>
+          </select>
+        </div>
+        
+        <div className="fgroup"><label>BUDGET CATEGORY IMPACT</label><input className="fc" value="Manning Agency — CC-2400" readOnly={true} /></div>
+        <div className="fgroup"><label>VENDOR / SUPPLIER</label><input className="fc" value="PT Indo Maritime" readOnly={true} /></div>
+        
+        <div className="fgroup" style={{gridColumn: "1/-1"}}><label>DESCRIPTION & JUSTIFICATION</label>
+          <textarea className="fc" rows="3" readOnly={true} style={{fontSize: "12.5px"}} defaultValue="Resubmitted with 3 vendor quotes: (1) PT Indo Maritime $180K, (2) Jakarta Crew Services $195K, (3) Bali Shipping HR $210K. PT Indo Maritime recommended — best rate + 92% KPI from references." />
+        </div>
+
+        <div className="fgroup"><label>ASSIGN EXECUTION TO</label>
+          <select className="fc">
+            <option>Select person...</option>
+            <option>James Henderson — Fleet Director</option>
+            <option>Maria Santos — HR Director</option>
+            <option>R. Cruz — Crewing Manager</option>
+          </select>
+        </div>
+        <div className="fgroup"><label>EXECUTION DEADLINE</label>
+          <div style={{position: "relative"}}>
+            <input className="fc" type="text" defaultValue="15 - 05 - 2026" />
+            <Calendar size={14} style={{position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--text2)", opacity: 0.6}} />
+          </div>
+        </div>
+
+        <div className="fgroup"><label>PAYMENT SCHEDULE</label>
+          <select className="fc">
+            <option defaultValue={true}>One-time payment</option>
+            <option>Split — 50/50</option>
+            <option>Monthly installments</option>
+          </select>
+        </div>
+        <div className="fgroup"><label>NOTIFY / CC</label>
+          <div className="scroll-list" style={{height: "42px", minHeight: "42px"}}>
+            <div style={{fontSize: "12px", fontWeight: "500", marginBottom: "4px"}}>Fleet Director</div>
+            <div style={{fontSize: "12px", fontWeight: "500", marginBottom: "4px"}}>HR Director</div>
+            <div style={{fontSize: "12px", fontWeight: "500", marginBottom: "4px"}}>Finance Department</div>
+            <div style={{fontSize: "12px", fontWeight: "500"}}>Procurement</div>
+          </div>
+        </div>
+
+        <div className="fgroup"><label>APPROVED AMOUNT (EDITABLE)</label><input className="fc" type="text" defaultValue="$180,000/yr" /></div>
+        <div className="fgroup"><label>PARTIAL APPROVAL?</label>
+          <select className="fc">
+            <option defaultValue={true}>No — Full Amount</option>
+            <option>Yes — Partial (enter amount above)</option>
+          </select>
+        </div>
+        
+        <div className="fgroup" style={{gridColumn: "1/-1"}}><label>CONDITIONS (IF ANY)</label>
+          <textarea className="fc" rows="2" placeholder="Enter any conditions for this budget approval..." style={{fontSize: "12.5px"}}></textarea>
+        </div>
+        <div className="fgroup" style={{gridColumn: "1/-1"}}><label>MD DECISION NOTES</label>
+          <textarea className="fc" rows="2" placeholder="Enter your decision notes..." style={{fontSize: "12.5px"}}></textarea>
+        </div>
+      </div>
+    </div>
+    <div className="mfoot" style={{justifyContent: "center", gap: "16px", padding: "20px 24px"}}>
+      <button className="tbtn" onClick={closeModal} style={{background: "rgba(148,163,184,0.1)", minWidth: "100px"}}><Clock3 size={14} strokeWidth={2.4} /> Defer</button>
+      <button className="tbtn" onClick={closeModal} style={{background: "rgba(148,163,184,0.1)", minWidth: "160px"}}><PenSquare size={14} strokeWidth={2.4} /> Return for More Info</button>
+      <button className="tbtn danger" onClick={closeModal} style={{minWidth: "100px"}}><X size={14} strokeWidth={2.4} /> Reject</button>
+      <button className="tbtn success" onClick={closeModal} style={{minWidth: "140px"}}><Check size={14} strokeWidth={2.4} /> Approve Budget</button>
+    </div>
+  </div>
+
   {/*  Escalations Modal  */}
   <div id="modal-escalations" className={`md-modal ${activeModal === 'escalations' ? 'show' : ''}`}>
     <div className="mhdr"><h3><AlertTriangle size={18} strokeWidth={2.2} style={{color: "var(--gold)", marginRight: "8px"}} /> Active Escalations</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-d"><Gavel size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>LEGAL:</strong> MLC complaint — MV Pacific Dawn — $12,000 settlement <button className="tbtn danger" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-legal'), 200) }}>Review</button></div>
-      <div className="al al-w"><DollarSign size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>BUDGET:</strong> STCW Training — $45,000 <button className="tbtn gold" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>openModal('approve-budget'), 200) }}>Review</button></div>
-      <div className="al al-w"><Ship size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>MANNING:</strong> MT Coral Sea — 2 critical vacancies for 12 days <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('crew-overview'), 200) }}>View</button></div>
-      <div className="al al-i"><Users size={14} strokeWidth={2.2} style={{marginRight: "6px"}} /> <strong>RETENTION:</strong> AI flags 8 officers at risk — recommend preemptive action <button className="tbtn" style={{marginLeft: "auto"}} onClick={() => { closeModal(); setTimeout(()=>nav('ai-insights'), 200) }}>View AI Report</button></div>
+      {escalationsList.map((esc, i) => (
+        <div key={i} className={`al al-${esc.color === 'danger' ? 'd' : esc.color === 'gold' ? 'w' : esc.color === 'accent' ? 'i' : 's'}`} style={{display: 'flex', alignItems: 'center'}}>
+          {esc.icon} <strong style={{marginRight: '6px', marginLeft: '6px'}}>{esc.type}:</strong> {esc.subject} 
+          <button className={`tbtn ${esc.color}`} style={{marginLeft: "auto"}} onClick={() => { 
+            closeModal(); 
+            if (esc.isNav) {
+              setTimeout(() => nav(esc.link), 200);
+            } else {
+              setTimeout(() => openModal(esc.link), 200);
+            }
+          }}>
+            {esc.isNav ? 'View' : 'Review'}
+          </button>
+        </div>
+      ))}
     </div>
     <div className="mfoot"><button className="tbtn" onClick={closeModal}>Close</button></div>
   </div>
@@ -2474,11 +2691,24 @@ const MDDirectorPortal = () => {
   <div id="modal-notifications" className={`md-modal ${activeModal === 'notifications' ? 'show' : ''}`}>
     <div className="mhdr"><h3><Bell size={18} strokeWidth={2.2} style={{marginRight: "8px"}} /> Notifications</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(232,69,69,.15)", borderColor: "var(--danger)", color: "var(--danger)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Gavel size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Legal escalation requires immediate action</div><div className="tm">2 hours ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(244,185,66,.15)", borderColor: "var(--gold)", color: "var(--gold)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><DollarSign size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Budget approval SLA due today — STCW Training $45K</div><div className="tm">4 hours ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(26,143,227,.15)", borderColor: "var(--accent)", color: "var(--accent)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><FileText size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">Q1 Safety Report ready for your review</div><div className="tm">1 day ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(46,204,113,.15)", borderColor: "var(--success)", color: "var(--success)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Check size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">DPA monthly report submitted — no escalations</div><div className="tm">2 days ago</div></div></div>
-      <div className="tl-item"><div className="tl-dot" style={{background: "rgba(15,196,181,.15)", borderColor: "var(--accent2)", color: "var(--accent2)", display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Bot size={13} strokeWidth={2.4} /></div><div className="tl-body"><div className="tt">AI weekly digest: 3 cost-saving recommendations</div><div className="tm">3 days ago</div></div></div>
+      {notificationsList.map((notif, i) => (
+        <div key={i} className="tl-item">
+          <div className="tl-dot" style={{
+            background: notif.color === 'danger' ? 'rgba(232,69,69,.15)' : notif.color === 'gold' ? 'rgba(244,185,66,.15)' : notif.color === 'accent' ? 'rgba(26,143,227,.15)' : notif.color === 'success' ? 'rgba(46,204,113,.15)' : 'rgba(15,196,181,.15)', 
+            borderColor: `var(--${notif.color})`, 
+            color: `var(--${notif.color})`, 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center'
+          }}>
+            {notif.icon}
+          </div>
+          <div className="tl-body">
+            <div className="tt">{notif.subject}</div>
+            <div className="tm">{notif.time}</div>
+          </div>
+        </div>
+      ))}
     </div>
     <div className="mfoot"><button className="tbtn" onClick={closeModal}>Close</button> <button className="tbtn pri">Mark All Read</button></div>
   </div>

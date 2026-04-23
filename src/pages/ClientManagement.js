@@ -344,12 +344,14 @@ const ClientManagementContent = () => {
   const handleCreateClient = async () => {
     try {
       // Validate form before submitting
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
       if (!createForm.companyName.trim()) {
         toast.error('Please enter company name');
         return;
       }
-      if (!createForm.email.trim()) {
-        toast.error('Please enter email');
+      if (!createForm.email.trim() || !emailRegex.test(createForm.email.trim())) {
+        toast.error('Please enter a valid email address');
         return;
       }
       if (!createForm.password.trim() || createForm.password.length < 6) {
@@ -490,12 +492,14 @@ const ClientManagementContent = () => {
       if (!editingClient) return;
 
       // Validate form before submitting
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
       if (!editForm.companyName.trim()) {
         toast.error('Please enter company name');
         return;
       }
-      if (!editForm.email.trim()) {
-        toast.error('Please enter email');
+      if (!editForm.email.trim() || !emailRegex.test(editForm.email.trim())) {
+        toast.error('Please enter a valid email address');
         return;
       }
       if (editForm.password && editForm.password.length < 6) {
@@ -918,6 +922,30 @@ const ClientManagementContent = () => {
       e.preventDefault();
     }
     try {
+      // Basic Validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
+      if (!staffForm.fullName.trim()) {
+        toast.error('Please enter full name.');
+        return;
+      }
+      if (!staffForm.email.trim() || !emailRegex.test(staffForm.email.trim())) {
+        toast.error('Please enter a valid official email address.');
+        return;
+      }
+      if (staffForm.supervisorEmail.trim() && !emailRegex.test(staffForm.supervisorEmail.trim())) {
+        toast.error('Please enter a valid supervisor email address.');
+        return;
+      }
+      if (!staffForm.phone.trim() || staffForm.phone.trim().length < 7) {
+        toast.error('Please enter a valid phone number (at least 7 digits).');
+        return;
+      }
+      if (!staffForm.designation.trim()) {
+        toast.error('Please enter designation.');
+        return;
+      }
+
       if (!staffForm.departmentCategory) {
         toast.error('Please select a department portal.');
         return;
@@ -2571,7 +2599,10 @@ const ClientManagementContent = () => {
             <input
               type="text"
               value={createForm.contactPerson}
-              onChange={(e) => setCreateForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+              onChange={(e) => {
+                const val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                setCreateForm(prev => ({ ...prev, contactPerson: val }));
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
               placeholder="Enter contact person name"
               required
@@ -2583,7 +2614,10 @@ const ClientManagementContent = () => {
             <input
               type="tel"
               value={createForm.phone}
-              onChange={(e) => setCreateForm(prev => ({ ...prev, phone: e.target.value }))}
+              onChange={(e) => {
+                const val = e.target.value.replace(/[^0-9]/g, '');
+                setCreateForm(prev => ({ ...prev, phone: val }));
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
               placeholder="Enter phone number"
               required
@@ -2745,7 +2779,10 @@ const ClientManagementContent = () => {
                     <input
                       type="text"
                       value={editForm.contactPerson}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                        setEditForm(prev => ({ ...prev, contactPerson: val }));
+                      }}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter contact person name"
                       required
@@ -2762,7 +2799,10 @@ const ClientManagementContent = () => {
                     <input
                       type="tel"
                       value={editForm.phone}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setEditForm(prev => ({ ...prev, phone: val }));
+                      }}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900 transition-all"
                       placeholder="Enter phone number"
                       required
@@ -3364,7 +3404,10 @@ const ClientManagementContent = () => {
                     <input
                       type="text"
                       value={vesselForm.imo}
-                      onChange={(e) => setVesselForm(prev => ({ ...prev, imo: e.target.value }))}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setVesselForm(prev => ({ ...prev, imo: val }));
+                      }}
                       className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                       placeholder="IMO"
                     />
@@ -3374,7 +3417,10 @@ const ClientManagementContent = () => {
                     <input
                       type="text"
                       value={vesselForm.mmsi}
-                      onChange={(e) => setVesselForm(prev => ({ ...prev, mmsi: e.target.value }))}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setVesselForm(prev => ({ ...prev, mmsi: val }));
+                      }}
                       className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                       placeholder="MMSI"
                     />

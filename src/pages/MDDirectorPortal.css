@@ -839,11 +839,10 @@
 .md-portal-wrapper .profile-banner {
   height: 180px;
   background:
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.35), transparent 36%),
-    radial-gradient(circle at left center, rgba(217, 119, 6, 0.24), transparent 30%),
-    linear-gradient(135deg, #0f172a 0%, #12345a 55%, #1e3a8a 100%);
+    linear-gradient(135deg, rgba(8, 36, 74, 0.66), rgba(12, 53, 95, 0.58)),
+    url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=80');
   background-size: cover;
-  background-position: center;
+  background-position: center 58%;
   position: relative;
 }
 .md-portal-wrapper .profile-banner::after {
@@ -1236,6 +1235,21 @@
 .md-portal-wrapper .modal-close-btn svg { display: block; }
 .md-portal-wrapper .mbody { padding: 24px; }
 .md-portal-wrapper .mfoot { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; background: #f8fafc; border-radius: 0 0 16px 16px; }
+.md-portal-wrapper .md-modal-lg { max-width: 880px; width: 95%; }
+.md-portal-wrapper .md-modal-approval { max-width: 980px; width: 96%; max-height: 94vh; }
+
+/* Scrollable List for Modal */
+.md-portal-wrapper .scroll-list {
+  max-height: 80px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: var(--card2);
+}
+.md-portal-wrapper .scroll-list::-webkit-scrollbar { width: 4px; }
+.md-portal-wrapper .scroll-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
 
 /* HIERARCHY CONNECTOR */
 .md-portal-wrapper .hierarchy-flow { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 20px 0; }

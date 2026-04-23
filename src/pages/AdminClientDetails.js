@@ -450,6 +450,31 @@ export default function AdminClientDetails() {
 
   const handleCreateStaff = async () => {
     if (!client?._id) return;
+
+    // Basic Validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    
+    if (!staffForm.fullName.trim()) {
+      toast.error('Please enter full name.');
+      return;
+    }
+    if (!staffForm.email.trim() || !emailRegex.test(staffForm.email.trim())) {
+      toast.error('Please enter a valid official email address.');
+      return;
+    }
+    if (staffForm.supervisorEmail.trim() && !emailRegex.test(staffForm.supervisorEmail.trim())) {
+      toast.error('Please enter a valid supervisor email address.');
+      return;
+    }
+    if (!staffForm.phone.trim() || staffForm.phone.trim().length < 7) {
+      toast.error('Please enter a valid phone number (at least 7 digits).');
+      return;
+    }
+    if (!staffForm.designation.trim()) {
+      toast.error('Please enter designation.');
+      return;
+    }
+
     if (!staffForm.departmentCategory) {
       toast.error('Please select a department portal.');
       return;
@@ -531,6 +556,31 @@ export default function AdminClientDetails() {
 
   const handleUpdateStaff = async () => {
     if (!client?._id || !selectedStaffForEdit?._id) return;
+
+    // Basic Validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    
+    if (!staffEditForm.fullName.trim()) {
+      toast.error('Please enter full name.');
+      return;
+    }
+    if (!staffEditForm.email.trim() || !emailRegex.test(staffEditForm.email.trim())) {
+      toast.error('Please enter a valid official email address.');
+      return;
+    }
+    if (staffEditForm.supervisorEmail.trim() && !emailRegex.test(staffEditForm.supervisorEmail.trim())) {
+      toast.error('Please enter a valid supervisor email address.');
+      return;
+    }
+    if (!staffEditForm.phone.trim() || staffEditForm.phone.trim().length < 7) {
+      toast.error('Please enter a valid phone number (at least 7 digits).');
+      return;
+    }
+    if (!staffEditForm.designation.trim()) {
+      toast.error('Please enter designation.');
+      return;
+    }
+
     if ((staffEditForm.accountAccessPreset || 'active') === 'active' && !staffEditForm.loginValidityTo) {
       toast.error('For Active access, please set "Login Validity To". For no expiry, select "Lifetime access".');
       return;
@@ -1300,7 +1350,10 @@ export default function AdminClientDetails() {
                       <input
                         type="text"
                         value={vesselEditForm.imo}
-                        onChange={(e) => setVesselEditForm((p) => ({ ...p, imo: e.target.value }))}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^0-9]/g, '');
+                          setVesselEditForm((p) => ({ ...p, imo: val }));
+                        }}
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
                       />
                     </div>
@@ -1309,7 +1362,10 @@ export default function AdminClientDetails() {
                       <input
                         type="text"
                         value={vesselEditForm.mmsi}
-                        onChange={(e) => setVesselEditForm((p) => ({ ...p, mmsi: e.target.value }))}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^0-9]/g, '');
+                          setVesselEditForm((p) => ({ ...p, mmsi: val }));
+                        }}
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-lg"
                       />
                     </div>
@@ -1399,11 +1455,17 @@ export default function AdminClientDetails() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-1.5">IMO number</label>
-                      <input type="text" value={vesselCreateForm.imo} onChange={(e) => setVesselCreateForm((p) => ({ ...p, imo: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="IMO" />
+                      <input type="text" value={vesselCreateForm.imo} onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setVesselCreateForm((p) => ({ ...p, imo: val }));
+                      }} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="IMO" />
                     </div>
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-1.5">MMSI number</label>
-                      <input type="text" value={vesselCreateForm.mmsi} onChange={(e) => setVesselCreateForm((p) => ({ ...p, mmsi: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="MMSI" />
+                      <input type="text" value={vesselCreateForm.mmsi} onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '');
+                        setVesselCreateForm((p) => ({ ...p, mmsi: val }));
+                      }} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg" placeholder="MMSI" />
                     </div>
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-1.5">Call sign</label>
