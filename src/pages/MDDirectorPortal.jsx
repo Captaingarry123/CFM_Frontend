@@ -122,6 +122,12 @@ const MDDirectorPortal = () => {
     : userType === 'vessel'
       ? '/vessel/profile/avatar'
       : '/client/profile/avatar';
+  const profileBannerEndpoint = userType === 'client' || userType === 'operation'
+    ? '/client/profile/banner'
+    : null;
+  const profileBannerPredefinedEndpoint = userType === 'client' || userType === 'operation'
+    ? '/client/profile/banner-predefined'
+    : null;
 
   const handleLogout = async () => {
     try {
@@ -170,6 +176,79 @@ const MDDirectorPortal = () => {
     }
   };
 
+  const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
+  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
+
+  const predefinedBanners = [
+    { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
+    { id: 2, name: 'Deep Sea Horizon', url: 'https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=1600&q=80' },
+    { id: 3, name: 'Tropical Island Shore', url: 'https://images.unsplash.com/photo-1506929194757-81d7017f5499?auto=format&fit=crop&w=1600&q=80' },
+    { id: 4, name: 'Sunset Marine Voyage', url: 'https://images.unsplash.com/photo-1517373116369-9bdb8ccddedc?auto=format&fit=crop&w=1600&q=80' },
+    { id: 5, name: 'Golden Sand Serenity', url: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1600&q=80' },
+    { id: 6, name: 'Modern Cruise Liner', url: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1600&q=80' },
+    { id: 7, name: 'Turquoise Bay Morning', url: 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1600&q=80' },
+    { id: 8, name: 'Coastal Lighthouse', url: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1600&q=80' }
+  ];
+
+  const handleBannerUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!profileBannerEndpoint) {
+      toast.error('Banner update is not available for this account type');
+      event.target.value = '';
+      return;
+    }
+
+    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please select a valid image (JPEG, PNG, GIF or WebP)');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      event.target.value = '';
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('banner', file);
+      const response = await api.post(profileBannerEndpoint, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      const nextBannerUrl = response.data?.profileBannerUrl || '';
+      setProfileBannerUrl(nextBannerUrl);
+      setIsBannerPickerOpen(false);
+      toast.success('Background banner updated');
+      await checkAuthStatus();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update banner');
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const selectPredefinedBanner = async (bannerUrl) => {
+    if (!profileBannerPredefinedEndpoint) {
+      toast.error('Banner update is not available for this account type');
+      return;
+    }
+
+    try {
+      await api.post(profileBannerPredefinedEndpoint, { bannerUrl });
+      setProfileBannerUrl(bannerUrl);
+      setIsBannerPickerOpen(false);
+      toast.success('Background theme selected');
+      await checkAuthStatus();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update banner');
+    }
+  };
+
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
       return localStorage.getItem(portalScreenStorageKey) || 'dashboard';
@@ -210,6 +289,9 @@ const MDDirectorPortal = () => {
       // Ignore storage failures
     }
   }, [theme]);
+  useEffect(() => {
+    setProfileBannerUrl(user?.profileBannerUrl || '');
+  }, [user?.profileBannerUrl]);
   const [opexPeriod, setOpexPeriod] = useState('12m');
   const [fleetVesselsList, setFleetVesselsList] = useState([]);
   const [vesselPage, setVesselPage] = useState(1);
@@ -267,6 +349,7 @@ const MDDirectorPortal = () => {
   const worldOverlayLayerRef = useRef(null);
   const topbarDropdownRef = useRef(null);
   const profileFileInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
 
   const allOpexData = [
     { month: "May '24", value: 3.82, color: "var(--accent)" },
@@ -2050,9 +2133,49 @@ const MDDirectorPortal = () => {
 
 {/*  SCREEN 16: PROFILE  */}
 <div className={`screen ${isScreenActive('profile') ? 'active' : ''}`} id="sc-profile">
-  <div className="sh"><div><h2>My Profile</h2><div className="sub">View your account details created by admin and manage your profile picture</div></div></div>
+  <div className="sh"><div><h2>My Profile</h2><div className="sub">Manage your account details and profile settings</div></div></div>
   <div className="card profile-card">
-    <div className="profile-banner"></div>
+    <div
+      className="profile-banner"
+      style={{
+        backgroundImage: profileBannerUrl ? `url(${profileBannerUrl})` : undefined
+      }}
+    >
+      <div className="banner-actions">
+        <button type="button" className="banner-edit-btn" onClick={() => setIsBannerPickerOpen((open) => !open)}>
+          <PenSquare size={14} strokeWidth={2.2} /> Select Background
+        </button>
+        <button type="button" className="banner-edit-btn" onClick={() => bannerInputRef.current?.click()}>
+          <Camera size={14} strokeWidth={2.2} /> Upload
+        </button>
+        <input
+          ref={bannerInputRef}
+          type="file"
+          hidden
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          onChange={handleBannerUpload}
+        />
+      </div>
+
+      {isBannerPickerOpen && (
+        <div className="banner-picker-popover">
+          <div className="picker-header">
+            <span>Maritime Themes</span>
+            <button type="button" onClick={() => setIsBannerPickerOpen(false)}>
+              <X size={14} strokeWidth={2.2} />
+            </button>
+          </div>
+          <div className="picker-grid">
+            {predefinedBanners.map((banner) => (
+              <div key={banner.id} className="picker-item" onClick={() => selectPredefinedBanner(banner.url)}>
+                <img src={banner.url.includes('unsplash.com') ? `${banner.url}&w=400` : banner.url} alt={banner.name} />
+                <div className="picker-item-label">{banner.name}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
     <div className="profile-hero">
       <input
         ref={profileFileInputRef}
@@ -2061,20 +2184,22 @@ const MDDirectorPortal = () => {
         className="hidden-file-input"
         onChange={handleProfileFileChange}
       />
-      <button
-        type="button"
-        className="profile-avatar-button"
-        onClick={handleProfileAvatarClick}
-        disabled={profileUploading}
-      >
-        {profileImageUrl ? (
-          <img src={profileImageUrl} alt={displayName} className="profile-avatar-image" />
-        ) : (
-          <span className="profile-avatar-fallback">{displayInitials}</span>
-        )}
-        <span className="profile-avatar-overlay"><Camera size={18} strokeWidth={2.2} /></span>
-        {profileUploading && <span className="profile-avatar-spinner"></span>}
-      </button>
+      <div className="profile-avatar-container" onClick={handleProfileAvatarClick}>
+        <button
+          type="button"
+          className="profile-avatar-button"
+          onClick={handleProfileAvatarClick}
+          disabled={profileUploading}
+        >
+          {profileImageUrl ? (
+            <img src={profileImageUrl} alt={displayName} className="profile-img-preview" />
+          ) : (
+            <span className="profile-avatar-fallback">{displayInitials}</span>
+          )}
+          <span className="avatar-overlay"><Camera size={18} strokeWidth={2.2} /></span>
+          {profileUploading && <span className="profile-avatar-spinner"></span>}
+        </button>
+      </div>
 
       <div className="profile-summary">
         <div className="profile-summary-head">
@@ -2091,17 +2216,13 @@ const MDDirectorPortal = () => {
         <div className="profile-action-row">
           <button type="button" className="tbtn pri" onClick={handleProfileAvatarClick} disabled={profileUploading}>
             <Camera size={14} strokeWidth={2.2} />
-            {profileImageUrl ? 'Change Photo' : 'Upload Photo'}
+            Change Photo
           </button>
           <button type="button" className="tbtn" onClick={() => nav('settings')}>
             <Settings size={14} strokeWidth={2.2} />
-            Open Settings
+            Settings
           </button>
         </div>
-
-        <p className="profile-help-text">
-          Admin-created profile details are shown below. You can update only your profile picture from this screen.
-        </p>
       </div>
     </div>
 

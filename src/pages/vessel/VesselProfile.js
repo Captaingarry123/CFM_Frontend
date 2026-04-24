@@ -1,45 +1,46 @@
-import React, { useState, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import toast from 'react-hot-toast';
-import { User, Camera } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import UnifiedProfileCard from '../../components/UnifiedProfileCard';
 import './DailyCrewList.css';
 
 const VesselProfile = () => {
-  const { user, userType, logout, checkAuthStatus } = useAuth();
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null);
+  const { user, userType, checkAuthStatus } = useAuth();
+  const navigate = useNavigate();
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const validateImageFile = (file) => {
     const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowed.includes(file.type)) {
       toast.error('Please select a valid image (JPEG, PNG, GIF or WebP)');
-      return;
+      return false;
     }
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image must be less than 5MB');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const uploadAsset = async (endpoint, fieldName, file, successMessage, setUploading) => {
+    if (!file || !validateImageFile(file)) return;
+
     try {
       setUploading(true);
       const formData = new FormData();
-      formData.append('avatar', file);
-      const { data } = await api.post('/vessel/profile/avatar', formData, {
+      formData.append(fieldName, file);
+      await api.post(endpoint, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      toast.success('Profile image updated');
+      toast.success(successMessage);
       await checkAuthStatus();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to upload image');
+      toast.error(err.response?.data?.message || `Failed to upload ${fieldName}`);
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
   };
 
@@ -47,94 +48,67 @@ const VesselProfile = () => {
     return null;
   }
 
-  const profileImageUrl = user?.profileImageUrl;
+  const displayName = user?.fullName || 'Vessel User';
+  const roleLabel = user?.role || 'Vessel Master';
+  const statusActive = user?.isActive !== false;
+
+  const formatDate = (value) => {
+    if (!value) return '—';
+    try {
+      return new Date(value).toLocaleString();
+    } catch {
+      return '—';
+    }
+  };
+
+  const stats = useMemo(() => ([
+    { value: user?.vessel?.name || '—', label: 'Assigned Vessel', icon: 'fa-solid fa-ship' },
+    { value: roleLabel, label: 'Account Role', icon: 'fa-solid fa-user-tie' },
+    { value: user?.profileImageUrl ? 'Set' : 'Add', label: 'Profile Photo', icon: 'fa-solid fa-camera' },
+    { value: statusActive ? 'Active' : 'Inactive', label: 'Account Status', icon: 'fa-solid fa-circle-check' }
+  ]), [roleLabel, statusActive, user?.profileImageUrl, user?.vessel?.name]);
+
+  const infoCards = useMemo(() => ([
+    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
+    { label: 'Username / Staff ID', value: user?.loginName || user?.email || '—', icon: 'fa-solid fa-at' },
+    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
+    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
+    { label: 'Company / Department', value: `Vessel Operations / ${user?.vessel?.name || 'Assigned Vessel'}`, icon: 'fa-solid fa-building' },
+    { label: 'Designation', value: roleLabel, icon: 'fa-solid fa-crown' },
+    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
+    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' }
+  ]), [displayName, roleLabel, user?.createdAt, user?.email, user?.lastLogin, user?.loginName, user?.phone, user?.phoneNumber, user?.vessel?.name]);
 
   return (
     <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
-      <div className="max-w-[1600px] mx-auto space-y-8">
-        {/* Same header as other vessel pages */}
-        <div className="premium-vessel-header mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-            <div className="header-title-section">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <User className="h-7 w-7 text-sky-400" />
-                </div>
-                <h1 className="text-white">MY PROFILE</h1>
-              </div>
-              <p className="text-slate-400 font-medium">Manage your account and profile photo</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Same card style as other vessel pages */}
-        <div className="bg-white rounded-3xl shadow-[0_18px_45px_rgba(15,23,42,0.08)] border border-slate-100 overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 p-6 sm:p-8">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <button
-              type="button"
-              onClick={handleAvatarClick}
-              disabled={uploading}
-              className="relative flex-shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 hover:border-sky-300 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
-            >
-              <div className="w-full h-full flex items-center justify-center rounded-full overflow-hidden">
-                {profileImageUrl ? (
-                  <img src={profileImageUrl} alt="Profile" className="w-full h-full object-cover rounded-full" />
-                ) : (
-                  <User className="h-14 w-14 sm:h-16 sm:w-16 text-slate-400" />
-                )}
-              </div>
-              <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 hover:opacity-100 transition-opacity rounded-full">
-                <Camera className="h-7 w-7 text-white" />
-              </span>
-              {uploading && (
-                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/60 rounded-full">
-                  <span className="animate-spin rounded-full h-7 w-7 border-2 border-white border-t-transparent" />
-                </span>
-              )}
-            </button>
-            <div className="flex-1 min-w-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                <div>
-                  <span className="text-slate-400 font-medium">Name</span>
-                  <p className="font-semibold text-slate-800 mt-0.5">{user?.fullName || 'Vessel User'}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-medium">Role</span>
-                  <p className="font-semibold text-slate-800 mt-0.5">{user?.role || 'Vessel Master'}</p>
-                </div>
-                <div className="sm:col-span-2">
-                  <span className="text-slate-400 font-medium">Email</span>
-                  <p className="font-medium text-slate-700 mt-0.5">{user?.email}</p>
-                </div>
-                {user?.vessel?.name && (
-                  <div>
-                    <span className="text-slate-400 font-medium">Vessel</span>
-                    <p className="font-medium text-slate-700 mt-0.5">{user.vessel.name}</p>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={handleAvatarClick}
-                disabled={uploading}
-                className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors shadow-lg shadow-sky-500/30"
-              >
-                <Camera className="h-4 w-4" />
-                {profileImageUrl ? 'Change Photo' : 'Upload Photo'}
-              </button>
-              <p className="text-xs text-slate-500 mt-4 max-w-md">
-                Click the photo or &quot;Upload Photo&quot; to set your profile image. It will appear in the sidebar.
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="max-w-[1600px] mx-auto">
+        <UnifiedProfileCard
+          displayName={displayName}
+          roleLabel={roleLabel}
+          statusActive={statusActive}
+          profileImageUrl={user?.profileImageUrl}
+          profileBannerUrl={user?.profileBannerUrl}
+          stats={stats}
+          infoCards={infoCards}
+          avatarUploading={avatarUploading}
+          bannerUploading={bannerUploading}
+          onAvatarFileSelect={(file) => uploadAsset('/vessel/profile/avatar', 'avatar', file, 'Profile image updated', setAvatarUploading)}
+          onBannerFileSelect={(file) => uploadAsset('/vessel/profile/banner', 'banner', file, 'Profile banner updated', setBannerUploading)}
+          onPredefinedBannerSelect={async (bannerUrl) => {
+            try {
+              setBannerUploading(true);
+              await api.post('/vessel/profile/banner-predefined', { bannerUrl });
+              toast.success('Profile banner updated');
+              await checkAuthStatus();
+            } catch (err) {
+              toast.error(err.response?.data?.message || 'Failed to update banner');
+            } finally {
+              setBannerUploading(false);
+            }
+          }}
+          secondaryActionLabel="Dashboard"
+          onSecondaryAction={() => navigate('/vessel/dashboard')}
+        />
       </div>
     </div>
   );
