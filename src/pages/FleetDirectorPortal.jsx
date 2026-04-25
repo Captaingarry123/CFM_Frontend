@@ -767,74 +767,74 @@ const FleetDirectorPortal = () => {
           </div>
 
           {!sidebarCollapsed && <div className="sbl">My Team</div>}
-          <div className={`ni disabled ${activeScreen === 'direct-reports' ? 'active' : ''}`} title="Direct Reports">
+          <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Direct Reports">
             <i className="fa-solid fa-sitemap"></i> 
             <span className="ni-text">Direct Reports</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'masters' ? 'active' : ''}`} title="Masters (47)">
+          <div className={`ni ${activeScreen === 'masters' ? 'active' : ''}`} onClick={() => nav('masters')} title="Masters (47)">
             <i className="fa-solid fa-user-shield"></i> 
             <span className="ni-text">Masters (47)</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'superintendents' ? 'active' : ''}`} title="Superintendents">
+          <div className={`ni ${activeScreen === 'superintendents' ? 'active' : ''}`} onClick={() => nav('superintendents')} title="Superintendents">
             <i className="fa-solid fa-hard-hat"></i> 
             <span className="ni-text">Superintendents</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Operations</div>}
-          <div className={`ni disabled ${activeScreen === 'manning' ? 'active' : ''}`} title="Manning Status">
+          <div className={`ni ${activeScreen === 'manning' ? 'active' : ''}`} onClick={() => nav('manning')} title="Manning Status">
             <i className="fa-solid fa-users"></i> 
             <span className="ni-text">Manning Status</span> 
             <span className="nb t">96.4%</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'rotation' ? 'active' : ''}`} title="Rotation Planning">
+          <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Rotation Planning">
             <i className="fa-solid fa-rotate"></i> 
             <span className="ni-text">Rotation Planning</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'dry-dock' ? 'active' : ''}`} title="Dry Dock Schedule">
+          <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
             <i className="fa-solid fa-wrench"></i> 
             <span className="ni-text">Dry Dock Schedule</span> 
             <span className="nb g">4</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'worldmap' ? 'active' : ''}`} title="Fleet Map">
+          <div className={`ni ${activeScreen === 'worldmap' ? 'active' : ''}`} onClick={() => nav('worldmap')} title="Fleet Map">
             <i className="fa-solid fa-earth-americas"></i> 
             <span className="ni-text">Fleet Map</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Performance</div>}
-          <div className={`ni disabled ${activeScreen === 'fleet-cost' ? 'active' : ''}`} title="Fleet OPEX">
+          <div className={`ni ${activeScreen === 'fleet-cost' ? 'active' : ''}`} onClick={() => nav('fleet-cost')} title="Fleet OPEX">
             <i className="fa-solid fa-chart-pie"></i> 
             <span className="ni-text">Fleet OPEX</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'kpi' ? 'active' : ''}`} title="KPI Dashboard">
+          <div className={`ni ${activeScreen === 'kpi' ? 'active' : ''}`} onClick={() => nav('kpi')} title="KPI Dashboard">
             <i className="fa-solid fa-bullseye"></i> 
             <span className="ni-text">KPI Dashboard</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'cii' ? 'active' : ''}`} title="CII / EEXI">
+          <div className={`ni ${activeScreen === 'cii' ? 'active' : ''}`} onClick={() => nav('cii')} title="CII / EEXI">
             <i className="fa-solid fa-leaf"></i> 
             <span className="ni-text">CII / EEXI</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Compliance & Safety</div>}
-          <div className={`ni disabled ${activeScreen === 'psc' ? 'active' : ''}`} title="PSC Readiness">
+          <div className={`ni ${activeScreen === 'psc' ? 'active' : ''}`} onClick={() => nav('psc')} title="PSC Readiness">
             <i className="fa-solid fa-anchor"></i> 
             <span className="ni-text">PSC Readiness</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'safety' ? 'active' : ''}`} title="Safety & Incidents">
+          <div className={`ni ${activeScreen === 'safety' ? 'active' : ''}`} onClick={() => nav('safety')} title="Safety & Incidents">
             <i className="fa-solid fa-helmet-safety"></i> 
             <span className="ni-text">Safety & Incidents</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'certificates' ? 'active' : ''}`} title="Certificates">
+          <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')} title="Certificates">
             <i className="fa-solid fa-certificate"></i> 
             <span className="ni-text">Certificates</span> 
             <span className="nb">37</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Admin</div>}
-          <div className={`ni disabled ${activeScreen === 'reports' ? 'active' : ''}`} title="Reports">
+          <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports">
             <i className="fa-solid fa-file-lines"></i> 
             <span className="ni-text">Reports</span>
           </div>
-          <div className={`ni disabled ${activeScreen === 'settings' ? 'active' : ''}`} title="Settings">
+          <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
             <i className="fa-solid fa-gear"></i> 
             <span className="ni-text">Settings</span>
           </div>
