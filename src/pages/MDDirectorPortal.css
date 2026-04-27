@@ -901,7 +901,20 @@
 .md-portal-wrapper .profile-summary { flex: 1; padding-bottom: 5px; min-width: 0; }
 .md-portal-wrapper .profile-summary-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 16px; }
 .md-portal-wrapper .profile-summary-head h3 { font-size: 24px; margin: 0; color: var(--text); text-shadow: none; letter-spacing: normal; line-height: 1.1; }
-.md-portal-wrapper .profile-role-tag { font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 2px; background: transparent; padding: 0; border: none; border-radius: 0; backdrop-filter: none; text-transform: none; letter-spacing: normal; }
+.md-portal-wrapper .profile-role-tag {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(26, 143, 227, 0.14);
+  border: 1px solid rgba(26, 143, 227, 0.28);
+  letter-spacing: 0.2px;
+}
 .md-portal-wrapper .profile-status-chip {
   display: inline-flex;
   align-items: center;
