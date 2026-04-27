@@ -19,7 +19,7 @@ const HRDirectorPortal = () => {
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [activeModal, setActiveModal] = useState(null);
   const [activeTabs, setActiveTabs] = useState({
-    crew: 'All Crew (2,847)',
+    crew: 'All Crew',
     rec: 'Active Requisitions',
     con: 'Active',
     pay: 'Payroll Summary',
