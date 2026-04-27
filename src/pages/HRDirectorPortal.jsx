@@ -186,7 +186,7 @@ const HRDirectorPortal = () => {
         <p>47 crew certificates expiring within 60 days require immediate attention. 3 vessels are below minimum manning levels. Recruitment pipeline has 12 active requisitions with average time-to-fill at 28 days. Recommend prioritizing STCW refresher training batch for Q2.</p>
       </div>
 
-      <div className="esc-banner" onClick={() => nav('escalation')}>
+      <div className="esc-banner esc-banner-disabled">
         <div className="ei"><i className="fa-solid fa-triangle-exclamation"></i></div>
         <div>
           <div className="et">4 Escalations Pending — 2 from Fleet Director, 2 from MD Portal</div>
@@ -205,7 +205,7 @@ const HRDirectorPortal = () => {
 
       <div className="row">
         <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Fleet Manning Status</h3><button className="tbtn" onClick={() => nav('crew-planning')}>View All</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Fleet Manning Status</h3><button className="tbtn" type="button" disabled>View All</button></div>
           <div className="tw">
             <table>
               <thead><tr><th>Vessel</th><th>Required</th><th>Onboard</th><th>Status</th><th>Gap</th></tr></thead>
@@ -221,7 +221,7 @@ const HRDirectorPortal = () => {
         </div>
 
         <div className="c2 card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="ch"><h3><i className="fa-solid fa-funnel-dollar" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Recruitment Pipeline</h3><button className="tbtn" onClick={() => nav('recruitment')}>View All</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-funnel-dollar" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Recruitment Pipeline</h3><button className="tbtn" type="button" disabled>View All</button></div>
           <div className="chart-bars" style={{ marginTop: 'auto' }}>
             <div className="bar-col"><div className="bar-val">42</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">Applied</div></div>
             <div className="bar-col"><div className="bar-val">28</div><div className="bar" style={{ height: '55%', background: 'var(--accent2)' }}></div><div className="bar-lbl">Screened</div></div>
@@ -235,7 +235,7 @@ const HRDirectorPortal = () => {
 
       <div className="row">
         <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-certificate" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Certificate Expiry Alerts</h3><button className="tbtn danger" onClick={() => nav('training')}>View All</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-certificate" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Certificate Expiry Alerts</h3><button className="tbtn danger" type="button" disabled>View All</button></div>
           <div className="tw">
             <table>
               <thead><tr><th>Crew Member</th><th>Certificate</th><th>Expiry</th><th>Urgency</th></tr></thead>
@@ -250,7 +250,7 @@ const HRDirectorPortal = () => {
         </div>
 
         <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" onClick={() => nav('approvals')}>View All (7)</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" type="button" disabled>View All (7)</button></div>
           <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-dollar-sign"></i></div><div className="tl-body"><div className="tt">Overtime Budget Override — MV Oceanic Pride</div><div className="tm">$28,500 | Submitted by Fleet Director | 2 hours ago</div></div></div>
           <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-user-plus"></i></div><div className="tl-body"><div className="tt">Recruitment Requisition — Chief Engineer</div><div className="tm">MT Pacific Star | Priority: High | 6 hours ago</div></div></div>
           <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-plane"></i></div><div className="tl-body"><div className="tt">Annual Leave — Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div></div>

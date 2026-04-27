@@ -1388,6 +1388,17 @@
   transition: all .12s;
 }
 
+.hr-portal-wrapper .esc-banner.esc-banner-disabled {
+  cursor: default;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.hr-portal-wrapper .esc-banner.esc-banner-disabled:hover {
+  border-color: rgba(244, 185, 66, .3);
+  background: linear-gradient(135deg, rgba(244, 185, 66, .08), rgba(232, 69, 69, .05));
+}
+
 .hr-portal-wrapper .esc-banner:hover {
   border-color: var(--gold);
   background: linear-gradient(135deg, rgba(244, 185, 66, .12), rgba(232, 69, 69, .08));
