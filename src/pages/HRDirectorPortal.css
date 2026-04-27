@@ -1070,10 +1070,12 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .6);
-  z-index: 999;
+  background: rgba(0, 0, 0, .76);
+  backdrop-filter: blur(4px);
+  z-index: 20000;
   align-items: center;
   justify-content: center;
+  padding: 18px;
 }
 
 .hr-portal-wrapper .hr-modal-overlay.open {
@@ -1089,6 +1091,8 @@
   max-height: 90vh;
   overflow-y: auto;
   display: none;
+  position: relative;
+  z-index: 20001;
 }
 
 .hr-portal-wrapper .modal.show {
