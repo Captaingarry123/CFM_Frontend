@@ -1082,6 +1082,11 @@
   display: flex;
 }
 
+.hr-portal-wrapper .hr-modal-overlay.notif-overlay {
+  background: transparent;
+  backdrop-filter: none;
+}
+
 .hr-portal-wrapper .modal {
   background: var(--navy2);
   border: 1px solid var(--border);

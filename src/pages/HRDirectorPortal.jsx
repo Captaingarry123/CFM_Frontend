@@ -36,6 +36,7 @@ const HRDirectorPortal = () => {
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const [selectedLeaveRequest, setSelectedLeaveRequest] = useState(null);
 
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -138,6 +139,22 @@ const HRDirectorPortal = () => {
   };
 
   const toggleSidebar = () => setIsSidebarMinimized(!isSidebarMinimized);
+
+  const leaveRequests = [
+    { id: 'LV-2026-041', crew: 'Capt. Rodriguez', rank: 'Master', type: 'Annual', from: 'Dec 15', to: 'Jan 12', replacement: 'Arranged', vessel: 'MV Crystal Bay', leaveType: 'Annual Leave', fromFull: 'Dec 15, 2026', toFull: 'Jan 12, 2027', duration: '28 days', entitlement: '30 days' },
+    { id: 'LV-2026-040', crew: 'Maria Chen', rank: '3rd Officer', type: 'Vacation', from: 'Apr 28', to: 'May 12', replacement: 'Not Required', vessel: 'MT Pacific Star', leaveType: 'Vacation', fromFull: 'Apr 28, 2026', toFull: 'May 12, 2026', duration: '14 days', entitlement: '18 days' },
+    { id: 'LV-2026-039', crew: 'John Santos', rank: 'AB Seaman', type: 'Sick', from: 'Apr 22', to: 'Apr 29', replacement: 'Searching', vessel: 'MV Oceanic Pride', leaveType: 'Sick Leave', fromFull: 'Apr 22, 2026', toFull: 'Apr 29, 2026', duration: '7 days', entitlement: 'N/A' }
+  ];
+
+  const openLeaveQueue = () => {
+    setSelectedLeaveRequest(null);
+    openModal('m-leave-queue');
+  };
+
+  const openLeaveReview = (req) => {
+    setSelectedLeaveRequest(req || null);
+    openModal('m-leave-review');
+  };
 
   const screenTitles = {
     'dashboard': { icon: 'fa-gauge-high', title: 'Dashboard' },
@@ -292,7 +309,7 @@ const HRDirectorPortal = () => {
             <button className="tbtn pri" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-add-crew')}><i className="fa-solid fa-user-plus"></i> Add New Crew Member</button>
             <button className="tbtn green" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-recruitment')}><i className="fa-solid fa-briefcase"></i> Create Requisition</button>
             <button className="tbtn blue" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-training')}><i className="fa-solid fa-graduation-cap"></i> Schedule Training</button>
-            <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-leave-review')}><i className="fa-solid fa-calendar-check"></i> Review Leave Requests</button>
+            <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center' }} onClick={openLeaveQueue}><i className="fa-solid fa-calendar-check"></i> Review Leave Requests</button>
             <button className="tbtn" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD / Fleet Dir</button>
             <button className="tbtn danger" style={{ width: '100%', justifyContent: 'center' }} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> Compliance Dashboard</button>
           </div>
@@ -607,7 +624,7 @@ const HRDirectorPortal = () => {
     <div className="screen active">
       <div className="sh">
         <div><h2>Leave Management</h2><div className="sub">Shore leave, annual leave, and compassionate leave administration</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-leave-review')}><i className="fa-solid fa-calendar-check"></i> Bulk Review</button></div>
+        <div className="sh-actions"><button className="tbtn pri" onClick={openLeaveQueue}><i className="fa-solid fa-calendar-check"></i> Bulk Review</button></div>
       </div>
       <div className="kpi-row">
         <div className="kpi"><div className="kl">Pending Requests</div><div className="kv" style={{ color: 'var(--gold)' }}>8</div></div>
@@ -1693,57 +1710,209 @@ const HRDirectorPortal = () => {
           </div>
         )}
         {activeModal === 'm-escalate' && (
-          <div className="modal show" onClick={e => e.stopPropagation()}>
-            <div className="mhdr"><h3><i className="fa-solid fa-arrow-up-right-from-square" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> New Escalation</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '920px' }}>
+            <div className="mhdr">
+              <h3><i className="fa-solid fa-arrow-up-right-from-square" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Escalate to MD / Fleet Director</h3>
+              <button className="tbtn" onClick={closeModal} title="Close">
+                <i className="fa-solid fa-times"></i>
+              </button>
+            </div>
             <div className="mbody">
               <div className="fg">
-                <div className="fgroup"><label>Escalate To *</label><select className="fc"><option>MD Director Portal</option><option>Fleet Director Portal</option></select></div>
-                <div className="fgroup"><label>Subject *</label><input className="fc" placeholder="Brief subject" /></div>
-                <div className="fgroup"><label>Priority *</label><select className="fc"><option>Normal</option><option>High</option><option>Critical</option></select></div>
-                <div className="fgroup"><label>Related Budget Amount</label><input className="fc" type="number" placeholder="Optional" /></div>
+                <div className="fgroup">
+                  <label>Escalate To *</label>
+                  <select className="fc" defaultValue="">
+                    <option value="" disabled>Select portal</option>
+                    <option>MD Director — Policy / Strategic / Budget &gt;$50K</option>
+                    <option>Fleet Director — Vessel Operations / Manning</option>
+                    <option>Both — MD + Fleet Director</option>
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Escalation Type *</label>
+                  <select className="fc" defaultValue="">
+                    <option value="" disabled>Select type</option>
+                    <option>Budget Override (&gt;$50K)</option>
+                    <option>Policy Decision</option>
+                    <option>Manning Exemption</option>
+                    <option>Union/CBA Negotiation</option>
+                    <option>Disciplinary — Dismissal</option>
+                    <option>Compliance Critical</option>
+                    <option>Emergency Crew Change</option>
+                    <option>Strategic HR Decision</option>
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Priority *</label>
+                  <select className="fc" defaultValue="Critical">
+                    <option>Normal</option>
+                    <option>High</option>
+                    <option>Critical</option>
+                    <option>Emergency</option>
+                  </select>
+                </div>
+
+                <div className="fgroup">
+                  <label>Related Approval ID</label>
+                  <input className="fc" placeholder="e.g., HR-2026-087" />
+                </div>
+                <div className="fgroup">
+                  <label>Amount (if applicable)</label>
+                  <input className="fc" placeholder="e.g., 145000" />
+                </div>
+                <div className="fgroup">
+                  <label>Vessel (if applicable)</label>
+                  <select className="fc" defaultValue="N/A">
+                    <option>N/A</option>
+                    <option>MV Oceanic Pride</option>
+                    <option>MT Pacific Star</option>
+                    <option>MV Crystal Bay</option>
+                    <option>MT Global Horizon</option>
+                    <option>MV Sea Venture</option>
+                  </select>
+                </div>
+
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
+                  <label>Subject *</label>
+                  <input className="fc" placeholder="Brief escalation subject line" />
+                </div>
+
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
+                  <label>Justification & Details *</label>
+                  <textarea className="fc" placeholder="Explain why this requires escalation, background context, recommended action..." />
+                </div>
+
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
+                  <label>Attachments</label>
+                  <input className="fc" type="file" multiple />
+                </div>
               </div>
-              <div className="fgroup" style={{ marginTop: '14px' }}><label>Details & Justification *</label><textarea className="fc" placeholder="Explain the reason for escalation..."></textarea></div>
+
+              <div className="al al-w" style={{ marginTop: '14px' }}>
+                <i className="fa-solid fa-triangle-exclamation"></i>
+                <div style={{ lineHeight: 1.4 }}>
+                  <strong>This escalation will be visible</strong> in the MD Director Portal and/or Fleet Director Portal immediately upon submission.
+                  <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text2)' }}>
+                    Approval ID format: <strong style={{ color: 'var(--gold)' }}>ESC-HR→MD-XXX</strong> or <strong style={{ color: 'var(--gold)' }}>ESC-HR→FD-XXX</strong>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-paper-plane"></i> Send Escalation</button></div>
+            <div className="mfoot">
+              <button className="tbtn" onClick={closeModal}>Cancel</button>
+              <button className="tbtn pri"><i className="fa-solid fa-paper-plane"></i> Submit Escalation</button>
+            </div>
           </div>
         )}
-        {activeModal === 'm-leave-review' && (
-          <div className="modal show" onClick={e => e.stopPropagation()}>
-            <div className="mhdr"><h3><i className="fa-solid fa-calendar-check" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Review Leave Requests</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+        {activeModal === 'm-leave-queue' && (
+          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '980px' }}>
+            <div className="mhdr">
+              <h3><i className="fa-solid fa-calendar-check" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Review Leave Requests</h3>
+              <button className="tbtn" onClick={closeModal} title="Close">
+                <i className="fa-solid fa-times"></i>
+              </button>
+            </div>
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-info-circle"></i> Reviewing 8 pending leave requests for April/May 2026.</div>
+              <div className="al al-i" style={{ marginBottom: '14px' }}>
+                <i className="fa-solid fa-info-circle"></i> Reviewing {leaveRequests.length} pending leave requests for April/May 2026.
+              </div>
               <div className="tw">
                 <table>
-                  <thead><tr><th>Crew</th><th>Rank</th><th>Type</th><th>From</th><th>To</th><th>Replacement</th><th>Actions</th></tr></thead>
-                  <tbody>
+                  <thead>
                     <tr>
-                      <td>Capt. Rodriguez</td>
-                      <td>Master</td>
-                      <td><span className="b b-blue">Annual</span></td>
-                      <td>Dec 15</td>
-                      <td>Jan 12</td>
-                      <td><span className="b b-green">Arranged</span></td>
-                      <td>
-                        <button className="tbtn success" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-check"></i></button>
-                        <button className="tbtn danger" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-times"></i></button>
-                      </td>
+                      <th>Crew</th>
+                      <th>Rank</th>
+                      <th>Type</th>
+                      <th>From</th>
+                      <th>To</th>
+                      <th>Replacement</th>
+                      <th>Actions</th>
                     </tr>
+                  </thead>
+                  <tbody>
+                    {leaveRequests.map((r) => (
+                      <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => openLeaveReview(r)}>
+                        <td style={{ fontWeight: 600 }}>{r.crew}</td>
+                        <td>{r.rank}</td>
+                        <td><span className="b b-blue">{r.type}</span></td>
+                        <td>{r.from}</td>
+                        <td>{r.to}</td>
+                        <td>
+                          {r.replacement === 'Arranged' && <span className="b b-green">Arranged</span>}
+                          {r.replacement === 'Searching' && <span className="b b-gold">Searching</span>}
+                          {r.replacement === 'Not Required' && <span className="b b-gray">Not Required</span>}
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <button className="tbtn" style={{ padding: '4px 10px', fontSize: '10px' }} title="View" onClick={() => openLeaveReview(r)}>
+                            <i className="fa-solid fa-eye"></i> View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             </div>
-            <div className="mfoot"><button className="tbtn" onClick={closeModal}>Close</button><button className="tbtn pri">Approve Selected</button></div>
+            <div className="mfoot">
+              <button className="tbtn" onClick={closeModal}>Close</button>
+              <button className="tbtn pri" type="button" disabled>Approve Selected</button>
+            </div>
           </div>
         )}
         {activeModal === 'm-leave-review' && (
-          <div className="modal show" onClick={e => e.stopPropagation()}>
-            <div className="mhdr"><h3><i className="fa-solid fa-calendar-check" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Review Leave Request</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="al al-w"><i className="fa-solid fa-info-circle"></i> Approving this leave requires a relief crew member.</div>
-              <div className="fgroup"><label>Select Replacement Crew</label><select className="fc"><option>No replacement needed</option><option>Search Available Crew Pool...</option></select></div>
-              <div className="fgroup" style={{ marginTop: '14px' }}><label>Remarks</label><textarea className="fc" placeholder="Add approval/rejection notes..."></textarea></div>
+          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '920px' }}>
+            <div className="mhdr">
+              <h3><i className="fa-solid fa-calendar-check" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Review Leave Request</h3>
+              <button className="tbtn" onClick={closeModal} title="Close">
+                <i className="fa-solid fa-times"></i>
+              </button>
             </div>
-            <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn danger"><i className="fa-solid fa-times"></i> Reject</button><button className="tbtn success"><i className="fa-solid fa-check"></i> Approve Leave</button></div>
+            <div className="mbody">
+              <div className="card" style={{ background: 'var(--card2)', borderColor: 'var(--border)' }}>
+                <div className="ch" style={{ marginBottom: '10px' }}>
+                  <h3 style={{ color: 'var(--brand)' }}>Request Details</h3>
+                </div>
+                <div className="fg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                  <div className="fgroup"><label>Crew Member</label><input className="fc" value={selectedLeaveRequest?.crew || ''} readOnly /></div>
+                  <div className="fgroup"><label>Rank</label><input className="fc" value={selectedLeaveRequest?.rank || ''} readOnly /></div>
+                  <div className="fgroup"><label>Vessel</label><input className="fc" value={selectedLeaveRequest?.vessel || ''} readOnly /></div>
+                  <div className="fgroup"><label>Leave Type</label><input className="fc" value={selectedLeaveRequest?.leaveType || ''} readOnly /></div>
+                  <div className="fgroup"><label>From</label><input className="fc" value={selectedLeaveRequest?.fromFull || ''} readOnly /></div>
+                  <div className="fgroup"><label>To</label><input className="fc" value={selectedLeaveRequest?.toFull || ''} readOnly /></div>
+                  <div className="fgroup"><label>Duration</label><input className="fc" value={selectedLeaveRequest?.duration || ''} readOnly /></div>
+                  <div className="fgroup"><label>Remaining Entitlement</label><input className="fc" value={selectedLeaveRequest?.entitlement || ''} readOnly /></div>
+                </div>
+              </div>
+
+              <div className="fg" style={{ marginTop: '16px', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                <div className="fgroup">
+                  <label>Decision *</label>
+                  <select className="fc" defaultValue="Approve">
+                    <option>Approve</option>
+                    <option>Approve with Conditions</option>
+                    <option>Reject</option>
+                    <option>Defer</option>
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Replacement Arranged</label>
+                  <select className="fc" defaultValue="Yes — Capt. Fernandez">
+                    <option>Yes — Capt. Fernandez</option>
+                    <option>No — Searching</option>
+                    <option>Not Required</option>
+                  </select>
+                </div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
+                  <label>Reviewer Comments</label>
+                  <textarea className="fc" placeholder="Approval conditions, rejection reason, or notes..." />
+                </div>
+              </div>
+            </div>
+            <div className="mfoot">
+              <button className="tbtn" onClick={closeModal}>Cancel</button>
+              <button className="tbtn danger"><i className="fa-solid fa-times"></i> Reject</button>
+              <button className="tbtn success"><i className="fa-solid fa-check"></i> Approve Leave</button>
+            </div>
           </div>
         )}
         {activeModal === 'm-grievance' && (
@@ -1763,8 +1932,8 @@ const HRDirectorPortal = () => {
         )}
         {/*  Notification Modal (MD Director Style)  */}
         {activeModal === 'notifications' && (
-          <div className="hr-modal-overlay open" onClick={closeModal}>
-            <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+          <div className="hr-modal-overlay open notif-overlay" onClick={closeModal}>
+            <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
               <div className="mhdr">
                 <h3><Bell size={18} strokeWidth={2.2} style={{ marginRight: '8px', color: 'var(--brand)' }} /> Notifications</h3>
                 <button className="modal-close-btn" onClick={closeModal} aria-label="Close modal">
@@ -1842,7 +2011,7 @@ const HRDirectorPortal = () => {
           </div>
         )}
         {/* Generic Fallback Modal */}
-        {activeModal && !['notifications', 'm-add-crew', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-escalate', 'm-leave-review', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-audit'].includes(activeModal) && (
+        {activeModal && !['notifications', 'm-add-crew', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-escalate', 'm-leave-queue', 'm-leave-review', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-audit'].includes(activeModal) && (
           <div className="modal show" onClick={e => e.stopPropagation()}>
             <div className="mhdr"><h3>Modal: {activeModal}</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody"><p>This module is ready for backend integration.</p></div>
