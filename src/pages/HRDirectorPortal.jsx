@@ -1316,30 +1316,30 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'onboarding' ? 'active' : ''}`} onClick={() => nav('onboarding')}><i className="fa-solid fa-clipboard-check"></i> <span>Onboarding</span> <span className="nb g">18</span></div>
 
           <div className="sbl">Workforce Management</div>
-          <div className={`ni ${activeScreen === 'contracts' ? 'active' : ''}`} onClick={() => nav('contracts')}><i className="fa-solid fa-file-signature"></i> <span>Contracts</span> <span className="nb w">23</span></div>
-          <div className={`ni ${activeScreen === 'payroll' ? 'active' : ''}`} onClick={() => nav('payroll')}><i className="fa-solid fa-money-check-dollar"></i> <span>Payroll & Benefits</span></div>
-          <div className={`ni ${activeScreen === 'crew-planning' ? 'active' : ''}`} onClick={() => nav('crew-planning')}><i className="fa-solid fa-calendar-days"></i> <span>Crew Planning</span></div>
-          <div className={`ni ${activeScreen === 'leave' ? 'active' : ''}`} onClick={() => nav('leave')}><i className="fa-solid fa-plane-departure"></i> <span>Leave Management</span> <span className="nb">8</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-file-signature"></i> <span>Contracts</span> <span className="nb w">23</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-money-check-dollar"></i> <span>Payroll & Benefits</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-calendar-days"></i> <span>Crew Planning</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-plane-departure"></i> <span>Leave Management</span> <span className="nb">8</span></div>
 
           <div className="sbl">Development & Compliance</div>
-          <div className={`ni ${activeScreen === 'training' ? 'active' : ''}`} onClick={() => nav('training')}><i className="fa-solid fa-graduation-cap"></i> <span>Training & Certs</span> <span className="nb">15</span></div>
-          <div className={`ni ${activeScreen === 'performance' ? 'active' : ''}`} onClick={() => nav('performance')}><i className="fa-solid fa-chart-line"></i> <span>Performance</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-graduation-cap"></i> <span>Training & Certs</span> <span className="nb">15</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-chart-line"></i> <span>Performance</span></div>
           <div className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> <span>Compliance & Audit</span> <span className="nb">5</span></div>
 
           <div className="sbl">Employee Relations</div>
-          <div className={`ni ${activeScreen === 'grievances' ? 'active' : ''}`} onClick={() => nav('grievances')}><i className="fa-solid fa-gavel"></i> <span>Grievances</span> <span className="nb">3</span></div>
-          <div className={`ni ${activeScreen === 'medical' ? 'active' : ''}`} onClick={() => nav('medical')}><i className="fa-solid fa-heart-pulse"></i> <span>Medical & Welfare</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-gavel"></i> <span>Grievances</span> <span className="nb">3</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-heart-pulse"></i> <span>Medical & Welfare</span></div>
 
           <div className="sbl">Analytics & Reports</div>
-          <div className={`ni ${activeScreen === 'analytics' ? 'active' : ''}`} onClick={() => nav('analytics')}><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
-          <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')}><i className="fa-solid fa-file-chart-line"></i> <span>Reports Center</span></div>
-          <div className={`ni ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')}><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-file-chart-line"></i> <span>Reports Center</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
 
           <div className="sbl">Administration</div>
-          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">7</span></div>
-          <div className={`ni ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')}><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span> <span className="nb">4</span></div>
-          <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
-          <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">7</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span> <span className="nb">4</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
+          <div className="ni ni-disabled"><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
         </div>
 
         <div className="user-block">
