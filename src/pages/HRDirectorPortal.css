@@ -58,14 +58,37 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.55) rgba(15, 23, 42, 0.35);
 }
 
+/* Sidebar scrollbar — dark theme (WebKit / Chromium) */
 .hr-portal-wrapper .sb-content::-webkit-scrollbar {
-  width: 3px;
+  width: 6px;
+}
+
+.hr-portal-wrapper .sb-content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 100px;
+  margin: 6px 0;
 }
 
 .hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 100px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(33, 163, 102, 0.55);
+  border-radius: 100px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb:active {
+  background: rgba(33, 163, 102, 0.7);
 }
 
 .hr-portal-wrapper .sb-logo {
@@ -425,15 +448,26 @@
   flex: 1;
   overflow-y: auto;
   padding: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.55) rgba(15, 23, 42, 0.35);
 }
 
 .hr-portal-wrapper #content::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
+}
+
+.hr-portal-wrapper #content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 100px;
 }
 
 .hr-portal-wrapper #content::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 3px;
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 100px;
+}
+
+.hr-portal-wrapper #content::-webkit-scrollbar-thumb:hover {
+  background: rgba(33, 163, 102, 0.5);
 }
 
 .hr-portal-wrapper .screen {
@@ -810,6 +844,248 @@
 .hr-portal-wrapper textarea.fc {
   resize: vertical;
   min-height: 80px;
+}
+
+/* Native file input: green button, white label text (cross-browser) */
+.hr-portal-wrapper input.fc[type="file"],
+.hr-portal-wrapper input[type="file"].fc {
+  padding: 6px 10px 6px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--text2);
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hr-portal-wrapper input.fc[type="file"]::file-selector-button,
+.hr-portal-wrapper input[type="file"].fc::file-selector-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-right: 12px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: var(--brand);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, filter 0.15s ease;
+}
+
+.hr-portal-wrapper input.fc[type="file"]::file-selector-button:hover,
+.hr-portal-wrapper input[type="file"].fc::file-selector-button:hover {
+  background: var(--accent2);
+  filter: brightness(1.06);
+}
+
+.hr-portal-wrapper input.fc[type="file"]::file-selector-button:active,
+.hr-portal-wrapper input[type="file"].fc::file-selector-button:active {
+  filter: brightness(0.95);
+}
+
+/* Chromium / Safari legacy */
+.hr-portal-wrapper input.fc[type="file"]::-webkit-file-upload-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-right: 12px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: var(--brand);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.hr-portal-wrapper input.fc[type="file"]::-webkit-file-upload-button:hover {
+  background: var(--accent2);
+}
+
+.hr-portal-wrapper .file-upload {
+  border: 2px dashed var(--border);
+  border-radius: 9px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.hr-portal-wrapper .file-upload:hover {
+  border-color: var(--brand);
+  background: var(--brand-glow);
+}
+
+.hr-portal-wrapper .file-upload i {
+  font-size: 24px;
+  color: var(--text2);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.hr-portal-wrapper .file-upload p {
+  font-size: 11px;
+  color: var(--text2);
+  line-height: 1.45;
+}
+
+/* Custom dropdown UI — aligned with Fleet Director Portal (portal-select-shell) */
+.hr-portal-wrapper .native-select-hidden {
+  display: none !important;
+}
+
+.hr-portal-wrapper .portal-select-shell {
+  position: relative;
+  display: inline-block;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.hr-portal-wrapper .portal-select-shell.compact {
+  min-width: 160px;
+}
+
+.hr-portal-wrapper .portal-select-shell.field {
+  width: 100%;
+  display: block;
+}
+
+.hr-portal-wrapper .portal-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hr-portal-wrapper .portal-select-shell.compact .portal-select-trigger {
+  padding: 8px 14px;
+  min-height: 38px;
+}
+
+.hr-portal-wrapper .portal-select-shell.field .portal-select-trigger {
+  padding: 12px 14px;
+  min-height: 42px;
+}
+
+.hr-portal-wrapper .portal-select-trigger:hover {
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.hr-portal-wrapper .portal-select-shell.open .portal-select-trigger {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(33, 163, 102, 0.18);
+}
+
+.hr-portal-wrapper .portal-select-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hr-portal-wrapper .portal-select-trigger-icon {
+  font-size: 10px;
+  transition: transform 0.2s ease;
+  color: var(--text2);
+  flex-shrink: 0;
+}
+
+.hr-portal-wrapper .portal-select-shell.open .portal-select-trigger-icon {
+  transform: rotate(180deg);
+  color: var(--brand);
+}
+
+.hr-portal-wrapper .portal-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.55) rgba(255, 255, 255, 0.04);
+}
+
+.hr-portal-wrapper .portal-select-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hr-portal-wrapper .portal-select-menu::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 100px;
+  margin: 4px 0;
+}
+
+.hr-portal-wrapper .portal-select-menu::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 100px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.hr-portal-wrapper .portal-select-menu::-webkit-scrollbar-thumb:hover {
+  background: rgba(33, 163, 102, 0.55);
+}
+
+.hr-portal-wrapper .portal-select-shell.open .portal-select-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.hr-portal-wrapper .portal-select-option {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.hr-portal-wrapper .portal-select-option:hover {
+  background: var(--navy3);
+  color: var(--brand);
+}
+
+.hr-portal-wrapper .portal-select-option.selected {
+  background: rgba(33, 163, 102, 0.14);
+  color: var(--brand);
+  font-weight: 600;
 }
 
 /* PROGRESS */
@@ -1193,6 +1469,47 @@
   gap: 12px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+/* Escalation Hub layout (Hierarchy + Active Escalations) */
+.hr-portal-wrapper .hr-escalation-split {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+.hr-portal-wrapper .hr-escalation-split > .c2 {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+.hr-portal-wrapper .hr-escalation-split > .card {
+  height: 100%;
+}
+
+.hr-portal-wrapper .hr-escalation-split .hierarchy-flow {
+  padding: 18px 10px;
+  min-height: 320px;
+  justify-content: center;
+}
+.hr-portal-wrapper .hr-escalation-table {
+  width: 100%;
+}
+
+/* Active Escalations table responsiveness (match other tables) */
+.hr-portal-wrapper .hr-escalation-table th,
+.hr-portal-wrapper .hr-escalation-table td {
+  vertical-align: middle;
+}
+.hr-portal-wrapper .hr-escalation-table td:nth-child(3) {
+  /* Subject */
+  min-width: 220px;
+  max-width: 420px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.hr-portal-wrapper .hr-escalation-table td:last-child .ca {
+  flex-wrap: nowrap;
 }
 
 /* CREW CARD */
@@ -1779,4 +2096,388 @@
 .hr-portal-wrapper .req-foot {
   display: flex;
   gap: 8px;
+}
+.hr-portal-wrapper .req-foot--compact {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hr-portal-wrapper .req-foot--compact .tbtn.success,
+.hr-portal-wrapper .req-foot--compact .tbtn.danger {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 108px;
+  padding: 5px 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  justify-content: center;
+}
+.hr-portal-wrapper .req-foot--compact .req-foot-more {
+  flex: 0 0 auto;
+  width: 32px;
+  min-width: 32px;
+  padding: 5px;
+  font-size: 11px;
+}
+
+/* Pagination (Leave + Crew DB) */
+.hr-portal-wrapper .hr-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+}
+.hr-portal-wrapper .hr-pagination--leave {
+  border-top: 1px solid var(--border);
+  margin-top: 0;
+  padding-top: 16px;
+}
+.hr-portal-wrapper .hr-pagination--crew {
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.hr-portal-wrapper .hr-leave-main-tabs {
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 14px;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.hr-portal-wrapper .hr-leave-main-tabs .tb {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  font-size: 11px;
+  max-width: none;
+}
+.hr-portal-wrapper .hr-pagination-meta {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 600;
+}
+.hr-portal-wrapper .hr-pagination-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hr-portal-wrapper .hr-pagination-btns .tbtn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.hr-portal-wrapper .hr-leave-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hr-portal-wrapper .hr-leave-pending-head h3 {
+  margin: 0;
+}
+.hr-portal-wrapper .hr-leave-req-grid {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+.hr-portal-wrapper .hr-leave-req-grid .c3 {
+  min-width: 280px;
+}
+
+/* Leave calendar */
+.hr-portal-wrapper .hr-leave-cal-card {
+  overflow: hidden;
+}
+.hr-portal-wrapper .hr-leave-cal-ch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 0;
+}
+.hr-portal-wrapper .hr-leave-cal-ch h3 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 15px;
+  color: #fff;
+}
+.hr-portal-wrapper .hr-leave-cal-sub {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 600;
+  margin-left: 28px;
+}
+.hr-portal-wrapper .hr-leave-cal-inner {
+  padding: 16px 18px 18px;
+}
+.hr-portal-wrapper .hr-leave-cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.hr-portal-wrapper .hr-leave-view-toggle {
+  display: inline-flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--card2);
+}
+.hr-portal-wrapper .hr-view-toggle-btn {
+  padding: 8px 18px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.hr-portal-wrapper .hr-view-toggle-btn:hover {
+  color: #fff;
+  background: rgba(255,255,255,0.04);
+}
+.hr-portal-wrapper .hr-view-toggle-btn.active {
+  background: var(--brand-glow);
+  color: var(--brand);
+}
+.hr-portal-wrapper .hr-leave-cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.hr-portal-wrapper .hr-leave-cal-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  min-width: 140px;
+  text-align: center;
+}
+.hr-portal-wrapper .hr-leave-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.hr-portal-wrapper .hr-leave-cal-wd {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text2);
+  text-align: center;
+  padding: 6px 4px;
+}
+.hr-portal-wrapper .hr-leave-cal-month-wrap {
+  overflow-x: auto;
+}
+.hr-portal-wrapper .hr-leave-cal-cells {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.hr-portal-wrapper .hr-leave-cal-cell {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 108px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  transition: border-color 0.15s, background 0.15s;
+}
+.hr-portal-wrapper .hr-leave-cal-cell:hover {
+  border-color: rgba(33, 163, 102, 0.45);
+  background: rgba(33, 163, 102, 0.06);
+}
+.hr-portal-wrapper .hr-leave-cal-cell--muted {
+  min-height: 108px;
+  background: rgba(0, 0, 0, 0.15);
+  border-style: dashed;
+  opacity: 0.55;
+}
+.hr-portal-wrapper .hr-leave-cal-cell--today {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px rgba(33, 163, 102, 0.35);
+  background: var(--brand-glow);
+}
+.hr-portal-wrapper .hr-leave-cal-daynum {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.hr-portal-wrapper .hr-leave-cal-events {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+}
+.hr-portal-wrapper .hr-leave-cal-events .sched-event {
+  font-size: 9px;
+  line-height: 1.25;
+}
+.hr-portal-wrapper .sched-event.brand {
+  background: var(--brand);
+  color: #fff;
+}
+.hr-portal-wrapper .hr-leave-cal-year-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.hr-portal-wrapper .hr-leave-year-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card2);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.hr-portal-wrapper .hr-leave-year-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+.hr-portal-wrapper .hr-leave-year-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.hr-portal-wrapper .hr-leave-year-card-events {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+.hr-portal-wrapper .hr-leave-year-chip {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hr-portal-wrapper .hr-leave-year-muted {
+  font-size: 11px;
+  color: var(--text2);
+  font-style: italic;
+}
+.hr-portal-wrapper .hr-leave-year-more {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+/* Contracts table — actions in one horizontal row (View / Renew / Download) */
+.hr-portal-wrapper .contract-actions-stack {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  min-width: min-content;
+}
+.hr-portal-wrapper .contract-actions-stack--expiring {
+  gap: 8px;
+}
+.hr-portal-wrapper .contract-act-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  line-height: 1;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
+  padding: 0;
+}
+.hr-portal-wrapper .contract-act-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+.hr-portal-wrapper .contract-act-btn:active {
+  transform: translateY(0);
+}
+.hr-portal-wrapper .contract-act-view {
+  color: #b8c5d4;
+  border-color: rgba(152, 175, 199, 0.35);
+}
+.hr-portal-wrapper .contract-act-view:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.hr-portal-wrapper .contract-act-renew {
+  color: var(--success);
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+.hr-portal-wrapper .contract-act-renew:hover {
+  color: #4ade80;
+  border-color: rgba(16, 185, 129, 0.6);
+  background: rgba(16, 185, 129, 0.15);
+}
+.hr-portal-wrapper .contract-act-download {
+  color: #1a8fe3;
+  border-color: rgba(26, 143, 227, 0.4);
+  background: rgba(26, 143, 227, 0.08);
+}
+.hr-portal-wrapper .contract-act-download:hover {
+  color: #4db0f5;
+  border-color: rgba(26, 143, 227, 0.55);
+  background: rgba(26, 143, 227, 0.12);
+}
+.hr-portal-wrapper .contract-act-renew--pill {
+  flex-shrink: 0;
+  width: auto;
+  min-width: 0;
+  max-width: 122px;
+  height: auto;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--gold);
+  border: 1px solid rgba(244, 185, 66, 0.55);
+  background: rgba(244, 185, 66, 0.1);
+  gap: 6px;
+  white-space: nowrap;
+}
+.hr-portal-wrapper .contract-act-renew--pill i {
+  font-size: 11px;
+}
+.hr-portal-wrapper .contract-act-renew--pill:hover {
+  color: #ffd27a;
+  border-color: var(--gold);
+  background: rgba(244, 185, 66, 0.16);
 }
