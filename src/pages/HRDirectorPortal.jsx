@@ -161,7 +161,8 @@ const HRDirectorPortal = () => {
     esc: `Active (${HR_METRICS.escalationsActive})`,
     set: 'General',
     leaveUi: 'pending',
-    plan: 'Manning Board'
+    plan: 'Manning Board',
+    vessels: 'All Fleet'
   });
   const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
 
@@ -198,6 +199,30 @@ const HRDirectorPortal = () => {
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const topbarDropdownRef = useRef(null);
+
+  // Vessels state
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedVesselId, setExpandedVesselId] = useState(null);
+
+  const fetchVesselStats = async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/crewing/fleet-vessels-stats');
+      setVesselStats(res.data.vessels || []);
+    } catch (err) {
+      console.error('Fetch vessel stats error:', err);
+      showToast('Failed to load fleet vessels stats.', 'error');
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeScreen === 'vessels') {
+      fetchVesselStats();
+    }
+  }, [activeScreen]);
 
   const displayName = user?.staffName || user?.fullName || 'HR Director';
   const displayInitials = displayName.split(' ').map(n => n[0]).join('').toUpperCase();
@@ -524,7 +549,8 @@ const HRDirectorPortal = () => {
     'approvals': { icon: 'fa-stamp', title: 'Approvals Center' },
     'escalation': { icon: 'fa-arrow-up-right-from-square', title: 'Escalation Hub' },
     'documents': { icon: 'fa-folder-open', title: 'Documents' },
-    'settings': { icon: 'fa-gear', title: 'Settings' }
+    'settings': { icon: 'fa-gear', title: 'Settings' },
+    'vessels': { icon: 'fa-ship', title: 'Fleet Vessels' }
   };
 
   const notificationsList = [
@@ -610,6 +636,252 @@ const HRDirectorPortal = () => {
 
   const shiftPlanYearNav = (delta) => setPlanCalYM(({ y, m }) => ({ y: y + delta, m }));
 
+  const renderVessels = () => {
+    const vesselTab = activeTabs.vessels || 'All Fleet';
+    
+    const renderVesselRow = (v) => (
+      <React.Fragment key={v._id}>
+        <tr>
+          <td>
+            <div style={{ fontWeight: 600, color: 'var(--brand)', fontSize: '14px' }}>{v.name}</div>
+            <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '2px', display: 'flex', gap: '8px' }}>
+              <span>IMO: {v.imo}</span>
+              <span>MMSI: {v.mmsi}</span>
+            </div>
+          </td>
+          <td>
+            <div style={{ fontSize: '11px' }}>
+              <div style={{ fontWeight: 600 }}>{v.vesselType}</div>
+              <div style={{ color: 'var(--text2)', marginTop: '2px', display: 'flex', gap: '8px' }}>
+                <span title="Flag State"><i className="fa-solid fa-flag" style={{ fontSize: '10px' }}></i> {v.flagState}</span>
+                <span title="Year Built"><i className="fa-solid fa-calendar" style={{ fontSize: '10px' }}></i> {v.yearBuilt}</span>
+                <span title="Call Sign"><i className="fa-solid fa-signal" style={{ fontSize: '10px' }}></i> {v.callSign}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style={{ fontSize: '11px' }}>
+              <div><i className="fa-solid fa-user-tie" style={{ width: '16px', color: 'var(--brand)' }}></i> {v.crewingManager}</div>
+              <div style={{ color: 'var(--text2)', marginTop: '2px' }}><i className="fa-solid fa-building" style={{ width: '16px' }}></i> {v.registeredOwner}</div>
+            </div>
+          </td>
+          <td>
+            <div style={{ width: '120px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', marginBottom: '4px' }}>
+                <span style={{ color: 'var(--text2)' }}>Utilization</span>
+                <span style={{ fontWeight: 600 }}>{Math.round((v.stats.onBoardCount / 24) * 100)}%</span>
+              </div>
+              <div className="pb" style={{ height: '6px' }}>
+                <div className={`pf ${v.stats.onBoardCount < 22 ? 'y' : 'g'}`} style={{ width: `${(v.stats.onBoardCount / 24) * 100}%` }}></div>
+              </div>
+              <div style={{ fontSize: '9px', marginTop: '2px', textAlign: 'right', color: 'var(--text2)' }}>{v.stats.onBoardCount} / 24 Assigned</div>
+            </div>
+          </td>
+          <td><span className="b b-green" style={{ minWidth: '35px', textAlign: 'center', fontWeight: 700 }}>{v.stats.onBoardCount}</span></td>
+          <td><span className="b b-gold" style={{ minWidth: '35px', textAlign: 'center', fontWeight: 700 }}>{v.stats.onLeaveCount}</span></td>
+          <td>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span className={`b b-${v.status === 'Active' ? 'green' : 'gold'}`} style={{ textAlign: 'center' }}>{v.status}</span>
+            </div>
+          </td>
+          <td>
+            <div className="ca">
+              <button className="tbtn" onClick={() => setExpandedVesselId(expandedVesselId === v._id ? null : v._id)} title="View Detailed Crew List">
+                <i className={`fa-solid ${expandedVesselId === v._id ? 'fa-chevron-up' : 'fa-users-viewfinder'}`} style={{ color: 'var(--brand)' }}></i>
+              </button>
+              <button className="tbtn pri" onClick={() => nav('crew-planning')} title="Planning Board"><i className="fa-solid fa-calendar-days"></i></button>
+            </div>
+          </td>
+        </tr>
+        {expandedVesselId === v._id && (
+          <tr style={{ background: 'rgba(0,0,0,0.05)' }}>
+            <td colSpan="8" style={{ padding: '15px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '8px', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <i className="fa-solid fa-anchor"></i> ACTIVE ON BOARD
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {v.crewOnBoard.map(c => (
+                      <div key={c._id} className="b" style={{ background: 'var(--navy)', borderColor: 'var(--border)', color: 'var(--text)', fontWeight: 400, fontSize: '10px' }}>
+                        <span style={{ fontWeight: 600, marginRight: '4px' }}>{c.rank}:</span> {c.name}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '8px', color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <i className="fa-solid fa-plane-departure"></i> ON VACATION / LEAVE
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {v.crewOnLeave.map(c => (
+                      <div key={c._id} className="b" style={{ background: 'var(--navy)', borderColor: 'var(--border)', color: 'var(--text)', fontWeight: 400, fontSize: '10px' }}>
+                        <span style={{ fontWeight: 600, marginRight: '4px' }}>{c.rank}:</span> {c.name}
+                      </div>
+                    ))}
+                    {v.crewOnLeave.length === 0 && <span style={{ fontSize: '10px', color: 'var(--text2)' }}>No crew on leave.</span>}
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        )}
+      </React.Fragment>
+    );
+
+    const renderVesselTable = (list, title = '') => (
+      <div className="card" style={{ marginTop: '14px' }}>
+        {title && <div className="ch"><h3>{title}</h3><span className="nb bl" style={{ marginLeft: '8px' }}>{list.length} Vessels</span></div>}
+        <div className="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Vessel Name / Identifiers</th>
+                <th>Technical Specs</th>
+                <th>Management / Owner</th>
+                <th>Manning Status</th>
+                <th>On Board</th>
+                <th>On Leave</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map(v => renderVesselRow(v))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+
+    const activeVessels = vesselStats.filter(v => v.status === 'Active');
+    const maintenanceVessels = vesselStats.filter(v => v.status !== 'Active');
+    
+    // Grouping by Manager
+    const groupedByManager = vesselStats.reduce((acc, v) => {
+      const manager = v.crewingManager || 'Unassigned';
+      if (!acc[manager]) acc[manager] = [];
+      acc[manager].push(v);
+      return acc;
+    }, {});
+
+    return (
+      <div className="screen active">
+        <div className="sh">
+          <div>
+            <h2>Fleet Vessels Database</h2>
+            <div className="sub">Consolidated fleet intelligence and management distribution</div>
+          </div>
+          <div className="sh-actions">
+            <button className="tbtn pri" onClick={fetchVesselStats} disabled={vesselStatsLoading}>
+              <i className={`fa-solid ${vesselStatsLoading ? 'fa-spinner fa-spin' : 'fa-rotate'}`}></i> Refresh Data
+            </button>
+            <button className="tbtn green"><i className="fa-solid fa-file-export"></i> Fleet Report</button>
+          </div>
+        </div>
+
+        <div className="kpi-row">
+          <div className="kpi">
+            <div className="kl">Active Fleet</div>
+            <div className="kv" style={{ color: 'var(--brand)' }}>{activeVessels.length}</div>
+            <div className="kd" style={{ color: 'var(--success)' }}>Operational</div>
+          </div>
+          <div className="kpi">
+            <div className="kl">In Maintenance</div>
+            <div className="kv" style={{ color: 'var(--gold)' }}>{maintenanceVessels.length}</div>
+            <div className="kd">"Vacation" status</div>
+          </div>
+          <div className="kpi">
+            <div className="kl">Managers</div>
+            <div className="kv">{Object.keys(groupedByManager).length}</div>
+            <div className="kd">Fleet supervisors</div>
+          </div>
+          <div className="kpi">
+            <div className="kl">Manning Gap</div>
+            <div className="kv" style={{ color: 'var(--danger)' }}>14</div>
+            <div className="kd">Open requisitions</div>
+          </div>
+        </div>
+
+        <div className="tabs">
+          {['All Fleet', 'Operational Status', 'Management View'].map(tab => (
+            <button key={tab} className={`tb ${vesselTab === tab ? 'active' : ''}`} onClick={() => switchTab('vessels', tab)}>{tab}</button>
+          ))}
+        </div>
+
+        {vesselStatsLoading ? (
+          <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
+            <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '32px', color: 'var(--brand)' }}></i>
+            <h3 style={{ marginTop: '16px' }}>Loading fleet data...</h3>
+          </div>
+        ) : (
+          <div className="vessel-list-container">
+            {vesselTab === 'All Fleet' && renderVesselTable(vesselStats)}
+            
+            {vesselTab === 'Operational Status' && (
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>Operational Fleet Distribution</h3></div>
+                <div className="tw">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vessel Name / Identifiers</th>
+                        <th>Technical Specs</th>
+                        <th>Management / Owner</th>
+                        <th>Manning Status</th>
+                        <th>On Board</th>
+                        <th>On Leave</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="table-group-divider"><td colSpan="8" style={{ background: 'rgba(33,163,102,.08)', color: 'var(--success)', fontWeight: 700, padding: '10px 15px', fontSize: '12px' }}><i className="fa-solid fa-check-circle"></i> ACTIVE OPERATIONAL FLEET ({activeVessels.length})</td></tr>
+                      {activeVessels.map(v => renderVesselRow(v))}
+                      
+                      <tr className="table-group-divider"><td colSpan="8" style={{ background: 'rgba(244,185,66,.08)', color: 'var(--gold)', fontWeight: 700, padding: '10px 15px', fontSize: '12px', borderTop: '2px solid var(--border)' }}><i className="fa-solid fa-clock"></i> MAINTENANCE & IDLE (VACATION) ({maintenanceVessels.length})</td></tr>
+                      {maintenanceVessels.map(v => renderVesselRow(v))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {vesselTab === 'Management View' && (
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>Fleet Management Distribution</h3></div>
+                <div className="tw">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vessel Name / Identifiers</th>
+                        <th>Technical Specs</th>
+                        <th>Management / Owner</th>
+                        <th>Manning Status</th>
+                        <th>On Board</th>
+                        <th>On Leave</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(groupedByManager).map(([manager, list]) => (
+                        <React.Fragment key={manager}>
+                          <tr className="table-group-divider"><td colSpan="8" style={{ background: 'var(--brand-glow)', color: 'var(--brand)', fontWeight: 700, padding: '10px 15px', fontSize: '12px', borderTop: '2px solid var(--border)' }}><i className="fa-solid fa-user-tie"></i> MANAGED BY: {manager.toUpperCase()} ({list.length})</td></tr>
+                          {list.map(v => renderVesselRow(v))}
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderDashboard = () => (
     <div className="screen active">
       <div className="sh">
@@ -644,16 +916,29 @@ const HRDirectorPortal = () => {
 
       <div className="row">
         <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Fleet Manning Status</h3><button className="tbtn" type="button" onClick={() => nav('crew-planning')}>View All</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Fleet Manning Status</h3><button className="tbtn" type="button" onClick={() => nav('vessels')}>Manage All</button></div>
           <div className="tw">
             <table>
-              <thead><tr><th>Vessel</th><th>Required</th><th>Onboard</th><th>Status</th><th>Gap</th></tr></thead>
+              <thead><tr><th>Vessel</th><th>Manager</th><th>Manning</th><th>Onboard</th><th>Status</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>24</td><td>22</td><td><span className="b b-gold"><i className="fa-solid fa-exclamation-triangle"></i> Under</span></td><td style={{ color: 'var(--danger)' }}>-2</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>28</td><td>28</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Full</span></td><td style={{ color: 'var(--success)' }}>0</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>22</td><td>22</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Full</span></td><td style={{ color: 'var(--success)' }}>0</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>30</td><td>29</td><td><span className="b b-gold"><i className="fa-solid fa-exclamation-triangle"></i> Under</span></td><td style={{ color: 'var(--danger)' }}>-1</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>26</td><td>25</td><td><span className="b b-gold"><i className="fa-solid fa-exclamation-triangle"></i> Under</span></td><td style={{ color: 'var(--danger)' }}>-1</td></tr>
+                {vesselStats.length > 0 ? vesselStats.slice(0, 5).map(v => (
+                  <tr key={v._id}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{v.name}</div>
+                      <div style={{ fontSize: '9px', color: 'var(--text2)' }}>IMO: {v.imo}</div>
+                    </td>
+                    <td><div style={{ fontSize: '11px' }}>{v.crewingManager}</div></td>
+                    <td>
+                      <div className="pb" style={{ height: '4px', width: '60px' }}>
+                        <div className={`pf ${v.stats.onBoardCount < 22 ? 'y' : 'g'}`} style={{ width: `${(v.stats.onBoardCount / 24) * 100}%` }}></div>
+                      </div>
+                    </td>
+                    <td><span style={{ fontWeight: 600 }}>{v.stats.onBoardCount}</span> <small style={{ color: 'var(--text2)' }}>/ 24</small></td>
+                    <td><span className={`b b-${v.status === 'Active' ? 'green' : 'gold'}`} style={{ fontSize: '9px', padding: '2px 6px' }}>{v.status}</span></td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan="5" style={{ textAlign: 'center', color: 'var(--text2)', padding: '20px' }}>Loading fleet status...</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -2380,14 +2665,54 @@ const HRDirectorPortal = () => {
   const renderAnalytics = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>Workforce Analytics</h2><div className="sub">Data-driven insights into crew demographics</div></div>
-        <div className="sh-actions"><button className="tbtn green"><i className="fa-solid fa-download"></i> Download Report</button></div>
+        <div>
+          <h2>Workforce Intelligence Center</h2>
+          <div className="sub">Strategic workforce analysis and performance trends — April 2026</div>
+        </div>
+        <div className="sh-actions">
+          <button className="tbtn green"><i className="fa-solid fa-file-excel"></i> Export Raw Data</button>
+          <button className="tbtn pri"><i className="fa-solid fa-plus"></i> Generate Insight</button>
+        </div>
       </div>
+
+      <div className="kpi-row" style={{ marginTop: '0' }}>
+        <div className="kpi">
+          <div className="kl">Retention Rate</div>
+          <div className="kv" style={{ color: 'var(--success)' }}>87.4%</div>
+          <div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-up"></i> +2.1% YoY</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Avg Sea Service</div>
+          <div className="kv" style={{ color: 'var(--brand)' }}>8.5y</div>
+          <div className="kd" style={{ color: 'var(--text2)' }}>Avg tenure on board</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Talent Density</div>
+          <div className="kv" style={{ color: 'var(--gold)' }}>High</div>
+          <div className="kd" style={{ color: 'var(--success)' }}>68% Top Tier</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Recruitment Velocity</div>
+          <div className="kv">18d</div>
+          <div className="kd" style={{ color: 'var(--brand)' }}>Target: 21d</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Cost Efficiency</div>
+          <div className="kv" style={{ color: 'var(--success)' }}>94%</div>
+          <div className="kd" style={{ color: 'var(--text2)' }}>Budget vs Spend</div>
+        </div>
+      </div>
+
       <div className="row">
         <div className="c2 card">
-          <div className="ch"><h3>Crew by Nationality</h3></div>
+          <div className="ch"><h3><i className="fa-solid fa-chart-pie" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Global Nationality & Pool Mix</h3></div>
           <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #1a8fe3 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}><div className="donut-center">{fmtHr(HR_METRICS.activeCrew)}</div></div>
+            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #1a8fe3 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
+              <div className="donut-center">
+                <span style={{ fontSize: '10px', color: 'var(--text2)', fontWeight: 400 }}>Total Active</span>
+                <br />{fmtHr(HR_METRICS.activeCrew)}
+              </div>
+            </div>
             <div className="donut-legend">
               <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino — 1,082 (38%)</div>
               <div className="dl"><div className="dot" style={{ background: '#1a8fe3' }}></div> Indian — 569 (20%)</div>
@@ -2398,28 +2723,71 @@ const HRDirectorPortal = () => {
           </div>
         </div>
         <div className="c2 card">
-          <div className="ch"><h3>Crew by Rank Category</h3></div>
-          <div className="chart-bars">
-            <div className="bar-col"><div className="bar-val">370</div><div className="bar" style={{ height: '52%', background: 'var(--brand)' }}></div><div className="bar-lbl">Officers</div></div>
-            <div className="bar-col"><div className="bar-val">569</div><div className="bar" style={{ height: '80%', background: '#1a8fe3' }}></div><div className="bar-lbl">Engineers</div></div>
-            <div className="bar-col"><div className="bar-val">997</div><div className="bar" style={{ height: '100%', background: 'var(--gold)' }}></div><div className="bar-lbl">Ratings</div></div>
-            <div className="bar-col"><div className="bar-val">484</div><div className="bar" style={{ height: '68%', background: '#0fc4b5' }}></div><div className="bar-lbl">Catering</div></div>
-            <div className="bar-col"><div className="bar-val">427</div><div className="bar" style={{ height: '60%', background: 'var(--purple)' }}></div><div className="bar-lbl">Other</div></div>
+          <div className="ch"><h3><i className="fa-solid fa-chart-column" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Attrition Reasons (Top 5)</h3></div>
+          <div className="tw" style={{ marginTop: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Better Pay Opportunity</span><span>42%</span></div><div className="pb"><div className="pf d" style={{ width: '42%', background: 'var(--danger)' }}></div></div></div>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Family / Personal Reasons</span><span>28%</span></div><div className="pb"><div className="pf o" style={{ width: '28%', background: 'var(--gold)' }}></div></div></div>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Shore-based Job Offer</span><span>15%</span></div><div className="pb"><div className="pf b" style={{ width: '15%', background: '#1a8fe3' }}></div></div></div>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Rotation Schedule Issues</span><span>10%</span></div><div className="pb"><div className="pf p" style={{ width: '10%', background: 'var(--purple)' }}></div></div></div>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Health / Age</span><span>5%</span></div><div className="pb"><div className="pf g" style={{ width: '5%', background: 'var(--success)' }}></div></div></div>
+            </div>
           </div>
         </div>
       </div>
+
       <div className="row">
         <div className="c3 card">
-          <div className="ch"><h3>Retention Rate (12m)</h3></div>
-          <div style={{ textAlign: 'center', padding: '10px 0' }}><div style={{ fontSize: '44px', fontWeight: 800, color: 'var(--success)' }}>87.4%</div><div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '4px' }}>Industry Avg: 82% | Target: 90%</div></div>
+          <div className="ch"><h3><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Sea Service Experience</h3></div>
+          <div className="chart-bars" style={{ height: '140px' }}>
+            <div className="bar-col"><div className="bar-val">15%</div><div className="bar" style={{ height: '30%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">{'<'}2y</div></div>
+            <div className="bar-col"><div className="bar-val">32%</div><div className="bar" style={{ height: '65%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">2-5y</div></div>
+            <div className="bar-col"><div className="bar-val">28%</div><div className="bar" style={{ height: '55%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">5-10y</div></div>
+            <div className="bar-col"><div className="bar-val">18%</div><div className="bar" style={{ height: '40%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">10-15y</div></div>
+            <div className="bar-col"><div className="bar-val">7%</div><div className="bar" style={{ height: '15%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">15y+</div></div>
+          </div>
         </div>
         <div className="c3 card">
-          <div className="ch"><h3>Avg Tenure</h3></div>
-          <div style={{ textAlign: 'center', padding: '10px 0' }}><div style={{ fontSize: '44px', fontWeight: 800, color: 'var(--brand)' }}>4.2y</div><div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '4px' }}>Officers: 6.1y | Ratings: 3.4y</div></div>
+          <div className="ch"><h3><i className="fa-solid fa-magnifying-glass-chart" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Talent Sourcing Efficiency</h3></div>
+          <div className="tw">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Direct</div>
+                <div className="pb" style={{ flex: 1 }}><div className="pf g" style={{ width: '55%' }}></div></div>
+                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>55%</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Referral</div>
+                <div className="pb" style={{ flex: 1 }}><div className="pf b" style={{ width: '25%' }}></div></div>
+                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>25%</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Agency</div>
+                <div className="pb" style={{ flex: 1 }}><div className="pf o" style={{ width: '15%' }}></div></div>
+                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>15%</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Social</div>
+                <div className="pb" style={{ flex: 1 }}><div className="pf p" style={{ width: '5%' }}></div></div>
+                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>5%</div>
+              </div>
+            </div>
+            <div style={{ marginTop: '12px', fontSize: '10px', color: 'var(--text2)', textAlign: 'center' }}>
+              <i className="fa-solid fa-bolt" style={{ color: 'var(--success)' }}></i> Direct hiring is <strong>22% more cost-effective</strong>.
+            </div>
+          </div>
         </div>
         <div className="c3 card">
-          <div className="ch"><h3>Training ROI</h3></div>
-          <div style={{ textAlign: 'center', padding: '10px 0' }}><div style={{ fontSize: '44px', fontWeight: 800, color: 'var(--gold)' }}>3.2x</div><div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '4px' }}>$1 invested = $3.20 gain</div></div>
+          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Manning Utilization</h3></div>
+          <div className="donut-wrap" style={{ height: '140px' }}>
+            <div className="donut" style={{ width: '100px', height: '100px', background: 'conic-gradient(var(--brand) 0% 92%, var(--navy3) 92% 100%)' }}>
+              <div className="donut-center" style={{ width: '80px', height: '80px', fontSize: '18px' }}>92%</div>
+            </div>
+            <div style={{ flex: 1, paddingLeft: '10px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--success)' }}>Optimized</div>
+              <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>Current fleet manning is within 5% of target efficiency.</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2761,100 +3129,216 @@ const HRDirectorPortal = () => {
     </div>
   );
 
-  const renderSettings = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div><h2>Settings & Configuration</h2><div className="sub">HR portal preferences, role management, integrations, and system configuration</div></div>
+  const renderSettings = () => {
+    const activeTab = activeTabs.set || 'General';
+
+    return (
+      <div className="screen active">
+        <div className="sh">
+          <div>
+            <h2>Settings & Configuration</h2>
+            <div className="sub">Portal preferences, roles, notifications, integrations</div>
+          </div>
+        </div>
+        <div className="tabs">
+          {['General', 'Roles & Access', 'Notifications', 'Integrations'].map(tab => (
+            <button
+              key={tab}
+              className={`tb ${activeTab === tab ? 'active' : ''}`}
+              onClick={() => switchTab('set', tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="tab-panels">
+          {activeTab === 'General' && (
+            <div className="tp active">
+              <div className="card">
+                <div className="ch"><h3>General Settings</h3></div>
+                <div className="fg">
+                  <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="CrewDex Maritime Services" /></div>
+                  <div className="fgroup"><label>Currency</label><select className="fc"><option>USD ($)</option><option>EUR</option><option>GBP</option></select></div>
+                  <div className="fgroup"><label>Time Zone</label><select className="fc"><option>UTC+0 (GMT)</option><option>UTC+5:30 (IST)</option><option>UTC+8 (SGT)</option></select></div>
+                  <div className="fgroup"><label>Date Format</label><select className="fc"><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div>
+                  <div className="fgroup"><label>Contract Duration</label><select className="fc"><option>6m</option><option>9m</option><option selected>12m</option></select></div>
+                  <div className="fgroup"><label>Leave Year Start</label><select className="fc"><option selected>January</option><option>April</option></select></div>
+                </div>
+                <div style={{ marginTop: '16px' }}><button className="tbtn pri"><i className="fa-solid fa-save"></i> Save</button></div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Roles & Access' && (
+            <div className="tp active">
+              <div className="card">
+                <div className="ch">
+                  <h3><i className="fa-solid fa-user-shield" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Role-Based Access Control (RBAC)</h3>
+                  <button className="tbtn pri" style={{ padding: '4px 10px', fontSize: '10px' }}><i className="fa-solid fa-plus"></i> Add Role</button>
+                </div>
+                <div className="tw">
+                  <table>
+                    <thead><tr><th>Role</th><th>Level</th><th>Budget Limit</th><th>Users</th><th>Permissions</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td style={{ fontWeight: 600 }}>HR Director</td><td>L5</td><td>$50,000</td><td>1</td><td>Full access, escalation, payroll</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Crewing Manager</td><td>L4</td><td>$10,000</td><td>3</td><td>Contracts, leave, recruitment</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Crewing Superintendent</td><td>L3</td><td>$5,000</td><td>5</td><td>Training, onboarding, compliance</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Crewing Officer</td><td>L2</td><td>$1,000</td><td>12</td><td>Crew records, assignments, docs</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>HR Assistant</td><td>L1</td><td>$0</td><td>8</td><td>View only, document upload</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>Active Users</h3></div>
+                <div className="tw">
+                  <table>
+                    <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td style={{ fontWeight: 600 }}>Rajesh Kumar</td><td>r.kumar@crewdex.com</td><td><span className="b b-brand">HR Director</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Sarah Johnson</td><td>s.johnson@crewdex.com</td><td><span className="b b-blue">Crewing Manager</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Michael Torres</td><td>m.torres@crewdex.com</td><td><span className="b b-teal">Crewing Officer</span></td><td>Yesterday</td><td><span className="b b-gray">Offline</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Notifications' && (
+            <div className="tp active">
+              <div className="card">
+                <div className="ch"><h3><i className="fa-solid fa-bell" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Notification Preferences</h3></div>
+                <div className="toggle-row">
+                  <div><div className="tl">Certificate Expiry Alerts</div><div className="ts">Notify when crew certificates are expiring within 60/30/7 days</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Manning Alerts</div><div className="ts">Notify when vessels fall below minimum safe manning</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Approval Requests</div><div className="ts">Notify for new pending approvals requiring HR Director action</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Escalation Alerts</div><div className="ts">Notify for cross-portal escalations from Fleet Dir / MD</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Contract Expiry Alerts</div><div className="ts">Notify when seafarer contracts are nearing end date</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Grievance Filed</div><div className="ts">Notify when a new grievance or complaint is filed</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Medical Cases (Vessel)</div><div className="ts">Notify when vessel master reports a medical case</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Payroll Run Confirmation</div><div className="ts">Notify after payroll processing completes</div></div>
+                  <div className="toggle" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+                <div className="toggle-row">
+                  <div><div className="tl">Weekly Digest Email</div><div className="ts">Receive weekly HR summary via email</div></div>
+                  <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                </div>
+              </div>
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>Notification Channels</h3></div>
+                <div className="fg">
+                  <div className="fgroup"><label>Email</label><input className="fc" defaultValue="r.kumar@crewdex.com" /></div>
+                  <div className="fgroup"><label>SMS</label><input className="fc" defaultValue="+91 98765 43210" /></div>
+                  <div className="fgroup"><label>Webhook URL</label><input className="fc" placeholder="https://hooks.slack.com/..." /></div>
+                </div>
+                <div style={{ marginTop: '14px' }}><button className="tbtn pri"><i className="fa-solid fa-save"></i> Save Preferences</button></div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Integrations' && (
+            <div className="tp active">
+              <div className="card">
+                <div className="ch"><h3><i className="fa-solid fa-plug" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Portal Integrations</h3></div>
+                <div className="row" style={{ marginBottom: '14px' }}>
+                  <div className="c2 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(244,185,66,.12)', color: 'var(--gold)' }}><i className="fa-solid fa-crown"></i></div>
+                    <div><div className="pl-title">MD Director Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Escalation & policy sync</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
+                  </div>
+                  <div className="c2 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-ship"></i></div>
+                    <div><div className="pl-title">Fleet Director Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Manning & crew change</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
+                  </div>
+                </div>
+              </div>
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>External Systems</h3></div>
+                <div className="row" style={{ marginBottom: '14px' }}>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(46,204,113,.12)', color: 'var(--success)' }}><i className="fa-solid fa-building-columns"></i></div>
+                    <div><div className="pl-title">Payroll Gateway</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Bank transfers</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Active</span>
+                  </div>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(142,68,173,.12)', color: 'var(--purple)' }}><i className="fa-solid fa-id-card"></i></div>
+                    <div><div className="pl-title">MARINA API</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>PH cert verification</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Active</span>
+                  </div>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(232,69,69,.12)', color: 'var(--danger)' }}><i className="fa-solid fa-shield"></i></div>
+                    <div><div className="pl-title">P&I Club Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Medical claims</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Active</span>
+                  </div>
+                </div>
+                <div className="row" style={{ marginBottom: 0 }}>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(244,185,66,.12)', color: 'var(--gold)' }}><i className="fa-solid fa-plane"></i></div>
+                    <div><div className="pl-title">Travel Booking</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Crew flights</div></div>
+                    <span className="b b-gold" style={{ marginLeft: 'auto' }}>Config</span>
+                  </div>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-envelope"></i></div>
+                    <div><div className="pl-title">Email (SMTP)</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Notifications</div></div>
+                    <span className="b b-green" style={{ marginLeft: 'auto' }}>Active</span>
+                  </div>
+                  <div className="c3 portal-link">
+                    <div className="pl-icon" style={{ background: 'var(--brand-glow)', color: 'var(--brand)' }}><i className="fa-solid fa-database"></i></div>
+                    <div><div className="pl-title">ERP System</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Finance sync</div></div>
+                    <span className="b b-gray" style={{ marginLeft: 'auto' }}>Disabled</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card" style={{ marginTop: '14px' }}>
+                <div className="ch"><h3>API Configuration</h3></div>
+                <div className="fg">
+                  <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.crewdex.com/v1" /></div>
+                  <div className="fgroup"><label>API Key</label><input className="fc" type="password" defaultValue="••••••••••••••••" /></div>
+                  <div className="fgroup"><label>Webhook Secret</label><input className="fc" type="password" defaultValue="••••••••••••" /></div>
+                  <div className="fgroup">
+                    <label>Rate Limit</label>
+                    <select className="fc">
+                      <option>100 req/min</option>
+                      <option>500 req/min</option>
+                      <option selected>1000 req/min</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
+                  <button className="tbtn green"><i className="fa-solid fa-save"></i> Save API Config</button>
+                  <button className="tbtn blue"><i className="fa-solid fa-plug"></i> Test Connection</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="tabs">
-        {['General', 'Roles & Access', 'Notifications', 'Integrations'].map(tab => (
-          <button key={tab} className={`tb ${activeTabs.set === tab ? 'active' : ''}`} onClick={() => switchTab('set', tab)}>{tab}</button>
-        ))}
-      </div>
-
-      
-      {(!activeTabs.set || activeTabs.set === 'General') && (
-        <div className="row">
-          <div className="c2 card">
-            <div className="ch"><h3>General Settings</h3></div>
-            <div className="fg">
-              <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="CrewDex Maritime Services" /></div>
-              <div className="fgroup"><label>Currency</label><select className="fc"><option>USD ($)</option><option>EUR</option><option>GBP</option></select></div>
-              <div className="fgroup"><label>Time Zone</label><select className="fc"><option>UTC+0 (GMT)</option><option>UTC+5:30 (IST)</option><option>UTC+8 (SGT)</option></select></div>
-              <div className="fgroup"><label>Date Format</label><select className="fc"><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div>
-              <div className="fgroup"><label>Contract Duration</label><select className="fc"><option>6m</option><option>9m</option><option selected>12m</option></select></div>
-              <div className="fgroup"><label>Leave Year Start</label><select className="fc"><option selected>January</option><option>April</option></select></div>
-            </div>
-            <div style={{ marginTop: '16px' }}><button className="tbtn pri"><i className="fa-solid fa-save"></i> Save Settings</button></div>
-          </div>
-          <div className="c2 card">
-            <div className="ch"><h3>System Health</h3></div>
-            <div style={{ padding: '10px 0' }}>
-              <div className="toggle-row"><span>Backend API</span><span className="b b-green">Healthy</span></div>
-              <div className="toggle-row"><span>Database Sync</span><span className="b b-green">Online</span></div>
-              <div className="toggle-row"><span>Last Backup</span><span className="text2">2h ago</span></div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTabs.set === 'Roles & Access' && (
-        <div className="card">
-          <div className="ch"><h3>RBAC — Role-Based Access Control</h3></div>
-          <div className="tw">
-            <table>
-              <thead><tr><th>Role</th><th>Level</th><th>Budget Limit</th><th>Users</th><th>Status</th></tr></thead>
-              <tbody>
-                <tr><td style={{ fontWeight: 600 }}>HR Director</td><td>L5</td><td>$50,000</td><td>1</td><td><span className="b b-green">Active</span></td></tr>
-                <tr><td style={{ fontWeight: 600 }}>Crewing Manager</td><td>L4</td><td>$10,000</td><td>3</td><td><span className="b b-green">Active</span></td></tr>
-                <tr><td style={{ fontWeight: 600 }}>Crewing Superintendent</td><td>L3</td><td>$5,000</td><td>5</td><td><span className="b b-green">Active</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTabs.set === 'Notifications' && (
-        <div className="row">
-          <div className="c2 card">
-            <div className="ch"><h3>Email Notifications</h3></div>
-            <div className="toggle-row"><div><strong>New Recruitment Requisition</strong><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Notify when a new hiring request is filed</div></div><label className="switch"><input type="checkbox" defaultChecked /><span className="slider"></span></label></div>
-            <div className="toggle-row"><div><strong>Pending Approvals</strong><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Daily summary of items awaiting your signature</div></div><label className="switch"><input type="checkbox" defaultChecked /><span className="slider"></span></label></div>
-            <div className="toggle-row"><div><strong>Contract Expiry Alerts</strong><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Notify 60 days before any crew contract ends</div></div><label className="switch"><input type="checkbox" defaultChecked /><span className="slider"></span></label></div>
-          </div>
-          <div className="c2 card">
-            <div className="ch"><h3>Portal Alerts</h3></div>
-            <div className="toggle-row"><div><strong>Escalation Updates</strong><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Instant notification for MD/Fleet responses</div></div><label className="switch"><input type="checkbox" defaultChecked /><span className="slider"></span></label></div>
-            <div className="toggle-row"><div><strong>System Maintenance</strong><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Scheduled downtime and update logs</div></div><label className="switch"><input type="checkbox" /><span className="slider"></span></label></div>
-          </div>
-        </div>
-      )}
-
-      {activeTabs.set === 'Integrations' && (
-        <div className="card">
-          <div className="ch"><h3><i className="fa-solid fa-plug" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Portal Integrations</h3></div>
-          <div className="row" style={{ marginBottom: 0 }}>
-            <div className="c3 portal-link">
-              <div className="pl-icon" style={{ background: 'rgba(244,185,66,.12)', color: 'var(--gold)' }}><i className="fa-solid fa-crown"></i></div>
-              <div><div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>MD Director Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Escalation & Policy sync</div></div>
-              <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
-            </div>
-            <div className="c3 portal-link">
-              <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-ship"></i></div>
-              <div><div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>Fleet Director Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Manning & crew change sync</div></div>
-              <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
-            </div>
-            <div className="c3 portal-link">
-              <div className="pl-icon" style={{ background: 'rgba(46,204,113,.12)', color: 'var(--success)' }}><i className="fa-solid fa-building-columns"></i></div>
-              <div><div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>Payroll Gateway</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Bank transfers & allotments</div></div>
-              <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
+    );
+  };
 
   const renderScreen = () => {
     switch (activeScreen) {
@@ -2878,6 +3362,7 @@ const HRDirectorPortal = () => {
       case 'escalation': return renderEscalation();
       case 'documents': return renderDocuments();
       case 'settings': return renderSettings();
+      case 'vessels': return renderVessels();
       default: return renderDashboard();
     }
   };
@@ -2925,15 +3410,15 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'medical' ? 'active' : ''}`} onClick={() => nav('medical')}><i className="fa-solid fa-heart-pulse"></i> <span>Medical & Welfare</span></div>
 
           <div className="sbl">Analytics & Reports</div>
-          <div className="ni ni-disabled"><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
-          <div className="ni ni-disabled"><i className="fa-solid fa-file-chart-line"></i> <span>Reports Center</span></div>
-          <div className="ni ni-disabled"><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
+          <div className={`ni ni-disabled ${activeScreen === 'analytics' ? 'active' : ''}`}><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
+          <div className={`ni ni-disabled ${activeScreen === 'reports' ? 'active' : ''}`}><i className="fa-solid fa-file-chart-line"></i> <span>Reports Center</span></div>
+          <div className={`ni ni-disabled ${activeScreen === 'budget' ? 'active' : ''}`}><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
 
           <div className="sbl">Administration</div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">{HR_METRICS.approvalsPending}</span></div>
           <div className={`ni ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')}><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span> <span className="nb">{HR_METRICS.escalationsActive}</span></div>
           <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
-          <div className="ni ni-disabled"><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
+          <div className={`ni ni-disabled ${activeScreen === 'settings' ? 'active' : ''}`}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
         </div>
 
         <div className="user-block">
@@ -2985,12 +3470,12 @@ const HRDirectorPortal = () => {
           <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
             <button
               type="button"
-              className={`tbtn fleet-vessels-btn ${openTopbarMenu === 'fleet-vessels' ? 'active' : ''}`}
-              onClick={() => setOpenTopbarMenu((prev) => (prev === 'fleet-vessels' ? null : 'fleet-vessels'))}
+              className={`tbtn fleet-vessels-btn ${activeScreen === 'vessels' ? 'active' : ''}`}
+              onClick={() => nav('vessels')}
             >
               <i className="fa-solid fa-ship"></i>
               Vessels
-              <span className="fleet-vessels-count">{HR_TOPBAR_VESSELS.filter((v) => v.isLive).length}</span>
+              <span className="fleet-vessels-count">{vesselStats.length || HR_TOPBAR_VESSELS.filter((v) => v.isLive).length}</span>
             </button>
             {openTopbarMenu === 'fleet-vessels' && (
               <div className="topbar-dropdown-menu fleet-vessels-menu">

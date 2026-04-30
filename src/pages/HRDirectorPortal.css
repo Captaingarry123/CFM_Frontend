@@ -200,6 +200,16 @@
   color: #64748b;
 }
 
+.hr-portal-wrapper.light-mode h1,
+.hr-portal-wrapper.light-mode h2,
+.hr-portal-wrapper.light-mode h3,
+.hr-portal-wrapper.light-mode h4,
+.hr-portal-wrapper.light-mode .sc .sv,
+.hr-portal-wrapper.light-mode .kpi .kv,
+.hr-portal-wrapper.light-mode .req-card .rh h4 {
+  color: var(--text);
+}
+
 .hr-portal-wrapper.light-mode .ni i {
   color: inherit;
 }
@@ -2579,6 +2589,61 @@
 .hr-portal-wrapper input:checked + .slider:before {
   transform: translateX(16px);
   background-color: #fff;
+}
+
+/* Custom Div-based Toggle (from user snippet) */
+.hr-portal-wrapper .toggle {
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: background .2s;
+  flex-shrink: 0;
+}
+
+.hr-portal-wrapper .toggle.on {
+  background: var(--brand);
+}
+
+.hr-portal-wrapper .toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left .2s;
+}
+
+.hr-portal-wrapper .toggle.on::after {
+  left: 18px;
+}
+
+/* Settings Notifications Labels */
+.hr-portal-wrapper .tl {
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+}
+
+.hr-portal-wrapper .pl-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.hr-portal-wrapper.light-mode .tl,
+.hr-portal-wrapper.light-mode .pl-title {
+  color: var(--text);
+}
+
+.hr-portal-wrapper .ts {
+  font-size: 11px;
+  color: var(--text2);
 }
 
 /* REQUEST CARDS (Leave/Recruitment) */
