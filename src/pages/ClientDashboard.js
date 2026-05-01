@@ -33,6 +33,7 @@ import { Loading, Card, Badge, Table, Button } from '../components/common';
 import MDDirectorPortal from './MDDirectorPortal';
 import FleetDirectorPortal from './FleetDirectorPortal';
 import HRDirectorPortal from './HRDirectorPortal';
+import DPAPortal from './DPAPortal';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
@@ -998,6 +999,7 @@ const ClientDashboard = () => {
   const isMdOrDirectorRole = (currentRole === 'md' || currentRole.includes('managing director') || (currentRole.includes('director') && !currentRole.includes('fleet')) || currentRole === 'ceo');
   const isFleetDirectorRole = (currentRole === 'fleet director' || currentRole.includes('fleet director'));
   const isHrDirectorRole = (currentRole === 'hr director' || currentRole.includes('hr director'));
+  const isDpaRole = (currentRole === 'dpa' || currentRole.includes('designated person ashore'));
 
   if (isFleetDirectorRole) {
     return <FleetDirectorPortal />;
@@ -1009,6 +1011,10 @@ const ClientDashboard = () => {
 
   if (isMdOrDirectorRole) {
     return <MDDirectorPortal />;
+  }
+
+  if (isDpaRole) {
+    return <DPAPortal />;
   }
 
   return <ClientDashboardContent />;
