@@ -332,7 +332,7 @@ const DPAPortal = () => {
               </div>
               <div className="row">
                 <div className="c2 card">
-                  <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Vessel Safety Status</h3><button className="tbtn" onClick={() => nav('vessel-board')}>View All</button></div>
+                  <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Vessel Safety Status</h3><button className="tbtn" type="button" disabled aria-disabled="true">View All</button></div>
                   <table>
                     <thead><tr><th>Vessel</th><th>Safety Score</th><th>Open NCRs</th><th>Last Drill</th><th>Status</th></tr></thead>
                     <tbody>
@@ -345,7 +345,7 @@ const DPAPortal = () => {
                   </table>
                 </div>
                 <div className="c2 card">
-                  <div className="ch"><h3><i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Recent Incidents</h3><button className="tbtn danger" onClick={() => nav('incidents')}>View All (5)</button></div>
+                  <div className="ch"><h3><i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Recent Incidents</h3><button className="tbtn danger" type="button" disabled aria-disabled="true">View All (5)</button></div>
                   <div className="tl-item tl-item--clickable" role="button" tabIndex={0} onClick={() => openModal('m-incident')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal('m-incident'); } }}><div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-fire"></i></div><div className="tl-body"><div className="tt">Near collision during maneuvering — MV Crystal Bay</div><div className="tm">INC-2026-042 | Serious | 8h ago | Reported by Master</div></div></div>
                   <div className="tl-item tl-item--clickable" role="button" tabIndex={0} onClick={() => openModal('m-incident')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal('m-incident'); } }}><div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-user-injured"></i></div><div className="tl-body"><div className="tt">Crew injury during mooring — MV Oceanic Pride</div><div className="tm">INC-2026-041 | Medium | 1d ago | Reported by C. Officer</div></div></div>
                   <div className="tl-item tl-item--clickable" role="button" tabIndex={0} onClick={() => openModal('m-incident')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal('m-incident'); } }}><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-oil-can"></i></div><div className="tl-body"><div className="tt">Minor oil spill during bunkering — MT Pacific Star</div><div className="tm">INC-2026-040 | Low | 2d ago | Contained</div></div></div>
