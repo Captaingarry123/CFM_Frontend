@@ -224,7 +224,9 @@ const DPAPortal = () => {
         <div className={`ni nav-locked ${activeScreen === 'reports' ? 'active' : ''}`}><i className="fa-solid fa-file-lines"></i> Reports Center</div>
         <div className={`ni nav-locked ${activeScreen === 'budget' ? 'active' : ''}`}><i className="fa-solid fa-sack-dollar"></i> Budget & Costs</div>
         <div className={`ni nav-locked ${activeScreen === 'approvals' ? 'active' : ''}`}><i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">4</span></div>
-        <div className={`ni nav-locked ${activeScreen === 'escalation' ? 'active' : ''}`}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span></div>
+        <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
+          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
+        </button>
         <div className={`ni nav-locked ${activeScreen === 'settings' ? 'active' : ''}`}><i className="fa-solid fa-gear"></i> Settings</div>
 
         <div className="user-block">
@@ -289,7 +291,7 @@ const DPAPortal = () => {
                 : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
-          <button type="button" className="tbtn orange nav-locked" tabIndex={-1}>
+          <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
             <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>3</span>
           </button>
           <button type="button" className="tbtn green nav-locked" tabIndex={-1}>

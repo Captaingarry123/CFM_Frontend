@@ -175,6 +175,25 @@
   cursor: default;
 }
 
+/* Sidebar nav as real buttons — reliable clicks + keyboard */
+.dpa-portal-root #sb button.ni-nav {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+}
+
+.dpa-portal-root #sb button.ni-nav:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 .ni i {
   width: 15px;
   text-align: center;
