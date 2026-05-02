@@ -188,7 +188,7 @@ const DPAPortal = () => {
           <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
         </div>
         <div className="sbl">Core</div>
-        <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-gauge-high"></i> Dashboard</div>
+        <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-chart-line"></i> Dashboard</div>
         <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl">3</span></div>
         <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
         <div
@@ -286,7 +286,7 @@ const DPAPortal = () => {
         <header id="topbar">
           <div id="pg-title">
             <i className={`fa-solid ${activeScreen === 'profile' ? 'fa-user-circle' :
-              activeScreen === 'dash' ? 'fa-gauge-high' :
+              activeScreen === 'dash' ? 'fa-chart-line' :
                 activeScreen === 'ism' ? 'fa-certificate' :
                   activeScreen === 'sms' ? 'fa-book-open' :
                     activeScreen === 'doc-control' ? 'fa-file-shield' :
@@ -315,12 +315,14 @@ const DPAPortal = () => {
                                                                   activeScreen === 'budget' ? 'fa-sack-dollar' :
                                                                     activeScreen === 'approvals' ? 'fa-stamp' :
                                                                       activeScreen === 'escalation' ? 'fa-arrow-up-right-from-square' :
-                                                                        activeScreen === 'settings' ? 'fa-gear' : 'fa-gauge-high'
+                                                                        activeScreen === 'settings' ? 'fa-gear' : 'fa-chart-line'
               } ic`}></i>
             <span>
               {activeScreen === 'profile'
                 ? 'My Profile'
-                : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
+                : activeScreen === 'dash'
+                  ? 'Dashboard'
+                  : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
           <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
@@ -555,11 +557,11 @@ const DPAPortal = () => {
                   <div className="tp active" id="tp-inc-open">
                     <table><thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Reported By</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead>
                       <tbody>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-042</button></td><td>Apr 27</td><td>MV Crystal Bay</td><td><span className="b b-red">Navigation</span></td><td><span className="b b-red">Serious</span></td><td>Master</td><td>Near collision during maneuvering in port</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}>Escalate</button></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-041</button></td><td>Apr 26</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Crew member hand injury during mooring</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-040</button></td><td>Apr 25</td><td>MT Pacific Star</td><td><span className="b b-teal">Environmental</span></td><td><span className="b b-blue">Low</span></td><td>C. Engineer</td><td>Minor oil spill during bunkering — contained</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-039</button></td><td>Apr 23</td><td>MT Global Horizon</td><td><span className="b b-purple">Equipment</span></td><td><span className="b b-blue">Low</span></td><td>2nd Engineer</td><td>Lifeboat davit winch motor failure</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}>Review</button> <button className="tbtn" onClick={() => openModal('m-escalate')}>Escalate to Tech</button></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-038</button></td><td>Apr 20</td><td>MV Sea Venture</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-blue">Low</span></td><td>Bosun</td><td>Slip on wet deck — minor bruising</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}>Review</button> <button className="tbtn success">Acknowledge</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-042</span></td><td>Apr 27</td><td>MV Crystal Bay</td><td><span className="b b-red">Navigation</span></td><td><span className="b b-red">Serious</span></td><td>Master</td><td>Near collision during maneuvering in port</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}>Escalate</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-041</span></td><td>Apr 26</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Crew member hand injury during mooring</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-040</span></td><td>Apr 25</td><td>MT Pacific Star</td><td><span className="b b-teal">Environmental</span></td><td><span className="b b-blue">Low</span></td><td>C. Engineer</td><td>Minor oil spill during bunkering — contained</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}>Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}>Raise NCR</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-039</span></td><td>Apr 23</td><td>MT Global Horizon</td><td><span className="b b-purple">Equipment</span></td><td><span className="b b-blue">Low</span></td><td>2nd Engineer</td><td>Lifeboat davit winch motor failure</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}>Review</button> <button className="tbtn" onClick={() => openModal('m-escalate')}>Escalate to Tech</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-038</span></td><td>Apr 20</td><td>MV Sea Venture</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-blue">Low</span></td><td>Bosun</td><td>Slip on wet deck — minor bruising</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}>Review</button> <button className="tbtn success">Acknowledge</button></td></tr>
                       </tbody></table>
                   </div>
                 )}
@@ -567,9 +569,9 @@ const DPAPortal = () => {
                   <div className="tp active" id="tp-inc-inv">
                     <table><thead><tr><th>ID</th><th>Vessel</th><th>Type</th><th>Investigator</th><th>Started</th><th>Due</th><th>Progress</th></tr></thead>
                       <tbody>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-037</button></td><td>MV Crystal Bay</td><td>Fire alarm false activation</td><td>Safety Supt.</td><td>Apr 15</td><td>May 15</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '60%' }}></div></div></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-035</button></td><td>MV Oceanic Pride</td><td>Cargo securing failure</td><td>DPA</td><td>Apr 08</td><td>May 08</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '80%' }}></div></div></td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-033</button></td><td>MT Pacific Star</td><td>Engine room flooding (minor)</td><td>Safety Mgr.</td><td>Apr 02</td><td>May 02</td><td><div className="pb" style={{ width: '120px' }}><div className="pf g" style={{ width: '95%' }}></div></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-037</span></td><td>MV Crystal Bay</td><td>Fire alarm false activation</td><td>Safety Supt.</td><td>Apr 15</td><td>May 15</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '60%' }}></div></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-035</span></td><td>MV Oceanic Pride</td><td>Cargo securing failure</td><td>DPA</td><td>Apr 08</td><td>May 08</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '80%' }}></div></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-033</span></td><td>MT Pacific Star</td><td>Engine room flooding (minor)</td><td>Safety Mgr.</td><td>Apr 02</td><td>May 02</td><td><div className="pb" style={{ width: '120px' }}><div className="pf g" style={{ width: '95%' }}></div></div></td></tr>
                       </tbody></table>
                   </div>
                 )}
@@ -577,9 +579,9 @@ const DPAPortal = () => {
                   <div className="tp active" id="tp-inc-closed">
                     <table><thead><tr><th>ID</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Root Cause</th><th>CAPA</th><th>Closed Date</th></tr></thead>
                       <tbody>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-030</button></td><td>MV Sea Venture</td><td>Injury</td><td>Low</td><td>Inadequate PPE usage</td><td>CAPA-2026-018</td><td>Apr 12</td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-028</button></td><td>MT Global Horizon</td><td>Navigation</td><td>Medium</td><td>Bridge team fatigue</td><td>CAPA-2026-016</td><td>Apr 05</td></tr>
-                        <tr><td><button type="button" className="incident-id-link" onClick={() => openModal('m-incident')}>INC-2026-025</button></td><td>MV Crystal Bay</td><td>Equipment</td><td>Low</td><td>Maintenance overdue</td><td>CAPA-2026-014</td><td>Mar 28</td></tr>
+                        <tr><td><span className="incident-id">INC-2026-030</span></td><td>MV Sea Venture</td><td>Injury</td><td>Low</td><td>Inadequate PPE usage</td><td>CAPA-2026-018</td><td>Apr 12</td></tr>
+                        <tr><td><span className="incident-id">INC-2026-028</span></td><td>MT Global Horizon</td><td>Navigation</td><td>Medium</td><td>Bridge team fatigue</td><td>CAPA-2026-016</td><td>Apr 05</td></tr>
+                        <tr><td><span className="incident-id">INC-2026-025</span></td><td>MV Crystal Bay</td><td>Equipment</td><td>Low</td><td>Maintenance overdue</td><td>CAPA-2026-014</td><td>Mar 28</td></tr>
                       </tbody></table>
                   </div>
                 )}
