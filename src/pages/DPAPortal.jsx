@@ -191,12 +191,44 @@ const DPAPortal = () => {
         <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-gauge-high"></i> Dashboard</div>
         <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl">3</span></div>
         <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
-        <div className={`ni nav-locked ${activeScreen === 'doc-control' ? 'active' : ''}`}><i className="fa-solid fa-file-shield"></i> Document Control</div>
+        <div
+          className={`ni ${activeScreen === 'doc-control' ? 'active' : ''}`}
+          onClick={() => nav('doc-control')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('doc-control')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-file-shield"></i> Document Control
+        </div>
 
         <div className="sbl">Safety</div>
-        <div className={`ni nav-locked ${activeScreen === 'incidents' ? 'active' : ''}`}><i className="fa-solid fa-triangle-exclamation"></i> Incidents <span className="nb">5</span></div>
-        <div className={`ni nav-locked ${activeScreen === 'near-miss' ? 'active' : ''}`}><i className="fa-solid fa-eye"></i> Near Misses</div>
-        <div className={`ni nav-locked ${activeScreen === 'safety-obs' ? 'active' : ''}`}><i className="fa-solid fa-clipboard-check"></i> Safety Observations</div>
+        <div
+          className={`ni ${activeScreen === 'incidents' ? 'active' : ''}`}
+          onClick={() => nav('incidents')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('incidents')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-triangle-exclamation"></i> Incidents <span className="nb">5</span>
+        </div>
+        <div
+          className={`ni ${activeScreen === 'near-miss' ? 'active' : ''}`}
+          onClick={() => nav('near-miss')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('near-miss')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-eye"></i> Near Misses
+        </div>
+        <div
+          className={`ni ${activeScreen === 'safety-obs' ? 'active' : ''}`}
+          onClick={() => nav('safety-obs')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('safety-obs')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-clipboard-check"></i> Safety Observations
+        </div>
         <div className={`ni nav-locked ${activeScreen === 'risk' ? 'active' : ''}`}><i className="fa-solid fa-scale-balanced"></i> Risk Assessment</div>
         <div className={`ni nav-locked ${activeScreen === 'drills' ? 'active' : ''}`}><i className="fa-solid fa-person-running"></i> Drill Management</div>
         <div className={`ni nav-locked ${activeScreen === 'emergency' ? 'active' : ''}`}><i className="fa-solid fa-truck-medical"></i> Emergency Response</div>
@@ -353,8 +385,8 @@ const DPAPortal = () => {
                   <div className="tl-item tl-item--clickable" role="button" tabIndex={0} onClick={() => openModal('m-incident')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal('m-incident'); } }}><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-oil-can"></i></div><div className="tl-body"><div className="tt">Minor oil spill during bunkering — MT Pacific Star</div><div className="tm">INC-2026-040 | Low | 2d ago | Contained</div></div></div>
                 </div>
               </div>
-              <div className="row">
-                <div className="c3 card"><div className="ch"><h3>Incidents by Type (YTD)</h3></div>
+              <div className="row row-dash-bottom-row">
+                <div className="c3 card card-dash-chart"><div className="ch"><h3>Incidents by Type (YTD)</h3></div>
                   <div className="chart-bars">
                     <div className="bar-col"><div className="bar-val">12</div><div className="bar" style={{ height: '80%', background: 'var(--danger)' }}></div><div className="bar-lbl">Injury</div></div>
                     <div className="bar-col"><div className="bar-val">8</div><div className="bar" style={{ height: '55%', background: 'var(--brand)' }}></div><div className="bar-lbl">Nav</div></div>
@@ -363,7 +395,7 @@ const DPAPortal = () => {
                     <div className="bar-col"><div className="bar-val">2</div><div className="bar" style={{ height: '15%', background: 'var(--purple)' }}></div><div className="bar-lbl">Equip</div></div>
                   </div>
                 </div>
-                <div className="c3 card"><div className="ch"><h3>NCR Status</h3></div>
+                <div className="c3 card card-dash-chart"><div className="ch"><h3>NCR Status</h3></div>
                   <div className="donut-wrap"><div className="donut" style={{ background: 'conic-gradient(var(--danger) 0% 25%,var(--gold) 25% 50%,var(--success) 50% 85%,var(--text2) 85% 100%)' }}><div className="donut-center">48</div></div>
                     <div className="donut-legend"><div className="dl"><div className="dot" style={{ background: 'var(--danger)' }}></div> Overdue — 2</div><div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Open — 6</div><div className="dl"><div className="dot" style={{ background: 'var(--success)' }}></div> Closed — 34</div><div className="dl"><div className="dot" style={{ background: 'var(--text2)' }}></div> Verified — 6</div></div></div>
                 </div>

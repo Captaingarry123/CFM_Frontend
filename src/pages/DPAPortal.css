@@ -771,6 +771,28 @@
   margin-bottom: 14px;
 }
 
+/* Dashboard: chart cards share a row with Quick Actions — avoid stretch-to-tallest empty space */
+.row-dash-bottom-row {
+  align-items: flex-start;
+}
+
+.card-dash-chart {
+  padding-bottom: 12px;
+}
+
+.card-dash-chart .ch {
+  margin-bottom: 8px;
+}
+
+.card-dash-chart .chart-bars {
+  height: 108px;
+  padding: 4px 0 0;
+}
+
+.card-dash-chart .donut-wrap {
+  margin-bottom: 0;
+}
+
 .col {
   flex: 1;
   min-width: 0;
