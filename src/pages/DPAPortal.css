@@ -2,6 +2,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  color-scheme: dark;
   --navy: #0a1628;
   --navy2: #0f1f33;
   --navy3: #152a42;
@@ -171,6 +172,12 @@
 }
 
 .dpa-portal-root #topbar .tbtn.nav-locked {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Stub action — same look as .tbtn, no click until wired */
+.dpa-portal-root .tbtn.tbtn-stub {
   pointer-events: none;
   cursor: default;
 }
@@ -1163,7 +1170,7 @@
 .fsel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, var(--card) 100%);
   border: 1px solid var(--border);
-  color: var(--text2);
+  color: var(--text);
   padding: 8px 12px;
   border-radius: var(--dpa-radius-sm);
   font-size: 11.5px;
@@ -1171,11 +1178,33 @@
   outline: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 0.2s var(--dpa-ease), color 0.15s var(--dpa-ease);
+  color-scheme: dark;
 }
 
 .fsel:hover {
   border-color: rgba(255, 111, 26, 0.28);
   color: var(--text);
+}
+
+.fsel:focus {
+  border-color: rgba(255, 111, 26, 0.35);
+}
+
+/* Native dropdown list (Chrome/Edge/Win): dark surface + readable options */
+.fsel option {
+  background: var(--navy2);
+  color: var(--text);
+}
+
+.fsel option:checked {
+  background: rgba(255, 111, 26, 0.35);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fsel option:hover {
+  background: rgba(255, 111, 26, 0.2);
+  color: #ffffff;
 }
 
 .fg {
@@ -1213,8 +1242,26 @@
   border-color: var(--brand);
 }
 
+/* Help native listbox use light text for selection highlight (esp. Chrome/Win) */
+select.fc[multiple] {
+  color-scheme: dark;
+}
+
 select.fc option {
   background: var(--navy2);
+  color: var(--text);
+}
+
+/* Multi-select: pre-selected / focused rows otherwise get OS default (e.g. black on dark navy) */
+select.fc option:checked {
+  background: rgba(255, 111, 26, 0.35);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+select.fc option:hover {
+  background: rgba(255, 111, 26, 0.2);
+  color: #ffffff;
 }
 
 textarea.fc {
@@ -1282,10 +1329,21 @@ textarea.fc {
 }
 
 .al-i {
-  background: rgba(230, 81, 0, .1);
-  border: 1px solid rgba(230, 81, 0, .28);
-  color: #EF6C00;
+  background: rgba(255, 111, 26, 0.07);
+  border: 1px solid rgba(255, 140, 74, 0.28);
+  color: rgba(232, 238, 247, 0.94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.al-i strong {
+  color: #ffc49a;
+  font-weight: 700;
+}
+
+.al-i > i.fa-solid:first-of-type {
+  color: var(--brand-light);
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .al-s {
@@ -1352,7 +1410,7 @@ textarea.fc {
 
 .sh .sub {
   font-size: 12px;
-  color: var(--text2);
+  color: #9eb4cc;
   margin-top: 6px;
   line-height: 1.5;
   max-width: 56ch;
@@ -1761,6 +1819,256 @@ textarea.fc {
   border-color: var(--brand);
 }
 
+/* —— Risk matrix (5×5) —— */
+.dpa-portal-root .risk-matrix-card {
+  padding: 20px 22px 22px;
+  overflow: hidden;
+}
+
+.dpa-portal-root .risk-matrix-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.dpa-portal-root .risk-matrix-head-text h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f2f6fb;
+}
+
+.dpa-portal-root .risk-matrix-desc {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #9eb4cc;
+}
+
+.dpa-portal-root .risk-matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dpa-portal-root .rm-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.dpa-portal-root .rm-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+/* Legend swatches = same hues as matrix cells */
+.dpa-portal-root .rm-swatch.rm-b1 {
+  background: linear-gradient(160deg, #2dd4bf, #0d9488);
+}
+
+.dpa-portal-root .rm-swatch.rm-b2 {
+  background: linear-gradient(160deg, #fde047, #ca8a04);
+}
+
+.dpa-portal-root .rm-swatch.rm-b3 {
+  background: linear-gradient(160deg, #fb923c, #ea580c);
+}
+
+.dpa-portal-root .rm-swatch.rm-b4 {
+  background: linear-gradient(160deg, #f87171, #dc2626);
+}
+
+.dpa-portal-root .rm-swatch.rm-b5 {
+  background: linear-gradient(160deg, #dc2626, #7f1d1d);
+}
+
+.dpa-portal-root .risk-matrix-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dpa-portal-root .risk-matrix-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.dpa-portal-root .risk-matrix-corner {
+  width: 14%;
+  vertical-align: bottom;
+  text-align: right;
+  padding: 0 6px 8px 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text2);
+  border: none;
+  background: transparent;
+}
+
+.dpa-portal-root .rm-axis-div {
+  margin: 0 2px;
+  opacity: 0.45;
+}
+
+.dpa-portal-root .rm-axis-muted {
+  color: var(--text2);
+  font-weight: 600;
+}
+
+.dpa-portal-root .risk-matrix-col-h {
+  text-align: center;
+  vertical-align: bottom;
+  padding: 0 4px 8px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: none;
+  background: linear-gradient(180deg, rgba(18, 31, 53, 0.65) 0%, rgba(10, 22, 40, 0.2) 100%);
+  border-radius: 8px 8px 0 0;
+  border: 1px solid rgba(36, 61, 92, 0.5);
+  border-bottom: none;
+}
+
+.dpa-portal-root .rm-h-num {
+  display: block;
+  font-size: 11px;
+  color: var(--brand-light);
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.dpa-portal-root .rm-h-lab {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #c5d4e6;
+}
+
+.dpa-portal-root .risk-matrix-row-h {
+  text-align: right;
+  vertical-align: middle;
+  padding: 6px 10px 6px 0;
+  width: 14%;
+  font-weight: 600;
+  line-height: 1.2;
+  border: none;
+  background: linear-gradient(90deg, rgba(18, 31, 53, 0.65) 0%, rgba(10, 22, 40, 0.2) 100%);
+  border-radius: 8px 0 0 8px;
+  border: 1px solid rgba(36, 61, 92, 0.5);
+  border-right: none;
+}
+
+.dpa-portal-root .rm-r-num {
+  display: block;
+  font-size: 11px;
+  color: var(--brand-light);
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.dpa-portal-root .rm-r-lab {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  color: #c5d4e6;
+}
+
+.dpa-portal-root .rm-cell {
+  text-align: center;
+  vertical-align: middle;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  padding: 12px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  transition: transform 0.15s var(--dpa-ease), box-shadow 0.15s var(--dpa-ease), filter 0.15s var(--dpa-ease);
+}
+
+.dpa-portal-root .rm-cell:hover {
+  transform: scale(1.04);
+  z-index: 1;
+  filter: saturate(1.08) brightness(1.05);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Professional ISO-style heatmap: teal → gold → orange → red → crimson */
+.dpa-portal-root .rm-b1 {
+  background: linear-gradient(155deg, #5eead4 0%, #14b8a6 38%, #0d9488 100%);
+  color: #042f2e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  border-color: rgba(6, 78, 72, 0.35);
+}
+
+.dpa-portal-root .rm-b2 {
+  background: linear-gradient(155deg, #fef08a 0%, #eab308 42%, #ca8a04 100%);
+  color: #422006;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  border-color: rgba(120, 53, 6, 0.35);
+}
+
+.dpa-portal-root .rm-b3 {
+  background: linear-gradient(155deg, #fdba74 0%, #f97316 40%, #ea580c 100%);
+  color: #431407;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+  border-color: rgba(124, 45, 6, 0.38);
+}
+
+.dpa-portal-root .rm-b4 {
+  background: linear-gradient(155deg, #fca5a5 0%, #ef4444 38%, #dc2626 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  border-color: rgba(127, 29, 29, 0.45);
+}
+
+.dpa-portal-root .rm-b5 {
+  background: linear-gradient(155deg, #f87171 0%, #b91c1c 35%, #7f1d1d 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  border-color: rgba(69, 10, 10, 0.5);
+}
+
+.dpa-portal-root .rm-cell.rm-apex {
+  outline: 2px solid rgba(255, 196, 154, 0.95);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.2),
+    0 0 18px rgba(220, 38, 38, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
 .toggle-row {
   display: flex;
   align-items: center;
@@ -1909,6 +2217,81 @@ textarea.fc {
   box-shadow:
     0 28px 72px rgba(0, 0, 0, 0.58),
     0 0 0 1px rgba(255, 111, 26, 0.06) inset;
+}
+
+/* Wider “Review Risk Assessment” — less cramped, body scrolls */
+.modal.modal--dpa-themed.modal--dpa-risk-review {
+  width: min(96vw, 1080px);
+  max-width: 1080px;
+  max-height: min(92vh, 920px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .dpa-modal-mhdr,
+.modal--dpa-themed.modal--dpa-risk-review .mhdr {
+  flex-shrink: 0;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .mbody.mbody--risk-review {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 26px 36px 30px;
+  scrollbar-gutter: stable;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .mbody.mbody--risk-review::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .mbody.mbody--risk-review::-webkit-scrollbar-thumb {
+  background: rgba(56, 88, 128, 0.75);
+  border-radius: 8px;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .fg--risk-readonly {
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 16px 20px;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .mfoot {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 10px;
+  padding: 18px 32px 22px;
+}
+
+.dpa-risk-decision-panel {
+  margin-top: 22px;
+  padding: 18px 20px 20px;
+  border-radius: var(--dpa-radius-sm);
+  border: 1px solid rgba(255, 111, 26, 0.28);
+  background: linear-gradient(165deg, rgba(255, 111, 26, 0.09) 0%, rgba(10, 22, 40, 0.35) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dpa-risk-decision-panel__title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--brand-light);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.02em;
+}
+
+.dpa-risk-decision-panel__title i {
+  opacity: 0.95;
+}
+
+.modal--dpa-themed.modal--dpa-risk-review .dpa-risk-decision-panel .fg {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px 20px;
 }
 
 .modal--dpa-themed .mbody {

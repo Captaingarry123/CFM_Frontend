@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { api } from '../utils/api';
 import './DPAPortal.css';
@@ -28,24 +28,82 @@ const SETTINGS_NOTIF_LABELS = [
   'Environmental incident alerts',
 ];
 
+const RISK_MATRIX_CONSEQUENCE = [
+  { n: 1, label: 'Negligible' },
+  { n: 2, label: 'Minor' },
+  { n: 3, label: 'Moderate' },
+  { n: 4, label: 'Major' },
+  { n: 5, label: 'Catastrophic' },
+];
+
+const RISK_MATRIX_LIKELIHOOD_ROWS = [
+  { n: 5, label: 'Almost Certain', scores: [5, 10, 15, 20, 25] },
+  { n: 4, label: 'Likely', scores: [4, 8, 12, 16, 20] },
+  { n: 3, label: 'Possible', scores: [3, 6, 9, 12, 15] },
+  { n: 2, label: 'Unlikely', scores: [2, 4, 6, 8, 10] },
+  { n: 1, label: 'Rare', scores: [1, 2, 3, 4, 5] },
+];
+
+function riskMatrixScoreBand(score) {
+  if (score <= 4) return 'rm-b1';
+  if (score <= 8) return 'rm-b2';
+  if (score <= 12) return 'rm-b3';
+  if (score <= 16) return 'rm-b4';
+  return 'rm-b5';
+}
+
+const DPA_ALLOWED_SCREENS = new Set([
+  'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
+  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs',
+  'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
+  'escalation', 'settings', 'profile'
+]);
+
+const DPA_TABS_DEFAULT = {
+  ism: 'tp-ism-doc',
+  incidents: 'tp-inc-open',
+  risk: 'tp-risk-reg',
+  drills: 'tp-drill-sched',
+  'vessel-certs': 'tp-cert-stat',
+  approvals: 'tp-app-pend',
+  settings: 'tp-set-gen'
+};
+
+function readInitialDpaScreen() {
+  if (typeof window === 'undefined') return 'dash';
+  try {
+    const q = new URLSearchParams(window.location.search).get('screen');
+    if (q && DPA_ALLOWED_SCREENS.has(q)) return q;
+  } catch (_) { /* ignore */ }
+  try {
+    const s = sessionStorage.getItem('crewdex_dpa_screen');
+    if (s && DPA_ALLOWED_SCREENS.has(s)) return s;
+  } catch (_) { /* ignore */ }
+  return 'dash';
+}
+
+function readInitialDpaTabs() {
+  try {
+    const raw = sessionStorage.getItem('crewdex_dpa_tabs');
+    if (!raw) return { ...DPA_TABS_DEFAULT };
+    const parsed = JSON.parse(raw);
+    return { ...DPA_TABS_DEFAULT, ...parsed };
+  } catch (_) {
+    return { ...DPA_TABS_DEFAULT };
+  }
+}
+
 const DPAPortal = () => {
   const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
-  const [activeScreen, setActiveScreen] = useState('dash');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeScreen, setActiveScreen] = useState(readInitialDpaScreen);
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
-  const [activeTabs, setActiveTabs] = useState({
-    ism: 'tp-ism-doc',
-    incidents: 'tp-inc-open',
-    risk: 'tp-risk-reg',
-    drills: 'tp-drill-sched',
-    'vessel-certs': 'tp-cert-stat',
-    approvals: 'tp-app-pend',
-    settings: 'tp-set-gen'
-  });
+  const [activeTabs, setActiveTabs] = useState(readInitialDpaTabs);
   const [activeModal, setActiveModal] = useState(null);
   const [notifToggles, setNotifToggles] = useState([true, true, true, true, true, true, true, true, false, true, true, true]);
   const flipNotif = (i) => setNotifToggles((prev) => {
@@ -85,6 +143,44 @@ const DPAPortal = () => {
     setProfileImageUrl(user.profileImageUrl || '');
     setProfileBannerUrl(user.profileBannerUrl || '');
   }, [user]);
+
+  const urlScreenHydrated = useRef(false);
+
+  // If the URL has no ?screen=, add it once so refresh/bookmarks keep the current module
+  useEffect(() => {
+    if (urlScreenHydrated.current) return;
+    if (searchParams.get('screen')) {
+      urlScreenHydrated.current = true;
+      return;
+    }
+    urlScreenHydrated.current = true;
+    setSearchParams(
+      (prev) => {
+        const n = new URLSearchParams(prev);
+        n.set('screen', activeScreen);
+        return n;
+      },
+      { replace: true }
+    );
+  }, [activeScreen, searchParams, setSearchParams]);
+
+  // Keep sidebar in sync when ?screen= changes (browser back/forward or manual URL edit)
+  useEffect(() => {
+    const q = searchParams.get('screen');
+    if (q && DPA_ALLOWED_SCREENS.has(q) && q !== activeScreen) setActiveScreen(q);
+  }, [searchParams, activeScreen]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('crewdex_dpa_screen', activeScreen);
+    } catch (_) { /* ignore */ }
+  }, [activeScreen]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('crewdex_dpa_tabs', JSON.stringify(activeTabs));
+    } catch (_) { /* ignore */ }
+  }, [activeTabs]);
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -146,15 +242,26 @@ const DPAPortal = () => {
     }
   };
 
-  const nav = (screenId) => {
-    setActiveScreen(screenId);
-    // Scroll to top of content
-    const content = document.getElementById('content');
-    if (content) content.scrollTop = 0;
-  };
+  const nav = useCallback(
+    (screenId) => {
+      if (!DPA_ALLOWED_SCREENS.has(screenId)) return;
+      setActiveScreen(screenId);
+      setSearchParams(
+        (prev) => {
+          const n = new URLSearchParams(prev);
+          n.set('screen', screenId);
+          return n;
+        },
+        { replace: true }
+      );
+      const content = document.getElementById('content');
+      if (content) content.scrollTop = 0;
+    },
+    [setSearchParams]
+  );
 
   const switchTab = (group, tabId) => {
-    setActiveTabs(prev => ({ ...prev, [group]: tabId }));
+    setActiveTabs((prev) => ({ ...prev, [group]: tabId }));
   };
 
   const openModal = (modalId) => {
@@ -229,13 +336,53 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-clipboard-check"></i> Safety Observations
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'risk' ? 'active' : ''}`}><i className="fa-solid fa-scale-balanced"></i> Risk Assessment</div>
-        <div className={`ni nav-locked ${activeScreen === 'drills' ? 'active' : ''}`}><i className="fa-solid fa-person-running"></i> Drill Management</div>
-        <div className={`ni nav-locked ${activeScreen === 'emergency' ? 'active' : ''}`}><i className="fa-solid fa-truck-medical"></i> Emergency Response</div>
+        <div
+          className={`ni ${activeScreen === 'risk' ? 'active' : ''}`}
+          onClick={() => nav('risk')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('risk')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-scale-balanced"></i> Risk Assessment
+        </div>
+        <div
+          className={`ni ${activeScreen === 'drills' ? 'active' : ''}`}
+          onClick={() => nav('drills')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('drills')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-person-running"></i> Drill Management
+        </div>
+        <div
+          className={`ni ${activeScreen === 'emergency' ? 'active' : ''}`}
+          onClick={() => nav('emergency')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('emergency')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-truck-medical"></i> Emergency Response
+        </div>
 
         <div className="sbl">Audit & Compliance</div>
-        <div className={`ni nav-locked ${activeScreen === 'ncr' ? 'active' : ''}`}><i className="fa-solid fa-circle-exclamation"></i> NCR Register <span className="nb w">8</span></div>
-        <div className={`ni nav-locked ${activeScreen === 'int-audit' ? 'active' : ''}`}><i className="fa-solid fa-magnifying-glass"></i> Internal Audits</div>
+        <div
+          className={`ni ${activeScreen === 'ncr' ? 'active' : ''}`}
+          onClick={() => nav('ncr')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('ncr')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-circle-exclamation"></i> NCR Register <span className="nb w">8</span>
+        </div>
+        <div
+          className={`ni ${activeScreen === 'int-audit' ? 'active' : ''}`}
+          onClick={() => nav('int-audit')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('int-audit')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-magnifying-glass"></i> Internal Audits
+        </div>
         <div className={`ni nav-locked ${activeScreen === 'ext-audit' ? 'active' : ''}`}><i className="fa-solid fa-building-shield"></i> External Audits</div>
         <div className={`ni nav-locked ${activeScreen === 'capa' ? 'active' : ''}`}><i className="fa-solid fa-wrench"></i> CAPA Tracker</div>
         <div className={`ni nav-locked ${activeScreen === 'psc' ? 'active' : ''}`}><i className="fa-solid fa-anchor"></i> Port State Control</div>
@@ -601,8 +748,8 @@ const DPAPortal = () => {
               <table>
                 <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Category</th><th>Potential Severity</th><th>Reported By</th><th>Description</th><th>Status</th><th>DPA Action</th></tr></thead>
                 <tbody>
-                  <tr><td>NM-2026-089</td><td>Apr 27</td><td>MV Oceanic Pride</td><td><span className="b b-red">Fall from Height</span></td><td><span className="b b-red">High</span></td><td>AB Seaman</td><td>Unsecured scaffolding during painting</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn pri" onClick={() => openModal('m-near-miss')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button> <button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
-                  <tr><td>NM-2026-088</td><td>Apr 26</td><td>MT Pacific Star</td><td><span className="b b-gold">Enclosed Space</span></td><td><span className="b b-red">High</span></td><td>3rd Officer</td><td>Entry without atmosphere testing</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn pri" onClick={() => openModal('m-near-miss')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button> <button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
+                  <tr><td>NM-2026-089</td><td>Apr 27</td><td>MV Oceanic Pride</td><td><span className="b b-red">Fall from Height</span></td><td><span className="b b-red">High</span></td><td>AB Seaman</td><td>Unsecured scaffolding during painting</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
+                  <tr><td>NM-2026-088</td><td>Apr 26</td><td>MT Pacific Star</td><td><span className="b b-gold">Enclosed Space</span></td><td><span className="b b-red">High</span></td><td>3rd Officer</td><td>Entry without atmosphere testing</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
                   <tr><td>NM-2026-087</td><td>Apr 25</td><td>MV Crystal Bay</td><td><span className="b b-blue">Lifting Ops</span></td><td><span className="b b-gold">Medium</span></td><td>Bosun</td><td>Crane wire showing signs of wear — near snap</td><td><span className="b b-green">Addressed</span></td><td><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></td></tr>
                   <tr><td>NM-2026-086</td><td>Apr 24</td><td>MV Sea Venture</td><td><span className="b b-teal">Mooring</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Snap-back zone violation during mooring</td><td><span className="b b-green">Addressed</span></td><td><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></td></tr>
                 </tbody>
@@ -641,8 +788,8 @@ const DPAPortal = () => {
               <div className="sh">
                 <div><h2>Risk Assessment</h2><div className="sub">Review vessel risk registers & job safety analyses — approve or request revision</div></div>
                 <div className="sh-actions">
-                  <button className="tbtn orange"><i className="fa-solid fa-file-export"></i> Export</button>
-                  <button className="tbtn" onClick={() => openModal('m-vessel-notify')}><i className="fa-solid fa-bullhorn"></i> Issue Risk Directive</button>
+                  <button type="button" className="tbtn orange"><i className="fa-solid fa-file-export"></i> Export</button>
+                  <button type="button" className="tbtn pri" onClick={() => openModal('m-vessel-notify')}><i className="fa-solid fa-bullhorn"></i> Issue Risk Directive</button>
                 </div>
               </div>
               <div className="al al-i"><i className="fa-solid fa-ship"></i> <strong>Vessel-Originated Data:</strong> Risk assessments are prepared by vessel Safety Officers. DPA reviews, approves, or requests revision. Fleet-level risks are managed here.</div>
@@ -668,28 +815,67 @@ const DPAPortal = () => {
                 )}
                 {activeTabs.risk === 'tp-risk-matrix' && (
                   <div className="tp active" id="tp-risk-matrix">
-                    <div className="card" style={{ overflowX: 'auto' }}>
-                      <h3 style={{ marginBottom: 12 }}>5×5 Risk Assessment Matrix</h3>
-                      <table style={{ textAlign: 'center' }}>
-                        <thead><tr><th></th><th>1 - Negligible</th><th>2 - Minor</th><th>3 - Moderate</th><th>4 - Major</th><th>5 - Catastrophic</th></tr></thead>
-                        <tbody>
-                          <tr><td style={{ fontWeight: 700 }}>5 - Almost Certain</td><td style={{ background: 'rgba(244,185,66,.2)' }}>5</td><td style={{ background: 'rgba(230,81,0,.2)' }}>10</td><td style={{ background: 'rgba(232,69,69,.2)' }}>15</td><td style={{ background: 'rgba(232,69,69,.3)' }}>20</td><td style={{ background: 'rgba(232,69,69,.4)', color: 'var(--danger)', fontWeight: 700 }}>25</td></tr>
-                          <tr><td style={{ fontWeight: 700 }}>4 - Likely</td><td style={{ background: 'rgba(46,204,113,.15)' }}>4</td><td style={{ background: 'rgba(244,185,66,.2)' }}>8</td><td style={{ background: 'rgba(230,81,0,.2)' }}>12</td><td style={{ background: 'rgba(232,69,69,.2)' }}>16</td><td style={{ background: 'rgba(232,69,69,.3)' }}>20</td></tr>
-                          <tr><td style={{ fontWeight: 700 }}>3 - Possible</td><td style={{ background: 'rgba(46,204,113,.15)' }}>3</td><td style={{ background: 'rgba(244,185,66,.15)' }}>6</td><td style={{ background: 'rgba(244,185,66,.2)' }}>9</td><td style={{ background: 'rgba(230,81,0,.2)' }}>12</td><td style={{ background: 'rgba(232,69,69,.2)' }}>15</td></tr>
-                          <tr><td style={{ fontWeight: 700 }}>2 - Unlikely</td><td style={{ background: 'rgba(46,204,113,.1)' }}>2</td><td style={{ background: 'rgba(46,204,113,.15)' }}>4</td><td style={{ background: 'rgba(244,185,66,.15)' }}>6</td><td style={{ background: 'rgba(244,185,66,.2)' }}>8</td><td style={{ background: 'rgba(230,81,0,.2)' }}>10</td></tr>
-                          <tr><td style={{ fontWeight: 700 }}>1 - Rare</td><td style={{ background: 'rgba(46,204,113,.1)' }}>1</td><td style={{ background: 'rgba(46,204,113,.1)' }}>2</td><td style={{ background: 'rgba(46,204,113,.15)' }}>3</td><td style={{ background: 'rgba(244,185,66,.15)' }}>4</td><td style={{ background: 'rgba(244,185,66,.2)' }}>5</td></tr>
-                        </tbody>
-                      </table>
+                    <div className="card risk-matrix-card">
+                      <div className="risk-matrix-head">
+                        <div className="risk-matrix-head-text">
+                          <h3>5×5 risk matrix</h3>
+                          <p className="risk-matrix-desc">Each cell is likelihood × consequence. Higher scores toward the top-right need stronger controls.</p>
+                        </div>
+                        <div className="risk-matrix-legend" aria-hidden="true">
+                          <span className="rm-leg"><span className="rm-swatch rm-b1" /> Low 1–4</span>
+                          <span className="rm-leg"><span className="rm-swatch rm-b2" /> Med 5–8</span>
+                          <span className="rm-leg"><span className="rm-swatch rm-b3" /> Elevated 9–12</span>
+                          <span className="rm-leg"><span className="rm-swatch rm-b4" /> High 13–16</span>
+                          <span className="rm-leg"><span className="rm-swatch rm-b5" /> Critical 17–25</span>
+                        </div>
+                      </div>
+                      <div className="risk-matrix-scroll">
+                        <table className="risk-matrix-table" aria-label="Five by five risk matrix; cell values are likelihood times consequence">
+                          <thead>
+                            <tr>
+                              <th className="risk-matrix-corner" scope="col">
+                                <span className="rm-axis-muted">L</span>
+                                <span className="rm-axis-div">/</span>
+                                <span className="rm-axis-muted">C</span>
+                              </th>
+                              {RISK_MATRIX_CONSEQUENCE.map((c) => (
+                                <th key={c.n} scope="col" className="risk-matrix-col-h">
+                                  <span className="rm-h-num">{c.n}</span>
+                                  <span className="rm-h-lab">{c.label}</span>
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {RISK_MATRIX_LIKELIHOOD_ROWS.map((row) => (
+                              <tr key={row.n}>
+                                <th scope="row" className="risk-matrix-row-h">
+                                  <span className="rm-r-num">{row.n}</span>
+                                  <span className="rm-r-lab">{row.label}</span>
+                                </th>
+                                {row.scores.map((score) => (
+                                  <td
+                                    key={`${row.n}-${score}`}
+                                    className={`rm-cell ${riskMatrixScoreBand(score)}${score === 25 ? ' rm-apex' : ''}`}
+                                  >
+                                    {score}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
                 {activeTabs.risk === 'tp-risk-jsa' && (
                   <div className="tp active" id="tp-risk-jsa">
                     <div className="fg">
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Mooring Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 3.1 | All vessels | 12 hazards identified</div><div style={{ marginTop: 8 }}><button className="tbtn" onClick={() => openModal('m-risk')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-door-open" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Enclosed Space Entry JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.4 | All vessels | 8 hazards identified</div><div style={{ marginTop: 8 }}><button className="tbtn" onClick={() => openModal('m-risk')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-fire" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Hot Work JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.0 | All vessels | 10 hazards identified</div><div style={{ marginTop: 8 }}><button className="tbtn" onClick={() => openModal('m-risk')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-helicopter" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Helicopter Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 1.2 | Offshore vessels | 6 hazards identified</div><div style={{ marginTop: 8 }}><button className="tbtn" onClick={() => openModal('m-risk')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Mooring Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 3.1 | All vessels | 12 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn tbtn-stub" title="Not available yet" tabIndex={-1}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-door-open" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Enclosed Space Entry JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.4 | All vessels | 8 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn tbtn-stub" title="Not available yet" tabIndex={-1}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-fire" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Hot Work JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.0 | All vessels | 10 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn tbtn-stub" title="Not available yet" tabIndex={-1}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-helicopter" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Helicopter Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 1.2 | Offshore vessels | 6 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn tbtn-stub" title="Not available yet" tabIndex={-1}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
                     </div>
                   </div>
                 )}

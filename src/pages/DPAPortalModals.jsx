@@ -31,7 +31,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
   return (
     <div className="modal-overlay open" onClick={closeModal}>
       <div
-        className="modal show modal--dpa-themed"
+        className={`modal show modal--dpa-themed${activeModal === 'm-risk' ? ' modal--dpa-risk-review' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
         {activeModal === 'm-incident' && (
@@ -321,9 +321,9 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
         {activeModal === 'm-risk' && (
           <>
             {hdr('fa-scale-balanced', 'Review Risk Assessment')}
-            <div className="mbody">
+            <div className="mbody mbody--risk-review">
               <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This risk assessment was submitted by the vessel Safety Officer. Review and approve, reject, or request revision.</div>
-              <div className="fg">
+              <div className="fg fg--risk-readonly">
                 <div className="fgroup"><label>Risk Assessment ID</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="RA-006" /></div>
                 <div className="fgroup"><label>Vessel</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="MV Crystal Bay" /></div>
                 <div className="fgroup"><label>Hazard</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="Working at height during painting" /></div>
@@ -333,14 +333,16 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
                 <div className="fgroup"><label>Risk Level</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="High (12)" /></div>
                 <div className="fgroup"><label>Submitted By</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="Safety Officer — Arun Pillai" /></div>
               </div>
-              <div className="fgroup" style={{ marginTop: 14 }}><label>Vessel Controls (read-only)</label><textarea className="fc" readOnly style={{ opacity: 0.7, minHeight: 60 }} defaultValue="Safety harness, scaffolding inspection, toolbox talk, buddy system, daily weather check before work." /></div>
-              <hr style={{ borderColor: 'var(--border)', margin: '16px 0' }} />
-              <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: 10 }}><i className="fa-solid fa-user-shield"></i> DPA Review Decision</div>
-              <div className="fg">
-                <div className="fgroup"><label>DPA Decision *</label><select className="fc" defaultValue=""><option value="">Select</option><option>Approve — Controls Adequate</option><option>Approve with Additional Controls</option><option>Request Revision — Controls Insufficient</option><option>Reject — Unacceptable Risk Level</option><option>Escalate to Safety Manager</option></select></div>
-                <div className="fgroup"><label>Next Review Date</label><input className="fc" type="date" /></div>
+              <div className="fgroup" style={{ marginTop: 14 }}><label>Vessel Controls (read-only)</label><textarea className="fc" readOnly style={{ opacity: 0.7, minHeight: 72 }} defaultValue="Safety harness, scaffolding inspection, toolbox talk, buddy system, daily weather check before work." /></div>
+              <div className="fgroup" style={{ marginTop: 10 }}><label>Scheduled review</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="Jun 2026" /></div>
+              <div className="dpa-risk-decision-panel">
+                <div className="dpa-risk-decision-panel__title"><i className="fa-solid fa-user-shield" aria-hidden></i> DPA Review Decision</div>
+                <div className="fg">
+                  <div className="fgroup"><label>DPA Decision *</label><select className="fc" defaultValue=""><option value="">Select decision</option><option>Approve — Controls Adequate</option><option>Approve with Additional Controls</option><option>Request Revision — Controls Insufficient</option><option>Reject — Unacceptable Risk Level</option><option>Escalate to Safety Manager</option></select></div>
+                  <div className="fgroup"><label>Next Review Date</label><input className="fc" type="date" /></div>
+                </div>
+                <div className="fgroup" style={{ marginTop: 12 }}><label>DPA Additional Controls / Remarks</label><textarea className="fc" placeholder="Enter additional control measures required or reasons for rejection..." style={{ minHeight: 100 }} /></div>
               </div>
-              <div className="fgroup" style={{ marginTop: 10 }}><label>DPA Additional Controls / Remarks</label><textarea className="fc" placeholder="Enter additional control measures required or reasons for rejection..." /></div>
             </div>
             {foot(<>{cancel}<button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button><button type="button" className="tbtn gold" onClick={closeModal}><i className="fa-solid fa-rotate"></i> Request Revision</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve</button></>)}
           </>
