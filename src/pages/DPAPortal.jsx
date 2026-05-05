@@ -383,14 +383,62 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-magnifying-glass"></i> Internal Audits
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'ext-audit' ? 'active' : ''}`}><i className="fa-solid fa-building-shield"></i> External Audits</div>
-        <div className={`ni nav-locked ${activeScreen === 'capa' ? 'active' : ''}`}><i className="fa-solid fa-wrench"></i> CAPA Tracker</div>
-        <div className={`ni nav-locked ${activeScreen === 'psc' ? 'active' : ''}`}><i className="fa-solid fa-anchor"></i> Port State Control</div>
-        <div className={`ni nav-locked ${activeScreen === 'flag' ? 'active' : ''}`}><i className="fa-solid fa-flag"></i> Flag State</div>
-        <div className={`ni nav-locked ${activeScreen === 'class' ? 'active' : ''}`}><i className="fa-solid fa-building-columns"></i> Class Society</div>
+        <div
+          className={`ni ${activeScreen === 'ext-audit' ? 'active' : ''}`}
+          onClick={() => nav('ext-audit')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('ext-audit')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-building-shield"></i> External Audits
+        </div>
+        <div
+          className={`ni ${activeScreen === 'capa' ? 'active' : ''}`}
+          onClick={() => nav('capa')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('capa')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-wrench"></i> CAPA Tracker
+        </div>
+        <div
+          className={`ni ${activeScreen === 'psc' ? 'active' : ''}`}
+          onClick={() => nav('psc')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('psc')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-anchor"></i> Port State Control
+        </div>
+        <div
+          className={`ni ${activeScreen === 'flag' ? 'active' : ''}`}
+          onClick={() => nav('flag')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('flag')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-flag"></i> Flag State
+        </div>
+        <div
+          className={`ni ${activeScreen === 'class' ? 'active' : ''}`}
+          onClick={() => nav('class')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('class')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-building-columns"></i> Class Society
+        </div>
 
         <div className="sbl">Vessel</div>
-        <div className={`ni nav-locked ${activeScreen === 'vessel-board' ? 'active' : ''}`}><i className="fa-solid fa-ship"></i> Vessel Status Board</div>
+        <div
+          className={`ni ${activeScreen === 'vessel-board' ? 'active' : ''}`}
+          onClick={() => nav('vessel-board')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('vessel-board')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-ship"></i> Vessel Status Board
+        </div>
         <div className={`ni nav-locked ${activeScreen === 'inspections' ? 'active' : ''}`}><i className="fa-solid fa-search"></i> Vessel Inspections</div>
         <div className={`ni nav-locked ${activeScreen === 'vessel-certs' ? 'active' : ''}`}><i className="fa-solid fa-scroll"></i> Vessel Certificates</div>
         <div className={`ni nav-locked ${activeScreen === 'safety-equip' ? 'active' : ''}`}><i className="fa-solid fa-fire-extinguisher"></i> Safety Equipment</div>
@@ -771,12 +819,12 @@ const DPAPortal = () => {
                 <div className="kpi"><div className="kl">Unsafe Corrected</div><div className="kv" style={{ color: 'var(--brand)' }}>92%</div><div className="kd">On-the-spot corrections</div></div>
               </div>
               <table>
-                <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Category</th><th>Type</th><th>Observer</th><th>Description</th><th>Action Taken</th><th>DPA</th></tr></thead>
+                <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Category</th><th>Type</th><th>Observer</th><th>Description</th><th>Action Taken</th></tr></thead>
                 <tbody>
-                  <tr><td>OBS-312</td><td>Apr 27</td><td>MV Oceanic Pride</td><td>PPE</td><td><span className="b b-red">Unsafe</span></td><td>Safety Officer</td><td>No hard hat in cargo area</td><td>Corrected on spot, toolbox talk scheduled</td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-safety-obs')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>OBS-311</td><td>Apr 26</td><td>MT Pacific Star</td><td>Housekeeping</td><td><span className="b b-green">Safe</span></td><td>C. Officer</td><td>Excellent engine room cleanliness</td><td>Positive feedback given</td><td>—</td></tr>
-                  <tr><td>OBS-310</td><td>Apr 25</td><td>MV Crystal Bay</td><td>Lifting</td><td><span className="b b-red">Unsafe</span></td><td>Bosun</td><td>Sling not inspected before use</td><td>Corrected, crew briefed</td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-safety-obs')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>OBS-309</td><td>Apr 24</td><td>MV Sea Venture</td><td>Navigation</td><td><span className="b b-green">Safe</span></td><td>Master</td><td>Bridge team communication excellent during arrival</td><td>Commendation logged</td><td>—</td></tr>
+                  <tr><td>OBS-312</td><td>Apr 27</td><td>MV Oceanic Pride</td><td>PPE</td><td><span className="b b-red">Unsafe</span></td><td>Safety Officer</td><td>No hard hat in cargo area</td><td>Corrected on spot, toolbox talk scheduled</td></tr>
+                  <tr><td>OBS-311</td><td>Apr 26</td><td>MT Pacific Star</td><td>Housekeeping</td><td><span className="b b-green">Safe</span></td><td>C. Officer</td><td>Excellent engine room cleanliness</td><td>Positive feedback given</td></tr>
+                  <tr><td>OBS-310</td><td>Apr 25</td><td>MV Crystal Bay</td><td>Lifting</td><td><span className="b b-red">Unsafe</span></td><td>Bosun</td><td>Sling not inspected before use</td><td>Corrected, crew briefed</td></tr>
+                  <tr><td>OBS-309</td><td>Apr 24</td><td>MV Sea Venture</td><td>Navigation</td><td><span className="b b-green">Safe</span></td><td>Master</td><td>Bridge team communication excellent during arrival</td><td>Commendation logged</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1074,12 +1122,12 @@ const DPAPortal = () => {
                 <div className="kpi"><div className="kl">Deficiency Rate</div><div className="kv">1.2</div><div className="kd" style={{ color: 'var(--success)' }}>Below industry avg (2.8)</div></div>
               </div>
               <table>
-                <thead><tr><th>Date</th><th>Vessel</th><th>Port</th><th>MOU</th><th>Inspector</th><th>Deficiencies</th><th>Detainable</th><th>Result</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Date</th><th>Vessel</th><th>Port</th><th>MOU</th><th>Inspector</th><th>Deficiencies</th><th>Detainable</th><th>Result</th></tr></thead>
                 <tbody>
-                  <tr><td>Apr 18</td><td>MV Crystal Bay</td><td>Singapore</td><td>Tokyo MOU</td><td>MPA Singapore</td><td style={{ color: 'var(--gold)' }}>3</td><td>0</td><td><span className="b b-gold">Deficiencies</span></td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-psc')}>DPA Review</button></td></tr>
-                  <tr><td>Mar 25</td><td>MT Pacific Star</td><td>Rotterdam</td><td>Paris MOU</td><td>Dutch ILENT</td><td>1</td><td>0</td><td><span className="b b-green">Clear</span></td><td><button type="button" className="tbtn" onClick={() => openModal('m-psc')}>View</button></td></tr>
-                  <tr><td>Feb 12</td><td>MV Oceanic Pride</td><td>Shanghai</td><td>Tokyo MOU</td><td>China MSA</td><td>0</td><td>0</td><td><span className="b b-green">No Deficiency</span></td><td><button type="button" className="tbtn" onClick={() => openModal('m-psc')}>View</button></td></tr>
-                  <tr><td>Jan 08</td><td>MT Global Horizon</td><td>Houston</td><td>USCG</td><td>USCG Sector</td><td>2</td><td>0</td><td><span className="b b-gold">Deficiencies</span></td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-psc')}>DPA Review</button></td></tr>
+                  <tr><td>Apr 18</td><td>MV Crystal Bay</td><td>Singapore</td><td>Tokyo MOU</td><td>MPA Singapore</td><td style={{ color: 'var(--gold)' }}>3</td><td>0</td><td><span className="b b-gold">Deficiencies</span></td></tr>
+                  <tr><td>Mar 25</td><td>MT Pacific Star</td><td>Rotterdam</td><td>Paris MOU</td><td>Dutch ILENT</td><td>1</td><td>0</td><td><span className="b b-green">Clear</span></td></tr>
+                  <tr><td>Feb 12</td><td>MV Oceanic Pride</td><td>Shanghai</td><td>Tokyo MOU</td><td>China MSA</td><td>0</td><td>0</td><td><span className="b b-green">No Deficiency</span></td></tr>
+                  <tr><td>Jan 08</td><td>MT Global Horizon</td><td>Houston</td><td>USCG</td><td>USCG Sector</td><td>2</td><td>0</td><td><span className="b b-gold">Deficiencies</span></td></tr>
                 </tbody>
               </table>
             </div>
