@@ -113,6 +113,164 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
 }
 
+.dpa-portal-root[data-theme='light'] .sb-logo {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.03) 0%, transparent 100%);
+}
+
+.dpa-portal-root[data-theme='light'] .sb-logo .lt small,
+.dpa-portal-root[data-theme='light'] .user-info .ur,
+.dpa-portal-root[data-theme='light'] .sbl {
+  color: var(--text2);
+}
+
+.dpa-portal-root[data-theme='light'] .sb-menu-toggle {
+  color: var(--text2);
+}
+
+.dpa-portal-root[data-theme='light'] .sb-menu-toggle:hover {
+  background-color: rgba(15, 23, 42, 0.06);
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] .ni:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text);
+  border-left-color: var(--brand);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.dpa-portal-root[data-theme='light'] .ni.active {
+  background: linear-gradient(90deg, rgba(255, 111, 26, 0.16) 0%, rgba(15, 23, 42, 0.04) 48%);
+  color: var(--brand-dark);
+  border-left-color: var(--brand);
+  box-shadow: inset 0 0 0 1px rgba(255, 111, 26, 0.12);
+}
+
+.dpa-portal-root[data-theme='light'] .card,
+.dpa-portal-root[data-theme='light'] .kpi,
+.dpa-portal-root[data-theme='light'] .sc {
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.02) 0%, transparent 52%), var(--card);
+  box-shadow: var(--dpa-shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dpa-portal-root[data-theme='light'] .ch h3 {
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] .profile-info-card strong {
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] .profile-stats-row,
+.dpa-portal-root[data-theme='light'] .profile-info-card {
+  background: var(--card2);
+}
+
+.dpa-portal-root[data-theme='light'] .sh h2,
+.dpa-portal-root[data-theme='light'] .risk-matrix-head-text h3 {
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] .sh .sub,
+.dpa-portal-root[data-theme='light'] .risk-matrix-desc {
+  color: var(--text2);
+}
+
+.dpa-portal-root[data-theme='light'] .risk-matrix-legend {
+  color: var(--text2);
+}
+
+.dpa-portal-root[data-theme='light'] #content {
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255, 111, 26, 0.06), transparent 58%);
+}
+
+/* Light-mode tables: remove dark hover + ensure readable text */
+.dpa-portal-root[data-theme='light'] thead th {
+  background: linear-gradient(180deg, #ffffff 0%, var(--navy3) 100%);
+  color: var(--text2);
+  border-bottom: 2px solid rgba(255, 111, 26, 0.35);
+}
+
+.dpa-portal-root[data-theme='light'] tbody tr {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.dpa-portal-root[data-theme='light'] tbody tr:nth-child(even) {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+.dpa-portal-root[data-theme='light'] tbody tr:hover {
+  background: rgba(255, 111, 26, 0.06);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.dpa-portal-root[data-theme='light'] tbody td {
+  color: var(--text);
+}
+
+/* Table frames in light mode should not look like dark glass */
+.dpa-portal-root[data-theme='light'] #content > .screen > table,
+.dpa-portal-root[data-theme='light'] #content .tab-panels table {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  box-shadow: var(--dpa-shadow-soft);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-portal-root .card table {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-portal-root .card thead th {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+/* Cert table uses its own thead gradient - override in light */
+.dpa-portal-root[data-theme='light'] .dpa-portal-root .cert-table thead th {
+  background: linear-gradient(180deg, #ffffff 0%, var(--navy3) 100%);
+  color: var(--text2);
+}
+
+/* Tabs: remove dark container */
+.dpa-portal-root[data-theme='light'] .tabs {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dpa-portal-root[data-theme='light'] .tb:hover:not(.active) {
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+/* DPA-themed modals: don’t stay dark in light mode */
+.dpa-portal-root[data-theme='light'] .modal.modal--dpa-themed {
+  background: linear-gradient(180deg, #ffffff 0%, var(--navy3) 100%);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-modal-mhdr,
+.dpa-portal-root[data-theme='light'] .modal--dpa-themed .mhdr {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.9) 100%);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-modal-mhdr-title,
+.dpa-portal-root[data-theme='light'] .mhdr h3 {
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] .modal--dpa-themed .mfoot {
+  background: rgba(248, 250, 252, 0.9);
+  border-top-color: rgba(15, 23, 42, 0.10);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-modal-close:hover {
+  color: var(--text);
+  border-color: rgba(255, 111, 26, 0.35);
+  background: rgba(255, 111, 26, 0.07);
+}
+
 #sb {
   width: var(--sw);
   background: linear-gradient(180deg, var(--navy2) 0%, #0c1829 100%);
