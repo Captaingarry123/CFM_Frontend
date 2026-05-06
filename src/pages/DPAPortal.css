@@ -20,6 +20,7 @@
   --card: #121f35;
   --card2: #1a2d47;
   --sw: 260px;
+  --sw-rail: 64px;
   --th: 58px;
   --brand: #ff6f1a;
   --brand-light: #ff8f4a;
@@ -42,6 +43,76 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.dpa-portal-root[data-theme='light'] {
+  color-scheme: light;
+  --navy: #f3f6fb;
+  --navy2: #ffffff;
+  --navy3: #f8fafc;
+  --text: #0f172a;
+  --text2: #475569;
+  --border: #d7e2f0;
+  --border-soft: rgba(215, 226, 240, 0.9);
+  --card: #ffffff;
+  --card2: #f8fafc;
+  --dpa-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --dpa-shadow-soft: 0 3px 16px rgba(15, 23, 42, 0.08);
+  --dpa-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  background: radial-gradient(120% 80% at 100% 0%, rgba(255, 111, 26, 0.10) 0%, transparent 55%), var(--navy);
+}
+
+.dpa-portal-root[data-theme='light'] #sb {
+  background: linear-gradient(180deg, var(--navy2) 0%, #f3f6fb 100%);
+  box-shadow: 4px 0 22px rgba(15, 23, 42, 0.08);
+}
+
+.dpa-portal-root[data-theme='light'] #topbar {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.dpa-portal-root[data-theme='light'] .sb-logo .lt,
+.dpa-portal-root[data-theme='light'] .user-info .un,
+.dpa-portal-root[data-theme='light'] #pg-title,
+.dpa-portal-root[data-theme='light'] .profile-summary-head h3,
+.dpa-portal-root[data-theme='light'] .portal-link .pl-name,
+.dpa-portal-root[data-theme='light'] .h-node .hn,
+.dpa-portal-root[data-theme='light'] .kpi .kv,
+.dpa-portal-root[data-theme='light'] .ch h3,
+.dpa-portal-root[data-theme='light'] .sc .sv,
+.dpa-portal-root[data-theme='light'] .donut-center {
+  color: var(--text);
+}
+
+.dpa-portal-root[data-theme='light'] #pg-title .ic {
+  filter: none;
+}
+
+.dpa-portal-root[data-theme='light'] .card,
+.dpa-portal-root[data-theme='light'] .kpi,
+.dpa-portal-root[data-theme='light'] .sc,
+.dpa-portal-root[data-theme='light'] .portal-link,
+.dpa-portal-root[data-theme='light'] .h-node {
+  box-shadow: var(--dpa-shadow-soft);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-portal-root table thead th,
+.dpa-portal-root[data-theme='light'] thead th {
+  box-shadow: none;
+}
+
+.dpa-portal-root[data-theme='light'] .fsel,
+.dpa-portal-root[data-theme='light'] select.fc[multiple] {
+  color-scheme: light;
+}
+
+.dpa-portal-root[data-theme='light'] .fsel {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+}
+
+.dpa-portal-root[data-theme='light'] select.fc:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+}
+
 #sb {
   width: var(--sw);
   background: linear-gradient(180deg, var(--navy2) 0%, #0c1829 100%);
@@ -51,6 +122,68 @@
   flex-direction: column;
   flex-shrink: 0;
   overflow-y: auto;
+  transition: width 0.28s var(--dpa-ease), opacity 0.22s var(--dpa-ease), border-color 0.22s var(--dpa-ease);
+}
+
+.dpa-portal-root--sidebar-collapsed #sb {
+  width: var(--sw-rail);
+  min-width: var(--sw-rail);
+}
+
+/* Icon-only rail — same idea as staff client sidebar (lg:w-16) */
+.dpa-portal-root--sidebar-collapsed #sb .sbl {
+  display: none;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .sb-logo {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .sb-logo--rail-only {
+  justify-content: center;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .ni,
+.dpa-portal-root--sidebar-collapsed #sb button.ni-nav {
+  font-size: 0;
+  justify-content: center;
+  margin-left: 6px;
+  margin-right: 6px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 8px;
+  border-left-width: 0;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .ni i,
+.dpa-portal-root--sidebar-collapsed #sb button.ni-nav i {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .nb {
+  display: none;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .user-block {
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 8px;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .user-info {
+  display: none;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .user-profile-trigger {
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .user-block .logout-btn {
+  margin-left: 0;
 }
 
 #sb::-webkit-scrollbar {
@@ -70,9 +203,43 @@
   padding: 12px 14px 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+}
+
+.sb-logo-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Same control as staff ClientSidebar header — Menu icon, subtle hover */
+.sb-menu-toggle {
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+.sb-menu-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.sb-menu-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .sb-logo .li {
@@ -1171,7 +1338,7 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, var(--card) 100%);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 8px 12px;
+  padding: 8px 34px 8px 12px;
   border-radius: var(--dpa-radius-sm);
   font-size: 11.5px;
   cursor: pointer;
@@ -1179,6 +1346,12 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 0.2s var(--dpa-ease), color 0.15s var(--dpa-ease);
   color-scheme: dark;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238fa8c4'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
 }
 
 .fsel:hover {
@@ -1245,6 +1418,17 @@
 /* Help native listbox use light text for selection highlight (esp. Chrome/Win) */
 select.fc[multiple] {
   color-scheme: dark;
+}
+
+/* Single select fields in Settings (fc) should also have proper chevron spacing */
+select.fc:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238fa8c4'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
 }
 
 select.fc option {
@@ -2110,35 +2294,171 @@ textarea.fc {
 .sched-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(8, 18, 32, 0.28) 0%, rgba(8, 18, 32, 0.12) 100%);
+  border: 1px solid rgba(36, 61, 92, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .sched-grid .sg-h {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--text2);
   text-align: center;
-  padding: 4px;
+  padding: 6px 4px;
   text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .sched-grid .sg-d {
-  background: var(--card2);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px;
-  min-height: 60px;
-  font-size: 9px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.03) 0%, transparent 55%), var(--card2);
+  border: 1px solid rgba(48, 78, 112, 0.75);
+  border-radius: 10px;
+  padding: 8px 8px 10px;
+  min-height: 76px;
+  font-size: 10px;
+  color: var(--text2);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.18s var(--dpa-ease), transform 0.18s var(--dpa-ease), box-shadow 0.18s var(--dpa-ease);
+}
+
+.sched-grid .sg-d:hover {
+  border-color: rgba(255, 111, 26, 0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+.sched-grid .sg-d::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 111, 26, 0.0), rgba(255, 111, 26, 0.25), rgba(255, 111, 26, 0.0));
+  opacity: 0;
+  transition: opacity 0.18s var(--dpa-ease);
+}
+
+.sched-grid .sg-d:hover::before {
+  opacity: 1;
 }
 
 .sched-grid .sg-d .sg-ev {
-  background: rgba(230, 81, 0, .15);
-  border-left: 2px solid var(--brand);
-  padding: 2px 4px;
-  border-radius: 2px;
-  margin-top: 2px;
-  font-size: 8px;
-  color: var(--brand);
+  background: rgba(230, 81, 0, 0.14);
+  border: 1px solid rgba(255, 111, 26, 0.32);
+  border-left: 3px solid var(--brand);
+  padding: 4px 6px;
+  border-radius: 8px;
+  margin-top: 6px;
+  font-size: 9px;
+  color: var(--brand-light);
+  line-height: 1.2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Vessel certs — tables */
+.dpa-portal-root .cert-table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.dpa-portal-root .cert-table thead th {
+  background: linear-gradient(180deg, rgba(22, 38, 62, 0.98) 0%, rgba(12, 24, 42, 0.98) 100%);
+  border-bottom: 2px solid rgba(255, 111, 26, 0.35);
+}
+
+.dpa-portal-root .cert-table tbody td {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+/* Expiry calendar header + legend */
+.cert-expiry-wrap {
+  margin-top: 10px;
+}
+
+.cert-expiry-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 2px 2px 0;
+  flex-wrap: wrap;
+}
+
+.cert-expiry-title strong {
+  font-size: 13px;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.cert-expiry-muted {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--text2);
+}
+
+/* (legend removed in favor of date-range filter) */
+
+/* Expiry calendar range */
+.cert-expiry-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cert-expiry-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cert-expiry-range-field label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cert-date {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, var(--card) 100%);
+  border: 1px solid rgba(48, 78, 112, 0.85);
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  outline: none;
+  min-width: 150px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.cert-date:focus {
+  border-color: rgba(255, 111, 26, 0.45);
+  box-shadow: 0 0 0 2px rgba(255, 111, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Calendar event types */
+.sched-grid .sg-d .sg-ev.sg-ev--drill {
+  background: rgba(255, 111, 26, 0.14);
+  border-color: rgba(255, 111, 26, 0.32);
+  color: var(--brand-light);
+}
+
+.sched-grid .sg-d .sg-ev.sg-ev--cert {
+  background: rgba(26, 143, 227, 0.14);
+  border-color: rgba(26, 143, 227, 0.32);
+  color: #7cc3ff;
+}
+
+.sched-grid .sg-d .sg-ev.sg-ev--expiring {
+  background: rgba(232, 69, 69, 0.14);
+  border-color: rgba(232, 69, 69, 0.45);
+  color: #ffb4b4;
 }
 
 .vessel-card {

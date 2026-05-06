@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { api } from '../utils/api';
 import './DPAPortal.css';
 import { DPAPortalModalChrome } from './DPAPortalModals';
+import { Menu } from 'lucide-react';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -93,6 +94,28 @@ function readInitialDpaTabs() {
   }
 }
 
+function readInitialDpaSidebarOpen() {
+  try {
+    const v = sessionStorage.getItem('crewdex_dpa_sidebar_open');
+    if (v === '0') return false;
+    if (v === '1') return true;
+  } catch (_) { /* ignore */ }
+  return true;
+}
+
+function readInitialDpaTheme() {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const saved = localStorage.getItem('crewdex_dpa_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (_) { /* ignore */ }
+  try {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  } catch (_) {
+    return 'dark';
+  }
+}
+
 const DPAPortal = () => {
   const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
@@ -105,12 +128,76 @@ const DPAPortal = () => {
   const bannerInputRef = useRef(null);
   const [activeTabs, setActiveTabs] = useState(readInitialDpaTabs);
   const [activeModal, setActiveModal] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(readInitialDpaSidebarOpen);
+  const [theme, setTheme] = useState(readInitialDpaTheme);
   const [notifToggles, setNotifToggles] = useState([true, true, true, true, true, true, true, true, false, true, true, true]);
   const flipNotif = (i) => setNotifToggles((prev) => {
     const n = [...prev];
     n[i] = !n[i];
     return n;
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('crewdex_dpa_theme', theme);
+    } catch (_) { /* ignore */ }
+  }, [theme]);
+
+  const [certRangeFrom, setCertRangeFrom] = useState('');
+  const [certRangeTo, setCertRangeTo] = useState('');
+
+  const parseIsoDate = useCallback((iso) => {
+    if (!iso) return null;
+    const d = new Date(`${iso}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }, []);
+
+  const isWithinRange = useCallback((date) => {
+    if (!date) return false;
+    const from = parseIsoDate(certRangeFrom);
+    const to = parseIsoDate(certRangeTo);
+    if (!from && !to) return true;
+    if (from && date < from) return false;
+    if (to && date > to) return false;
+    return true;
+  }, [certRangeFrom, certRangeTo, parseIsoDate]);
+
+  const normalizeRange = useCallback(() => {
+    const from = parseIsoDate(certRangeFrom);
+    const to = parseIsoDate(certRangeTo);
+    if (!from || !to) return;
+    if (from <= to) return;
+    // swap
+    setCertRangeFrom(certRangeTo);
+    setCertRangeTo(certRangeFrom);
+  }, [certRangeFrom, certRangeTo, parseIsoDate]);
+
+  useEffect(() => {
+    normalizeRange();
+  }, [normalizeRange]);
+
+  const CERT_CAL_MONTH = { y: 2026, m: 4 }; // May 2026 (0-based month)
+  const certCalendarEvents = useMemo(() => ([
+    { type: 'drill', date: new Date(CERT_CAL_MONTH.y, CERT_CAL_MONTH.m, 1), label: 'CB: MOB Drill' },
+    { type: 'drill', date: new Date(CERT_CAL_MONTH.y, CERT_CAL_MONTH.m, 5), label: 'SV: ISPS Drill' },
+    { type: 'expiring', date: new Date(CERT_CAL_MONTH.y, CERT_CAL_MONTH.m, 15), label: 'CB: Safety Equip Cert Exp' },
+  ]), []);
+
+  const eventsForDay = useCallback((date) => {
+    const list = certCalendarEvents.filter((ev) => (
+      ev.date.getFullYear() === date.getFullYear()
+      && ev.date.getMonth() === date.getMonth()
+      && ev.date.getDate() === date.getDate()
+    ));
+    if (list.length === 0) return [];
+    return list.filter((ev) => isWithinRange(ev.date));
+  }, [certCalendarEvents, isWithinRange]);
+
+  const cellDate = useCallback((day) => {
+    // Grid includes Apr 27-30 then May 1-17
+    if (day >= 27) return new Date(2026, 3, day); // Apr 2026
+    return new Date(2026, 4, day); // May 2026
+  }, []);
 
   const displayName = useMemo(
     () => user?.contactPerson || user?.staffName || user?.fullName || 'DPA User',
@@ -181,6 +268,12 @@ const DPAPortal = () => {
       sessionStorage.setItem('crewdex_dpa_tabs', JSON.stringify(activeTabs));
     } catch (_) { /* ignore */ }
   }, [activeTabs]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('crewdex_dpa_sidebar_open', sidebarOpen ? '1' : '0');
+    } catch (_) { /* ignore */ }
+  }, [sidebarOpen]);
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -272,6 +365,12 @@ const DPAPortal = () => {
     setActiveModal(null);
   };
 
+  const handleSidebarToggle = useCallback((e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    setSidebarOpen((prev) => !prev);
+  }, []);
+
   // Close modal on escape key
   useEffect(() => {
     const handleEsc = (event) => {
@@ -282,17 +381,34 @@ const DPAPortal = () => {
   }, []);
 
   return (
-    <div className="dpa-portal-root">
+    <div
+      className={`dpa-portal-root${sidebarOpen ? '' : ' dpa-portal-root--sidebar-collapsed'}`}
+      data-theme={theme}
+    >
       {/* Font Awesome for the icons as requested */}
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
       {/* ========== SIDEBAR ========== */}
-      <nav id="sb">
-        <div className="sb-logo">
-          <div className="li sb-logo-mark">
-            <img src="/Crewdex.png?v=1" alt="CrewDex" />
-          </div>
-          <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
+      <nav id="sb" aria-label="DPA navigation">
+        <div className={`sb-logo${sidebarOpen ? '' : ' sb-logo--rail-only'}`}>
+          {sidebarOpen && (
+            <div className="sb-logo-inner">
+              <div className="li sb-logo-mark">
+                <img src="/Crewdex.png?v=1" alt="CrewDex" />
+              </div>
+              <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
+            </div>
+          )}
+          <button
+            type="button"
+            className="sb-menu-toggle"
+            onClick={handleSidebarToggle}
+            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-expanded={sidebarOpen}
+          >
+            <Menu className="h-5 w-5" strokeWidth={2} aria-hidden />
+          </button>
         </div>
         <div className="sbl">Core</div>
         <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-chart-line"></i> Dashboard</div>
@@ -439,13 +555,53 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-ship"></i> Vessel Status Board
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'inspections' ? 'active' : ''}`}><i className="fa-solid fa-search"></i> Vessel Inspections</div>
-        <div className={`ni nav-locked ${activeScreen === 'vessel-certs' ? 'active' : ''}`}><i className="fa-solid fa-scroll"></i> Vessel Certificates</div>
-        <div className={`ni nav-locked ${activeScreen === 'safety-equip' ? 'active' : ''}`}><i className="fa-solid fa-fire-extinguisher"></i> Safety Equipment</div>
-        <div className={`ni nav-locked ${activeScreen === 'environmental' ? 'active' : ''}`}><i className="fa-solid fa-leaf"></i> Environmental</div>
+        <div
+          className={`ni ${activeScreen === 'inspections' ? 'active' : ''}`}
+          onClick={() => nav('inspections')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('inspections')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-search"></i> Vessel Inspections
+        </div>
+        <div
+          className={`ni ${activeScreen === 'vessel-certs' ? 'active' : ''}`}
+          onClick={() => nav('vessel-certs')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('vessel-certs')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-scroll"></i> Vessel Certificates
+        </div>
+        <div
+          className={`ni ${activeScreen === 'safety-equip' ? 'active' : ''}`}
+          onClick={() => nav('safety-equip')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('safety-equip')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-fire-extinguisher"></i> Safety Equipment
+        </div>
+        <div
+          className={`ni ${activeScreen === 'environmental' ? 'active' : ''}`}
+          onClick={() => nav('environmental')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('environmental')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-leaf"></i> Environmental
+        </div>
 
         <div className="sbl">Management</div>
-        <div className={`ni nav-locked ${activeScreen === 'crew-comp' ? 'active' : ''}`}><i className="fa-solid fa-user-shield"></i> Crew Competency</div>
+        <div
+          className={`ni ${activeScreen === 'crew-comp' ? 'active' : ''}`}
+          onClick={() => nav('crew-comp')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('crew-comp')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-user-shield"></i> Crew Competency
+        </div>
         <div className={`ni nav-locked ${activeScreen === 'mgmt-review' ? 'active' : ''}`}><i className="fa-solid fa-users-rectangle"></i> Management Review</div>
         <div className={`ni nav-locked ${activeScreen === 'kpi-analytics' ? 'active' : ''}`}><i className="fa-solid fa-chart-pie"></i> KPI & Analytics</div>
         <div className={`ni nav-locked ${activeScreen === 'reports' ? 'active' : ''}`}><i className="fa-solid fa-file-lines"></i> Reports Center</div>
@@ -517,9 +673,63 @@ const DPAPortal = () => {
                 ? 'My Profile'
                 : activeScreen === 'dash'
                   ? 'Dashboard'
+                  : activeScreen === 'ism'
+                    ? 'ISM Compliance'
+                  : activeScreen === 'sms'
+                    ? 'SMS Management'
+                  : activeScreen === 'doc-control'
+                    ? 'Document Control'
+                  : activeScreen === 'incidents'
+                    ? 'Incident Management'
+                  : activeScreen === 'near-miss'
+                    ? 'Near Miss Reports'
+                  : activeScreen === 'safety-obs'
+                    ? 'Safety Observations'
+                  : activeScreen === 'risk'
+                    ? 'Risk Assessment'
+                  : activeScreen === 'drills'
+                    ? 'Drill Management'
+                  : activeScreen === 'emergency'
+                    ? 'Emergency Response'
+                  : activeScreen === 'ncr'
+                    ? 'NCR Register'
+                  : activeScreen === 'int-audit'
+                    ? 'Internal Audits'
+                  : activeScreen === 'ext-audit'
+                    ? 'External Audits'
+                  : activeScreen === 'capa'
+                    ? 'CAPA Tracker'
+                  : activeScreen === 'psc'
+                    ? 'Port State Control'
+                  : activeScreen === 'flag'
+                    ? 'Flag State Compliance'
+                  : activeScreen === 'class'
+                    ? 'Classification Society'
+                  : activeScreen === 'vessel-board'
+                    ? 'Vessel Status Board'
+                  : activeScreen === 'inspections'
+                    ? 'Vessel Inspections'
+                  : activeScreen === 'vessel-certs'
+                    ? 'Vessel Certificates'
+                  : activeScreen === 'safety-equip'
+                    ? 'Safety Equipment'
+                  : activeScreen === 'environmental'
+                    ? 'Environmental Compliance'
+                  : activeScreen === 'crew-comp'
+                    ? 'Crew Competency'
                   : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
+          <button
+            type="button"
+            className="tbtn"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
+            {sidebarOpen ? (theme === 'dark' ? 'Light' : 'Dark') : null}
+          </button>
           <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
             <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>3</span>
           </button>
@@ -614,7 +824,7 @@ const DPAPortal = () => {
           {activeScreen === 'ism' && (
             <div className="screen active">
               <div className="sh">
-                <div><h2>ISM Code Compliance</h2><div className="sub">International Safety Management System — DOC & SMC Tracking</div></div>
+                <div><h2>ISM Compliance</h2><div className="sub">International Safety Management System — DOC & SMC Tracking</div></div>
                 <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-audit')}><i className="fa-solid fa-plus"></i> Schedule ISM Audit</button></div>
               </div>
               <div className="kpi-row">
@@ -686,7 +896,7 @@ const DPAPortal = () => {
           {activeScreen === 'sms' && (
             <div className="screen active">
               <div className="sh">
-                <div><h2>Safety Management System</h2><div className="sub">SMS Policy, Procedures & Operational Controls</div></div>
+                <div><h2>SMS Management</h2><div className="sub">SMS Policy, Procedures & Operational Controls</div></div>
                 <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-sms-doc')}><i className="fa-solid fa-plus"></i> New SMS Document</button><button className="tbtn orange"><i className="fa-solid fa-sync"></i> Review Cycle</button></div>
               </div>
               <div className="kpi-row">
@@ -1027,7 +1237,7 @@ const DPAPortal = () => {
           {activeScreen === 'ncr' && (
             <div className="screen active">
               <div className="sh">
-                <div><h2>Non-Conformity Register</h2><div className="sub">NCR tracking & corrective action management — ISM Code Section 9</div></div>
+                <div><h2>NCR Register</h2><div className="sub">NCR tracking & corrective action management — ISM Code Section 9</div></div>
                 <div className="sh-actions">
                   <button className="tbtn pri" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-plus"></i> Raise NCR</button>
                 </div>
@@ -1248,7 +1458,7 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 20: VESSEL CERTIFICATES ==================== */}
           {activeScreen === 'vessel-certs' && (
             <div className="screen active">
-              <div className="sh"><div><h2>Vessel Certificates & Surveys</h2><div className="sub">Statutory & class certificate tracking for all managed vessels</div></div></div>
+              <div className="sh"><div><h2>Vessel Certificates</h2><div className="sub">Statutory &amp; class certificate tracking for all managed vessels</div></div></div>
               <div className="tabs">
                 <button type="button" className={`tb ${activeTabs['vessel-certs'] === 'tp-cert-stat' ? 'active' : ''}`} onClick={() => switchTab('vessel-certs', 'tp-cert-stat')}>Statutory Certs</button>
                 <button type="button" className={`tb ${activeTabs['vessel-certs'] === 'tp-cert-class' ? 'active' : ''}`} onClick={() => switchTab('vessel-certs', 'tp-cert-class')}>Class Certs</button>
@@ -1257,7 +1467,7 @@ const DPAPortal = () => {
               <div className="tab-panels" id="cert-panels">
                 {activeTabs['vessel-certs'] === 'tp-cert-stat' && (
                   <div className="tp active" id="tp-cert-stat">
-                    <table><thead><tr><th>Certificate</th><th>Vessel</th><th>Issued</th><th>Expiry</th><th>Issuing Auth.</th><th>Status</th></tr></thead>
+                    <table className="cert-table"><thead><tr><th>Certificate</th><th>Vessel</th><th>Issued</th><th>Expiry</th><th>Issuing Auth.</th><th>Status</th></tr></thead>
                       <tbody>
                         <tr><td style={{ fontWeight: 600 }}>Safety Management Certificate</td><td>MV Oceanic Pride</td><td>Mar 2023</td><td>Mar 2028</td><td>Panama Maritime</td><td><span className="b b-green">Valid</span></td></tr>
                         <tr><td style={{ fontWeight: 600 }}>Safety Equipment Certificate</td><td>MV Crystal Bay</td><td>May 2024</td><td>May 2026</td><td>Bureau Veritas</td><td><span className="b b-gold">Expiring Soon</span></td></tr>
@@ -1269,7 +1479,7 @@ const DPAPortal = () => {
                 )}
                 {activeTabs['vessel-certs'] === 'tp-cert-class' && (
                   <div className="tp active" id="tp-cert-class">
-                    <table><thead><tr><th>Certificate</th><th>Vessel</th><th>Class Society</th><th>Survey Window</th><th>Status</th></tr></thead>
+                    <table className="cert-table"><thead><tr><th>Certificate</th><th>Vessel</th><th>Class Society</th><th>Survey Window</th><th>Status</th></tr></thead>
                       <tbody>
                         <tr><td style={{ fontWeight: 600 }}>Hull Survey</td><td>MV Crystal Bay</td><td>Bureau Veritas</td><td>May–Aug 2026</td><td><span className="b b-gold">Due</span></td></tr>
                         <tr><td style={{ fontWeight: 600 }}>Machinery Survey</td><td>MV Crystal Bay</td><td>Bureau Veritas</td><td>May–Aug 2026</td><td><span className="b b-gold">Due</span></td></tr>
@@ -1280,11 +1490,71 @@ const DPAPortal = () => {
                 {activeTabs['vessel-certs'] === 'tp-cert-expiry' && (
                   <div className="tp active" id="tp-cert-expiry">
                     <div className="al al-w"><i className="fa-solid fa-triangle-exclamation"></i> <strong>2 certificates expiring within 60 days:</strong> MV Crystal Bay — Safety Equipment Certificate (May 2026), MV Crystal Bay — Hull Survey (May–Aug 2026 window)</div>
-                    <div className="sched-grid">
+                    <div className="cert-expiry-wrap">
+                      <div className="cert-expiry-top">
+                        <div className="cert-expiry-title">
+                          <strong>May 2026</strong> <span className="cert-expiry-muted">Upcoming drills & certificate expiries</span>
+                        </div>
+                        <div className="cert-expiry-range" aria-label="Calendar range filter">
+                          <div className="cert-expiry-range-field">
+                            <label htmlFor="certRangeFrom">From</label>
+                            <input
+                              id="certRangeFrom"
+                              className="cert-date"
+                              type="date"
+                              value={certRangeFrom}
+                              onChange={(e) => setCertRangeFrom(e.target.value)}
+                            />
+                          </div>
+                          <div className="cert-expiry-range-field">
+                            <label htmlFor="certRangeTo">To</label>
+                            <input
+                              id="certRangeTo"
+                              className="cert-date"
+                              type="date"
+                              value={certRangeTo}
+                              onChange={(e) => setCertRangeTo(e.target.value)}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className="tbtn"
+                            onClick={() => {
+                              setCertRangeFrom('');
+                              setCertRangeTo('');
+                            }}
+                            title="Clear range"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                      <div className="sched-grid">
                       <div className="sg-h">Mon</div><div className="sg-h">Tue</div><div className="sg-h">Wed</div><div className="sg-h">Thu</div><div className="sg-h">Fri</div><div className="sg-h">Sat</div><div className="sg-h">Sun</div>
-                      <div className="sg-d">27</div><div className="sg-d">28</div><div className="sg-d">29</div><div className="sg-d">30</div><div className="sg-d">1<div className="sg-ev">CB: MOB Drill</div></div><div className="sg-d">2</div><div className="sg-d">3</div>
-                      <div className="sg-d">4</div><div className="sg-d">5<div className="sg-ev">SV: ISPS Drill</div></div><div className="sg-d">6</div><div className="sg-d">7</div><div className="sg-d">8</div><div className="sg-d">9</div><div className="sg-d">10</div>
-                      <div className="sg-d">11</div><div className="sg-d">12</div><div className="sg-d">13</div><div className="sg-d">14</div><div className="sg-d">15<div className="sg-ev" style={{ background: 'rgba(232,69,69,.15)', borderColor: 'var(--danger)', color: 'var(--danger)' }}>CB: Safety Equip Cert Exp</div></div><div className="sg-d">16</div><div className="sg-d">17</div>
+                      <div className="sg-d">27{eventsForDay(cellDate(27)).map((ev) => (<div key={`${ev.type}-27`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">28{eventsForDay(cellDate(28)).map((ev) => (<div key={`${ev.type}-28`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">29{eventsForDay(cellDate(29)).map((ev) => (<div key={`${ev.type}-29`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">30{eventsForDay(cellDate(30)).map((ev) => (<div key={`${ev.type}-30`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">1{eventsForDay(cellDate(1)).map((ev) => (<div key={`${ev.type}-1`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">2{eventsForDay(cellDate(2)).map((ev) => (<div key={`${ev.type}-2`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">3{eventsForDay(cellDate(3)).map((ev) => (<div key={`${ev.type}-3`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+
+                      <div className="sg-d">4{eventsForDay(cellDate(4)).map((ev) => (<div key={`${ev.type}-4`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">5{eventsForDay(cellDate(5)).map((ev) => (<div key={`${ev.type}-5`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">6{eventsForDay(cellDate(6)).map((ev) => (<div key={`${ev.type}-6`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">7{eventsForDay(cellDate(7)).map((ev) => (<div key={`${ev.type}-7`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">8{eventsForDay(cellDate(8)).map((ev) => (<div key={`${ev.type}-8`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">9{eventsForDay(cellDate(9)).map((ev) => (<div key={`${ev.type}-9`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">10{eventsForDay(cellDate(10)).map((ev) => (<div key={`${ev.type}-10`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+
+                      <div className="sg-d">11{eventsForDay(cellDate(11)).map((ev) => (<div key={`${ev.type}-11`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">12{eventsForDay(cellDate(12)).map((ev) => (<div key={`${ev.type}-12`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">13{eventsForDay(cellDate(13)).map((ev) => (<div key={`${ev.type}-13`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">14{eventsForDay(cellDate(14)).map((ev) => (<div key={`${ev.type}-14`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">15{eventsForDay(cellDate(15)).map((ev) => (<div key={`${ev.type}-15`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">16{eventsForDay(cellDate(16)).map((ev) => (<div key={`${ev.type}-16`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                      <div className="sg-d">17{eventsForDay(cellDate(17)).map((ev) => (<div key={`${ev.type}-17`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
+                    </div>
                     </div>
                   </div>
                 )}
