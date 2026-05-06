@@ -3507,7 +3507,7 @@ const HRDirectorPortal = () => {
           <button className="tbtn gold" onClick={() => nav('escalation')}>
             <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>{HR_METRICS.escalationsActive}</span>
           </button>
-          <button className="tbtn green" onClick={() => nav('approvals')}>
+          <button className="tbtn green" type="button" disabled style={{ opacity: 0.65, cursor: 'not-allowed' }}>
             <i className="fa-solid fa-stamp"></i> Pending Approvals <span className="nb" style={{ marginLeft: '4px' }}>{HR_METRICS.approvalsPending}</span>
           </button>
           <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
