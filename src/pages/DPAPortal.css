@@ -938,12 +938,12 @@
   font-weight: 600;
 }
 
-/* Legacy: keep class names but don't block interaction */
+/* Locked items: visible but not clickable */
 .dpa-portal-root .ni.nav-locked,
 .dpa-portal-root #topbar .tbtn.nav-locked,
 .dpa-portal-root .tbtn.tbtn-stub {
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: none;
+  cursor: default;
 }
 
 /* Sidebar nav as real buttons — reliable clicks + keyboard */

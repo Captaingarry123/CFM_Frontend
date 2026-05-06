@@ -695,27 +695,27 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-user-shield"></i> Crew Competency
         </div>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'mgmt-review' ? 'active' : ''}`} onClick={() => nav('mgmt-review')} title="Management Review">
+        <div className={`ni nav-locked ${activeScreen === 'mgmt-review' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-users-rectangle"></i> Management Review
-        </button>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'kpi-analytics' ? 'active' : ''}`} onClick={() => nav('kpi-analytics')} title="KPI & Analytics">
+        </div>
+        <div className={`ni nav-locked ${activeScreen === 'kpi-analytics' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-chart-pie"></i> KPI & Analytics
-        </button>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports Center">
+        </div>
+        <div className={`ni nav-locked ${activeScreen === 'reports' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-file-lines"></i> Reports Center
-        </button>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')} title="Budget & Costs">
+        </div>
+        <div className={`ni nav-locked ${activeScreen === 'budget' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-sack-dollar"></i> Budget & Costs
-        </button>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')} title="Approvals">
+        </div>
+        <div className={`ni nav-locked ${activeScreen === 'approvals' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">4</span>
-        </button>
+        </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
           <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
         </button>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
+        <div className={`ni nav-locked ${activeScreen === 'settings' ? 'active' : ''}`} aria-disabled="true">
           <i className="fa-solid fa-gear"></i> Settings
-        </button>
+        </div>
 
         </div>
 
