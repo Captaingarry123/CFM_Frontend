@@ -573,11 +573,28 @@
 .md-portal-wrapper #content { flex: 1; overflow-y: auto; padding: 28px 32px; }
 .md-portal-wrapper #content::-webkit-scrollbar { width: 6px; }
 .md-portal-wrapper #content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-.md-portal-wrapper .screen { display: none; animation: fadeIn 0.3s ease; }
-.md-portal-wrapper .screen.active { display: block; }
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.md-portal-wrapper .screen {
+  display: none;
+}
+
+.md-portal-wrapper .screen.active {
+  display: block;
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.md-portal-wrapper .card {
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* CARDS */
@@ -1195,7 +1212,7 @@
 .md-portal-wrapper #sb { height: 100vh; }
 .md-portal-wrapper #main { height: 100vh; }
 .md-portal-wrapper .screen { display: none; }
-.md-portal-wrapper .screen.active { display: block; }
+.md-portal-wrapper .screen.active { display: block; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 /* CUSTOM SELECT DROPDOWN UI */
 .md-portal-wrapper .native-select-hidden { display: none !important; }

@@ -286,8 +286,29 @@
 .fd-portal-wrapper #content::-webkit-scrollbar { width: 5px; }
 .fd-portal-wrapper #content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-.fd-portal-wrapper .screen { display: none; }
-.fd-portal-wrapper .screen.active { display: block; }
+@keyframes fdFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fd-portal-wrapper .screen {
+  display: none;
+}
+
+.fd-portal-wrapper .screen.active {
+  display: block;
+  animation: fdFadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fd-portal-wrapper .card {
+  animation: fdFadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
 
 /* CARDS */
 .fd-portal-wrapper .row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }

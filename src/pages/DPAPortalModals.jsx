@@ -1,5 +1,58 @@
 import React from 'react';
 
+export function CollapsibleNotice({ children, className = "al al-i", style }) {
+  const [isExpanded, setIsExpanded] = React.useState(true);
+
+  return (
+    <div 
+      className={`${className} collapsible-notice-box ${isExpanded ? 'expanded' : 'collapsed'}`} 
+      style={{ 
+        ...style, 
+        position: 'relative', 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        gap: '12px',
+        transition: 'all 0.2s ease'
+      }}
+    >
+      <div className="notice-text-wrapper" style={{ flex: 1 }}>
+        {isExpanded ? (
+          children
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', opacity: 0.9 }}>
+            <i className="fa-solid fa-circle-info"></i>
+            <span>Notice Collapsed. Click down arrow to expand.</span>
+          </div>
+        )}
+      </div>
+      <button 
+        type="button" 
+        onClick={() => setIsExpanded(!isExpanded)}
+        style={{
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          cursor: 'pointer',
+          padding: '4px',
+          opacity: 0.7,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '12px',
+          transition: 'opacity 0.15s'
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+        onMouseLeave={(e) => e.currentTarget.style.opacity = '0.7'}
+        title={isExpanded ? "Collapse Notice" : "Expand Notice"}
+      >
+        <i className={`fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+      </button>
+    </div>
+  );
+}
+
+
 /**
  * DPA Portal modal bodies + chrome — aligned with CrewDex_DPA_Portal.html
  * @param {{ activeModal: string, closeModal: () => void, openModal: (id: string) => void }} props
@@ -176,6 +229,98 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           </>
         )}
 
+        {activeModal === 'm-jsa-mooring' && (
+          <>
+            {hdr('fa-eye', 'Mooring Operations JSA')}
+            <div className="mbody">
+              <div className="al al-i">
+                <i className="fa-solid fa-circle-info"></i>
+                This is a preview modal. Wire it to your document store when ready.
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Document</label><input className="fc" readOnly defaultValue="Mooring Operations JSA" /></div>
+                <div className="fgroup"><label>Revision</label><input className="fc" readOnly defaultValue="3.1" /></div>
+                <div className="fgroup"><label>Applicable To</label><input className="fc" readOnly defaultValue="All vessels" /></div>
+                <div className="fgroup"><label>Status</label><input className="fc" readOnly defaultValue="Published" /></div>
+              </div>
+              <div className="fgroup" style={{ marginTop: 14 }}>
+                <label>Summary</label>
+                <textarea className="fc" readOnly defaultValue="Hazard identification and control measures for mooring operations. Includes snap-back zones, PPE requirements, team briefing, and communication protocol." />
+              </div>
+            </div>
+            {foot(<>{cancel}<button type="button" className="tbtn pri" onClick={() => openModal('m-upload-doc')}><i className="fa-solid fa-upload"></i> Upload New Revision</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-jsa-enclosed' && (
+          <>
+            {hdr('fa-eye', 'Enclosed Space Entry JSA')}
+            <div className="mbody">
+              <div className="al al-i">
+                <i className="fa-solid fa-circle-info"></i>
+                This is a preview modal. Wire it to your document store when ready.
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Document</label><input className="fc" readOnly defaultValue="Enclosed Space Entry JSA" /></div>
+                <div className="fgroup"><label>Revision</label><input className="fc" readOnly defaultValue="2.4" /></div>
+                <div className="fgroup"><label>Applicable To</label><input className="fc" readOnly defaultValue="All vessels" /></div>
+                <div className="fgroup"><label>Status</label><input className="fc" readOnly defaultValue="Published" /></div>
+              </div>
+              <div className="fgroup" style={{ marginTop: 14 }}>
+                <label>Summary</label>
+                <textarea className="fc" readOnly defaultValue="Covers permit-to-work, atmosphere testing, standby man, rescue equipment readiness, and entry communication controls." />
+              </div>
+            </div>
+            {foot(<>{cancel}<button type="button" className="tbtn pri" onClick={() => openModal('m-upload-doc')}><i className="fa-solid fa-upload"></i> Upload New Revision</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-jsa-hotwork' && (
+          <>
+            {hdr('fa-eye', 'Hot Work JSA')}
+            <div className="mbody">
+              <div className="al al-i">
+                <i className="fa-solid fa-circle-info"></i>
+                This is a preview modal. Wire it to your document store when ready.
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Document</label><input className="fc" readOnly defaultValue="Hot Work JSA" /></div>
+                <div className="fgroup"><label>Revision</label><input className="fc" readOnly defaultValue="2.0" /></div>
+                <div className="fgroup"><label>Applicable To</label><input className="fc" readOnly defaultValue="All vessels" /></div>
+                <div className="fgroup"><label>Status</label><input className="fc" readOnly defaultValue="Published" /></div>
+              </div>
+              <div className="fgroup" style={{ marginTop: 14 }}>
+                <label>Summary</label>
+                <textarea className="fc" readOnly defaultValue="Includes hot work permit, fire watch, gas testing requirements, isolation, and firefighting readiness checks." />
+              </div>
+            </div>
+            {foot(<>{cancel}<button type="button" className="tbtn pri" onClick={() => openModal('m-upload-doc')}><i className="fa-solid fa-upload"></i> Upload New Revision</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-jsa-heli' && (
+          <>
+            {hdr('fa-eye', 'Helicopter Operations JSA')}
+            <div className="mbody">
+              <div className="al al-i">
+                <i className="fa-solid fa-circle-info"></i>
+                This is a preview modal. Wire it to your document store when ready.
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Document</label><input className="fc" readOnly defaultValue="Helicopter Operations JSA" /></div>
+                <div className="fgroup"><label>Revision</label><input className="fc" readOnly defaultValue="1.2" /></div>
+                <div className="fgroup"><label>Applicable To</label><input className="fc" readOnly defaultValue="Offshore vessels" /></div>
+                <div className="fgroup"><label>Status</label><input className="fc" readOnly defaultValue="Published" /></div>
+              </div>
+              <div className="fgroup" style={{ marginTop: 14 }}>
+                <label>Summary</label>
+                <textarea className="fc" readOnly defaultValue="Operational controls for helicopter landing operations including deck readiness, communications, exclusion zones, and emergency response." />
+              </div>
+            </div>
+            {foot(<>{cancel}<button type="button" className="tbtn pri" onClick={() => openModal('m-upload-doc')}><i className="fa-solid fa-upload"></i> Upload New Revision</button></>)}
+          </>
+        )}
+
         {activeModal === 'm-ncr' && (
           <>
             {hdr('fa-circle-exclamation', 'Raise Non-Conformity (NCR)')}
@@ -201,7 +346,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-clipboard-list', 'Issue Drill Directive')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-bullhorn"></i> Issue a directive to vessel(s) to conduct specific drills. The vessel Master will schedule and execute the drill, and report completion back to DPA.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-bullhorn"></i> Issue a directive to vessel(s) to conduct specific drills. The vessel Master will schedule and execute the drill, and report completion back to DPA.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Drill Type Required *</label><select className="fc" defaultValue=""><option value="">Select</option><option>Abandon Ship</option><option>Fire</option><option>Man Overboard</option><option>Oil Spill Response</option><option>Enclosed Space Rescue</option><option>Security (ISPS)</option><option>Cargo Emergency</option><option>Collision / Grounding</option><option>Medical Emergency</option><option>Combined Emergency</option></select></div>
                 <div className="fgroup"><label>Target Vessel(s) *</label><select className="fc" defaultValue=""><option value="">Select</option><option>All Fleet Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
@@ -241,7 +386,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-building-columns', 'Log External Audit')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-user-shield"></i> DPA logs external audit results conducted by Flag State, Classification Societies, OCIMF (SIRE/CDI), or other third-party auditors.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-user-shield"></i> DPA logs external audit results conducted by Flag State, Classification Societies, OCIMF (SIRE/CDI), or other third-party auditors.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Audit Type *</label><select className="fc" defaultValue=""><option value="">Select</option><option>Flag State Annual Audit</option><option>Flag State Interim Audit</option><option>Flag State Additional Audit</option><option>Class Society Annual Survey</option><option>Class Society Special Survey</option><option>OCIMF SIRE Inspection</option><option>CDI Inspection</option><option>P&amp;I Club Inspection</option><option>Charterer Vetting</option><option>ISM External Audit (Initial)</option><option>ISM External Audit (Renewal)</option><option>ISPS Audit</option><option>MLC Inspection</option><option>Other Third Party</option></select></div>
                 <div className="fgroup"><label>Auditing Body *</label><input className="fc" placeholder="e.g., Panama Maritime Authority, DNV GL, OCIMF" /></div>
@@ -270,7 +415,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-clipboard-check', 'Review Safety Observation')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This observation was logged by vessel crew. Review and take DPA action if needed.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This observation was logged by vessel crew. Review and take DPA action if needed.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Observation ID</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="OBS-2026-312" /></div>
                 <div className="fgroup"><label>Vessel</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="MV Oceanic Pride" /></div>
@@ -296,7 +441,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-eye', 'Review Near-Miss Report')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This near-miss was reported by vessel crew. Review and take appropriate DPA action.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This near-miss was reported by vessel crew. Review and take appropriate DPA action.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Near-Miss ID</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="NM-2026-089" /></div>
                 <div className="fgroup"><label>Vessel</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="MV Oceanic Pride" /></div>
@@ -322,7 +467,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-scale-balanced', 'Review Risk Assessment')}
             <div className="mbody mbody--risk-review">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This risk assessment was submitted by the vessel Safety Officer. Review and approve, reject, or request revision.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This risk assessment was submitted by the vessel Safety Officer. Review and approve, reject, or request revision.</CollapsibleNotice>
               <div className="fg fg--risk-readonly">
                 <div className="fgroup"><label>Risk Assessment ID</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="RA-006" /></div>
                 <div className="fgroup"><label>Vessel</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="MV Crystal Bay" /></div>
@@ -390,7 +535,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-bell', 'Activate Emergency Response')}
             <div className="mbody">
-              <div className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>Warning:</strong> This will activate the emergency response protocol and notify all emergency contacts.</div>
+              <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>Warning:</strong> This will activate the emergency response protocol and notify all emergency contacts.</CollapsibleNotice>
               <div className="fg" style={{ marginTop: 14 }}>
                 <div className="fgroup"><label>Emergency Type *</label><select className="fc" defaultValue=""><option value="">Select</option><option>Fire/Explosion</option><option>Abandon Ship</option><option>Man Overboard</option><option>Collision</option><option>Grounding</option><option>Oil Spill (Major)</option><option>Piracy/Security Threat</option><option>Medical Emergency (Critical)</option><option>Structural Failure</option><option>Flooding</option></select></div>
                 <div className="fgroup"><label>Vessel *</label><select className="fc" defaultValue=""><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
@@ -428,7 +573,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-anchor', 'Review PSC Inspection & Assign Actions')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This PSC inspection was reported by the vessel Master. Review deficiencies and assign corrective actions.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> This PSC inspection was reported by the vessel Master. Review deficiencies and assign corrective actions.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Vessel</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="MV Crystal Bay" /></div>
                 <div className="fgroup"><label>Port</label><input className="fc" readOnly style={{ opacity: 0.7 }} defaultValue="Singapore" /></div>
@@ -554,7 +699,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-fire-extinguisher', 'Flag Equipment Issue')}
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> Equipment records are maintained by vessel crew. Use this form to flag overdue servicing, deficient equipment, or issue replacement directives.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: 14 }}><i className="fa-solid fa-ship"></i> Equipment records are maintained by vessel crew. Use this form to flag overdue servicing, deficient equipment, or issue replacement directives.</CollapsibleNotice>
               <div className="fg">
                 <div className="fgroup"><label>Vessel *</label><select className="fc" defaultValue=""><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
                 <div className="fgroup"><label>Equipment Type *</label><select className="fc" defaultValue="Life Saving Appliance (LSA)"><option>Life Saving Appliance (LSA)</option><option>Fire Fighting Appliance (FFA)</option><option>Navigation Safety</option><option>Communication</option><option>PPE</option></select></div>
@@ -591,7 +736,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           <>
             {hdr('fa-ship', 'Vessel Safety Notification')}
             <div className="mbody">
-              <div className="al al-i"><i className="fa-solid fa-circle-info"></i> This notification is sent to the vessel Master regarding safety matters from DPA.</div>
+              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-circle-info"></i> This notification is sent to the vessel Master regarding safety matters from DPA.</CollapsibleNotice>
               <div className="fg" style={{ marginTop: 14 }}>
                 <div className="fgroup"><label>To Vessel *</label><select className="fc" defaultValue=""><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option><option>All Vessels</option></select></div>
                 <div className="fgroup"><label>Notification Type *</label><select className="fc" defaultValue="Safety Alert"><option>Safety Alert</option><option>NCR Response Required</option><option>Drill Instruction</option><option>Inspection Notice</option><option>Policy Update</option><option>Emergency Instruction</option><option>General Communication</option></select></div>

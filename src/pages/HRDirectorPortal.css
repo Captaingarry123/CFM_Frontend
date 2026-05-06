@@ -126,6 +126,7 @@
 .hr-portal-wrapper.light-mode .tb.active {
   background: var(--brand);
   color: #ffffff;
+  box-shadow: none;
 }
 
 .hr-portal-wrapper.light-mode .card,
@@ -1141,6 +1142,7 @@
 .hr-portal-wrapper .tb.active {
   background: var(--brand);
   color: #fff;
+  box-shadow: none;
 }
 
 .hr-portal-wrapper .tb:hover:not(.active) {
