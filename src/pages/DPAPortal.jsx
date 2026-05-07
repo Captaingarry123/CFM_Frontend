@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -70,6 +70,130 @@ const DPA_TABS_DEFAULT = {
   settings: 'tp-set-gen'
 };
 
+/** Demo header notifications — styled panel (replace with API later). */
+const DPA_HEADER_NOTIFICATIONS_SEED = [
+  {
+    id: 'dpa-n1',
+    stripe: 'danger',
+    icon: 'fa-triangle-exclamation',
+    iconTone: 'danger',
+    title: 'New Approval Escalation',
+    description: 'Fleet Director escalated Budget Override ($145,000)',
+    time: '2 hours ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n2',
+    stripe: 'danger',
+    icon: 'fa-shield-halved',
+    iconTone: 'danger',
+    title: 'Certificate Expiry Alert',
+    description: 'MV Crystal Bay — Safety Equipment Certificate expires in 14 days',
+    time: '4 hours ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n3',
+    stripe: 'warning',
+    icon: 'fa-circle-info',
+    iconTone: 'warning',
+    title: 'Manning Gap Warning',
+    description: 'MV Oceanic Pride — 2nd Engineer position vacant > 30 days',
+    time: 'Yesterday',
+    read: false,
+  },
+  {
+    id: 'dpa-n4',
+    stripe: 'success',
+    icon: 'fa-user-plus',
+    iconTone: 'success',
+    title: 'New Recruitment Request',
+    description: 'Crewing portal submitted request for AB (2) — bulk fleet',
+    time: 'Yesterday',
+    read: false,
+  },
+  {
+    id: 'dpa-n5',
+    stripe: 'success',
+    icon: 'fa-circle-check',
+    iconTone: 'success',
+    title: 'Training Batch Completed',
+    description: 'ISM refresher — 18 crew records updated',
+    time: '3 days ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n6',
+    stripe: 'danger',
+    icon: 'fa-anchor',
+    iconTone: 'danger',
+    title: 'PSC Inspection Window',
+    description: 'MV Sea Venture — Singapore ETA May 12; prep checklist due',
+    time: '5 hours ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n7',
+    stripe: 'warning',
+    icon: 'fa-clipboard-list',
+    iconTone: 'warning',
+    title: 'Drill Overdue — Fleet',
+    description: '3 vessels exceeded MOB drill interval (ISM 12.1)',
+    time: '6 hours ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n8',
+    stripe: 'success',
+    icon: 'fa-file-circle-check',
+    iconTone: 'success',
+    title: 'SMS Document Approved',
+    description: 'Rev 4.2 — Enclosed Space Entry Procedure published',
+    time: '1 day ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n9',
+    stripe: 'danger',
+    icon: 'fa-fire',
+    iconTone: 'danger',
+    title: 'Environmental Threshold',
+    description: 'MT Pacific Star — OWS log variance flagged for review',
+    time: '1 day ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n10',
+    stripe: 'warning',
+    icon: 'fa-life-ring',
+    iconTone: 'warning',
+    title: 'Safety Equipment Audit',
+    description: 'MV Crystal Bay — lifeboat weekly check not signed (7d)',
+    time: '2 days ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n11',
+    stripe: 'success',
+    icon: 'fa-user-check',
+    iconTone: 'success',
+    title: 'Competency Verification',
+    description: 'Chief Officer STCW refresher verified — MV Oceanic Pride',
+    time: '2 days ago',
+    read: false,
+  },
+  {
+    id: 'dpa-n12',
+    stripe: 'danger',
+    icon: 'fa-triangle-exclamation',
+    iconTone: 'danger',
+    title: 'NCR Response Due',
+    description: 'NCR-2026-118 — corrective action deadline in 48 hours',
+    time: '3 days ago',
+    read: false,
+  },
+];
+
 function readInitialDpaScreen() {
   if (typeof window === 'undefined') return 'dash';
   try {
@@ -131,6 +255,13 @@ const DPAPortal = () => {
   const [sidebarOpen, setSidebarOpen] = useState(readInitialDpaSidebarOpen);
   const [theme, setTheme] = useState(readInitialDpaTheme);
   const [notifToggles, setNotifToggles] = useState([true, true, true, true, true, true, true, true, false, true, true, true]);
+  const [headerNotifs, setHeaderNotifs] = useState(() => DPA_HEADER_NOTIFICATIONS_SEED.map((n) => ({ ...n })));
+  const [notifPanelOpen, setNotifPanelOpen] = useState(false);
+  const [notifPanelPos, setNotifPanelPos] = useState({ top: 0, right: 16 });
+  const notifBellRef = useRef(null);
+  const [vesselMenuOpen, setVesselMenuOpen] = useState(false);
+  const vesselMenuRef = useRef(null);
+  const [escBannerVisible, setEscBannerVisible] = useState(false);
   const flipNotif = (i) => setNotifToggles((prev) => {
     const n = [...prev];
     n[i] = !n[i];
@@ -143,38 +274,8 @@ const DPAPortal = () => {
     } catch (_) { /* ignore */ }
   }, [theme]);
 
-  const [certRangeFrom, setCertRangeFrom] = useState('');
-  const [certRangeTo, setCertRangeTo] = useState('');
-
-  const parseIsoDate = useCallback((iso) => {
-    if (!iso) return null;
-    const d = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }, []);
-
-  const isWithinRange = useCallback((date) => {
-    if (!date) return false;
-    const from = parseIsoDate(certRangeFrom);
-    const to = parseIsoDate(certRangeTo);
-    if (!from && !to) return true;
-    if (from && date < from) return false;
-    if (to && date > to) return false;
-    return true;
-  }, [certRangeFrom, certRangeTo, parseIsoDate]);
-
-  const normalizeRange = useCallback(() => {
-    const from = parseIsoDate(certRangeFrom);
-    const to = parseIsoDate(certRangeTo);
-    if (!from || !to) return;
-    if (from <= to) return;
-    // swap
-    setCertRangeFrom(certRangeTo);
-    setCertRangeTo(certRangeFrom);
-  }, [certRangeFrom, certRangeTo, parseIsoDate]);
-
-  useEffect(() => {
-    normalizeRange();
-  }, [normalizeRange]);
+  const [certViewMode, setCertViewMode] = useState('month'); // 'month' | 'year'
+  const [certViewYear, setCertViewYear] = useState(2026);
 
   const CERT_CAL_MONTH = { y: 2026, m: 4 }; // May 2026 (0-based month)
   const certCalendarEvents = useMemo(() => ([
@@ -190,8 +291,17 @@ const DPAPortal = () => {
       && ev.date.getDate() === date.getDate()
     ));
     if (list.length === 0) return [];
-    return list.filter((ev) => isWithinRange(ev.date));
-  }, [certCalendarEvents, isWithinRange]);
+    return list;
+  }, [certCalendarEvents]);
+
+  const eventsForMonth = useCallback((year, month) => {
+    const list = certCalendarEvents.filter((ev) => (
+      ev.date.getFullYear() === year
+      && ev.date.getMonth() === month
+    ));
+    if (list.length === 0) return [];
+    return list;
+  }, [certCalendarEvents]);
 
   const cellDate = useCallback((day) => {
     // Grid includes Apr 27-30 then May 1-17
@@ -224,6 +334,31 @@ const DPAPortal = () => {
   const assignedVesselCount =
     Array.isArray(user?.assignedVessels) && user.assignedVessels.length > 0 ? user.assignedVessels.length : 12;
   const statusActive = user?.isActive !== false;
+
+  const topbarVessels = useMemo(() => {
+    const demo = [
+      { id: 'v1', name: 'MV Oceanic Pride' },
+      { id: 'v2', name: 'MT Pacific Star' },
+      { id: 'v3', name: 'MV Crystal Bay' },
+      { id: 'v4', name: 'MV Sea Venture' },
+    ];
+    const raw = user?.assignedVessels;
+    if (!Array.isArray(raw) || raw.length === 0) return demo;
+    const normalized = raw
+      .map((v, idx) => {
+        if (!v) return null;
+        if (typeof v === 'string') return { id: `as-${idx}`, name: v };
+        if (typeof v === 'object') {
+          return {
+            id: v._id || v.id || `as-${idx}`,
+            name: v.name || v.vesselName || v.title || `Vessel ${idx + 1}`,
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+    return normalized.length > 0 ? normalized : demo;
+  }, [user?.assignedVessels]);
 
   useEffect(() => {
     if (!user) return;
@@ -459,20 +594,70 @@ const DPAPortal = () => {
     setActiveModal(null);
   };
 
+  const notifUnreadCount = useMemo(
+    () => headerNotifs.filter((n) => !n.read).length,
+    [headerNotifs]
+  );
+
+  const placeNotifPanel = useCallback(() => {
+    if (!notifBellRef.current) return;
+    const r = notifBellRef.current.getBoundingClientRect();
+    setNotifPanelPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!notifPanelOpen) return undefined;
+    placeNotifPanel();
+    const onResize = () => placeNotifPanel();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [notifPanelOpen, placeNotifPanel]);
+
+  useEffect(() => {
+    if (!notifPanelOpen) return undefined;
+    const handleMouseDown = (e) => {
+      if (notifBellRef.current?.contains(e.target)) return;
+      setNotifPanelOpen(false);
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [notifPanelOpen]);
+
+  useEffect(() => {
+    if (!vesselMenuOpen) return undefined;
+    const handleMouseDown = (e) => {
+      if (vesselMenuRef.current?.contains(e.target)) return;
+      setVesselMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [vesselMenuOpen]);
+
+  const markDpaNotifRead = (id) => {
+    setHeaderNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllDpaNotifsRead = () => {
+    setHeaderNotifs((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
   const handleSidebarToggle = useCallback((e) => {
     e?.preventDefault?.();
     e?.stopPropagation?.();
     setSidebarOpen((prev) => !prev);
   }, []);
 
-  // Close modal on escape key
+  // Close notification panel first, then modals, on Escape
   useEffect(() => {
     const handleEsc = (event) => {
-      if (event.keyCode === 27) closeModal();
+      if (event.key !== 'Escape' && event.keyCode !== 27) return;
+      if (notifPanelOpen) setNotifPanelOpen(false);
+      else if (vesselMenuOpen) setVesselMenuOpen(false);
+      else closeModal();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, []);
+  }, [notifPanelOpen, vesselMenuOpen]);
 
   return (
     <div
@@ -484,6 +669,17 @@ const DPAPortal = () => {
 
       {/* ========== SIDEBAR ========== */}
       <nav id="sb" aria-label="DPA navigation">
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={handleSidebarToggle}
+          title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-expanded={sidebarOpen}
+        >
+          <i className={`fa-solid ${sidebarOpen ? 'fa-chevron-left' : 'fa-chevron-right'}`}></i>
+        </button>
+
         <div className={`sb-logo${sidebarOpen ? '' : ' sb-logo--rail-only'}`}>
           <div className="sb-logo-inner">
             <div className="li sb-logo-mark">
@@ -491,16 +687,6 @@ const DPAPortal = () => {
             </div>
             <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
           </div>
-          <button
-            type="button"
-            className="sb-menu-toggle"
-            onClick={handleSidebarToggle}
-            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-expanded={sidebarOpen}
-          >
-            <Menu className="h-5 w-5" strokeWidth={2} aria-hidden />
-          </button>
         </div>
         <div className="sb-content">
           <div className="sbl">Core</div>
@@ -843,9 +1029,133 @@ const DPAPortal = () => {
           <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
             <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>4</span>
           </button>
-          <button type="button" className="tbtn" onClick={() => { nav('settings'); switchTab('settings', 'tp-set-notif'); }} title="Notifications">
-            <i className="fa-solid fa-bell"></i> <span className="nb">12</span>
-          </button>
+          <div className="dpa-topbar-menu-wrap" ref={vesselMenuRef}>
+            <button
+              type="button"
+              className={`tbtn dpa-vessels-btn${vesselMenuOpen ? ' dpa-vessels-btn--open' : ''}`}
+              onClick={() => setVesselMenuOpen((v) => !v)}
+              title="Vessels"
+              aria-expanded={vesselMenuOpen}
+              aria-haspopup="menu"
+            >
+              <i className="fa-solid fa-ship" aria-hidden="true"></i>
+              Vessel
+              <span className="nb" style={{ marginLeft: '6px' }}>{topbarVessels.length}</span>
+              <i
+                className={`fa-solid ${vesselMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}
+                aria-hidden="true"
+                style={{ marginLeft: '8px', fontSize: '11px', opacity: 0.9 }}
+              ></i>
+            </button>
+            {vesselMenuOpen ? (
+              <div className="dpa-topbar-dropdown" role="menu" aria-label="Vessels">
+                <div className="dpa-topbar-dropdown__head">
+                  <span>Vessels (view only)</span>
+                  <button
+                    type="button"
+                    className="tbtn"
+                    style={{ padding: '4px 8px', fontSize: '10px' }}
+                    onClick={() => { setVesselMenuOpen(false); nav('vessel-board'); }}
+                  >
+                    Open Board
+                  </button>
+                </div>
+                <div className="dpa-topbar-dropdown__body">
+                  {topbarVessels.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className="dpa-topbar-dropdown__item"
+                      role="menuitem"
+                      onClick={() => {
+                        setVesselMenuOpen(false);
+                        nav('vessel-board');
+                        toast.success(`${v.name}`);
+                      }}
+                    >
+                      <i className="fa-solid fa-ship" style={{ color: 'var(--brand)' }} aria-hidden="true"></i>
+                      <span style={{ flex: 1, textAlign: 'left' }}>{v.name}</span>
+                      <span className="dpa-topbar-dropdown__badge">View</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="dpa-topbar-dropdown__foot">
+                  <button type="button" className="dpa-topbar-dropdown__link" onClick={() => { setVesselMenuOpen(false); nav('inspections'); }}>
+                    <i className="fa-solid fa-search" aria-hidden="true"></i> Inspections
+                  </button>
+                  <button type="button" className="dpa-topbar-dropdown__link" onClick={() => { setVesselMenuOpen(false); nav('vessel-certs'); }}>
+                    <i className="fa-solid fa-scroll" aria-hidden="true"></i> Certificates
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div className="dpa-notif-wrap" ref={notifBellRef}>
+            <button
+              type="button"
+              className={`tbtn dpa-notif-trigger${notifPanelOpen ? ' dpa-notif-trigger--open' : ''}`}
+              onClick={() => setNotifPanelOpen((v) => !v)}
+              title="Notifications"
+              aria-expanded={notifPanelOpen}
+              aria-haspopup="dialog"
+            >
+              <i className="fa-solid fa-bell" aria-hidden="true"></i>
+              {notifUnreadCount > 0 ? (
+                <span className="dpa-notif-trigger-badge">{notifUnreadCount > 99 ? '99+' : notifUnreadCount}</span>
+              ) : null}
+            </button>
+            {notifPanelOpen ? (
+              <div
+                className="dpa-notif-panel"
+                role="dialog"
+                aria-label="Notifications"
+                style={{ top: notifPanelPos.top, right: notifPanelPos.right }}
+              >
+                <div className="dpa-notif-panel__head">
+                  <div className="dpa-notif-panel__head-title">
+                    <i className="fa-solid fa-bell dpa-notif-panel__head-bell" aria-hidden="true"></i>
+                    <span>Notifications</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="dpa-notif-panel__head-close"
+                    onClick={() => setNotifPanelOpen(false)}
+                    aria-label="Close notifications"
+                  >
+                    <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div className="dpa-notif-panel__body">
+                  {headerNotifs.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      className={`dpa-notif-item dpa-notif-item--${n.stripe}${n.read ? ' dpa-notif-item--read' : ''}`}
+                      onClick={() => markDpaNotifRead(n.id)}
+                    >
+                      <span className={`dpa-notif-item__stripe dpa-notif-item__stripe--${n.stripe}`} aria-hidden="true" />
+                      <span className={`dpa-notif-item__icon dpa-notif-item__icon--${n.iconTone}`} aria-hidden="true">
+                        <i className={`fa-solid ${n.icon}`}></i>
+                      </span>
+                      <span className="dpa-notif-item__text">
+                        <span className="dpa-notif-item__title">{n.title}</span>
+                        <span className="dpa-notif-item__desc">{n.description}</span>
+                        <span className="dpa-notif-item__time">{n.time}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="dpa-notif-panel__foot">
+                  <button type="button" className="dpa-notif-panel__btn dpa-notif-panel__btn--secondary" onClick={markAllDpaNotifsRead}>
+                    Mark all as read
+                  </button>
+                  <button type="button" className="dpa-notif-panel__btn dpa-notif-panel__btn--primary" onClick={() => setNotifPanelOpen(false)}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
           <button type="button" className="tbtn" onClick={() => openModal('m-report')} title="Help">
             <i className="fa-solid fa-circle-question"></i>
           </button>
@@ -866,13 +1176,27 @@ const DPAPortal = () => {
                 <div className="ai-label"><i className="fa-solid fa-robot"></i> CrewDex AI Safety Insight</div>
                 <p>3 vessels have overdue drill schedules. 8 open NCRs require closure within 14 days — 2 are PSC-related. MV Oceanic Pride has 2 critical safety observations pending review. Environmental compliance score dropped 3% this month — recommend MARPOL refresher training.</p>
               </div>
-              <div className="esc-banner" onClick={() => nav('escalation')}>
+              <div 
+                className={`esc-banner ${escBannerVisible ? '' : 'esc-banner--collapsed'}`} 
+                onClick={() => nav('escalation')}
+              >
                 <div className="ei"><i className="fa-solid fa-triangle-exclamation"></i></div>
-                <div>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="et">3 Escalations Pending — 1 from Safety Portal, 1 from QHSE, 1 from Technical</div>
                   <div className="es">PSC detention risk MV Crystal Bay, NCR escalation from QHSE audit, Main engine safety system alert from Technical</div>
                 </div>
-                <i className="fa-solid fa-chevron-right" style={{ marginLeft: 'auto', color: 'var(--brand)' }}></i>
+                <button
+                  type="button"
+                  className="esc-banner-collapse-btn"
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent navigation to escalation screen
+                    setEscBannerVisible(false);
+                  }}
+                  title="Collapse Banner"
+                  aria-label="Collapse Banner"
+                >
+                  <i className="fa-solid fa-chevron-right"></i>
+                </button>
               </div>
               <div className="kpi-row">
                 <div className="kpi"><div className="kl">Fleet Safety Score</div><div className="kv" style={{ color: 'var(--brand)' }}>87.4%</div><div className="pb"><div className="pf brand" style={{ width: '87.4%' }}></div></div></div>
@@ -1890,42 +2214,18 @@ const DPAPortal = () => {
                     <div className="cert-expiry-wrap">
                       <div className="cert-expiry-top">
                         <div className="cert-expiry-title">
-                          <strong>May 2026</strong> <span className="cert-expiry-muted">Upcoming drills & certificate expiries</span>
+                          <strong>{certViewMode === 'year' ? `${certViewYear}` : 'May 2026'}</strong>{' '}
+                          <span className="cert-expiry-muted">
+                            {certViewMode === 'year' ? 'Yearly overview (month-wise)' : 'Upcoming drills & certificate expiries'}
+                          </span>
                         </div>
-                        <div className="cert-expiry-range" aria-label="Calendar range filter">
-                          <div className="cert-expiry-range-field">
-                            <label htmlFor="certRangeFrom">From</label>
-                            <input
-                              id="certRangeFrom"
-                              className="cert-date"
-                              type="date"
-                              value={certRangeFrom}
-                              onChange={(e) => setCertRangeFrom(e.target.value)}
-                            />
-                          </div>
-                          <div className="cert-expiry-range-field">
-                            <label htmlFor="certRangeTo">To</label>
-                            <input
-                              id="certRangeTo"
-                              className="cert-date"
-                              type="date"
-                              value={certRangeTo}
-                              onChange={(e) => setCertRangeTo(e.target.value)}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            className="tbtn"
-                            onClick={() => {
-                              setCertRangeFrom('');
-                              setCertRangeTo('');
-                            }}
-                            title="Clear range"
-                          >
-                            Clear
-                          </button>
+                        <div className="cert-expiry-view-toggle" role="group" aria-label="Calendar view">
+                          <button type="button" className={`tbtn ${certViewMode === 'month' ? 'pri' : ''}`} onClick={() => setCertViewMode('month')} title="Monthly view">Month</button>
+                          <button type="button" className={`tbtn ${certViewMode === 'year' ? 'pri' : ''}`} onClick={() => setCertViewMode('year')} title="Yearly view">Year</button>
                         </div>
+                        <div className="cert-expiry-range" aria-hidden="true" style={{ display: 'none' }} />
                       </div>
+                      {certViewMode === 'month' ? (
                       <div className="sched-grid">
                       <div className="sg-h">Mon</div><div className="sg-h">Tue</div><div className="sg-h">Wed</div><div className="sg-h">Thu</div><div className="sg-h">Fri</div><div className="sg-h">Sat</div><div className="sg-h">Sun</div>
                       <div className="sg-d">27{eventsForDay(cellDate(27)).map((ev) => (<div key={`${ev.type}-27`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
@@ -1952,6 +2252,37 @@ const DPAPortal = () => {
                       <div className="sg-d">16{eventsForDay(cellDate(16)).map((ev) => (<div key={`${ev.type}-16`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
                       <div className="sg-d">17{eventsForDay(cellDate(17)).map((ev) => (<div key={`${ev.type}-17`} className={`sg-ev sg-ev--${ev.type}`}>{ev.label}</div>))}</div>
                     </div>
+                    ) : (
+                      <div className="cert-year-grid" aria-label="Yearly calendar overview">
+                        <div className="cert-year-toolbar">
+                          <button type="button" className="tbtn" onClick={() => setCertViewYear((y) => y - 1)} title="Previous year"><i className="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                          <div className="cert-year-toolbar__title">{certViewYear}</div>
+                          <button type="button" className="tbtn" onClick={() => setCertViewYear((y) => y + 1)} title="Next year"><i className="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div className="cert-year-cards">
+                          {Array.from({ length: 12 }).map((_, m) => {
+                            const monthName = new Date(certViewYear, m, 1).toLocaleString('en-US', { month: 'short' });
+                            const evs = eventsForMonth(certViewYear, m);
+                            return (
+                              <div key={`ym-${m}`} className="cert-year-card">
+                                <div className="cert-year-card__head">
+                                  <div className="cert-year-card__month">{monthName}</div>
+                                  <span className={`nb ${evs.length ? '' : 'g'}`}>{evs.length}</span>
+                                </div>
+                                <div className="cert-year-card__body">
+                                  {evs.length ? evs.map((ev, idx) => (
+                                    <div key={`${ev.type}-${m}-${idx}`} className={`cert-year-ev cert-year-ev--${ev.type}`}>{ev.label}</div>
+                                  )) : (
+                                    <div className="cert-year-empty">No items</div>
+                                  )}
+                                </div>
+                                <button type="button" className="tbtn" style={{ marginTop: '8px', width: '100%' }} onClick={() => { setCertViewMode('month'); toast.success(`${monthName} ${certViewYear}`); }} title="Open monthly view">Open Month</button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                     </div>
                   </div>
                 )}
@@ -2653,6 +2984,20 @@ const DPAPortal = () => {
       </div>
 
       <DPAPortalModalChrome activeModal={activeModal} closeModal={closeModal} openModal={openModal} />
+
+      {activeScreen === 'dash' && !escBannerVisible && (
+        <button
+          type="button"
+          className="esc-banner-restore-btn"
+          onClick={() => setEscBannerVisible(true)}
+          title="Show Pending Escalations"
+          aria-label="Show Pending Escalations"
+        >
+          <i className="fa-solid fa-chevron-left"></i>
+          <i className="fa-solid fa-triangle-exclamation"></i>
+          <span className="restore-badge">3</span>
+        </button>
+      )}
     </div>
   );
 };

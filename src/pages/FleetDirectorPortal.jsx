@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
 import './FleetDirectorPortal.css';
+import { CollapsibleNotice } from './DPAPortalModals';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -940,8 +941,8 @@ const FleetDirectorPortal = () => {
               <div className="sc c5" onClick={() => nav('approvals')}><div className="si" style={{background: 'rgba(244,185,66,.14)', color: 'var(--gold)'}}><i className="fa-solid fa-stamp"></i></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{color: 'var(--gold)'}}>7</div><div className="ss">3 crew change · 2 budget · 2 transfer</div></div>
             </div>
 
-            <div className="al al-d"><i className="fa-solid fa-ship"></i> <strong>CRITICAL MANNING:</strong> MT Crimson Tide — 2 vacancies (C/O + Bosun) for 12 days. Below company standard. AI recommends cross-fleet transfer from MV Polar Explorer. <button className="tbtn danger" style={{marginLeft: 'auto'}} onClick={() => openModal('approve-transfer')}>Assign Transfer</button></div>
-            <div className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> 8 crew changes overdue across 5 vessels. Longest: AB on MV Ocean Voyager (14 days past contract). <button className="tbtn gold" style={{marginLeft: 'auto'}} onClick={() => nav('crew-changes')}>View All</button></div>
+             <CollapsibleNotice className="al al-d"><i className="fa-solid fa-ship"></i> <strong>CRITICAL MANNING:</strong> MT Crimson Tide — 2 vacancies (C/O + Bosun) for 12 days. Below company standard. AI recommends cross-fleet transfer from MV Polar Explorer. <button className="tbtn danger" style={{marginLeft: 'auto'}} onClick={() => openModal('approve-transfer')}>Assign Transfer</button></CollapsibleNotice>
+             <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> 8 crew changes overdue across 5 vessels. Longest: AB on MV Ocean Voyager (14 days past contract). <button className="tbtn gold" style={{marginLeft: 'auto'}} onClick={() => nav('crew-changes')}>View All</button></CollapsibleNotice>
 
             <div className="row">
               <div className="card c2">
@@ -1155,11 +1156,11 @@ const FleetDirectorPortal = () => {
                   </div>
                   <div className="card c2">
                     <div className="ch"><h3>Open Issues (5)</h3></div>
-                    <div className="al al-d"><i className="fa-solid fa-user-xmark"></i> <strong>C/O vacancy</strong> — 12 days. Relief: D. Kovac (94% match) pending approval</div>
-                    <div className="al al-d"><i className="fa-solid fa-user-xmark"></i> <strong>Bosun vacancy</strong> — 12 days. Relief: R. Fernandez (91% match) pending approval</div>
-                    <div className="al al-w"><i className="fa-solid fa-certificate"></i> <strong>3 NCRs open</strong> — ISM audit findings from Feb 2026</div>
-                    <div className="al al-w"><i className="fa-solid fa-leaf"></i> <strong>CII trending C→D</strong> — Recommend slow steaming order</div>
-                    <div className="al al-i"><i className="fa-solid fa-dollar-sign"></i> <strong>OT costs elevated</strong> — +22% due to vacancies. Will normalize with relief crew</div>
+                    <CollapsibleNotice className="al al-d"><i className="fa-solid fa-user-xmark"></i> <strong>C/O vacancy</strong> — 12 days. Relief: D. Kovac (94% match) pending approval</CollapsibleNotice>
+                    <CollapsibleNotice className="al al-d"><i className="fa-solid fa-user-xmark"></i> <strong>Bosun vacancy</strong> — 12 days. Relief: R. Fernandez (91% match) pending approval</CollapsibleNotice>
+                    <CollapsibleNotice className="al al-w"><i className="fa-solid fa-certificate"></i> <strong>3 NCRs open</strong> — ISM audit findings from Feb 2026</CollapsibleNotice>
+                    <CollapsibleNotice className="al al-w"><i className="fa-solid fa-leaf"></i> <strong>CII trending C→D</strong> — Recommend slow steaming order</CollapsibleNotice>
+                    <CollapsibleNotice className="al al-i"><i className="fa-solid fa-dollar-sign"></i> <strong>OT costs elevated</strong> — +22% due to vacancies. Will normalize with relief crew</CollapsibleNotice>
                   </div>
                 </div>
               </div>
@@ -1960,7 +1961,7 @@ const FleetDirectorPortal = () => {
           <div id="modal-approve-transfer" className="modal show">
             <div className="mhdr"><h3><i className="fa-solid fa-right-left" style={{color: 'var(--accent2)'}}></i> Crew Transfer / Assignment Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody">
-              <div className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>URGENT:</strong> MT Crimson Tide below company manning standard for 12 days</div>
+              <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>URGENT:</strong> MT Crimson Tide below company manning standard for 12 days</CollapsibleNotice>
               <div className="card" style={{marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)'}}>
                 <div style={{fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px'}}><i className="fa-solid fa-route"></i> Approval Chain</div>
                 <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px'}}>

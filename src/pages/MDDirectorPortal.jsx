@@ -63,6 +63,7 @@ import {
   Moon
 } from "lucide-react";
 import "./MDDirectorPortal.css";
+import { CollapsibleNotice } from "./DPAPortalModals";
 
 const MDDirectorPortal = () => {
   const { user, userType, logout, checkAuthStatus } = useAuth();
@@ -1142,8 +1143,8 @@ const MDDirectorPortal = () => {
   </div>
 
   {/*  Escalation Alerts  */}
-  <div className="al al-d"><Gavel size={14} strokeWidth={2.2} /> <strong>LEGAL ESCALATION:</strong> MLC complaint from crew on MV Pacific Dawn — HR Director recommends resolution at $12,000. Requires MD sign-off. <button className="tbtn danger" style={{marginLeft: "auto"}} onClick={() => openModal('approve-legal')}>Review & Decide</button></div>
-  <div className="al al-w"><DollarSign size={14} strokeWidth={2.2} /> <strong>BUDGET ESCALATION:</strong> Q2 training budget increase request +$45,000 for STCW amendments compliance. Submitted by Crewing Manager → HR Director approved → Awaiting MD. <button className="tbtn gold" style={{marginLeft: "auto"}} onClick={() => openModal('approve-budget')}>Review</button></div>
+  <CollapsibleNotice className="al al-d"><Gavel size={14} strokeWidth={2.2} /> <strong>LEGAL ESCALATION:</strong> MLC complaint from crew on MV Pacific Dawn — HR Director recommends resolution at $12,000. Requires MD sign-off. <button className="tbtn danger" style={{marginLeft: "auto"}} onClick={() => openModal('approve-legal')}>Review & Decide</button></CollapsibleNotice>
+  <CollapsibleNotice className="al al-w"><DollarSign size={14} strokeWidth={2.2} /> <strong>BUDGET ESCALATION:</strong> Q2 training budget increase request +$45,000 for STCW amendments compliance. Submitted by Crewing Manager → HR Director approved → Awaiting MD. <button className="tbtn gold" style={{marginLeft: "auto"}} onClick={() => openModal('approve-budget')}>Review</button></CollapsibleNotice>
 
   {/*  Main Content  */}
   <div className="dashboard-chart-row">
@@ -2381,7 +2382,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-legal" className={`md-modal md-modal-approval ${activeModal === 'approve-legal' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa-solid fa-gavel" style={{color: "var(--danger)"}}></i> Legal — MLC Complaint Resolution</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>Escalated by HR Director</strong> — Maria Santos, 17 Apr 2026</div>
+      <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>Escalated by HR Director</strong> — Maria Santos, 17 Apr 2026</CollapsibleNotice>
       {/*  Approval Chain  */}
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa-solid fa-route"></i> Approval Chain</div>
@@ -2425,7 +2426,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-budget" className={`md-modal md-modal-approval ${activeModal === 'approve-budget' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa-solid fa-dollar-sign" style={{color: "var(--gold)"}}></i> Budget Approval — STCW Training</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-w"><i className="fa-solid fa-clock"></i> <strong>SLA: Due Today</strong> — Submitted 16 Apr, approved by HR Director</div>
+      <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>SLA: Due Today</strong> — Submitted 16 Apr, approved by HR Director</CollapsibleNotice>
       {/*  Approval Chain  */}
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa-solid fa-route"></i> Approval Chain</div>
@@ -2471,7 +2472,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-policy" className={`md-modal md-modal-approval ${activeModal === 'approve-policy' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-scroll" style={{color: "var(--purple)"}}></i> Policy Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-i"><i className="fa fa-info-circle"></i> <strong>Policy Change Request</strong> — Requires MD strategic sign-off</div>
+      <CollapsibleNotice className="al al-i"><i className="fa fa-info-circle"></i> <strong>Policy Change Request</strong> — Requires MD strategic sign-off</CollapsibleNotice>
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa fa-route"></i> Approval Chain</div>
         <div style={{display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11.5px"}}>
@@ -2518,7 +2519,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-contract" className={`md-modal md-modal-approval ${activeModal === 'approve-contract' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-file-contract" style={{color: "var(--accent)"}}></i> Senior Officer Contract Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-i"><i className="fa fa-user-tie"></i> <strong>Special Terms Contract</strong> — Deviation from standard CBA requires MD sign-off</div>
+      <CollapsibleNotice className="al al-i"><i className="fa fa-user-tie"></i> <strong>Special Terms Contract</strong> — Deviation from standard CBA requires MD sign-off</CollapsibleNotice>
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa fa-route"></i> Approval Chain</div>
         <div style={{display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11.5px"}}>
@@ -2565,7 +2566,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-termination" className={`md-modal md-modal-approval ${activeModal === 'approve-termination' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-user-xmark" style={{color: "var(--danger)"}}></i> Crew Termination Review</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-d"><i className="fa fa-triangle-exclamation"></i> <strong>Disciplinary Termination</strong> — Requires MD final approval per company policy</div>
+      <CollapsibleNotice className="al al-d"><i className="fa fa-triangle-exclamation"></i> <strong>Disciplinary Termination</strong> — Requires MD final approval per company policy</CollapsibleNotice>
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa fa-route"></i> Approval Chain</div>
         <div style={{display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11.5px"}}>
@@ -2611,7 +2612,7 @@ const MDDirectorPortal = () => {
   <div id="modal-approve-genbudget" className={`md-modal md-modal-approval ${activeModal === 'approve-genbudget' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa fa-coins" style={{color: "var(--gold)"}}></i> Budget Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-w"><i className="fa fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</div>
+      <CollapsibleNotice className="al al-w"><i className="fa fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</CollapsibleNotice>
       <div className="card" style={{marginBottom: "14px", padding: "12px 14px", background: "var(--card2)"}}>
         <div style={{fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px"}}><i className="fa fa-route"></i> Approval Chain</div>
         <div style={{display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11.5px"}}>
@@ -2661,7 +2662,7 @@ const MDDirectorPortal = () => {
   <div id="modal-view-original-budget" className={`md-modal ${activeModal === 'view-original-budget' ? 'show' : ''}`}>
     <div className="mhdr"><h3><Eye size={16} strokeWidth={2.2} style={{color: "var(--accent)", marginRight: "8px"}} /> Original Submission Details</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-i"><FileText size={14} strokeWidth={2.2} /> Read-only original request data</div>
+      <CollapsibleNotice className="al al-i"><FileText size={14} strokeWidth={2.2} /> Read-only original request data</CollapsibleNotice>
       <div className="fg" style={{gridTemplateColumns: "1fr 1fr"}}>
         <div className="fgroup"><label>Approval ID</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.id || '-'}</div></div>
         <div className="fgroup"><label>Requested Amount</label><div className="fc" style={{display: "flex", alignItems: "center", minHeight: "38px"}}>{originalBudgetData.amount || '-'}</div></div>
@@ -2681,7 +2682,7 @@ const MDDirectorPortal = () => {
   <div id="modal-review-resubmission" className={`md-modal md-modal-lg ${activeModal === 'review-resubmission' ? 'show' : ''}`}>
     <div className="mhdr"><h3><i className="fa-solid fa-coins" style={{color: "var(--gold)"}}></i> Budget Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
     <div className="mbody">
-      <div className="al al-w" style={{marginBottom: "16px"}}><i className="fa-solid fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</div>
+      <CollapsibleNotice className="al al-w" style={{marginBottom: "16px"}}><i className="fa-solid fa-dollar-sign"></i> <strong>Budget Request</strong> — Exceeds $10,000 threshold, requires MD authorization</CollapsibleNotice>
       
       {/* Approval Chain */}
       <div className="card" style={{marginBottom: "20px", padding: "14px 18px", background: "var(--card2)"}}>

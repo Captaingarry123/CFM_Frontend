@@ -13,6 +13,7 @@ import {
   UserPlus
 } from 'lucide-react';
 import './HRDirectorPortal.css';
+import { CollapsibleNotice } from './DPAPortalModals';
 
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -91,12 +92,12 @@ const CREW_ALL_PAGE_SIZE = 5;
 /** All Crew tab — paginated table (replace with API). */
 const CREW_ALL_CREW_DEMO = [
   { crewId: 'CDX-2847', initials: 'JS', initBg: 'var(--brand)', name: 'John Santos', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractEnd: 'Jul 15, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2846', initials: 'MC', initBg: '#1a8fe3', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
+  { crewId: 'CDX-2846', initials: 'MC', initBg: '#f59e0b', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
   { crewId: 'CDX-2845', initials: 'AP', initBg: 'var(--gold)', name: 'Alexei Petrov', rank: 'Chief Engineer', dept: 'Engine', vessel: 'MV Crystal Bay', nat: 'Ukrainian', contractEnd: 'Sep 10, 2026', certs: { label: '1 Critical', tone: 'red' }, status: 'On Board' },
   { crewId: 'CDX-2844', initials: 'WZ', initBg: '#0fc4b5', name: 'Wei Zhang', rank: '3rd Engineer', dept: 'Engine', vessel: 'MV Sea Venture', nat: 'Chinese', contractEnd: 'Nov 02, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
   { crewId: 'CDX-2843', initials: 'RP', initBg: 'var(--purple)', name: 'Rajiv Patel', rank: 'Bosun', dept: 'Deck', vessel: 'MV Sea Venture', nat: 'Indian', contractEnd: 'Jan 08, 2027', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
   { crewId: 'CDX-2842', initials: 'AK', initBg: '#e67e22', name: 'Andrei Kovalev', rank: '2nd Engineer', dept: 'Engine', vessel: 'MT Global Horizon', nat: 'Russian', contractEnd: 'Mar 14, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2841', initials: 'DO', initBg: '#3498db', name: 'David Okonkwo', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Nigerian', contractEnd: 'Oct 01, 2026', certs: { label: 'Expiring', tone: 'gold' }, status: 'On Board' },
+  { crewId: 'CDX-2841', initials: 'DO', initBg: '#f59e0b', name: 'David Okonkwo', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Nigerian', contractEnd: 'Oct 01, 2026', certs: { label: 'Expiring', tone: 'gold' }, status: 'On Board' },
   { crewId: 'CDX-2840', initials: 'NH', initBg: 'var(--accent)', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Vietnamese', contractEnd: 'Dec 20, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
   { crewId: 'CDX-2839', initials: 'CR', initBg: '#95a5a6', name: 'Carlos Reyes', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractEnd: 'Feb 28, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
   { crewId: 'CDX-2838', initials: 'HA', initBg: '#e74c3c', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', vessel: 'MV Crystal Bay', nat: 'Egyptian', contractEnd: 'Jul 30, 2026', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
@@ -723,7 +724,7 @@ const HRDirectorPortal = () => {
           </td>
         </tr>
         {expandedVesselId === v._id && (
-          <tr style={{ background: 'rgba(0,0,0,0.05)' }}>
+          <tr style={{ background: 'var(--card2)' }}>
             <td colSpan="8" style={{ padding: '15px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 <div>
@@ -992,7 +993,7 @@ const HRDirectorPortal = () => {
           <div className="chart-bars" style={{ marginTop: 'auto' }}>
             <div className="bar-col"><div className="bar-val">42</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">Applied</div></div>
             <div className="bar-col"><div className="bar-val">28</div><div className="bar" style={{ height: '55%', background: 'var(--accent2)' }}></div><div className="bar-lbl">Screened</div></div>
-            <div className="bar-col"><div className="bar-val">15</div><div className="bar" style={{ height: '32%', background: '#1a8fe3' }}></div><div className="bar-lbl">Interview</div></div>
+            <div className="bar-col"><div className="bar-val">15</div><div className="bar" style={{ height: '32%', background: '#f59e0b' }}></div><div className="bar-lbl">Interview</div></div>
             <div className="bar-col"><div className="bar-val">8</div><div className="bar" style={{ height: '18%', background: 'var(--gold)' }}></div><div className="bar-lbl">Offer</div></div>
             <div className="bar-col"><div className="bar-val">5</div><div className="bar" style={{ height: '12%', background: 'var(--success)' }}></div><div className="bar-lbl">Hired</div></div>
           </div>
@@ -1031,7 +1032,7 @@ const HRDirectorPortal = () => {
             <div className="tl-body"><div className="tt">Annual Leave — Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div>
           </button>
           <button type="button" className="tl-item" onClick={() => nav('training')} title="Open Training and Certs">
-            <div className="tl-dot" style={{ borderColor: '#1a8fe3', color: '#1a8fe3', background: 'rgba(26,143,227,.1)' }}><i className="fa-solid fa-graduation-cap"></i></div>
+            <div className="tl-dot" style={{ borderColor: '#f59e0b', color: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-graduation-cap"></i></div>
             <div className="tl-body"><div className="tt">Training Budget — STCW Refresher Batch (12 crew)</div><div className="tm">$18,200 | Manila Training Center | 1 day ago</div></div>
           </button>
         </div>
@@ -1041,10 +1042,10 @@ const HRDirectorPortal = () => {
         <div className="c3 card">
           <div className="ch"><h3>Crew by Department</h3></div>
           <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 35%, #1a8fe3 35% 55%, var(--gold) 55% 72%, #0fc4b5 72% 85%, var(--purple) 85% 100%)' }}><div className="donut-center">{fmtHr(HR_METRICS.activeCrew)}</div></div>
+            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 35%, #f59e0b 35% 55%, var(--gold) 55% 72%, #0fc4b5 72% 85%, var(--purple) 85% 100%)' }}><div className="donut-center">{fmtHr(HR_METRICS.activeCrew)}</div></div>
             <div className="donut-legend">
               <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Deck — 997 (35%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#1a8fe3' }}></div> Engine — 569 (20%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Engine — 569 (20%)</div>
               <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Catering — 484 (17%)</div>
               <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Officers — 370 (13%)</div>
               <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Other — 427 (15%)</div>
@@ -1353,7 +1354,7 @@ const HRDirectorPortal = () => {
           <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
         </div>
       </div>
-      <div className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days — review and initiate renewal process.</div>
+      <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days — review and initiate renewal process.</CollapsibleNotice>
       <div className="kpi-row">
         <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>2,104</div></div>
         <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.contractsAttention}</div></div>
@@ -1932,9 +1933,9 @@ const HRDirectorPortal = () => {
         </div>
       </div>
 
-      <div className="al al-d" style={{ marginBottom: '14px' }}>
+      <CollapsibleNotice className="al al-d" style={{ marginBottom: '14px' }}>
         <i className="fa-solid fa-fire"></i> <strong>8 critical certificates</strong> expiring within 30 days — immediate STCW refresher required.
-      </div>
+      </CollapsibleNotice>
 
       <div className="kpi-row">
         <div className="kpi">
@@ -2611,7 +2612,7 @@ const HRDirectorPortal = () => {
         <div><h2>Compliance & Audit</h2><div className="sub">STCW, MLC, ISM Code, ISPS compliance tracking</div></div>
         <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-audit')}><i className="fa-solid fa-plus"></i> New Audit</button><button className="tbtn green"><i className="fa-solid fa-file-pdf"></i> Compliance Report</button></div>
       </div>
-      <div className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-shield-halved"></i> Next PSC inspection: <strong>MV Oceanic Pride — May 15, 2026</strong>.</div>
+      <CollapsibleNotice className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-shield-halved"></i> Next PSC inspection: <strong>MV Oceanic Pride — May 15, 2026</strong>.</CollapsibleNotice>
       <div className="kpi-row">
         <div className="kpi"><div className="kl">Overall Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>97.3%</div><div className="pb"><div className="pf g" style={{ width: '97.3%' }}></div></div></div>
         <div className="kpi"><div className="kl">Open Findings</div><div className="kv" style={{ color: 'var(--gold)' }}>{HR_METRICS.complianceOpenFindings}</div></div>
@@ -2699,7 +2700,7 @@ const HRDirectorPortal = () => {
         <div className="c2 card">
           <div className="ch"><h3>Welfare Programs</h3></div>
           <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-heart"></i></div><div className="tl-body"><div className="tt">Mental Health Support Program</div><div className="tm">24/7 helpline | 145 sessions this quarter | Satisfaction: 4.6/5</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: '#1a8fe3', background: 'rgba(26,143,227,.1)' }}><i className="fa-solid fa-wifi"></i></div><div className="tl-body"><div className="tt">Crew Connectivity Initiative</div><div className="tm">Free Wi-Fi on all vessels | 98% uptime | Budget: $45K/qtr</div></div></div>
+          <div className="tl-item"><div className="tl-dot" style={{ borderColor: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-wifi"></i></div><div className="tl-body"><div className="tt">Crew Connectivity Initiative</div><div className="tm">Free Wi-Fi on all vessels | 98% uptime | Budget: $45K/qtr</div></div></div>
         </div>
       </div>
     </div>
@@ -2750,7 +2751,7 @@ const HRDirectorPortal = () => {
         <div className="c2 card">
           <div className="ch"><h3><i className="fa-solid fa-chart-pie" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Global Nationality & Pool Mix</h3></div>
           <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #1a8fe3 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
+            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #f59e0b 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
               <div className="donut-center">
                 <span style={{ fontSize: '10px', color: 'var(--text2)', fontWeight: 400 }}>Total Active</span>
                 <br />{fmtHr(HR_METRICS.activeCrew)}
@@ -2758,7 +2759,7 @@ const HRDirectorPortal = () => {
             </div>
             <div className="donut-legend">
               <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino — 1,082 (38%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#1a8fe3' }}></div> Indian — 569 (20%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Indian — 569 (20%)</div>
               <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Ukrainian — 399 (14%)</div>
               <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Chinese — 341 (12%)</div>
               <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Others — 456 (16%)</div>
@@ -2771,7 +2772,7 @@ const HRDirectorPortal = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Better Pay Opportunity</span><span>42%</span></div><div className="pb"><div className="pf d" style={{ width: '42%', background: 'var(--danger)' }}></div></div></div>
               <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Family / Personal Reasons</span><span>28%</span></div><div className="pb"><div className="pf o" style={{ width: '28%', background: 'var(--gold)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Shore-based Job Offer</span><span>15%</span></div><div className="pb"><div className="pf b" style={{ width: '15%', background: '#1a8fe3' }}></div></div></div>
+              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Shore-based Job Offer</span><span>15%</span></div><div className="pb"><div className="pf b" style={{ width: '15%', background: '#f59e0b' }}></div></div></div>
               <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Rotation Schedule Issues</span><span>10%</span></div><div className="pb"><div className="pf p" style={{ width: '10%', background: 'var(--purple)' }}></div></div></div>
               <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Health / Age</span><span>5%</span></div><div className="pb"><div className="pf g" style={{ width: '5%', background: 'var(--success)' }}></div></div></div>
           </div>
@@ -2848,7 +2849,7 @@ const HRDirectorPortal = () => {
         <div className="c3 sc" onClick={() => nav('compliance')}><div className="si" style={{ background: 'rgba(46,204,113,.12)', color: 'var(--success)' }}><i className="fa-solid fa-shield-halved"></i></div><div className="sl">Compliance</div><div className="sv" style={{ fontSize: '16px' }}>STCW/MLC Audit</div><div className="ss">Certificate validity and compliance gaps</div></div>
       </div>
       <div className="row">
-        <div className="c3 sc" onClick={() => nav('training')}><div className="si" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="sl">Training</div><div className="sv" style={{ fontSize: '16px' }}>Training Matrix</div><div className="ss">Certification expiry timeline and schedule</div></div>
+        <div className="c3 sc" onClick={() => nav('training')}><div className="si" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="sl">Training</div><div className="sv" style={{ fontSize: '16px' }}>Training Matrix</div><div className="ss">Certification expiry timeline and schedule</div></div>
         <div className="c3 sc" onClick={() => nav('analytics')}><div className="si" style={{ background: 'rgba(142,68,173,.12)', color: 'var(--purple)' }}><i className="fa-solid fa-chart-pie"></i></div><div className="sl">Analytics</div><div className="sv" style={{ fontSize: '16px' }}>Workforce Demographics</div><div className="ss">Nationality, rank, age distribution analysis</div></div>
         <div className="c3 sc" onClick={() => nav('grievances')}><div className="si" style={{ background: 'rgba(232,69,69,.12)', color: 'var(--danger)' }}><i className="fa-solid fa-gavel"></i></div><div className="sl">Relations</div><div className="sv" style={{ fontSize: '16px' }}>Grievance & Disciplinary</div><div className="ss">Open cases and resolution trends</div></div>
       </div>
@@ -2969,10 +2970,10 @@ const HRDirectorPortal = () => {
         </div>
       </div>
 
-      <div className="al al-w" style={{ marginBottom: '14px' }}>
+      <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}>
         <i className="fa-solid fa-link"></i> 
         <span>This hub manages all cross-portal communications. Items here are visible in connected MD and Fleet Director Portals.</span>
-      </div>
+      </CollapsibleNotice>
 
       <div className="row" style={{ marginBottom: '14px' }}>
         <div className="c3 portal-link" onClick={() => nav('escalation')}>
@@ -2989,7 +2990,7 @@ const HRDirectorPortal = () => {
       </div>
 
         <div className="c3 portal-link" onClick={() => nav('escalation')}>
-          <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}>
+          <div className="pl-icon" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}>
             <i className="fa-solid fa-ship"></i>
           </div>
           <div>
@@ -3029,7 +3030,7 @@ const HRDirectorPortal = () => {
           </div>
             <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i> <i className="fa-solid fa-arrow-up"></i></div>
             <div className="h-row">
-            <div className="h-node" style={{ background: 'rgba(26,143,227,.12)', border: '1px solid rgba(26,143,227,.3)', color: '#1a8fe3' }}>
+            <div className="h-node" style={{ background: 'rgba(245,158,11,.12)', border: '1px solid rgba(245,158,11,.3)', color: '#f59e0b' }}>
               Fleet Director<small>Vessel ops / Manning</small>
             </div>
             <div className="h-node" style={{ background: 'rgba(142,68,173,.12)', border: '1px solid rgba(142,68,173,.3)', color: 'var(--purple)' }}>
@@ -3085,7 +3086,7 @@ const HRDirectorPortal = () => {
                 <td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600, color: '#1a8fe3' }}>ESC-FD→HR-003</td>
+                <td style={{ fontWeight: 600, color: '#f59e0b' }}>ESC-FD→HR-003</td>
                 <td><span className="b b-blue"><i className="fa-solid fa-arrow-down"></i> From FD</span></td>
                 <td>Manning Exemption — Oceanic Pride</td>
                 <td>Fleet Dir</td>
@@ -3103,7 +3104,7 @@ const HRDirectorPortal = () => {
                 </td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600, color: '#1a8fe3' }}>ESC-FD→HR-004</td>
+                <td style={{ fontWeight: 600, color: '#f59e0b' }}>ESC-FD→HR-004</td>
                 <td><span className="b b-blue"><i className="fa-solid fa-arrow-down"></i> From FD</span></td>
                 <td>Emergency Crew Change — Pacific Star</td>
                 <td>Fleet Dir</td>
@@ -3163,7 +3164,7 @@ const HRDirectorPortal = () => {
             <thead><tr><th>Document</th><th>Type</th><th>Related</th><th>Uploaded</th><th>Size</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               <tr><td style={{ fontWeight: 600 }}><i className="fa-solid fa-file-pdf" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> CBA_2026_Final.pdf</td><td><span className="b b-purple">Policy</span></td><td>All Fleet</td><td>Apr 15</td><td>2.4 MB</td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Download</button></td></tr>
-              <tr><td style={{ fontWeight: 600 }}><i className="fa-solid fa-file-word" style={{ color: '#1a8fe3', marginRight: '6px' }}></i> STCW_Report_Q1.docx</td><td><span className="b b-blue">Audit</span></td><td>All Fleet</td><td>Apr 02</td><td>1.8 MB</td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Download</button></td></tr>
+              <tr><td style={{ fontWeight: 600 }}><i className="fa-solid fa-file-word" style={{ color: '#f59e0b', marginRight: '6px' }}></i> STCW_Report_Q1.docx</td><td><span className="b b-blue">Audit</span></td><td>All Fleet</td><td>Apr 02</td><td>1.8 MB</td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Download</button></td></tr>
               <tr><td style={{ fontWeight: 600 }}><i className="fa-solid fa-file-excel" style={{ color: 'var(--success)', marginRight: '6px' }}></i> Payroll_April_2026.xlsx</td><td><span className="b b-gold">Financial</span></td><td>All Fleet</td><td>Apr 25</td><td>890 KB</td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Download</button></td></tr>
             </tbody>
           </table>
@@ -3312,7 +3313,7 @@ const HRDirectorPortal = () => {
               <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
             </div>
                   <div className="c2 portal-link">
-              <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-ship"></i></div>
+              <div className="pl-icon" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}><i className="fa-solid fa-ship"></i></div>
                     <div><div className="pl-title">Fleet Director Portal</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Manning & crew change</div></div>
               <span className="b b-green" style={{ marginLeft: 'auto' }}>Connected</span>
             </div>
@@ -3344,7 +3345,7 @@ const HRDirectorPortal = () => {
                     <span className="b b-gold" style={{ marginLeft: 'auto' }}>Config</span>
                   </div>
                   <div className="c3 portal-link">
-                    <div className="pl-icon" style={{ background: 'rgba(26,143,227,.12)', color: '#1a8fe3' }}><i className="fa-solid fa-envelope"></i></div>
+                    <div className="pl-icon" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}><i className="fa-solid fa-envelope"></i></div>
                     <div><div className="pl-title">Email (SMTP)</div><div style={{ fontSize: '10px', color: 'var(--text2)' }}>Notifications</div></div>
                     <span className="b b-green" style={{ marginLeft: 'auto' }}>Active</span>
                   </div>
@@ -3824,9 +3825,9 @@ const HRDirectorPortal = () => {
                       <i className="fa-solid fa-circle-exclamation"></i> {crewDocError}
                     </div>
                   )}
-                  <div className="al al-i" style={{ marginTop: '12px' }}>
+                  <CollapsibleNotice className="al al-i" style={{ marginTop: '12px' }}>
                     <i className="fa-solid fa-circle-info"></i> You can keep adding documents one-by-one using <strong>Add More</strong>.
-                  </div>
+                  </CollapsibleNotice>
                 </div>
 
                 <div className="card" style={{ marginTop: 0 }}>
@@ -3986,7 +3987,7 @@ const HRDirectorPortal = () => {
                 <div className="fgroup"><label>Include Leave Pay</label><select className="fc"><option selected>Yes</option><option>No</option></select></div>
                 <div className="fgroup" style={{ gridColumn: '1 / -1', maxWidth: '100%' }}><label>Deductions</label><select className="fc"><option value="">Select deduction profile</option><option>Standard (Tax + Union + Insurance)</option><option>Tax only</option><option>Union Dues only</option><option>Insurance only</option><option>Advance Recovery only</option><option>Full (all applicable)</option></select></div>
               </div>
-              <div className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-info-circle"></i> Payroll will process <strong>2,104 active crew</strong> across 5 vessels. Estimated total: <strong>$3.2M</strong>. Review before confirming.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-info-circle"></i> Payroll will process <strong>2,104 active crew</strong> across 5 vessels. Estimated total: <strong>$3.2M</strong>. Review before confirming.</CollapsibleNotice>
             </div>
             <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn success"><i className="fa-solid fa-calculator"></i> Preview</button><button className="tbtn pri"><i className="fa-solid fa-play"></i> Run</button></div>
           </div>
@@ -4117,7 +4118,7 @@ const HRDirectorPortal = () => {
                 </div>
               </div>
 
-              <div className="al al-w" style={{ marginTop: '14px' }}>
+              <CollapsibleNotice className="al al-w" style={{ marginTop: '14px' }}>
                 <i className="fa-solid fa-triangle-exclamation"></i>
                 <div style={{ lineHeight: 1.4 }}>
                   <strong>This escalation will be visible</strong> in the MD Director Portal and/or Fleet Director Portal immediately upon submission.
@@ -4125,7 +4126,7 @@ const HRDirectorPortal = () => {
                     Approval ID format: <strong style={{ color: 'var(--gold)' }}>ESC-HR→MD-XXX</strong> or <strong style={{ color: 'var(--gold)' }}>ESC-HR→FD-XXX</strong>
                   </div>
                 </div>
-              </div>
+              </CollapsibleNotice>
             </div>
             <div className="mfoot">
               <button className="tbtn" onClick={closeModal}>Cancel</button>
@@ -4142,9 +4143,9 @@ const HRDirectorPortal = () => {
               </button>
             </div>
             <div className="mbody">
-              <div className="al al-i" style={{ marginBottom: '14px' }}>
+              <CollapsibleNotice className="al al-i" style={{ marginBottom: '14px' }}>
                 <i className="fa-solid fa-info-circle"></i> Reviewing {leaveRequests.length} pending leave requests for April/May 2026.
-              </div>
+              </CollapsibleNotice>
               <div className="tw">
                 <table>
                   <thead>
@@ -4260,7 +4261,7 @@ const HRDirectorPortal = () => {
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Description *</label><textarea className="fc" placeholder="Detailed description..." style={{ minHeight: '120px' }}></textarea></div>
               <div className="fgroup" style={{ marginTop: '10px' }}><label>Evidence</label><input className="fc" type="file" multiple /></div>
-              <div className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-shield-halved"></i> Handled per <strong>MLC 2006 Reg 5.1.5</strong> — Onboard Complaint Procedures.</div>
+              <CollapsibleNotice className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-shield-halved"></i> Handled per <strong>MLC 2006 Reg 5.1.5</strong> — Onboard Complaint Procedures.</CollapsibleNotice>
             </div>
             <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-gavel"></i> File Case</button></div>
           </div>
@@ -4361,7 +4362,7 @@ const HRDirectorPortal = () => {
           <div className="modal show" onClick={e => e.stopPropagation()}>
             <div className="mhdr"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> New Vessel Assignment</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody">
-              <div className="al al-i"><i className="fa-solid fa-info-circle"></i> Crew assignments are prepared by Crewing Officers and approved by HR Director. This form creates the assignment for approval.</div>
+              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-info-circle"></i> Crew assignments are prepared by Crewing Officers and approved by HR Director. This form creates the assignment for approval.</CollapsibleNotice>
               <div className="fg" style={{ marginTop: '14px' }}>
                 <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select from available pool</option><option>CDX-2844 Ricardo Diaz — Captain</option><option>CDX-2840 Pedro Martinez — AB Seaman</option><option>CDX-2836 Anil Kumar — Bosun</option></select></div>
                 <div className="fgroup"><label>Assign to Vessel *</label><select className="fc"><option value="">Select vessel</option><option>MV Oceanic Pride (Gap: -2)</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon (Gap: -1)</option><option>MV Sea Venture (Gap: -1)</option></select></div>

@@ -1,53 +1,46 @@
 import React from 'react';
 
 export function CollapsibleNotice({ children, className = "al al-i", style }) {
-  const [isExpanded, setIsExpanded] = React.useState(true);
+  const [isVisible, setIsVisible] = React.useState(false);
 
   return (
-    <div 
-      className={`${className} collapsible-notice-box ${isExpanded ? 'expanded' : 'collapsed'}`} 
-      style={{ 
-        ...style, 
-        position: 'relative', 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        gap: '12px',
-        transition: 'all 0.2s ease'
-      }}
-    >
-      <div className="notice-text-wrapper" style={{ flex: 1 }}>
-        {isExpanded ? (
-          children
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', opacity: 0.9 }}>
-            <i className="fa-solid fa-circle-info"></i>
-            <span>Notice Collapsed. Click down arrow to expand.</span>
-          </div>
-        )}
-      </div>
-      <button 
-        type="button" 
-        onClick={() => setIsExpanded(!isExpanded)}
-        style={{
-          background: 'none',
-          border: 'none',
-          color: 'inherit',
-          cursor: 'pointer',
-          padding: '4px',
-          opacity: 0.7,
-          display: 'flex',
+    <div className="collapsible-notice-wrapper" style={{ position: 'relative', overflow: 'visible', width: '100%' }}>
+      <div 
+        className={`${className} collapsible-notice-box ${isVisible ? 'expanded' : 'collapsed'}`} 
+        style={{ 
+          ...style,
+          display: 'flex', 
+          justifyContent: 'space-between', 
           alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '12px',
-          transition: 'opacity 0.15s'
+          gap: '12px'
         }}
-        onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
-        onMouseLeave={(e) => e.currentTarget.style.opacity = '0.7'}
-        title={isExpanded ? "Collapse Notice" : "Expand Notice"}
       >
-        <i className={`fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
-      </button>
+        <div className="notice-text-wrapper" style={{ flex: 1 }}>
+          {children}
+        </div>
+        <button 
+          type="button" 
+          className="notice-collapse-btn"
+          onClick={() => setIsVisible(false)}
+          title="Collapse Notice"
+          aria-label="Collapse Notice"
+        >
+          <i className="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      {!isVisible && (
+        <button 
+          type="button" 
+          className={`${className} notice-restore-btn`}
+          onClick={() => setIsVisible(true)}
+          title="Show Notice"
+          aria-label="Show Notice"
+        >
+          <i className="fa-solid fa-chevron-left"></i>
+          <i className="fa-solid fa-bell"></i>
+        </button>
+      )}
     </div>
   );
 }
