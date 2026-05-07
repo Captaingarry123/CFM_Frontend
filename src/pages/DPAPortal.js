@@ -881,25 +881,61 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-user-shield"></i> Crew Competency
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'mgmt-review' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'mgmt-review' ? 'active' : ''}`}
+          onClick={() => nav('mgmt-review')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('mgmt-review')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-users-rectangle"></i> Management Review
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'kpi-analytics' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'kpi-analytics' ? 'active' : ''}`}
+          onClick={() => nav('kpi-analytics')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('kpi-analytics')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-chart-pie"></i> KPI & Analytics
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'reports' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'reports' ? 'active' : ''}`}
+          onClick={() => nav('reports')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('reports')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-file-lines"></i> Reports Center
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'budget' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
+          onClick={() => nav('budget')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-sack-dollar"></i> Budget & Costs
         </div>
-        <div className={`ni nav-locked ${activeScreen === 'approvals' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`}
+          onClick={() => nav('approvals')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('approvals')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">4</span>
         </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
           <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
         </button>
-        <div className={`ni nav-locked ${activeScreen === 'settings' ? 'active' : ''}`} aria-disabled="true">
+        <div
+          className={`ni ${activeScreen === 'settings' ? 'active' : ''}`}
+          onClick={() => nav('settings')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('settings')}
+          role="button"
+          tabIndex={0}
+        >
           <i className="fa-solid fa-gear"></i> Settings
         </div>
 
@@ -2967,7 +3003,7 @@ const DPAPortal = () => {
           )}
 
           {/* Placeholder for unimplemented screens */}
-          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals', 'escalation', 'settings', 'profile'].includes(activeScreen) && (
+          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile'].includes(activeScreen) && (
             <div className="screen active">
               <div className="sh">
                 <div><h2>{activeScreen.toUpperCase().replace('-', ' ')}</h2><div className="sub">Module content for {activeScreen}</div></div>
