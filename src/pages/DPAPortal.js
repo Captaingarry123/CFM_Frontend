@@ -3006,13 +3006,7 @@ const DPAPortal = () => {
           {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile'].includes(activeScreen) && (
             <div className="screen active">
               <div className="sh">
-                <div><h2>{activeScreen.toUpperCase().replace('-', ' ')}</h2><div className="sub">Module content for {activeScreen}</div></div>
-              </div>
-              <div className="card">
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text2)' }}>
-                  <i className="fa-solid fa-tools" style={{ fontSize: '48px', marginBottom: '20px', display: 'block' }}></i>
-                  <p>This module is currently being integrated with live data from the safety portal.</p>
-                </div>
+                <div><h2>{activeScreen.toUpperCase().replace('-', ' ')}</h2></div>
               </div>
             </div>
           )}
