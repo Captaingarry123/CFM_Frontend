@@ -61,7 +61,7 @@ const StaffDetailPanel = ({
       console.error('[StaffDetailPanel] No staffId provided');
       return;
     }
-    
+
     try {
       setLoading(true);
       const data = await getStaffDetail(staffId);
@@ -119,7 +119,7 @@ const StaffDetailPanel = ({
     const diffMins = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
-    
+
     if (diffMins < 1) return 'Just now';
     if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
     if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
@@ -131,7 +131,7 @@ const StaffDetailPanel = ({
   const formatActivityType = (activity) => {
     const actionType = activity.action_type || '';
     const type = activity.type || '';
-    
+
     // If it's a notification (message or task_assigned)
     if (type === 'notification') {
       if (actionType.includes('Message:')) {
@@ -150,7 +150,7 @@ const StaffDetailPanel = ({
         };
       }
     }
-    
+
     // Format activity log action types
     const actionTypeLower = actionType.toLowerCase();
     if (actionTypeLower.includes('task_created') || actionTypeLower.includes('task created')) {
@@ -217,7 +217,7 @@ const StaffDetailPanel = ({
         bgColor: 'bg-sky-100'
       };
     }
-    
+
     // Default fallback
     return {
       title: actionType || 'Activity',
@@ -256,10 +256,10 @@ const StaffDetailPanel = ({
   const handleTaskStatusChange = async (taskId, newStatus) => {
     // Optimistic update - update UI immediately
     const previousTasks = [...(staffDetail?.tasks_assigned || [])];
-    const updatedTasks = previousTasks.map(task => 
+    const updatedTasks = previousTasks.map(task =>
       task._id === taskId ? { ...task, status: newStatus } : task
     );
-    
+
     setStaffDetail(prev => ({
       ...prev,
       tasks_assigned: updatedTasks
@@ -349,15 +349,15 @@ const StaffDetailPanel = ({
     const activityInfo = formatActivityType(activity);
     const Icon = activityInfo.icon;
     // Check if it's a message notification (type is 'notification' and action_type includes 'Message')
-    const isMessage = activity.type === 'notification' && 
-                      (activity.action_type?.includes('Message') || activity.action_type?.includes('message'));
+    const isMessage = activity.type === 'notification' &&
+      (activity.action_type?.includes('Message') || activity.action_type?.includes('message'));
     const isRootMessage = isMessage && !activity.parentMessageId;
     // Check if message was sent TO staff (staff can reply) vs FROM staff (just display)
     const isMessageToStaff = isMessage && activity.recipientType === 'staff';
     const thread = isRootMessage && messageThreads[activity._id] ? messageThreads[activity._id] : null;
     const isThreadExpanded = expandedThreads.has(activity._id);
     const isStaffUser = user?.isStaff; // Staff can reply to client messages
-    
+
     return (
       <div key={activity._id || index}>
         <div className="flex gap-3 pb-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors">
@@ -419,7 +419,7 @@ const StaffDetailPanel = ({
             </div>
           </div>
         </div>
-        
+
         {/* Show thread replies if expanded */}
         {isRootMessage && isThreadExpanded && thread && thread.length > 1 && (
           <div className="ml-11 mt-2 space-y-2 border-l-2 border-gray-200 pl-4">
@@ -518,8 +518,8 @@ const StaffDetailPanel = ({
                   <p className="text-sm text-gray-500">{staffDetail.profile?.email || 'N/A'}</p>
                   {staffDetail.profile?.created_by && (
                     <p className="text-xs text-gray-500 mt-1">
-                      Created by: {staffDetail.profile.created_by === 'CFM Admin' 
-                        ? 'CFM Admin' 
+                      Created by: {staffDetail.profile.created_by === 'CFM Admin'
+                        ? 'CFM Admin'
                         : staffDetail.profile.created_by_name || 'CFM Admin'}
                     </p>
                   )}
@@ -586,16 +586,16 @@ const StaffDetailPanel = ({
                     <Plus className="h-4 w-4 mr-2" />
                     Assign Task
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={handleMessage}
                   >
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Message
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => {
                       // Escalate the most urgent pending task, or first pending task
@@ -613,8 +613,8 @@ const StaffDetailPanel = ({
                     <AlertCircle className="h-4 w-4 mr-2" />
                     Escalate
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => setShowReminderModal(true)}
                   >
@@ -665,11 +665,10 @@ const StaffDetailPanel = ({
                               )}
                             </p>
                             {task.priority && task.priority !== 'normal' && (
-                              <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${
-                                task.priority === 'urgent' ? 'bg-red-100 text-red-800' :
-                                task.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                                'bg-gray-100 text-gray-800'
-                              }`}>
+                              <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${task.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                                  task.priority === 'high' ? 'bg-orange-100 text-orange-800' :
+                                    'bg-gray-100 text-gray-800'
+                                }`}>
                                 {task.priority.toUpperCase()}
                               </span>
                             )}
@@ -679,8 +678,8 @@ const StaffDetailPanel = ({
                               task.status === 'done'
                                 ? 'success'
                                 : task.status === 'in_progress'
-                                ? 'info'
-                                : 'warning'
+                                  ? 'info'
+                                  : 'warning'
                             }
                           >
                             {task.status}
@@ -782,7 +781,7 @@ const StaffDetailPanel = ({
                     Shows tasks, messages, and activities related to this staff member
                   </p>
                 </div>
-                
+
                 {/* Date Range Filter */}
                 <div className="flex gap-2 mb-3">
                   <input
@@ -818,7 +817,7 @@ const StaffDetailPanel = ({
                 </div>
                 <div className="space-y-3">
                   {(filteredActivities !== null ? filteredActivities : staffDetail.recent_activity) &&
-                  (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
+                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
                     (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => renderActivityItem(activity, index))
                   ) : (
                     <p className="text-sm text-gray-500 text-center py-4">
@@ -882,9 +881,8 @@ const StaffDetailPanel = ({
 
       {/* Panel */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-96 lg:w-[40%] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 h-full w-full sm:w-96 lg:w-[40%] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
         style={{ overflowY: 'auto' }}
       >
         {/* Header */}
@@ -928,8 +926,8 @@ const StaffDetailPanel = ({
                   <p className="text-sm text-gray-500">{staffDetail.profile?.email || 'N/A'}</p>
                   {staffDetail.profile?.created_by && (
                     <p className="text-xs text-gray-500 mt-1">
-                      Created by: {staffDetail.profile.created_by === 'CFM Admin' 
-                        ? 'CFM Admin' 
+                      Created by: {staffDetail.profile.created_by === 'CFM Admin'
+                        ? 'CFM Admin'
                         : staffDetail.profile.created_by_name || 'CFM Admin'}
                     </p>
                   )}
@@ -996,16 +994,16 @@ const StaffDetailPanel = ({
                     <Plus className="h-4 w-4 mr-2" />
                     Assign Task
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={handleMessage}
                   >
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Message
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => {
                       // Escalate the most urgent pending task, or first pending task
@@ -1023,8 +1021,8 @@ const StaffDetailPanel = ({
                     <AlertCircle className="h-4 w-4 mr-2" />
                     Escalate
                   </Button>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => setShowReminderModal(true)}
                   >
@@ -1075,11 +1073,10 @@ const StaffDetailPanel = ({
                               )}
                             </p>
                             {task.priority && task.priority !== 'normal' && (
-                              <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${
-                                task.priority === 'urgent' ? 'bg-red-100 text-red-800' :
-                                task.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                                'bg-gray-100 text-gray-800'
-                              }`}>
+                              <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${task.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                                  task.priority === 'high' ? 'bg-orange-100 text-orange-800' :
+                                    'bg-gray-100 text-gray-800'
+                                }`}>
                                 {task.priority.toUpperCase()}
                               </span>
                             )}
@@ -1089,8 +1086,8 @@ const StaffDetailPanel = ({
                               task.status === 'done'
                                 ? 'success'
                                 : task.status === 'in_progress'
-                                ? 'info'
-                                : 'warning'
+                                  ? 'info'
+                                  : 'warning'
                             }
                           >
                             {task.status}
@@ -1192,7 +1189,7 @@ const StaffDetailPanel = ({
                     Shows tasks, messages, and activities related to this staff member
                   </p>
                 </div>
-                
+
                 {/* Date Range Filter */}
                 <div className="flex gap-2 mb-3">
                   <input
@@ -1228,7 +1225,7 @@ const StaffDetailPanel = ({
                 </div>
                 <div className="space-y-3">
                   {(filteredActivities !== null ? filteredActivities : staffDetail.recent_activity) &&
-                  (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
+                    (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).length > 0 ? (
                     (filteredActivities !== null ? filteredActivities : staffDetail.recent_activity).map((activity, index) => renderActivityItem(activity, index))
                   ) : (
                     <p className="text-sm text-gray-500 text-center py-4">

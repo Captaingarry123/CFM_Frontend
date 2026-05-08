@@ -481,13 +481,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   } else if (isCrewingManagerRole) {
     menuItems = [
       { id: 'cm-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
-      { id: 'cm-manning-plan', label: 'Manning Plan', icon: FileText, path: '#' },
-      { id: 'cm-relief', label: 'Relief', icon: Users, path: '#' },
-      { id: 'cm-rotation-matrix', label: 'Rotation Matrix', icon: LayoutDashboard, path: '#' },
-      { id: 'cm-budget', label: 'Budget', icon: DollarSign, path: '#' },
-      { id: 'cm-agents', label: 'Agents', icon: MapPin, path: '#' },
-      { id: 'cm-approvals', label: 'Approvals', icon: ShieldCheck, path: '#' },
-      { id: 'cm-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isCrewSuperintendentRole) {
     menuItems = [
@@ -555,7 +548,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     ]
   });
 
-  if (isMdOrDirectorRole || isCrewingManagerRole) {
+  if (isMdOrDirectorRole) {
     menuItems.push(getApprovalWorkflow(false));
   } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole || isCrewSuperintendentRole || isCrewingOfficerCustomRole) {
     menuItems.push(getApprovalWorkflow(true));

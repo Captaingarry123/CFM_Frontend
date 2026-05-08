@@ -27,7 +27,7 @@ const FleetDirectorPortal = () => {
     localStorage.setItem('fleet_portal_theme', JSON.stringify(isLightMode));
   }, [isLightMode]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  
+
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
@@ -79,7 +79,7 @@ const FleetDirectorPortal = () => {
 
     return { status: 'Operating', color: 'var(--success)' };
   };
-  
+
   useEffect(() => {
     if (user) {
       setProfileImageUrl(user.profileImageUrl || '');
@@ -105,26 +105,26 @@ const FleetDirectorPortal = () => {
     const rows = Array.from(tbody.querySelectorAll('tr'));
     const index = Array.from(th.parentNode.children).indexOf(th);
     const order = th.getAttribute('data-order') === 'asc' ? 'desc' : 'asc';
-    
+
     // Reset other headers in this table
     th.parentNode.querySelectorAll('th').forEach(h => h.removeAttribute('data-order'));
     th.setAttribute('data-order', order);
-    
+
     rows.sort((a, b) => {
       let aVal = a.children[index].innerText.trim();
       let bVal = b.children[index].innerText.trim();
-      
+
       // Handle percentage and currency
       const aNum = parseFloat(aVal.replace(/[^0-9.-]+/g, ""));
       const bNum = parseFloat(bVal.replace(/[^0-9.-]+/g, ""));
-      
+
       if (!isNaN(aNum) && !isNaN(bNum)) {
         return order === 'asc' ? aNum - bNum : bNum - aNum;
       }
-      
+
       return order === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
     });
-    
+
     tbody.append(...rows);
   };
 
@@ -395,10 +395,10 @@ const FleetDirectorPortal = () => {
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    
+
     const formData = new FormData();
     formData.append('avatar', file);
-    
+
     try {
       const resp = await api.post('/client/profile/avatar', formData);
       const data = resp.data;
@@ -416,10 +416,10 @@ const FleetDirectorPortal = () => {
   const handleBannerUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    
+
     const formData = new FormData();
     formData.append('banner', file);
-    
+
     try {
       const resp = await api.post('/client/profile/banner', formData);
       const data = resp.data;
@@ -501,7 +501,7 @@ const FleetDirectorPortal = () => {
       };
     })
     .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)),
-  [rawFleetData, locationNames]);
+    [rawFleetData, locationNames]);
 
   const totalVesselPages = Math.max(1, Math.ceil(processedFleetMapData.length / vesselsPerPage));
   const paginatedVessels = React.useMemo(
@@ -575,15 +575,15 @@ const FleetDirectorPortal = () => {
 
     worldTileLayerRef.current = mapStyle === 'satellite'
       ? window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Tiles © Esri',
-          maxZoom: 18,
-          noWrap: false
-        })
+        attribution: 'Tiles © Esri',
+        maxZoom: 18,
+        noWrap: false
+      })
       : window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors',
-          maxZoom: 18,
-          noWrap: false
-        });
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 18,
+        noWrap: false
+      });
 
     worldTileLayerRef.current.addTo(map);
 
@@ -723,17 +723,17 @@ const FleetDirectorPortal = () => {
       <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''}>
         <div className="sb-logo">
           <div className="li">
-            <img 
-              src={isLightMode ? '/Crewdex.png' : '/DarkML.jpeg'} 
-              alt="CrewDex Logo" 
+            <img
+              src={isLightMode ? '/Crewdex.png' : '/DarkML.jpeg'}
+              alt="CrewDex Logo"
               style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
             />
           </div>
           {!sidebarCollapsed && (
             <div className="lt">Crew<span>Dex</span><small>Fleet Director Portal</small></div>
           )}
-          <button 
-            className="sb-toggle-btn" 
+          <button
+            className="sb-toggle-btn"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -744,99 +744,99 @@ const FleetDirectorPortal = () => {
         <div className="sb-content">
           {!sidebarCollapsed && <div className="sbl">My Portal</div>}
           <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')} title="Fleet Dashboard">
-            <i className="fa-solid fa-gauge-high"></i> 
+            <i className="fa-solid fa-gauge-high"></i>
             <span className="ni-text">Fleet Dashboard</span>
           </div>
           <div className={`ni ${activeScreen === 'vessel-overview' ? 'active' : ''}`} onClick={() => nav('vessel-overview')} title="Vessel Overview">
-            <i className="fa-solid fa-ship"></i> 
-            <span className="ni-text">Vessel Overview</span> 
+            <i className="fa-solid fa-ship"></i>
+            <span className="ni-text">Vessel Overview</span>
             <span className="nb bl">47</span>
           </div>
           <div className={`ni ${activeScreen === 'vessel-drilldown' ? 'active' : ''}`} onClick={() => nav('vessel-drilldown')} title="Vessel Drill-Down">
-            <i className="fa-solid fa-magnifying-glass-chart"></i> 
+            <i className="fa-solid fa-magnifying-glass-chart"></i>
             <span className="ni-text">Vessel Drill-Down</span>
           </div>
           <div className={`ni ${activeScreen === 'crew-changes' ? 'active' : ''}`} onClick={() => nav('crew-changes')} title="Crew Changes">
-            <i className="fa-solid fa-people-arrows"></i> 
-            <span className="ni-text">Crew Changes</span> 
+            <i className="fa-solid fa-people-arrows"></i>
+            <span className="ni-text">Crew Changes</span>
             <span className="nb">8</span>
           </div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')} title="Approvals">
-            <i className="fa-solid fa-stamp"></i> 
-            <span className="ni-text">Approvals</span> 
+            <i className="fa-solid fa-stamp"></i>
+            <span className="ni-text">Approvals</span>
             <span className="nb">7</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">My Team</div>}
           <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Direct Reports">
-            <i className="fa-solid fa-sitemap"></i> 
+            <i className="fa-solid fa-sitemap"></i>
             <span className="ni-text">Direct Reports</span>
           </div>
           <div className={`ni ${activeScreen === 'masters' ? 'active' : ''}`} onClick={() => nav('masters')} title="Masters (47)">
-            <i className="fa-solid fa-user-shield"></i> 
+            <i className="fa-solid fa-user-shield"></i>
             <span className="ni-text">Masters (47)</span>
           </div>
           <div className={`ni ${activeScreen === 'superintendents' ? 'active' : ''}`} onClick={() => nav('superintendents')} title="Superintendents">
-            <i className="fa-solid fa-hard-hat"></i> 
+            <i className="fa-solid fa-hard-hat"></i>
             <span className="ni-text">Superintendents</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Operations</div>}
           <div className={`ni ${activeScreen === 'manning' ? 'active' : ''}`} onClick={() => nav('manning')} title="Manning Status">
-            <i className="fa-solid fa-users"></i> 
-            <span className="ni-text">Manning Status</span> 
+            <i className="fa-solid fa-users"></i>
+            <span className="ni-text">Manning Status</span>
             <span className="nb t">96.4%</span>
           </div>
           <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Rotation Planning">
-            <i className="fa-solid fa-rotate"></i> 
+            <i className="fa-solid fa-rotate"></i>
             <span className="ni-text">Rotation Planning</span>
           </div>
           <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
-            <i className="fa-solid fa-wrench"></i> 
-            <span className="ni-text">Dry Dock Schedule</span> 
+            <i className="fa-solid fa-wrench"></i>
+            <span className="ni-text">Dry Dock Schedule</span>
             <span className="nb g">4</span>
           </div>
           <div className={`ni ${activeScreen === 'worldmap' ? 'active' : ''}`} onClick={() => nav('worldmap')} title="Fleet Map">
-            <i className="fa-solid fa-earth-americas"></i> 
+            <i className="fa-solid fa-earth-americas"></i>
             <span className="ni-text">Fleet Map</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Performance</div>}
           <div className={`ni ${activeScreen === 'fleet-cost' ? 'active' : ''}`} onClick={() => nav('fleet-cost')} title="Fleet OPEX">
-            <i className="fa-solid fa-chart-pie"></i> 
+            <i className="fa-solid fa-chart-pie"></i>
             <span className="ni-text">Fleet OPEX</span>
           </div>
           <div className={`ni ${activeScreen === 'kpi' ? 'active' : ''}`} onClick={() => nav('kpi')} title="KPI Dashboard">
-            <i className="fa-solid fa-bullseye"></i> 
+            <i className="fa-solid fa-bullseye"></i>
             <span className="ni-text">KPI Dashboard</span>
           </div>
           <div className={`ni ${activeScreen === 'cii' ? 'active' : ''}`} onClick={() => nav('cii')} title="CII / EEXI">
-            <i className="fa-solid fa-leaf"></i> 
+            <i className="fa-solid fa-leaf"></i>
             <span className="ni-text">CII / EEXI</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Compliance & Safety</div>}
           <div className={`ni ${activeScreen === 'psc' ? 'active' : ''}`} onClick={() => nav('psc')} title="PSC Readiness">
-            <i className="fa-solid fa-anchor"></i> 
+            <i className="fa-solid fa-anchor"></i>
             <span className="ni-text">PSC Readiness</span>
           </div>
           <div className={`ni ${activeScreen === 'safety' ? 'active' : ''}`} onClick={() => nav('safety')} title="Safety & Incidents">
-            <i className="fa-solid fa-helmet-safety"></i> 
+            <i className="fa-solid fa-helmet-safety"></i>
             <span className="ni-text">Safety & Incidents</span>
           </div>
           <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')} title="Certificates">
-            <i className="fa-solid fa-certificate"></i> 
-            <span className="ni-text">Certificates</span> 
+            <i className="fa-solid fa-certificate"></i>
+            <span className="ni-text">Certificates</span>
             <span className="nb">37</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Admin</div>}
           <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports">
-            <i className="fa-solid fa-file-lines"></i> 
+            <i className="fa-solid fa-file-lines"></i>
             <span className="ni-text">Reports</span>
           </div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
-            <i className="fa-solid fa-gear"></i> 
+            <i className="fa-solid fa-gear"></i>
             <span className="ni-text">Settings</span>
           </div>
         </div>
@@ -845,7 +845,7 @@ const FleetDirectorPortal = () => {
           <button className="user-profile-trigger" type="button" onClick={() => nav('profile')} title="Open profile">
             <div className="user-ava">
               {user?.profileImageUrl ? (
-                <img src={user.profileImageUrl} alt="Ava" style={{width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover'}} />
+                <img src={user.profileImageUrl} alt="Ava" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
               ) : (
                 displayInitials
               )}
@@ -853,7 +853,7 @@ const FleetDirectorPortal = () => {
             {!sidebarCollapsed && (
               <div className="user-info">
                 <div className="un">{displayName}</div>
-                <div className="ur"><i className="fa-solid fa-compass" style={{fontSize: '9px'}}></i> Fleet Director</div>
+                <div className="ur"><i className="fa-solid fa-compass" style={{ fontSize: '9px' }}></i> Fleet Director</div>
               </div>
             )}
           </button>
@@ -867,10 +867,10 @@ const FleetDirectorPortal = () => {
       <div id="main">
         <div id="topbar">
           <div id="pg-title">
-            <i className="fa-solid fa-compass ic"></i> 
+            <i className="fa-solid fa-compass ic"></i>
             <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
-          <div className="sb2" style={{maxWidth: '260px', flex: '0 0 260px'}}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessels, crew, approvals..." /></div>
+          <div className="sb2" style={{ maxWidth: '260px', flex: '0 0 260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessels, crew, approvals..." /></div>
           <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
             <button
               className={`tbtn fleet-vessels-btn ${openTopbarMenu === 'fleet-vessels' ? 'active' : ''}`}
@@ -884,7 +884,7 @@ const FleetDirectorPortal = () => {
               <div className="topbar-dropdown-menu fleet-vessels-menu">
                 <div className="fleet-vessels-menu-head">
                   <span>Managed Vessels</span>
-                  <button className="tbtn" style={{padding: '4px 8px', fontSize: '10px'}} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
+                  <button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
                     View Map
                   </button>
                 </div>
@@ -896,7 +896,7 @@ const FleetDirectorPortal = () => {
                       className="topbar-dropdown-item"
                       onClick={() => handleFleetVesselSelect(vessel)}
                     >
-                      <i className="fa-solid fa-ship" style={{color: 'var(--brand)'}}></i>
+                      <i className="fa-solid fa-ship" style={{ color: 'var(--brand)' }}></i>
                       <span>{vessel.name}</span>
                     </button>
                   )) : (
@@ -906,12 +906,12 @@ const FleetDirectorPortal = () => {
               </div>
             )}
           </div>
-          <button className="tbtn blue" onClick={() => openModal('escalations')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD <span style={{background: 'var(--gold)', color: '#000', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '4px', fontWeight: 700}}>2</span></button>
-          <button className="tbtn" onClick={() => openModal('notifications')}><i className="fa-solid fa-bell"></i> <span style={{background: 'var(--danger)', color: '#fff', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '2px', fontWeight: 700}}>11</span></button>
+          <button className="tbtn blue" onClick={() => openModal('escalations')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD <span style={{ background: 'var(--gold)', color: '#000', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '4px', fontWeight: 700 }}>2</span></button>
+          <button className="tbtn" onClick={() => openModal('notifications')}><i className="fa-solid fa-bell"></i> <span style={{ background: 'var(--danger)', color: '#fff', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '2px', fontWeight: 700 }}>11</span></button>
           <button className="tbtn" onClick={() => setIsLightMode(!isLightMode)} title="Toggle Theme">
             <i className={`fa-solid ${isLightMode ? 'fa-moon' : 'fa-sun'}`}></i>
           </button>
-          <select className="fsel" style={{fontSize: '11px'}} defaultValue="Q2 2026"><option>Q2 2026</option><option>Q1 2026</option><option>Q4 2025</option></select>
+          <select className="fsel" style={{ fontSize: '11px' }} defaultValue="Q2 2026"><option>Q2 2026</option><option>Q1 2026</option><option>Q4 2025</option></select>
         </div>
 
         <div id="content">
@@ -926,27 +926,27 @@ const FleetDirectorPortal = () => {
             </div>
 
             <div className="row">
-              <div className="sc c5" onClick={() => nav('vessel-overview')}><div className="si" style={{background: 'rgba(26,143,227,.14)', color: 'var(--brand)'}}><i className="fa-solid fa-ship"></i></div><div className="sl">FLEET SIZE</div><div className="sv">47</div><div className="ss">43 operating · 4 dry dock</div></div>
-              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{background: 'rgba(15,196,181,.14)', color: 'var(--accent2)'}}><i className="fa-solid fa-users"></i></div><div className="sl">TOTAL CREW</div><div className="sv">1,284</div><div className="ss">1,196 onboard · 88 on leave</div></div>
-              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{background: 'rgba(46,204,113,.14)', color: 'var(--success)'}}><i className="fa-solid fa-chart-line"></i></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{color: 'var(--gold)'}}>· ↓ 1.6%</span></div></div>
-              <div className="sc c5" onClick={() => nav('fleet-cost')}><div className="si" style={{background: 'rgba(244,185,66,.14)', color: 'var(--gold)'}}><i className="fa-solid fa-dollar-sign"></i></div><div className="sl">FLEET OPEX / DAY</div><div className="sv">$140K</div><div className="ss"><span style={{color: 'var(--success)'}}>↓ 2.8%</span> vs budget</div></div>
-              <div className="sc c5" onClick={() => nav('crew-changes')}><div className="si" style={{background: 'rgba(232,69,69,.14)', color: 'var(--danger)'}}><i className="fa-solid fa-people-arrows"></i></div><div className="sl">CREW CHANGES DUE</div><div className="sv" style={{color: 'var(--gold)'}}>38</div><div className="ss">Next 30 days · 8 overdue</div></div>
+              <div className="sc c5" onClick={() => nav('vessel-overview')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-ship"></i></div><div className="sl">FLEET SIZE</div><div className="sv">47</div><div className="ss">43 operating · 4 dry dock</div></div>
+              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(15,196,181,.14)', color: 'var(--accent2)' }}><i className="fa-solid fa-users"></i></div><div className="sl">TOTAL CREW</div><div className="sv">1,284</div><div className="ss">1,196 onboard · 88 on leave</div></div>
+              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-chart-line"></i></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{ color: 'var(--gold)' }}>· ↓ 1.6%</span></div></div>
+              <div className="sc c5" onClick={() => nav('fleet-cost')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-dollar-sign"></i></div><div className="sl">FLEET OPEX / DAY</div><div className="sv">$140K</div><div className="ss"><span style={{ color: 'var(--success)' }}>↓ 2.8%</span> vs budget</div></div>
+              <div className="sc c5" onClick={() => nav('crew-changes')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-people-arrows"></i></div><div className="sl">CREW CHANGES DUE</div><div className="sv" style={{ color: 'var(--gold)' }}>38</div><div className="ss">Next 30 days · 8 overdue</div></div>
             </div>
 
             <div className="row">
-              <div className="sc c5" onClick={() => nav('cii')}><div className="si" style={{background: 'rgba(46,204,113,.14)', color: 'var(--success)'}}><i className="fa-solid fa-leaf"></i></div><div className="sl">CII AVG RATING</div><div className="sv" style={{color: 'var(--success)'}}>B</div><div className="ss">38 A/B · 9 C · 0 D/E</div></div>
-              <div className="sc c5" onClick={() => nav('psc')}><div className="si" style={{background: 'rgba(46,204,113,.14)', color: 'var(--success)'}}><i className="fa-solid fa-shield"></i></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{color: 'var(--success)'}}>0</div><div className="ss">YTD zero tolerance</div></div>
-              <div className="sc c5" onClick={() => nav('certificates')}><div className="si" style={{background: 'rgba(232,69,69,.14)', color: 'var(--danger)'}}><i className="fa-solid fa-certificate"></i></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{color: 'var(--danger)'}}>37</div><div className="ss">7 already expired</div></div>
-              <div className="sc c5" onClick={() => nav('dry-dock')}><div className="si" style={{background: 'rgba(26,143,227,.14)', color: 'var(--brand)'}}><i className="fa-solid fa-wrench"></i></div><div className="sl">DRY DOCK</div><div className="sv">4</div><div className="ss">2 scheduled · 2 emergency</div></div>
-              <div className="sc c5" onClick={() => nav('approvals')}><div className="si" style={{background: 'rgba(244,185,66,.14)', color: 'var(--gold)'}}><i className="fa-solid fa-stamp"></i></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{color: 'var(--gold)'}}>7</div><div className="ss">3 crew change · 2 budget · 2 transfer</div></div>
+              <div className="sc c5" onClick={() => nav('cii')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-leaf"></i></div><div className="sl">CII AVG RATING</div><div className="sv" style={{ color: 'var(--success)' }}>B</div><div className="ss">38 A/B · 9 C · 0 D/E</div></div>
+              <div className="sc c5" onClick={() => nav('psc')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-shield"></i></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{ color: 'var(--success)' }}>0</div><div className="ss">YTD zero tolerance</div></div>
+              <div className="sc c5" onClick={() => nav('certificates')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-certificate"></i></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: 'var(--danger)' }}>37</div><div className="ss">7 already expired</div></div>
+              <div className="sc c5" onClick={() => nav('dry-dock')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-wrench"></i></div><div className="sl">DRY DOCK</div><div className="sv">4</div><div className="ss">2 scheduled · 2 emergency</div></div>
+              <div className="sc c5" onClick={() => nav('approvals')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-stamp"></i></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{ color: 'var(--gold)' }}>7</div><div className="ss">3 crew change · 2 budget · 2 transfer</div></div>
             </div>
 
-             <CollapsibleNotice className="al al-d"><i className="fa-solid fa-ship"></i> <strong>CRITICAL MANNING:</strong> MT Crimson Tide — 2 vacancies (C/O + Bosun) for 12 days. Below company standard. AI recommends cross-fleet transfer from MV Polar Explorer. <button className="tbtn danger" style={{marginLeft: 'auto'}} onClick={() => openModal('approve-transfer')}>Assign Transfer</button></CollapsibleNotice>
-             <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> 8 crew changes overdue across 5 vessels. Longest: AB on MV Ocean Voyager (14 days past contract). <button className="tbtn gold" style={{marginLeft: 'auto'}} onClick={() => nav('crew-changes')}>View All</button></CollapsibleNotice>
+            <CollapsibleNotice className="al al-d"><i className="fa-solid fa-ship"></i> <strong>CRITICAL MANNING:</strong> MT Crimson Tide — 2 vacancies (C/O + Bosun) for 12 days. Below company standard. AI recommends cross-fleet transfer from MV Polar Explorer. <button className="tbtn danger" style={{ marginLeft: 'auto' }} onClick={() => openModal('approve-transfer')}>Assign Transfer</button></CollapsibleNotice>
+            <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> 8 crew changes overdue across 5 vessels. Longest: AB on MV Ocean Voyager (14 days past contract). <button className="tbtn gold" style={{ marginLeft: 'auto' }} onClick={() => nav('crew-changes')}>View All</button></CollapsibleNotice>
 
             <div className="row">
               <div className="card c2">
-                <div className="ch"><h3><i className="fa-solid fa-chart-line" style={{color: 'var(--brand)', marginRight: '5px'}}></i> Daily Fleet OPEX ($K)</h3><select className="fsel" defaultValue="Last 30 Days"><option>Last 30 Days</option><option>Last 90 Days</option></select></div>
+                <div className="ch"><h3><i className="fa-solid fa-chart-line" style={{ color: 'var(--brand)', marginRight: '5px' }}></i> Daily Fleet OPEX ($K)</h3><select className="fsel" defaultValue="Last 30 Days"><option>Last 30 Days</option><option>Last 90 Days</option></select></div>
                 <div className="line-chart-container">
                   <svg viewBox="0 0 400 120" className="line-chart-svg">
                     <defs>
@@ -959,23 +959,23 @@ const FleetDirectorPortal = () => {
                     <line x1="20" y1="20" x2="380" y2="20" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="4,4" />
                     <line x1="20" y1="60" x2="380" y2="60" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="4,4" />
                     <line x1="20" y1="100" x2="380" y2="100" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="4,4" />
-                    
+
                     {/* Area Fill */}
-                    <path 
-                      d="M 20,60 C 45,65 55,50 70,55 C 85,60 105,45 120,48 C 135,51 155,65 170,68 C 185,71 205,58 220,62 C 235,66 255,75 270,78 C 285,81 305,55 320,58 C 335,61 355,64 370,66 L 370,110 L 20,110 Z" 
+                    <path
+                      d="M 20,60 C 45,65 55,50 70,55 C 85,60 105,45 120,48 C 135,51 155,65 170,68 C 185,71 205,58 220,62 C 235,66 255,75 270,78 C 285,81 305,55 320,58 C 335,61 355,64 370,66 L 370,110 L 20,110 Z"
                       fill="url(#chartGradient)"
                     />
-                    
+
                     {/* Trend Line */}
-                    <path 
-                      d="M 20,60 C 45,65 55,50 70,55 C 85,60 105,45 120,48 C 135,51 155,65 170,68 C 185,71 205,58 220,62 C 235,66 255,75 270,78 C 285,81 305,55 320,58 C 335,61 355,64 370,66" 
-                      fill="none" 
-                      stroke="var(--brand)" 
-                      strokeWidth="2.5" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round" 
+                    <path
+                      d="M 20,60 C 45,65 55,50 70,55 C 85,60 105,45 120,48 C 135,51 155,65 170,68 C 185,71 205,58 220,62 C 235,66 255,75 270,78 C 285,81 305,55 320,58 C 335,61 355,64 370,66"
+                      fill="none"
+                      stroke="var(--brand)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
-                    
+
                     {/* Points */}
                     <circle cx="20" cy="60" r="3.5" fill="var(--brand)" stroke="var(--card)" strokeWidth="2" />
                     <circle cx="70" cy="55" r="3.5" fill="var(--brand)" stroke="var(--card)" strokeWidth="2" />
@@ -999,17 +999,17 @@ const FleetDirectorPortal = () => {
                 </div>
               </div>
               <div className="card c2">
-                <div className="ch"><h3><i className="fa-solid fa-ship" style={{color: 'var(--accent2)', marginRight: '5px'}}></i> Fleet Status</h3></div>
+                <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--accent2)', marginRight: '5px' }}></i> Fleet Status</h3></div>
                 <div className="donut-wrap">
-                  <div className="donut" style={{background: 'conic-gradient(var(--success) 0% 62%, var(--accent) 62% 79%, var(--gold) 79% 87%, var(--danger) 87% 91%, var(--purple) 91% 100%)'}}>
+                  <div className="donut" style={{ background: 'conic-gradient(var(--success) 0% 62%, var(--accent) 62% 79%, var(--gold) 79% 87%, var(--danger) 87% 91%, var(--purple) 91% 100%)' }}>
                     <div className="donut-center">47</div>
                   </div>
                   <div className="donut-legend">
-                    <div className="dl"><div className="dot" style={{background: 'var(--success)'}}></div> At Sea — 29 (62%)</div>
-                    <div className="dl"><div className="dot" style={{background: 'var(--accent)'}}></div> In Port — 8 (17%)</div>
-                    <div className="dl"><div className="dot" style={{background: 'var(--gold)'}}></div> Anchorage — 4 (8%)</div>
-                    <div className="dl"><div className="dot" style={{background: 'var(--danger)'}}></div> Dry Dock — 4 (8%)</div>
-                    <div className="dl"><div className="dot" style={{background: 'var(--purple)'}}></div> Crew Change Port — 2 (4%)</div>
+                    <div className="dl"><div className="dot" style={{ background: 'var(--success)' }}></div> At Sea — 29 (62%)</div>
+                    <div className="dl"><div className="dot" style={{ background: 'var(--accent)' }}></div> In Port — 8 (17%)</div>
+                    <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Anchorage — 4 (8%)</div>
+                    <div className="dl"><div className="dot" style={{ background: 'var(--danger)' }}></div> Dry Dock — 4 (8%)</div>
+                    <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Crew Change Port — 2 (4%)</div>
                   </div>
                 </div>
               </div>
@@ -1017,33 +1017,33 @@ const FleetDirectorPortal = () => {
 
             <div className="row">
               <div className="card c2">
-                <div className="ch"><h3><i className="fa-solid fa-sitemap" style={{color: 'var(--brand)', marginRight: '5px'}}></i> Direct Reports Status</h3><button className="tbtn" onClick={() => nav('direct-reports')}>View All <i className="fa-solid fa-arrow-right"></i></button></div>
+                <div className="ch"><h3><i className="fa-solid fa-sitemap" style={{ color: 'var(--brand)', marginRight: '5px' }}></i> Direct Reports Status</h3><button className="tbtn" onClick={() => nav('direct-reports')}>View All <i className="fa-solid fa-arrow-right"></i></button></div>
                 <div className="tw"><table><thead><tr><th>Name</th><th>Role</th><th>Pending</th><th>Vessels</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Julian Vance</strong></td><td>Crewing Manager</td><td><span className="b b-gold">5 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
-                  <tr><td><strong>Nikola Horvat</strong></td><td>Superintendent — Bulk</td><td><span className="b b-blue">3 items</span></td><td>18 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                  <tr><td><strong>Hiroshi Nakamura</strong></td><td>Superintendent — Tanker/Gas</td><td><span className="b b-red">6 items</span></td><td>19 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                  <tr><td><strong>Sarah Jenkins</strong></td><td>Superintendent — Container</td><td><span className="b b-green">1 item</span></td><td>10 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                  <tr><td><strong>Liam Gallagher</strong></td><td>Port Captain</td><td><span className="b b-blue">2 items</span></td><td>Shanghai Hub</td><td><span className="b b-green">Active</span></td></tr>
-                  <tr><td><strong>Stavros Kostas</strong></td><td>Technical Manager</td><td><span className="b b-green">0 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
-                </tbody></table></div>
+                  <tbody>
+                    <tr><td><strong>Julian Vance</strong></td><td>Crewing Manager</td><td><span className="b b-gold">5 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
+                    <tr><td><strong>Nikola Horvat</strong></td><td>Superintendent — Bulk</td><td><span className="b b-blue">3 items</span></td><td>18 vessels</td><td><span className="b b-green">Active</span></td></tr>
+                    <tr><td><strong>Hiroshi Nakamura</strong></td><td>Superintendent — Tanker/Gas</td><td><span className="b b-red">6 items</span></td><td>19 vessels</td><td><span className="b b-green">Active</span></td></tr>
+                    <tr><td><strong>Sarah Jenkins</strong></td><td>Superintendent — Container</td><td><span className="b b-green">1 item</span></td><td>10 vessels</td><td><span className="b b-green">Active</span></td></tr>
+                    <tr><td><strong>Liam Gallagher</strong></td><td>Port Captain</td><td><span className="b b-blue">2 items</span></td><td>Shanghai Hub</td><td><span className="b b-green">Active</span></td></tr>
+                    <tr><td><strong>Stavros Kostas</strong></td><td>Technical Manager</td><td><span className="b b-green">0 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
+                  </tbody></table></div>
               </div>
               <div className="card c2">
                 <div className="ai-panel">
                   <div className="ai-label"><i className="fa-solid fa-robot"></i> AI FLEET INSIGHTS — April 2026</div>
                   <p><strong>Manning Alert:</strong> MT Crimson Tide below company standard for 12 days. AI identified 3 candidates from manning pool: C/O D. Kovac (94% match), Bosun R. Fernandez (91% match). Recommend immediate cross-fleet transfer.</p>
-                  <p style={{marginTop: '8px'}}><strong>Cost Optimization:</strong> Rotation planning optimizer suggests grouping crew changes for Tanker fleet — potential savings $18K/month by consolidating travel to 2 hub ports.</p>
-                  <p style={{marginTop: '8px'}}><strong>CII Warning:</strong> 3 vessels trending toward C→D rating: MT Desert Falcon, MV Equinox, MV Western Breeze. Recommend slow steaming adjustments.</p>
+                  <p style={{ marginTop: '8px' }}><strong>Cost Optimization:</strong> Rotation planning optimizer suggests grouping crew changes for Tanker fleet — potential savings $18K/month by consolidating travel to 2 hub ports.</p>
+                  <p style={{ marginTop: '8px' }}><strong>CII Warning:</strong> 3 vessels trending toward C→D rating: MT Desert Falcon, MV Equinox, MV Western Breeze. Recommend slow steaming adjustments.</p>
                 </div>
               </div>
             </div>
 
             <div className="card">
-              <div className="ch"><h3><i className="fa-solid fa-clock-rotate-left" style={{color: 'var(--text2)', marginRight: '5px'}}></i> Recent Activity</h3></div>
-              <div className="tl-item"><div className="tl-dot" style={{background: 'rgba(232,69,69,.15)', borderColor: 'var(--danger)', color: 'var(--danger)'}}><i className="fa-solid fa-ship"></i></div><div className="tl-body"><div className="tt">MT Crimson Tide — Manning critical alert triggered</div><div className="tm">2 hours ago · Auto-escalated to MD after 24hr threshold</div></div></div>
-              <div className="tl-item"><div className="tl-dot" style={{background: 'rgba(46,204,113,.15)', borderColor: 'var(--success)', color: 'var(--success)'}}><i className="fa-solid fa-check"></i></div><div className="tl-body"><div className="tt">Approved: Crew change — MV Sea Guardian (4 crew)</div><div className="tm">5 hours ago · Shanghai port · Est. cost $8,400</div></div></div>
-              <div className="tl-item"><div className="tl-dot" style={{background: 'rgba(26,143,227,.15)', borderColor: 'var(--accent)', color: 'var(--accent)'}}><i className="fa-solid fa-rotate"></i></div><div className="tl-body"><div className="tt">Rotation plan updated for Bulk Carrier fleet — Q2 2026</div><div className="tm">1 day ago · 18 vessels · 126 crew changes planned</div></div></div>
-              <div className="tl-item"><div className="tl-dot" style={{background: 'rgba(244,185,66,.15)', borderColor: 'var(--gold)', color: 'var(--gold)'}}><i className="fa-solid fa-wrench"></i></div><div className="tl-body"><div className="tt">MV Aurora Borealis entered dry dock — crew redeployment scheduled</div><div className="tm">2 days ago · 22 crew to reassign · ETA 30 days</div></div></div>
+              <div className="ch"><h3><i className="fa-solid fa-clock-rotate-left" style={{ color: 'var(--text2)', marginRight: '5px' }}></i> Recent Activity</h3></div>
+              <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(232,69,69,.15)', borderColor: 'var(--danger)', color: 'var(--danger)' }}><i className="fa-solid fa-ship"></i></div><div className="tl-body"><div className="tt">MT Crimson Tide — Manning critical alert triggered</div><div className="tm">2 hours ago · Auto-escalated to MD after 24hr threshold</div></div></div>
+              <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(46,204,113,.15)', borderColor: 'var(--success)', color: 'var(--success)' }}><i className="fa-solid fa-check"></i></div><div className="tl-body"><div className="tt">Approved: Crew change — MV Sea Guardian (4 crew)</div><div className="tm">5 hours ago · Shanghai port · Est. cost $8,400</div></div></div>
+              <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(26,143,227,.15)', borderColor: 'var(--accent)', color: 'var(--accent)' }}><i className="fa-solid fa-rotate"></i></div><div className="tl-body"><div className="tt">Rotation plan updated for Bulk Carrier fleet — Q2 2026</div><div className="tm">1 day ago · 18 vessels · 126 crew changes planned</div></div></div>
+              <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(244,185,66,.15)', borderColor: 'var(--gold)', color: 'var(--gold)' }}><i className="fa-solid fa-wrench"></i></div><div className="tl-body"><div className="tt">MV Aurora Borealis entered dry dock — crew redeployment scheduled</div><div className="tm">2 days ago · 22 crew to reassign · ETA 30 days</div></div></div>
             </div>
           </div>
 
@@ -1062,54 +1062,54 @@ const FleetDirectorPortal = () => {
             <div className="tab-panels" id="vo-tabs">
               <div className={`tp ${activeTabs['vo-tabs'] === 0 ? 'active' : ''}`}>
                 <div className="fbar">
-                  <div className="sb2" style={{maxWidth: '260px'}}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessel name..." /></div>
+                  <div className="sb2" style={{ maxWidth: '260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessel name..." /></div>
                   <select className="fsel" defaultValue="All Types"><option>All Types</option><option>Bulk Carriers (18)</option><option>Tankers (12)</option><option>Containers (10)</option><option>Gas Carriers (7)</option></select>
                   <select className="fsel" defaultValue="All Status"><option>All Status</option><option>At Sea</option><option>In Port</option><option>Anchorage</option><option>Dry Dock</option></select>
                   <select className="fsel" defaultValue="All CII"><option>All CII</option><option>A Rating</option><option>B Rating</option><option>C Rating</option></select>
                   <select className="fsel" defaultValue="Manning"><option>Manning</option><option>Below 95%</option><option>95-98%</option><option>Above 98%</option></select>
                 </div>
                 <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Flag</th><th>Status</th><th>Position</th><th>POB</th><th>Manning</th><th>CII</th><th>Cost/Day</th><th>Master</th><th>Superintendent</th><th>Next Crew Change</th><th>Issues</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MV Ocean Voyager</strong></td><td>Bulk</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>N. Atlantic</td><td>22/23</td><td>96%</td><td><span className="b b-green">A</span></td><td>$8,270</td><td>Capt. O. Sokolov</td><td>N. Horvat</td><td>28 Apr</td><td><span className="b b-gold">1 vacancy</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                  <tr><td><strong>MV Sea Guardian</strong></td><td>Container</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>S. China Sea</td><td>24/24</td><td>100%</td><td><span className="b b-green">A</span></td><td>$8,830</td><td>Capt. E. Ramos</td><td>S. Jenkins</td><td>15 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                  <tr><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-blue">Anchorage</span></td><td>Rotterdam</td><td>25/27</td><td style={{color: 'var(--danger)'}}>93%</td><td><span className="b b-gold">C</span></td><td>$10,400</td><td>Capt. M. Rossi</td><td>H. Nakamura</td><td><span style={{color: 'var(--danger)'}}>OVERDUE</span></td><td><span className="b b-red">2 vacancies · 3 NCRs</span></td><td><button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Urgent</button></td></tr>
-                  <tr><td><strong>MV Polar Explorer</strong></td><td>Reefer</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>Indian Ocean</td><td>20/20</td><td>100%</td><td><span className="b b-green">B</span></td><td>$7,200</td><td>Capt. L. Nielsen</td><td>N. Horvat</td><td>10 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                  <tr><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>Pacific</td><td>30/30</td><td>100%</td><td><span className="b b-green">A</span></td><td>$11,500</td><td>Capt. J. Lee</td><td>H. Nakamura</td><td>22 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                  <tr><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-green">At Sea</span></td><td>Arabian Gulf</td><td>27/27</td><td>100%</td><td><span className="b b-gold">C</span></td><td>$9,930</td><td>Capt. K. Ali</td><td>H. Nakamura</td><td>05 May</td><td><span className="b b-gold">CII trending down</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                  <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Liberia</td><td><span className="b b-gold">Dry Dock</span></td><td>Shanghai</td><td>5/22</td><td>23%</td><td><span className="b b-gray">N/A</span></td><td>$2,100</td><td>Capt. F. Silva</td><td>N. Horvat</td><td>—</td><td><span className="b b-blue">Dry dock — 17 crew redeployed</span></td><td><button className="tbtn" onClick={() => nav('dry-dock')}>DD Plan</button></td></tr>
-                </tbody></table></div>
-                <div style={{textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px'}}>Showing 7 of 47 vessels · <a href="#" style={{color: 'var(--brand)'}} onClick={(e) => e.preventDefault()}>Load All →</a></div>
+                  <tbody>
+                    <tr><td><strong>MV Ocean Voyager</strong></td><td>Bulk</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>N. Atlantic</td><td>22/23</td><td>96%</td><td><span className="b b-green">A</span></td><td>$8,270</td><td>Capt. O. Sokolov</td><td>N. Horvat</td><td>28 Apr</td><td><span className="b b-gold">1 vacancy</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
+                    <tr><td><strong>MV Sea Guardian</strong></td><td>Container</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>S. China Sea</td><td>24/24</td><td>100%</td><td><span className="b b-green">A</span></td><td>$8,830</td><td>Capt. E. Ramos</td><td>S. Jenkins</td><td>15 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
+                    <tr><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-blue">Anchorage</span></td><td>Rotterdam</td><td>25/27</td><td style={{ color: 'var(--danger)' }}>93%</td><td><span className="b b-gold">C</span></td><td>$10,400</td><td>Capt. M. Rossi</td><td>H. Nakamura</td><td><span style={{ color: 'var(--danger)' }}>OVERDUE</span></td><td><span className="b b-red">2 vacancies · 3 NCRs</span></td><td><button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Urgent</button></td></tr>
+                    <tr><td><strong>MV Polar Explorer</strong></td><td>Reefer</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>Indian Ocean</td><td>20/20</td><td>100%</td><td><span className="b b-green">B</span></td><td>$7,200</td><td>Capt. L. Nielsen</td><td>N. Horvat</td><td>10 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
+                    <tr><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>Pacific</td><td>30/30</td><td>100%</td><td><span className="b b-green">A</span></td><td>$11,500</td><td>Capt. J. Lee</td><td>H. Nakamura</td><td>22 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
+                    <tr><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-green">At Sea</span></td><td>Arabian Gulf</td><td>27/27</td><td>100%</td><td><span className="b b-gold">C</span></td><td>$9,930</td><td>Capt. K. Ali</td><td>H. Nakamura</td><td>05 May</td><td><span className="b b-gold">CII trending down</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
+                    <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Liberia</td><td><span className="b b-gold">Dry Dock</span></td><td>Shanghai</td><td>5/22</td><td>23%</td><td><span className="b b-gray">N/A</span></td><td>$2,100</td><td>Capt. F. Silva</td><td>N. Horvat</td><td>—</td><td><span className="b b-blue">Dry dock — 17 crew redeployed</span></td><td><button className="tbtn" onClick={() => nav('dry-dock')}>DD Plan</button></td></tr>
+                  </tbody></table></div>
+                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 7 of 47 vessels · <a href="#" style={{ color: 'var(--brand)' }} onClick={(e) => e.preventDefault()}>Load All →</a></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vo-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Performance by Fleet Segment</h3></div>
                   <div className="tw"><table><thead><tr><th>Segment</th><th>Vessels</th><th>Crew</th><th>Avg Manning</th><th>Avg Cost/Day</th><th>Avg CII</th><th>Vacancies</th><th>PSC Deficiencies</th><th>Overdue Changes</th><th>Grade</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>Bulk Carriers</strong></td><td>18</td><td>396</td><td>97%</td><td>$7,530</td><td>B</td><td>8</td><td>2</td><td>3</td><td><span className="b b-green">A</span></td></tr>
-                    <tr><td><strong>Tankers</strong></td><td>12</td><td>324</td><td>95%</td><td>$9,860</td><td>B</td><td>14</td><td>5</td><td>3</td><td><span className="b b-gold">B</span></td></tr>
-                    <tr><td><strong>Containers</strong></td><td>10</td><td>240</td><td>98%</td><td>$6,970</td><td>A</td><td>4</td><td>1</td><td>1</td><td><span className="b b-green">A+</span></td></tr>
-                    <tr><td><strong>Gas Carriers</strong></td><td>7</td><td>196</td><td>99%</td><td>$10,090</td><td>A</td><td>2</td><td>0</td><td>1</td><td><span className="b b-green">A+</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td><strong>Bulk Carriers</strong></td><td>18</td><td>396</td><td>97%</td><td>$7,530</td><td>B</td><td>8</td><td>2</td><td>3</td><td><span className="b b-green">A</span></td></tr>
+                      <tr><td><strong>Tankers</strong></td><td>12</td><td>324</td><td>95%</td><td>$9,860</td><td>B</td><td>14</td><td>5</td><td>3</td><td><span className="b b-gold">B</span></td></tr>
+                      <tr><td><strong>Containers</strong></td><td>10</td><td>240</td><td>98%</td><td>$6,970</td><td>A</td><td>4</td><td>1</td><td>1</td><td><span className="b b-green">A+</span></td></tr>
+                      <tr><td><strong>Gas Carriers</strong></td><td>7</td><td>196</td><td>99%</td><td>$10,090</td><td>A</td><td>2</td><td>0</td><td>1</td><td><span className="b b-green">A+</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vo-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="fbar"><select className="fsel" defaultValue="All Types"><option>All Types</option><option>Bulk</option><option>Tanker</option><option>Container</option><option>Gas</option></select><select className="fsel" defaultValue="Sort: Name A-Z"><option>Sort: Name A-Z</option><option>Sort: Manning ↑</option><option>Sort: Cost ↓</option><option>Sort: CII ↑</option></select></div>
                 <div className="row">
-                  <div className="vessel-card c3"><div className="vn">MV Ocean Voyager</div><div className="vt">Bulk Carrier · Bahamas · At Sea</div><div className="vm"><span>POB <strong>22/23</strong></span><span>CII <strong style={{color: 'var(--success)'}}>A</strong></span><span>$<strong>8,270</strong>/d</span><span>Master <strong>R. Ivanov</strong></span></div><div className="pb" style={{marginTop: '8px'}}><div className="pf a" style={{width: '96%'}}></div></div><div style={{fontSize: '10px', color: 'var(--text2)', marginTop: '4px'}}>Manning: 96% · Next change: 28 Apr</div></div>
-                  <div className="vessel-card c3" style={{borderColor: 'var(--danger)'}}><div className="vn" style={{color: 'var(--danger)'}}>MT Crimson Tide ⚠</div><div className="vt">Tanker · Panama · Anchorage (Rotterdam)</div><div className="vm"><span>POB <strong style={{color: 'var(--danger)'}}>25/27</strong></span><span>CII <strong style={{color: 'var(--gold)'}}>C</strong></span><span>$<strong>10,400</strong>/d</span><span>Master <strong>D. Petridis</strong></span></div><div className="pb" style={{marginTop: '8px'}}><div className="pf r" style={{width: '93%'}}></div></div><div style={{fontSize: '10px', color: 'var(--danger)', marginTop: '4px'}}>CRITICAL: 2 vacancies (C/O + Bosun) — 12 days</div></div>
-                  <div className="vessel-card c3"><div className="vn">MV Sea Guardian</div><div className="vt">Container · Marshall Is. · At Sea</div><div className="vm"><span>POB <strong>24/24</strong></span><span>CII <strong style={{color: 'var(--success)'}}>A</strong></span><span>$<strong>8,830</strong>/d</span><span>Master <strong>J. Mendoza</strong></span></div><div className="pb" style={{marginTop: '8px'}}><div className="pf g" style={{width: '100%'}}></div></div><div style={{fontSize: '10px', color: 'var(--success)', marginTop: '4px'}}>Manning: 100% · Top performer</div></div>
+                  <div className="vessel-card c3"><div className="vn">MV Ocean Voyager</div><div className="vt">Bulk Carrier · Bahamas · At Sea</div><div className="vm"><span>POB <strong>22/23</strong></span><span>CII <strong style={{ color: 'var(--success)' }}>A</strong></span><span>$<strong>8,270</strong>/d</span><span>Master <strong>R. Ivanov</strong></span></div><div className="pb" style={{ marginTop: '8px' }}><div className="pf a" style={{ width: '96%' }}></div></div><div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>Manning: 96% · Next change: 28 Apr</div></div>
+                  <div className="vessel-card c3" style={{ borderColor: 'var(--danger)' }}><div className="vn" style={{ color: 'var(--danger)' }}>MT Crimson Tide ⚠</div><div className="vt">Tanker · Panama · Anchorage (Rotterdam)</div><div className="vm"><span>POB <strong style={{ color: 'var(--danger)' }}>25/27</strong></span><span>CII <strong style={{ color: 'var(--gold)' }}>C</strong></span><span>$<strong>10,400</strong>/d</span><span>Master <strong>D. Petridis</strong></span></div><div className="pb" style={{ marginTop: '8px' }}><div className="pf r" style={{ width: '93%' }}></div></div><div style={{ fontSize: '10px', color: 'var(--danger)', marginTop: '4px' }}>CRITICAL: 2 vacancies (C/O + Bosun) — 12 days</div></div>
+                  <div className="vessel-card c3"><div className="vn">MV Sea Guardian</div><div className="vt">Container · Marshall Is. · At Sea</div><div className="vm"><span>POB <strong>24/24</strong></span><span>CII <strong style={{ color: 'var(--success)' }}>A</strong></span><span>$<strong>8,830</strong>/d</span><span>Master <strong>J. Mendoza</strong></span></div><div className="pb" style={{ marginTop: '8px' }}><div className="pf g" style={{ width: '100%' }}></div></div><div style={{ fontSize: '10px', color: 'var(--success)', marginTop: '4px' }}>Manning: 100% · Top performer</div></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vo-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Vessel Ranking — Composite Score</h3></div>
-                  <p style={{color: 'var(--text2)', fontSize: '11px', marginBottom: '10px'}}>Ranked by: Manning 25% + Cost Efficiency 25% + Safety 25% + CII 25%</p>
+                  <p style={{ color: 'var(--text2)', fontSize: '11px', marginBottom: '10px' }}>Ranked by: Manning 25% + Cost Efficiency 25% + Safety 25% + CII 25%</p>
                   <div className="tw"><table><thead><tr><th>#</th><th>Vessel</th><th>Type</th><th>Manning</th><th>Cost Eff.</th><th>Safety</th><th>CII</th><th>Composite</th><th>Trend</th><th>Superintendent</th></tr></thead>
-                  <tbody>
-                    <tr><td style={{color: 'var(--brand)', fontWeight: 700}}>1</td><td><strong>MV Sea Guardian</strong></td><td>Container</td><td>100</td><td>88</td><td>98</td><td>95</td><td><span className="b b-green">95.3</span></td><td>↑ +2</td><td>S. Jenkins</td></tr>
-                    <tr><td style={{color: 'var(--brand)', fontWeight: 700}}>2</td><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>100</td><td>72</td><td>96</td><td>98</td><td><span className="b b-green">91.5</span></td><td>→ 0</td><td>H. Nakamura</td></tr>
-                    <tr><td>3</td><td><strong>MV Polar Explorer</strong></td><td>Reefer</td><td>100</td><td>92</td><td>94</td><td>88</td><td><span className="b b-green">93.5</span></td><td>↑ +1</td><td>N. Horvat</td></tr>
-                    <tr><td style={{color: 'var(--danger)'}}>47</td><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>93</td><td>68</td><td>78</td><td>72</td><td><span className="b b-red">77.8</span></td><td>↓ -3</td><td>H. Nakamura</td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td style={{ color: 'var(--brand)', fontWeight: 700 }}>1</td><td><strong>MV Sea Guardian</strong></td><td>Container</td><td>100</td><td>88</td><td>98</td><td>95</td><td><span className="b b-green">95.3</span></td><td>↑ +2</td><td>S. Jenkins</td></tr>
+                      <tr><td style={{ color: 'var(--brand)', fontWeight: 700 }}>2</td><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>100</td><td>72</td><td>96</td><td>98</td><td><span className="b b-green">91.5</span></td><td>→ 0</td><td>H. Nakamura</td></tr>
+                      <tr><td>3</td><td><strong>MV Polar Explorer</strong></td><td>Reefer</td><td>100</td><td>92</td><td>94</td><td>88</td><td><span className="b b-green">93.5</span></td><td>↑ +1</td><td>N. Horvat</td></tr>
+                      <tr><td style={{ color: 'var(--danger)' }}>47</td><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>93</td><td>68</td><td>78</td><td>72</td><td><span className="b b-red">77.8</span></td><td>↓ -3</td><td>H. Nakamura</td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
             </div>
@@ -1119,7 +1119,7 @@ const FleetDirectorPortal = () => {
           <div className={`screen ${activeScreen === 'vessel-drilldown' ? 'active' : ''}`} id="sc-vessel-drilldown">
             <div className="sh"><div><h2>Vessel Drill-Down</h2><div className="sub">Detailed crew, operations, and performance for a single vessel</div></div>
               <div className="sh-actions">
-                <select className="fsel" id="drilldown-vessel" style={{minWidth: '200px'}} defaultValue="MT Crimson Tide — Tanker"><option>MV Ocean Voyager — Bulk</option><option>MV Sea Guardian — Container</option><option>MT Crimson Tide — Tanker</option><option>MV Polar Explorer — Reefer</option><option>MT Azure Gas — Gas</option><option>MT Desert Falcon — Tanker</option><option>MV Equinox — Bulk (Dry Dock)</option></select>
+                <select className="fsel" id="drilldown-vessel" style={{ minWidth: '200px' }} defaultValue="MT Crimson Tide — Tanker"><option>MV Ocean Voyager — Bulk</option><option>MV Sea Guardian — Container</option><option>MT Crimson Tide — Tanker</option><option>MV Polar Explorer — Reefer</option><option>MT Azure Gas — Gas</option><option>MT Desert Falcon — Tanker</option><option>MV Equinox — Bulk (Dry Dock)</option></select>
                 <button className="tbtn blue"><i className="fa-solid fa-sync"></i> Refresh</button>
               </div>
             </div>
@@ -1135,10 +1135,10 @@ const FleetDirectorPortal = () => {
             <div className="tab-panels" id="vd-tabs">
               <div className={`tp ${activeTabs['vd-tabs'] === 0 ? 'active' : ''}`}>
                 <div className="row">
-                  <div className="sc c4"><div className="sl">VESSEL</div><div className="sv" style={{fontSize: '18px'}}>MT Crimson Tide</div><div className="ss">Tanker · Panama Flag · IMO 9876543</div></div>
-                  <div className="sc c4"><div className="sl">MANNING</div><div className="sv" style={{color: 'var(--danger)'}}>25/27</div><div className="ss">93% — Below company standard</div><div className="pb"><div className="pf r" style={{width: '93%'}}></div></div></div>
-                  <div className="sc c4"><div className="sl">CII RATING</div><div className="sv" style={{color: 'var(--gold)'}}>C</div><div className="ss">Trending D — action needed</div></div>
-                  <div className="sc c4"><div className="sl">CREW COST / DAY</div><div className="sv">$10,400</div><div className="ss"><span style={{color: 'var(--danger)'}}>+22%</span> vs fleet avg</div></div>
+                  <div className="sc c4"><div className="sl">VESSEL</div><div className="sv" style={{ fontSize: '18px' }}>MT Crimson Tide</div><div className="ss">Tanker · Panama Flag · IMO 9876543</div></div>
+                  <div className="sc c4"><div className="sl">MANNING</div><div className="sv" style={{ color: 'var(--danger)' }}>25/27</div><div className="ss">93% — Below company standard</div><div className="pb"><div className="pf r" style={{ width: '93%' }}></div></div></div>
+                  <div className="sc c4"><div className="sl">CII RATING</div><div className="sv" style={{ color: 'var(--gold)' }}>C</div><div className="ss">Trending D — action needed</div></div>
+                  <div className="sc c4"><div className="sl">CREW COST / DAY</div><div className="sv">$10,400</div><div className="ss"><span style={{ color: 'var(--danger)' }}>+22%</span> vs fleet avg</div></div>
                 </div>
                 <div className="row">
                   <div className="card c2">
@@ -1167,61 +1167,61 @@ const FleetDirectorPortal = () => {
               <div className={`tp ${activeTabs['vd-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="fbar"><select className="fsel" defaultValue="All Departments"><option>All Departments</option><option>Deck</option><option>Engine</option><option>Catering</option></select><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Onboard</option><option>Due Relief</option><option>Vacant</option></select></div>
                 <div className="card"><div className="tw"><table><thead><tr><th>Rank</th><th>Name</th><th>Nationality</th><th>Joined</th><th>Contract End</th><th>Months Onboard</th><th>Cert Status</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Master</strong></td><td>Capt. M. Rossi</td><td>Greece</td><td>15 Oct 2025</td><td>15 Jul 2026</td><td>6</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
-                  <tr style={{background: 'rgba(232,69,69,.05)'}}><td><strong>C/O</strong></td><td><em style={{color: 'var(--danger)'}}>— VACANT —</em></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span className="b b-red">Vacant 12d</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Assign</button></td></tr>
-                  <tr><td><strong>2/O</strong></td><td>C. Bautista</td><td>Philippines</td><td>02 Jan 2026</td><td>02 Oct 2026</td><td>3.5</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
-                  <tr><td><strong>3/O</strong></td><td>R. Sharma</td><td>India</td><td>18 Nov 2025</td><td>18 Aug 2026</td><td>5</td><td><span className="b b-gold">Expiring 45d</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
-                  <tr><td><strong>C/E</strong></td><td>I. Petrov</td><td>Ukraine</td><td>20 Sep 2025</td><td>20 Jun 2026</td><td>7</td><td><span class="b b-green">Valid</span></td><td><span className="b b-gold">Due Relief</span></td><td><button className="tbtn gold" onClick={() => openModal('crew-change')}>Plan Relief</button></td></tr>
-                  <tr style={{background: 'rgba(232,69,69,.05)'}}><td><strong>Bosun</strong></td><td><em style={{color: 'var(--danger)'}}>— VACANT —</em></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span className="b b-red">Vacant 12d</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Assign</button></td></tr>
-                  <tr><td><strong>AB 1</strong></td><td>M. Cruz</td><td>Philippines</td><td>10 Dec 2025</td><td>10 Sep 2026</td><td>4</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
-                </tbody></table></div>
-                <div style={{textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px'}}>Showing 7 of 25 crew · <a href="#" style={{color: 'var(--brand)'}} onClick={(e) => e.preventDefault()}>View All →</a></div>
+                  <tbody>
+                    <tr><td><strong>Master</strong></td><td>Capt. M. Rossi</td><td>Greece</td><td>15 Oct 2025</td><td>15 Jul 2026</td><td>6</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
+                    <tr style={{ background: 'rgba(232,69,69,.05)' }}><td><strong>C/O</strong></td><td><em style={{ color: 'var(--danger)' }}>— VACANT —</em></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span className="b b-red">Vacant 12d</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Assign</button></td></tr>
+                    <tr><td><strong>2/O</strong></td><td>C. Bautista</td><td>Philippines</td><td>02 Jan 2026</td><td>02 Oct 2026</td><td>3.5</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
+                    <tr><td><strong>3/O</strong></td><td>R. Sharma</td><td>India</td><td>18 Nov 2025</td><td>18 Aug 2026</td><td>5</td><td><span className="b b-gold">Expiring 45d</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
+                    <tr><td><strong>C/E</strong></td><td>I. Petrov</td><td>Ukraine</td><td>20 Sep 2025</td><td>20 Jun 2026</td><td>7</td><td><span class="b b-green">Valid</span></td><td><span className="b b-gold">Due Relief</span></td><td><button className="tbtn gold" onClick={() => openModal('crew-change')}>Plan Relief</button></td></tr>
+                    <tr style={{ background: 'rgba(232,69,69,.05)' }}><td><strong>Bosun</strong></td><td><em style={{ color: 'var(--danger)' }}>— VACANT —</em></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span className="b b-red">Vacant 12d</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Assign</button></td></tr>
+                    <tr><td><strong>AB 1</strong></td><td>M. Cruz</td><td>Philippines</td><td>10 Dec 2025</td><td>10 Sep 2026</td><td>4</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Onboard</span></td><td><button className="tbtn">Profile</button></td></tr>
+                  </tbody></table></div>
+                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 7 of 25 crew · <a href="#" style={{ color: 'var(--brand)' }} onClick={(e) => e.preventDefault()}>View All →</a></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Planned Crew Changes — MT Crimson Tide</h3><button className="tbtn success" onClick={() => openModal('crew-change')}><i className="fa-solid fa-plus"></i> Plan New Change</button></div>
                   <div className="tw"><table><thead><tr><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Travel</th><th>Est. Cost</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    <tr><td>C/O</td><td><em>Vacant</em></td><td>D. Kovac (transfer)</td><td>Rotterdam</td><td>20 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-blue">Booked</span></td><td>$2,400</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
-                    <tr><td>Bosun</td><td><em>Vacant</em></td><td>R. Fernandez (pool)</td><td>Rotterdam</td><td>22 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-gold">Pending</span></td><td>$1,800</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
-                    <tr><td>C/E</td><td>I. Petrov</td><td>S. Morozov</td><td>Rotterdam</td><td>28 Apr</td><td><span className="b b-blue">Planned</span></td><td><span className="b b-gray">Not booked</span></td><td>$3,200</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>C/O</td><td><em>Vacant</em></td><td>D. Kovac (transfer)</td><td>Rotterdam</td><td>20 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-blue">Booked</span></td><td>$2,400</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
+                      <tr><td>Bosun</td><td><em>Vacant</em></td><td>R. Fernandez (pool)</td><td>Rotterdam</td><td>22 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-gold">Pending</span></td><td>$1,800</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
+                      <tr><td>C/E</td><td>I. Petrov</td><td>S. Morozov</td><td>Rotterdam</td><td>28 Apr</td><td><span className="b b-blue">Planned</span></td><td><span className="b b-gray">Not booked</span></td><td>$3,200</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Certificate Status — MT Crimson Tide</h3></div>
                   <div className="tw"><table><thead><tr><th>Crew Member</th><th>Rank</th><th>Certificate</th><th>Issue Date</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    <tr><td>R. Sharma</td><td>3/O</td><td>STCW COC</td><td>18 May 2021</td><td>18 May 2026</td><td style={{color: 'var(--gold)'}}>26</td><td><span className="b b-gold">Expiring</span></td><td><button className="tbtn gold">Schedule Renewal</button></td></tr>
-                    <tr><td>R. Sharma</td><td>3/O</td><td>ECDIS Type-Specific</td><td>10 Jan 2021</td><td>10 Jan 2026</td><td style={{color: 'var(--danger)'}}>Expired</td><td><span className="b b-red">Expired</span></td><td><button className="tbtn danger">Urgent Renewal</button></td></tr>
-                    <tr><td>C. Bautista</td><td>2/O</td><td>GMDSS GOC</td><td>02 Aug 2021</td><td>02 Aug 2026</td><td>102</td><td><span className="b b-green">Valid</span></td><td>—</td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>R. Sharma</td><td>3/O</td><td>STCW COC</td><td>18 May 2021</td><td>18 May 2026</td><td style={{ color: 'var(--gold)' }}>26</td><td><span className="b b-gold">Expiring</span></td><td><button className="tbtn gold">Schedule Renewal</button></td></tr>
+                      <tr><td>R. Sharma</td><td>3/O</td><td>ECDIS Type-Specific</td><td>10 Jan 2021</td><td>10 Jan 2026</td><td style={{ color: 'var(--danger)' }}>Expired</td><td><span className="b b-red">Expired</span></td><td><button className="tbtn danger">Urgent Renewal</button></td></tr>
+                      <tr><td>C. Bautista</td><td>2/O</td><td>GMDSS GOC</td><td>02 Aug 2021</td><td>02 Aug 2026</td><td>102</td><td><span className="b b-green">Valid</span></td><td>—</td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 4 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Crew Cost Breakdown — MT Crimson Tide (Q1 2026)</h3></div>
                   <div className="tw"><table><thead><tr><th>Category</th><th>Q1 Budget</th><th>Q1 Actual</th><th>Variance</th><th>Reason</th></tr></thead>
-                  <tbody>
-                    <tr><td>Wages & Allotments</td><td>$208K</td><td>$224K</td><td style={{color: 'var(--danger)'}}>+$16K</td><td>OT from vacancies</td></tr>
-                    <tr><td>Travel & Crew Change</td><td>$28K</td><td>$32K</td><td style={{color: 'var(--danger)'}}>+$4K</td><td>Emergency relief attempts</td></tr>
-                    <tr><td>Victualling</td><td>$18K</td><td>$19K</td><td style={{color: 'var(--danger)'}}>+$1K</td><td>Food cost inflation</td></tr>
-                    <tr style={{background: 'var(--card2)', fontWeight: 700}}><td><strong>Total</strong></td><td><strong>$284K</strong></td><td><strong>$312K</strong></td><td style={{color: 'var(--danger)'}}><strong>+$28K (+10%)</strong></td><td></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>Wages & Allotments</td><td>$208K</td><td>$224K</td><td style={{ color: 'var(--danger)' }}>+$16K</td><td>OT from vacancies</td></tr>
+                      <tr><td>Travel & Crew Change</td><td>$28K</td><td>$32K</td><td style={{ color: 'var(--danger)' }}>+$4K</td><td>Emergency relief attempts</td></tr>
+                      <tr><td>Victualling</td><td>$18K</td><td>$19K</td><td style={{ color: 'var(--danger)' }}>+$1K</td><td>Food cost inflation</td></tr>
+                      <tr style={{ background: 'var(--card2)', fontWeight: 700 }}><td><strong>Total</strong></td><td><strong>$284K</strong></td><td><strong>$312K</strong></td><td style={{ color: 'var(--danger)' }}><strong>+$28K (+10%)</strong></td><td></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 5 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Safety Record — MT Crimson Tide</h3></div>
-                  <div className="row" style={{marginBottom: '14px'}}>
+                  <div className="row" style={{ marginBottom: '14px' }}>
                     <div className="sc c3"><div className="sl">LTIF</div><div className="sv">0.45</div><div className="ss">Fleet avg: 0.32</div></div>
                     <div className="sc c3"><div className="sl">INCIDENTS (YTD)</div><div className="sv">2</div><div className="ss">1 slip/trip · 1 near miss</div></div>
-                    <div className="sc c3"><div className="sl">PSC DEFICIENCIES</div><div className="sv" style={{color: 'var(--gold)'}}>3</div><div className="ss">Last inspection: 15 Feb 2026</div></div>
+                    <div className="sc c3"><div className="sl">PSC DEFICIENCIES</div><div className="sv" style={{ color: 'var(--gold)' }}>3</div><div className="ss">Last inspection: 15 Feb 2026</div></div>
                   </div>
                   <div className="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Severity</th><th>Status</th></tr></thead>
-                  <tbody>
-                    <tr><td>12 Apr 2026</td><td>Slip/Trip</td><td>AB slipped on wet deck — minor ankle sprain</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-green">Closed</span></td></tr>
-                    <tr><td>28 Feb 2026</td><td>Near Miss</td><td>Mooring line parted during operations</td><td><span className="b b-blue">Low</span></td><td><span className="b b-green">Closed</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>12 Apr 2026</td><td>Slip/Trip</td><td>AB slipped on wet deck — minor ankle sprain</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-green">Closed</span></td></tr>
+                      <tr><td>28 Feb 2026</td><td>Near Miss</td><td>Mooring line parted during operations</td><td><span className="b b-blue">Low</span></td><td><span className="b b-green">Closed</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
             </div>
@@ -1240,36 +1240,36 @@ const FleetDirectorPortal = () => {
             </div>
             <div className="tab-panels" id="cc-tabs">
               <div className={`tp ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3 style={{color: 'var(--danger)'}}><i className="fa-solid fa-triangle-exclamation"></i> Overdue Crew Changes</h3></div>
+                <div className="card"><div className="ch"><h3 style={{ color: 'var(--danger)' }}><i className="fa-solid fa-triangle-exclamation"></i> Overdue Crew Changes</h3></div>
                   <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Crew Member</th><th>Contract End</th><th>Days Overdue</th><th>Relief Status</th><th>Reason for Delay</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    <tr><td>MT Crimson Tide</td><td>C/O</td><td><em>Vacant — previous resigned</em></td><td>10 Apr</td><td style={{color: 'var(--danger)'}}><strong>12 days</strong></td><td><span className="b b-gold">Transfer pending</span></td><td>Resignation mid-contract</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Transfer</button></td></tr>
-                    <tr><td>MT Crimson Tide</td><td>Bosun</td><td><em>Vacant — medical repatriation</em></td><td>10 Apr</td><td style={{color: 'var(--danger)'}}><strong>12 days</strong></td><td><span className="b b-gold">Pool candidate ready</span></td><td>Medical emergency</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Assignment</button></td></tr>
-                    <tr><td>MV Ocean Voyager</td><td>AB</td><td>J. Dela Cruz</td><td>08 Apr</td><td style={{color: 'var(--danger)'}}><strong>14 days</strong></td><td><span className="b b-blue">Relief identified</span></td><td>Travel visa delay</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Expedite</button></td></tr>
-                  </tbody></table></div>
-                  <div style={{textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px'}}>Showing 3 of 8 overdue</div>
+                    <tbody>
+                      <tr><td>MT Crimson Tide</td><td>C/O</td><td><em>Vacant — previous resigned</em></td><td>10 Apr</td><td style={{ color: 'var(--danger)' }}><strong>12 days</strong></td><td><span className="b b-gold">Transfer pending</span></td><td>Resignation mid-contract</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Transfer</button></td></tr>
+                      <tr><td>MT Crimson Tide</td><td>Bosun</td><td><em>Vacant — medical repatriation</em></td><td>10 Apr</td><td style={{ color: 'var(--danger)' }}><strong>12 days</strong></td><td><span className="b b-gold">Pool candidate ready</span></td><td>Medical emergency</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Assignment</button></td></tr>
+                      <tr><td>MV Ocean Voyager</td><td>AB</td><td>J. Dela Cruz</td><td>08 Apr</td><td style={{ color: 'var(--danger)' }}><strong>14 days</strong></td><td><span className="b b-blue">Relief identified</span></td><td>Travel visa delay</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Expedite</button></td></tr>
+                    </tbody></table></div>
+                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 3 of 8 overdue</div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Due Within 30 Days</h3></div>
                   <div className="fbar"><select className="fsel" defaultValue="All Vessels"><option>All Vessels</option><option>Bulk Carriers</option><option>Tankers</option><option>Containers</option><option>Gas</option></select><select className="fsel" defaultValue="All Ranks"><option>All Ranks</option><option>Officers</option><option>Ratings</option></select></div>
                   <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>Contract End</th><th>On-signer</th><th>Port</th><th>Travel</th><th>Est. Cost</th><th>Status</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    <tr><td>MV Sea Guardian</td><td>2/E</td><td>W. Wang</td><td>28 Apr</td><td>P. Villanueva</td><td>Shanghai</td><td><span className="b b-green">Booked</span></td><td>$2,800</td><td><span className="b b-green">Confirmed</span></td><td><button className="tbtn">View</button></td></tr>
-                    <tr><td>MT Desert Falcon</td><td>AB</td><td>M. Tariq</td><td>05 May</td><td>A. Aguilar</td><td>Antwerp</td><td><span className="b b-gold">Pending</span></td><td>$1,600</td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
-                    <tr><td>MV Polar Explorer</td><td>Cook</td><td>L. Mendoza</td><td>10 May</td><td>TBD</td><td>Busan</td><td><span className="b b-gray">Not booked</span></td><td>$2,100</td><td><span className="b b-gold">Needs On-signer</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Assign</button></td></tr>
-                  </tbody></table></div>
-                  <div style={{textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px'}}>Showing 3 of 38 due</div>
+                    <tbody>
+                      <tr><td>MV Sea Guardian</td><td>2/E</td><td>W. Wang</td><td>28 Apr</td><td>P. Villanueva</td><td>Shanghai</td><td><span className="b b-green">Booked</span></td><td>$2,800</td><td><span className="b b-green">Confirmed</span></td><td><button className="tbtn">View</button></td></tr>
+                      <tr><td>MT Desert Falcon</td><td>AB</td><td>M. Tariq</td><td>05 May</td><td>A. Aguilar</td><td>Antwerp</td><td><span className="b b-gold">Pending</span></td><td>$1,600</td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
+                      <tr><td>MV Polar Explorer</td><td>Cook</td><td>L. Mendoza</td><td>10 May</td><td>TBD</td><td>Busan</td><td><span className="b b-gray">Not booked</span></td><td>$2,100</td><td><span className="b b-gold">Needs On-signer</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Assign</button></td></tr>
+                    </tbody></table></div>
+                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 3 of 38 due</div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Upcoming 30-90 Days</h3></div>
-                  <div className="row"><div className="sc c3"><div className="sl">TOTAL DUE</div><div className="sv">84</div><div className="ss">30-90 day window</div></div><div className="sc c3"><div className="sl">RELIEF IDENTIFIED</div><div className="sv" style={{color: 'var(--success)'}}>62</div><div className="ss">74% coverage</div></div><div className="sc c3"><div className="sl">NEEDS PLANNING</div><div className="sv" style={{color: 'var(--gold)'}}>22</div><div className="ss">No relief assigned yet</div></div></div>
+                  <div className="row"><div className="sc c3"><div className="sl">TOTAL DUE</div><div className="sv">84</div><div className="ss">30-90 day window</div></div><div className="sc c3"><div className="sl">RELIEF IDENTIFIED</div><div className="sv" style={{ color: 'var(--success)' }}>62</div><div className="ss">74% coverage</div></div><div className="sc c3"><div className="sl">NEEDS PLANNING</div><div className="sv" style={{ color: 'var(--gold)' }}>22</div><div className="ss">No relief assigned yet</div></div></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Completed Crew Changes — Q1 2026</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">TOTAL COMPLETED</div><div className="sv">142</div></div><div className="sc c4"><div class="sl">ON-TIME</div><div className="sv" style={{color: 'var(--success)'}}>126</div><div className="ss">89%</div></div><div className="sc c4"><div className="sl">DELAYED</div><div className="sv" style={{color: 'var(--gold)'}}>12</div><div className="ss">8.5%</div></div><div className="sc c4"><div className="sl">CANCELLED</div><div className="sv">4</div><div className="ss">2.8%</div></div></div>
+                  <div className="row"><div className="sc c4"><div className="sl">TOTAL COMPLETED</div><div className="sv">142</div></div><div className="sc c4"><div class="sl">ON-TIME</div><div className="sv" style={{ color: 'var(--success)' }}>126</div><div className="ss">89%</div></div><div className="sc c4"><div className="sl">DELAYED</div><div className="sv" style={{ color: 'var(--gold)' }}>12</div><div className="ss">8.5%</div></div><div className="sc c4"><div className="sl">CANCELLED</div><div className="sv">4</div><div className="ss">2.8%</div></div></div>
                 </div>
               </div>
             </div>
@@ -1294,38 +1294,38 @@ const FleetDirectorPortal = () => {
                   <select className="fsel" defaultValue="Submitted By"><option>Submitted By</option><option>Crewing Manager</option><option>Superintendent</option><option>Port Captain</option><option>Master</option></select>
                 </div>
                 <div className="card"><div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td>FD-2026-089</td><td><span className="b b-teal">Transfer</span></td><td>C/O cross-fleet transfer to MT Crimson Tide — D. Kovac</td><td>$2,400</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-red">Overdue</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-088</td><td><span className="b b-teal">Transfer</span></td><td>Bosun assignment from pool — R. Fernandez to MT Crimson Tide</td><td>$1,800</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-gold">Due Today</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-087</td><td><span className="b b-blue">Crew Change</span></td><td>C/E relief — MT Crimson Tide (I. Petrov → S. Morozov)</td><td>$3,200</td><td>Superintendent</td><td>17 Apr</td><td><span className="b b-green">2 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-086</td><td><span className="b b-gold">Budget</span></td><td>Emergency spare parts — MV Ocean Voyager (steering gear)</td><td>$8,500</td><td>Tech Manager</td><td>16 Apr</td><td><span className="b b-green">3 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-085</td><td><span className="b b-blue">Crew Change</span></td><td>4 crew changes — MV Sea Guardian (Shanghai)</td><td>$8,400</td><td>Port Captain</td><td>15 Apr</td><td><span className="b b-green">4 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-084</td><td><span className="b b-purple">Operational</span></td><td>Slow steaming order — MT Desert Falcon (CII improvement)</td><td>—</td><td>Superintendent</td><td>14 Apr</td><td><span className="b b-green">5 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-ops')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-ops')}>Reject</button></td></tr>
-                  <tr><td>FD-2026-083</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare supplies restock — fleet-wide quarterly order</td><td>$6,200</td><td>Crewing Mgr</td><td>13 Apr</td><td><span className="b b-green">6 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
-                </tbody></table></div></div>
+                  <tbody>
+                    <tr><td>FD-2026-089</td><td><span className="b b-teal">Transfer</span></td><td>C/O cross-fleet transfer to MT Crimson Tide — D. Kovac</td><td>$2,400</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-red">Overdue</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-088</td><td><span className="b b-teal">Transfer</span></td><td>Bosun assignment from pool — R. Fernandez to MT Crimson Tide</td><td>$1,800</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-gold">Due Today</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-087</td><td><span className="b b-blue">Crew Change</span></td><td>C/E relief — MT Crimson Tide (I. Petrov → S. Morozov)</td><td>$3,200</td><td>Superintendent</td><td>17 Apr</td><td><span className="b b-green">2 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-086</td><td><span className="b b-gold">Budget</span></td><td>Emergency spare parts — MV Ocean Voyager (steering gear)</td><td>$8,500</td><td>Tech Manager</td><td>16 Apr</td><td><span className="b b-green">3 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-085</td><td><span className="b b-blue">Crew Change</span></td><td>4 crew changes — MV Sea Guardian (Shanghai)</td><td>$8,400</td><td>Port Captain</td><td>15 Apr</td><td><span className="b b-green">4 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-084</td><td><span className="b b-purple">Operational</span></td><td>Slow steaming order — MT Desert Falcon (CII improvement)</td><td>—</td><td>Superintendent</td><td>14 Apr</td><td><span className="b b-green">5 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-ops')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-ops')}>Reject</button></td></tr>
+                    <tr><td>FD-2026-083</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare supplies restock — fleet-wide quarterly order</td><td>$6,200</td><td>Crewing Mgr</td><td>13 Apr</td><td><span className="b b-green">6 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
+                  </tbody></table></div></div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Recently Approved by Fleet Director</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
-                  <tbody>
-                    <tr><td>FD-2026-082</td><td>Crew change — MV Polar Explorer (3 ratings)</td><td>$4,800</td><td>12 Apr</td><td>Port Captain</td><td><span className="b b-green">Completed</span></td></tr>
-                    <tr><td>FD-2026-081</td><td>Emergency medical repatriation — MT Crimson Tide Bosun</td><td>$4,200</td><td>10 Apr</td><td>Crewing Mgr</td><td><span className="b b-green">Completed</span></td></tr>
-                    <tr><td>FD-2026-080</td><td>Rotation plan Q2 — Bulk Carrier fleet</td><td>—</td><td>08 Apr</td><td>Superintendent</td><td><span className="b b-blue">In Progress</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>FD-2026-082</td><td>Crew change — MV Polar Explorer (3 ratings)</td><td>$4,800</td><td>12 Apr</td><td>Port Captain</td><td><span className="b b-green">Completed</span></td></tr>
+                      <tr><td>FD-2026-081</td><td>Emergency medical repatriation — MT Crimson Tide Bosun</td><td>$4,200</td><td>10 Apr</td><td>Crewing Mgr</td><td><span className="b b-green">Completed</span></td></tr>
+                      <tr><td>FD-2026-080</td><td>Rotation plan Q2 — Bulk Carrier fleet</td><td>—</td><td>08 Apr</td><td>Superintendent</td><td><span className="b b-blue">In Progress</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Escalated to MD (Above $10K or Policy)</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
-                  <tbody>
-                    <tr><td>FD→MD-039</td><td>Fleet-wide Wi-Fi upgrade for crew welfare</td><td>$82,000</td><td>15 Apr</td><td>Budget &gt; $10K + Policy change</td><td><span className="b b-gold">Pending MD</span></td></tr>
-                    <tr><td>FD→MD-038</td><td>Medical evacuation insurance upgrade</td><td>$112,000</td><td>14 Apr</td><td>Budget &gt; $10K</td><td><span className="b b-gold">Pending MD</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>FD→MD-039</td><td>Fleet-wide Wi-Fi upgrade for crew welfare</td><td>$82,000</td><td>15 Apr</td><td>Budget &gt; $10K + Policy change</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                      <tr><td>FD→MD-038</td><td>Medical evacuation insurance upgrade</td><td>$112,000</td><td>14 Apr</td><td>Budget &gt; $10K</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Approval History — April 2026</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">23</div></div><div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{color: 'var(--success)'}}>19</div></div><div class="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{color: 'var(--gold)'}}>3</div></div><div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{color: 'var(--danger)'}}>1</div></div></div>
+                  <div className="row"><div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">23</div></div><div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>19</div></div><div class="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>3</div></div><div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div></div>
                 </div>
               </div>
             </div>
@@ -1344,32 +1344,32 @@ const FleetDirectorPortal = () => {
             <div className="tab-panels" id="dr-tabs">
               <div className={`tp ${activeTabs['dr-tabs'] === 0 ? 'active' : ''}`}>
                 <div className="row">
-                  <div className="card c3" style={{borderLeft: '3px solid var(--brand)'}}>
-                    <h3 style={{marginBottom: '10px'}}><i className="fa-solid fa-users-gear" style={{color: 'var(--brand)'}}></i> Julian Vance — Crewing Manager</h3>
-                    <div style={{fontSize: '11px', color: 'var(--text2)', marginBottom: '8px'}}>Crew operations for all 47 vessels. Manning pool, rotation, contracts.</div>
+                  <div className="card c3" style={{ borderLeft: '3px solid var(--brand)' }}>
+                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-users-gear" style={{ color: 'var(--brand)' }}></i> Julian Vance — Crewing Manager</h3>
+                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Crew operations for all 47 vessels. Manning pool, rotation, contracts.</div>
                     <div className="tw"><table><tbody>
-                      <tr><td style={{color: 'var(--text2)', width: '130px'}}>Pending Actions</td><td><span className="b b-gold">5 items</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>Manning Level</td><td>96.4% (target 98%)</td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>Overdue Changes</td><td><span style={{color: 'var(--danger)'}}>8</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>KPI Score (Q1)</td><td><span className="b b-gold">84/100</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>Pending Actions</td><td><span className="b b-gold">5 items</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>Manning Level</td><td>96.4% (target 98%)</td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>Overdue Changes</td><td><span style={{ color: 'var(--danger)' }}>8</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>KPI Score (Q1)</td><td><span className="b b-gold">84/100</span></td></tr>
                     </tbody></table></div>
                   </div>
-                  <div className="card c3" style={{borderLeft: '3px solid var(--accent2)'}}>
-                    <h3 style={{marginBottom: '10px'}}><i className="fa-solid fa-hard-hat" style={{color: 'var(--accent2)'}}></i> Superintendents (3)</h3>
-                    <div style={{fontSize: '11px', color: 'var(--text2)', marginBottom: '8px'}}>Vessel group oversight — technical, crew, operational matters.</div>
+                  <div className="card c3" style={{ borderLeft: '3px solid var(--accent2)' }}>
+                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-hard-hat" style={{ color: 'var(--accent2)' }}></i> Superintendents (3)</h3>
+                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Vessel group oversight — technical, crew, operational matters.</div>
                     <div className="tw"><table><tbody>
-                      <tr><td style={{color: 'var(--text2)', width: '130px'}}>N. Horvat — Bulk</td><td>18 vessels · <span className="b b-green">3 items</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>H. Nakamura — Tanker/Gas</td><td>19 vessels · <span className="b b-red">6 items</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>S. Jenkins — Container</td><td>10 vessels · <span className="b b-green">1 item</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>N. Horvat — Bulk</td><td>18 vessels · <span className="b b-green">3 items</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>H. Nakamura — Tanker/Gas</td><td>19 vessels · <span className="b b-red">6 items</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>S. Jenkins — Container</td><td>10 vessels · <span className="b b-green">1 item</span></td></tr>
                     </tbody></table></div>
                   </div>
-                  <div className="card c3" style={{borderLeft: '3px solid var(--gold)'}}>
-                    <h3 style={{marginBottom: '10px'}}><i className="fa-solid fa-anchor" style={{color: 'var(--gold)'}}></i> Other Direct Reports</h3>
-                    <div style={{fontSize: '11px', color: 'var(--text2)', marginBottom: '8px'}}>Port operations, technical, and vetting.</div>
+                  <div className="card c3" style={{ borderLeft: '3px solid var(--gold)' }}>
+                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-anchor" style={{ color: 'var(--gold)' }}></i> Other Direct Reports</h3>
+                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Port operations, technical, and vetting.</div>
                     <div className="tw"><table><tbody>
-                      <tr><td style={{color: 'var(--text2)', width: '130px'}}>M. O'Brien — Port Capt</td><td>Shanghai Hub · <span className="b b-blue">2 items</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>S. Kostas — Tech Mgr</td><td>All vessels · <span className="b b-green">0 items</span></td></tr>
-                      <tr><td style={{color: 'var(--text2)'}}>Wei Chen — Vetting Coord</td><td>SIRE/CDI · <span className="b b-blue">4 inspections</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>M. O'Brien — Port Capt</td><td>Shanghai Hub · <span className="b b-blue">2 items</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>S. Kostas — Tech Mgr</td><td>All vessels · <span className="b b-green">0 items</span></td></tr>
+                      <tr><td style={{ color: 'var(--text2)' }}>Wei Chen — Vetting Coord</td><td>SIRE/CDI · <span className="b b-blue">4 inspections</span></td></tr>
                     </tbody></table></div>
                   </div>
                 </div>
@@ -1377,56 +1377,56 @@ const FleetDirectorPortal = () => {
               <div className={`tp ${activeTabs['dr-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Julian Vance — Crewing Manager — Performance</h3></div>
                   <div className="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
-                  <tbody>
-                    <tr><td>Fleet Manning Level</td><td>98%</td><td>96.4%</td><td><span className="b b-gold">Below</span></td></tr>
-                    <tr><td>On-time Crew Changes</td><td>95%</td><td>89%</td><td><span className="b b-red">Below</span></td></tr>
-                    <tr><td>Manning Pool Size</td><td>200</td><td>186</td><td><span className="b b-gold">Below</span></td></tr>
-                    <tr><td>Contract Processing Time</td><td>5 days</td><td>4.2 days</td><td><span className="b b-green">Above</span></td></tr>
-                    <tr><td>Overdue Crew Changes</td><td>0</td><td>8</td><td><span className="b b-red">Action Needed</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td>Fleet Manning Level</td><td>98%</td><td>96.4%</td><td><span className="b b-gold">Below</span></td></tr>
+                      <tr><td>On-time Crew Changes</td><td>95%</td><td>89%</td><td><span className="b b-red">Below</span></td></tr>
+                      <tr><td>Manning Pool Size</td><td>200</td><td>186</td><td><span className="b b-gold">Below</span></td></tr>
+                      <tr><td>Contract Processing Time</td><td>5 days</td><td>4.2 days</td><td><span className="b b-green">Above</span></td></tr>
+                      <tr><td>Overdue Crew Changes</td><td>0</td><td>8</td><td><span className="b b-red">Action Needed</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['dr-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Superintendent Performance Matrix</h3></div>
                   <div className="tw"><table><thead><tr><th>Superintendent</th><th>Segment</th><th>Vessels</th><th>Avg Manning</th><th>Overdue Changes</th><th>PSC Deficiencies</th><th>NCRs Open</th><th>KPI Score</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>Nikola Horvat</strong></td><td>Bulk</td><td>18</td><td>97%</td><td>3</td><td>2</td><td>1</td><td><span className="b b-green">91/100</span></td></tr>
-                    <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker/Gas</td><td>19</td><td>96%</td><td>3</td><td>5</td><td>4</td><td><span className="b b-gold">78/100</span></td></tr>
-                    <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>98%</td><td>1</td><td>1</td><td>0</td><td><span className="b b-green">95/100</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td><strong>Nikola Horvat</strong></td><td>Bulk</td><td>18</td><td>97%</td><td>3</td><td>2</td><td>1</td><td><span className="b b-green">91/100</span></td></tr>
+                      <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker/Gas</td><td>19</td><td>96%</td><td>3</td><td>5</td><td>4</td><td><span className="b b-gold">78/100</span></td></tr>
+                      <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>98%</td><td>1</td><td>1</td><td>0</td><td><span className="b b-green">95/100</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['dr-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Port Captains</h3></div>
                   <div className="tw"><table><thead><tr><th>Name</th><th>Hub Port</th><th>Vessels Handled (Q1)</th><th>Crew Changes (Q1)</th><th>Avg Change Time</th><th>Issues</th><th>KPI</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>Liam Gallagher</strong></td><td>Shanghai</td><td>18</td><td>42</td><td>6.2 hrs</td><td>1 visa delay</td><td><span className="b b-green">92/100</span></td></tr>
-                    <tr><td><strong>Ahmed Khalil</strong></td><td>Rotterdam/Antwerp</td><td>14</td><td>28</td><td>8.1 hrs</td><td>2 port delays</td><td><span className="b b-gold">85/100</span></td></tr>
-                    <tr><td><strong>Carlos Vega</strong></td><td>Rotterdam/Bremerhaven</td><td>12</td><td>24</td><td>5.8 hrs</td><td>—</td><td><span className="b b-green">94/100</span></td></tr>
-                  </tbody></table></div>
+                    <tbody>
+                      <tr><td><strong>Liam Gallagher</strong></td><td>Shanghai</td><td>18</td><td>42</td><td>6.2 hrs</td><td>1 visa delay</td><td><span className="b b-green">92/100</span></td></tr>
+                      <tr><td><strong>Ahmed Khalil</strong></td><td>Rotterdam/Antwerp</td><td>14</td><td>28</td><td>8.1 hrs</td><td>2 port delays</td><td><span className="b b-gold">85/100</span></td></tr>
+                      <tr><td><strong>Carlos Vega</strong></td><td>Rotterdam/Bremerhaven</td><td>12</td><td>24</td><td>5.8 hrs</td><td>—</td><td><span className="b b-green">94/100</span></td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['dr-tabs'] === 4 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Fleet Director Hierarchy</h3></div>
                   <div className="hierarchy-flow">
-                    <div className="h-node" style={{background: 'rgba(244,185,66,.15)', border: '1px solid var(--gold)', color: 'var(--gold)'}}><i className="fa-solid fa-crown"></i> Managing Director (MD)<small>Alistair Reed — Strategic approvals &gt;$10K</small></div>
+                    <div className="h-node" style={{ background: 'rgba(244,185,66,.15)', border: '1px solid var(--gold)', color: 'var(--gold)' }}><i className="fa-solid fa-crown"></i> Managing Director (MD)<small>Alistair Reed — Strategic approvals &gt;$10K</small></div>
                     <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-node" style={{background: 'linear-gradient(135deg,var(--brand),#1270b8)', color: '#fff'}}><i className="fa-solid fa-compass"></i> Fleet Director (You)<small>Marcus Sterling — 47 vessels, ≤$10K approvals</small></div>
+                    <div className="h-node" style={{ background: 'linear-gradient(135deg,var(--brand),#1270b8)', color: '#fff' }}><i className="fa-solid fa-compass"></i> Fleet Director (You)<small>Marcus Sterling — 47 vessels, ≤$10K approvals</small></div>
                     <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
                     <div className="h-row">
-                      <div className="h-node" style={{background: 'rgba(26,143,227,.12)', border: '1px solid var(--brand)', color: 'var(--text)'}}><i className="fa-solid fa-users-gear"></i> Crewing Manager<small>J. Vance — Manning & rotation</small></div>
-                      <div className="h-node" style={{background: 'rgba(15,196,181,.12)', border: '1px solid var(--accent2)', color: 'var(--text)'}}><i className="fa-solid fa-hard-hat"></i> Superintendents (3)<small>Vessel group oversight</small></div>
-                      <div className="h-node" style={{background: 'rgba(244,185,66,.12)', border: '1px solid var(--gold)', color: 'var(--text)'}}><i className="fa-solid fa-anchor"></i> Port Captains (3)<small>Hub port operations</small></div>
+                      <div className="h-node" style={{ background: 'rgba(26,143,227,.12)', border: '1px solid var(--brand)', color: 'var(--text)' }}><i className="fa-solid fa-users-gear"></i> Crewing Manager<small>J. Vance — Manning & rotation</small></div>
+                      <div className="h-node" style={{ background: 'rgba(15,196,181,.12)', border: '1px solid var(--accent2)', color: 'var(--text)' }}><i className="fa-solid fa-hard-hat"></i> Superintendents (3)<small>Vessel group oversight</small></div>
+                      <div className="h-node" style={{ background: 'rgba(244,185,66,.12)', border: '1px solid var(--gold)', color: 'var(--text)' }}><i className="fa-solid fa-anchor"></i> Port Captains (3)<small>Hub port operations</small></div>
                     </div>
                     <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
                     <div className="h-row">
-                      <div className="h-node" style={{background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px'}}><i className="fa-solid fa-wrench"></i> Technical Manager<small>S. Kostas</small></div>
-                      <div className="h-node" style={{background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px'}}><i className="fa-solid fa-clipboard-check"></i> Vetting Coordinator<small>Wei Chen — SIRE/CDI</small></div>
+                      <div className="h-node" style={{ background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}><i className="fa-solid fa-wrench"></i> Technical Manager<small>S. Kostas</small></div>
+                      <div className="h-node" style={{ background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}><i className="fa-solid fa-clipboard-check"></i> Vetting Coordinator<small>Wei Chen — SIRE/CDI</small></div>
                     </div>
                     <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
                     <div className="h-row">
-                      <div className="h-node" style={{background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px'}}>47 Masters (vessel level)</div>
-                      <div className="h-node" style={{background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px'}}>HODs → Officers → Ratings</div>
+                      <div className="h-node" style={{ background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}>47 Masters (vessel level)</div>
+                      <div className="h-node" style={{ background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}>HODs → Officers → Ratings</div>
                     </div>
                   </div>
                 </div>
@@ -1437,15 +1437,15 @@ const FleetDirectorPortal = () => {
           {/* SCREEN 7: MASTERS */}
           <div className={`screen ${activeScreen === 'masters' ? 'active' : ''}`} id="sc-masters">
             <div className="sh"><div><h2>Masters — All 47 Vessels</h2><div class="sub">Master performance, contracts, PSC record, and vessel assignment</div></div></div>
-            <div className="fbar"><div className="sb2" style={{maxWidth: '260px'}}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search master name..." /></div><select className="fsel" defaultValue="All Segments"><option>All Segments</option><option>Bulk</option><option>Tanker</option><option>Container</option><option>Gas</option></select><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Active Onboard</option><option>Due Relief</option><option>On Leave</option></select></div>
+            <div className="fbar"><div className="sb2" style={{ maxWidth: '260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search master name..." /></div><select className="fsel" defaultValue="All Segments"><option>All Segments</option><option>Bulk</option><option>Tanker</option><option>Container</option><option>Gas</option></select><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Active Onboard</option><option>Due Relief</option><option>On Leave</option></select></div>
             <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Master</th><th>Nationality</th><th>Experience</th><th>Joined Vessel</th><th>Contract End</th><th>PSC Record</th><th>KPI Score</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              <tr><td>MV Ocean Voyager</td><td><strong>Capt. O. Sokolov</strong></td><td>Russia</td><td>18 yrs</td><td>10 Jan 2026</td><td>10 Oct 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">94</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-              <tr><td>MV Sea Guardian</td><td><strong>Capt. E. Ramos</strong></td><td>Philippines</td><td>15 yrs</td><td>01 Mar 2026</td><td>01 Dec 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">97</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-              <tr><td>MT Crimson Tide</td><td><strong>Capt. M. Rossi</strong></td><td>Greece</td><td>22 yrs</td><td>15 Oct 2025</td><td>15 Jul 2026</td><td><span className="b b-gold">3 deficiencies (Feb)</span></td><td><span className="b b-gold">79</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-              <tr><td>MT Azure Gas</td><td><strong>Capt. J. Lee</strong></td><td>Japan</td><td>20 yrs</td><td>01 Feb 2026</td><td>01 Nov 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">96</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-            </tbody></table></div>
-            <div style={{textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px'}}>Showing 4 of 47 masters</div>
+              <tbody>
+                <tr><td>MV Ocean Voyager</td><td><strong>Capt. O. Sokolov</strong></td><td>Russia</td><td>18 yrs</td><td>10 Jan 2026</td><td>10 Oct 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">94</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
+                <tr><td>MV Sea Guardian</td><td><strong>Capt. E. Ramos</strong></td><td>Philippines</td><td>15 yrs</td><td>01 Mar 2026</td><td>01 Dec 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">97</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
+                <tr><td>MT Crimson Tide</td><td><strong>Capt. M. Rossi</strong></td><td>Greece</td><td>22 yrs</td><td>15 Oct 2025</td><td>15 Jul 2026</td><td><span className="b b-gold">3 deficiencies (Feb)</span></td><td><span className="b b-gold">79</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
+                <tr><td>MT Azure Gas</td><td><strong>Capt. J. Lee</strong></td><td>Japan</td><td>20 yrs</td><td>01 Feb 2026</td><td>01 Nov 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">96</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
+              </tbody></table></div>
+              <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 4 of 47 masters</div>
             </div>
           </div>
 
@@ -1456,13 +1456,13 @@ const FleetDirectorPortal = () => {
             </div>
             <div className="card">
               <div className="tw"><table><thead><tr><th>Name</th><th>Segment</th><th>Vessels Assigned</th><th>Total Crew</th><th>Avg Manning</th><th>Open NCRs</th><th>PSC Deficiencies</th><th>Overdue Changes</th><th>Workload Score</th><th>KPI</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td><strong>Nikola Horvat</strong></td><td>Bulk Carriers</td><td>18</td><td>396</td><td>97%</td><td>1</td><td>2</td><td>3</td><td><span className="b b-gold">High</span></td><td><span className="b b-green">91</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-                <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker & Gas</td><td>19</td><td>520</td><td>96%</td><td>4</td><td>5</td><td>3</td><td><span className="b b-red">Overloaded</span></td><td><span className="b b-gold">78</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-                <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>240</td><td>98%</td><td>0</td><td>1</td><td>1</td><td><span className="b b-green">Normal</span></td><td><span className="b b-green">95</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td><strong>Nikola Horvat</strong></td><td>Bulk Carriers</td><td>18</td><td>396</td><td>97%</td><td>1</td><td>2</td><td>3</td><td><span className="b b-gold">High</span></td><td><span className="b b-green">91</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
+                  <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker & Gas</td><td>19</td><td>520</td><td>96%</td><td>4</td><td>5</td><td>3</td><td><span className="b b-red">Overloaded</span></td><td><span className="b b-gold">78</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
+                  <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>240</td><td>98%</td><td>0</td><td>1</td><td>1</td><td><span className="b b-green">Normal</span></td><td><span className="b b-green">95</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
+                </tbody></table></div>
             </div>
-            <div className="ai-panel" style={{marginTop: '14px'}}><div className="ai-label"><i className="fa-solid fa-robot"></i> AI WORKLOAD ANALYSIS</div>
+            <div className="ai-panel" style={{ marginTop: '14px' }}><div className="ai-label"><i className="fa-solid fa-robot"></i> AI WORKLOAD ANALYSIS</div>
               <p><strong>H. Nakamura is overloaded</strong> — 19 vessels (Tanker + Gas) with 4 open NCRs and 5 PSC deficiencies. AI recommends reassigning 3-4 Gas Carriers to a new Superintendent or splitting Tanker/Gas into separate groups. This would reduce his workload by 21% and improve response time for the high-value Gas Carrier segment.</p>
             </div>
           </div>
@@ -1473,20 +1473,20 @@ const FleetDirectorPortal = () => {
             <div className="row">
               <div className="sc c4"><div className="sl">AUTHORIZED</div><div className="sv">1,332</div></div>
               <div className="sc c4"><div className="sl">FILLED</div><div className="sv">1,284</div></div>
-              <div className="sc c4"><div className="sl">VACANCIES</div><div className="sv" style={{color: 'var(--danger)'}}>48</div></div>
-              <div className="sc c4"><div className="sl">FILL RATE</div><div className="sv">96.4%</div><div className="pb"><div className="pf o" style={{width: '96%'}}></div></div></div>
+              <div className="sc c4"><div className="sl">VACANCIES</div><div className="sv" style={{ color: 'var(--danger)' }}>48</div></div>
+              <div className="sc c4"><div className="sl">FILL RATE</div><div className="sv">96.4%</div><div className="pb"><div className="pf o" style={{ width: '96%' }}></div></div></div>
             </div>
             <div className="card"><div className="ch"><h3>Vacancies by Rank</h3></div>
               <div className="tw"><table><thead><tr><th>Rank Category</th><th>Authorized</th><th>Filled</th><th>Vacant</th><th>Fill Rate</th><th>Critical?</th></tr></thead>
-              <tbody>
-                <tr><td><strong>Masters</strong></td><td>47</td><td>47</td><td>0</td><td><span className="b b-green">100%</span></td><td>—</td></tr>
-                <tr><td><strong>Chief Officers</strong></td><td>47</td><td>45</td><td style={{color: 'var(--danger)'}}>2</td><td><span className="b b-gold">96%</span></td><td><span className="b b-red">Yes — MT Crimson Tide</span></td></tr>
-                <tr><td><strong>Chief Engineers</strong></td><td>47</td><td>46</td><td>1</td><td><span className="b b-gold">98%</span></td><td>—</td></tr>
-                <tr><td><strong>2nd/3rd Officers</strong></td><td>141</td><td>134</td><td>7</td><td><span className="b b-gold">95%</span></td><td>—</td></tr>
-                <tr><td><strong>Ratings (Deck)</strong></td><td>376</td><td>362</td><td>14</td><td><span className="b b-gold">96%</span></td><td><span className="b b-gold">1 Bosun — MT Crimson Tide</span></td></tr>
-                <tr><td><strong>Ratings (Engine)</strong></td><td>235</td><td>228</td><td>7</td><td><span className="b b-gold">97%</span></td><td>—</td></tr>
-                <tr><td><strong>Catering</strong></td><td>141</td><td>135</td><td>6</td><td><span className="b b-gold">96%</span></td><td>—</td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td><strong>Masters</strong></td><td>47</td><td>47</td><td>0</td><td><span className="b b-green">100%</span></td><td>—</td></tr>
+                  <tr><td><strong>Chief Officers</strong></td><td>47</td><td>45</td><td style={{ color: 'var(--danger)' }}>2</td><td><span className="b b-gold">96%</span></td><td><span className="b b-red">Yes — MT Crimson Tide</span></td></tr>
+                  <tr><td><strong>Chief Engineers</strong></td><td>47</td><td>46</td><td>1</td><td><span className="b b-gold">98%</span></td><td>—</td></tr>
+                  <tr><td><strong>2nd/3rd Officers</strong></td><td>141</td><td>134</td><td>7</td><td><span className="b b-gold">95%</span></td><td>—</td></tr>
+                  <tr><td><strong>Ratings (Deck)</strong></td><td>376</td><td>362</td><td>14</td><td><span className="b b-gold">96%</span></td><td><span className="b b-gold">1 Bosun — MT Crimson Tide</span></td></tr>
+                  <tr><td><strong>Ratings (Engine)</strong></td><td>235</td><td>228</td><td>7</td><td><span className="b b-gold">97%</span></td><td>—</td></tr>
+                  <tr><td><strong>Catering</strong></td><td>141</td><td>135</td><td>6</td><td><span className="b b-gold">96%</span></td><td>—</td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
@@ -1496,7 +1496,7 @@ const FleetDirectorPortal = () => {
               <div className="sh-actions"><button className="tbtn blue"><i className="fa-solid fa-robot"></i> AI Optimize</button></div>
             </div>
             <div className="card"><div className="ch"><h3>Rotation Summary — Q2 2026</h3></div>
-              <div className="row"><div className="sc c4"><div className="sl">PLANNED CHANGES</div><div className="sv">168</div></div><div className="sc c4"><div className="sl">RELIEF CONFIRMED</div><div className="sv" style={{color: 'var(--success)'}}>124</div></div><div className="sc c4"><div className="sl">PENDING RELIEF</div><div className="sv" style={{color: 'var(--gold)'}}>44</div></div><div className="sc c4"><div className="sl">EST. TRAVEL COST</div><div className="sv">$312K</div></div></div>
+              <div className="row"><div className="sc c4"><div className="sl">PLANNED CHANGES</div><div className="sv">168</div></div><div className="sc c4"><div className="sl">RELIEF CONFIRMED</div><div className="sv" style={{ color: 'var(--success)' }}>124</div></div><div className="sc c4"><div className="sl">PENDING RELIEF</div><div className="sv" style={{ color: 'var(--gold)' }}>44</div></div><div className="sc c4"><div className="sl">EST. TRAVEL COST</div><div className="sv">$312K</div></div></div>
               <div className="ai-panel"><div className="ai-label"><i className="fa-solid fa-robot"></i> AI ROTATION OPTIMIZER</div>
                 <p>AI identified 12 crew changes that can be consolidated to 3 hub ports (Shanghai, Rotterdam, Rotterdam). Potential savings: <strong>$18,400</strong> in travel costs. Recommend grouping: 6 changes at Shanghai (28-30 Apr), 4 at Rotterdam (22-25 Apr), 2 at Rotterdam (01-03 May).</p>
               </div>
@@ -1508,11 +1508,11 @@ const FleetDirectorPortal = () => {
             <div className="sh"><div><h2>Dry Dock Schedule</h2><div className="sub">Vessels in/scheduled for dry dock — crew redeployment planning</div></div></div>
             <div className="card"><div className="ch"><h3>Current & Upcoming Dry Docks</h3></div>
               <div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Yard</th><th>Start</th><th>Est. End</th><th>Crew Status</th><th>Redeployed</th><th>On Standby</th><th>Budget</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Shanghai (Keppel)</td><td>05 Apr</td><td>05 May</td><td><span className="b b-blue">Skeleton crew (5)</span></td><td>17</td><td>0</td><td>$48K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
-                <tr><td><strong>MV Starlight</strong></td><td>Bulk</td><td>Qingdao (COSCO)</td><td>10 Apr</td><td>20 May</td><td><span className="b b-blue">Skeleton crew (4)</span></td><td>14</td><td>4</td><td>$52K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
-                <tr><td><strong>MV Western Breeze</strong></td><td>Container</td><td>—</td><td>15 Jun (planned)</td><td>15 Jul</td><td><span className="b b-gray">Not started</span></td><td>—</td><td>—</td><td>Est. $44K</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>Plan</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Shanghai (Keppel)</td><td>05 Apr</td><td>05 May</td><td><span className="b b-blue">Skeleton crew (5)</span></td><td>17</td><td>0</td><td>$48K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
+                  <tr><td><strong>MV Starlight</strong></td><td>Bulk</td><td>Qingdao (COSCO)</td><td>10 Apr</td><td>20 May</td><td><span className="b b-blue">Skeleton crew (4)</span></td><td>14</td><td>4</td><td>$52K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
+                  <tr><td><strong>MV Western Breeze</strong></td><td>Container</td><td>—</td><td>15 Jun (planned)</td><td>15 Jul</td><td><span className="b b-gray">Not started</span></td><td>—</td><td>—</td><td>Est. $44K</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>Plan</button></td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
@@ -1520,10 +1520,10 @@ const FleetDirectorPortal = () => {
           <div className={`screen ${activeScreen === 'worldmap' ? 'active' : ''}`} id="sc-worldmap">
             <div className="sh"><div><h2>Fleet Map</h2><div className="sub">Real-time vessel positions across global trade routes</div></div></div>
             <div className="row">
-              <div className="sc c4"><div className="si" style={{background: 'rgba(15,196,181,.14)', color: 'var(--accent2)'}}><i className="fa-solid fa-earth-americas"></i></div><div className="sl">TRACKED LIVE</div><div className="sv">{processedFleetMapData.length}</div><div className="ss">Fleet vessels visible on world map</div></div>
-              <div className="sc c4"><div className="si" style={{background: 'rgba(46,204,113,.14)', color: 'var(--success)'}}><i className="fa-solid fa-ship"></i></div><div className="sl">AT SEA</div><div className="sv">{mapOperatingCount}</div><div className="ss">Underway on active routes</div></div>
-              <div className="sc c4"><div className="si" style={{background: 'rgba(26,143,227,.14)', color: 'var(--accent)'}}><i className="fa-solid fa-anchor"></i></div><div className="sl">IN PORT</div><div className="sv">{mapInPortCount}</div><div className="ss">Loading, crew change or standby</div></div>
-              <div className="sc c4"><div className="si" style={{background: 'rgba(232,69,69,.14)', color: 'var(--danger)'}}><i className="fa-solid fa-triangle-exclamation"></i></div><div className="sl">ALERTS</div><div className="sv">{mapIssueCount + mapDryDockCount}</div><div className="ss">Issues and dry dock watchlist</div></div>
+              <div className="sc c4"><div className="si" style={{ background: 'rgba(15,196,181,.14)', color: 'var(--accent2)' }}><i className="fa-solid fa-earth-americas"></i></div><div className="sl">TRACKED LIVE</div><div className="sv">{processedFleetMapData.length}</div><div className="ss">Fleet vessels visible on world map</div></div>
+              <div className="sc c4"><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-ship"></i></div><div className="sl">AT SEA</div><div className="sv">{mapOperatingCount}</div><div className="ss">Underway on active routes</div></div>
+              <div className="sc c4"><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--accent)' }}><i className="fa-solid fa-anchor"></i></div><div className="sl">IN PORT</div><div className="sv">{mapInPortCount}</div><div className="ss">Loading, crew change or standby</div></div>
+              <div className="sc c4"><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-triangle-exclamation"></i></div><div className="sl">ALERTS</div><div className="sv">{mapIssueCount + mapDryDockCount}</div><div className="ss">Issues and dry dock watchlist</div></div>
             </div>
             <div className="card world-map-card">
               <div className="world-map-surface">
@@ -1617,16 +1617,16 @@ const FleetDirectorPortal = () => {
             <div className="row">
               <div className="sc c4"><div className="sl">Q1 BUDGET</div><div className="sv">$12.60M</div></div>
               <div className="sc c4"><div className="sl">Q1 ACTUAL</div><div className="sv">$12.17M</div></div>
-              <div className="sc c4"><div className="sl">VARIANCE</div><div className="sv" style={{color: 'var(--success)'}}>-$430K</div><div className="ss">3.4% under budget</div></div>
+              <div className="sc c4"><div className="sl">VARIANCE</div><div className="sv" style={{ color: 'var(--success)' }}>-$430K</div><div className="ss">3.4% under budget</div></div>
               <div className="sc c4"><div className="sl">AVG COST / VESSEL / DAY</div><div className="sv">$8,210</div><div className="ss">Target: $8,500</div></div>
             </div>
             <div className="card"><div className="ch"><h3>Top 5 Costliest Vessels</h3></div>
               <div className="tw"><table><thead><tr><th>#</th><th>Vessel</th><th>Type</th><th>Cost/Day</th><th>vs Fleet Avg</th><th>Main Driver</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td>1</td><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>$11,500</td><td><span className="b b-red">+35%</span></td><td>LNG crew premium</td><td><button className="tbtn">Analyze</button></td></tr>
-                <tr><td>2</td><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>$10,400</td><td><span className="b b-red">+22%</span></td><td>OT from vacancies</td><td><button className="tbtn">Analyze</button></td></tr>
-                <tr><td>3</td><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>$9,930</td><td><span className="b b-gold">+17%</span></td><td>Tanker allowances</td><td><button className="tbtn">Analyze</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td>1</td><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>$11,500</td><td><span className="b b-red">+35%</span></td><td>LNG crew premium</td><td><button className="tbtn">Analyze</button></td></tr>
+                  <tr><td>2</td><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>$10,400</td><td><span className="b b-red">+22%</span></td><td>OT from vacancies</td><td><button className="tbtn">Analyze</button></td></tr>
+                  <tr><td>3</td><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>$9,930</td><td><span className="b b-gold">+17%</span></td><td>Tanker allowances</td><td><button className="tbtn">Analyze</button></td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
@@ -1634,77 +1634,77 @@ const FleetDirectorPortal = () => {
           <div className={`screen ${activeScreen === 'kpi' ? 'active' : ''}`} id="sc-kpi">
             <div className="sh"><div><h2>KPI Dashboard</h2><div className="sub">Fleet Director performance metrics — quarterly targets</div></div></div>
             <div className="card"><div className="tw"><table><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Variance</th><th>Trend</th><th>Status</th><th>Responsible</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Fleet Utilization</strong></td><td>95%</td><td>94.7%</td><td>-0.3%</td><td>→</td><td><span className="b b-gold">Near</span></td><td>Fleet Director</td></tr>
-              <tr><td><strong>Manning Level</strong></td><td>98%</td><td>96.4%</td><td>-1.6%</td><td>→</td><td><span className="b b-gold">Below</span></td><td>Crewing Manager</td></tr>
-              <tr><td><strong>On-time Crew Changes</strong></td><td>95%</td><td>89%</td><td>-6%</td><td>↓</td><td><span className="b b-red">Action Needed</span></td><td>Crewing Manager</td></tr>
-              <tr><td><strong>Fleet OPEX vs Budget</strong></td><td>≤100%</td><td>96.6%</td><td>-3.4%</td><td>↓</td><td><span className="b b-green">Under Budget</span></td><td>Fleet Director</td></tr>
-              <tr><td><strong>CII Fleet Average</strong></td><td>B or better</td><td>B</td><td>—</td><td>→</td><td><span className="b b-green">On Target</span></td><td>Technical Mgr</td></tr>
-              <tr><td><strong>PSC Detentions</strong></td><td>0</td><td>0</td><td>0</td><td>→</td><td><span className="b b-green">Clean</span></td><td>Superintendents</td></tr>
-              <tr><td><strong>Vessel Ranking Avg Score</strong></td><td>≥85</td><td>88.2</td><td>+3.2</td><td>↑</td><td><span className="b b-green">Above</span></td><td>Fleet Director</td></tr>
-              <tr><td><strong>Certificate Compliance</strong></td><td>100%</td><td>97.2%</td><td>-2.8%</td><td>→</td><td><span className="b b-gold">7 expired</span></td><td>Crewing Manager</td></tr>
-            </tbody></table></div></div>
+              <tbody>
+                <tr><td><strong>Fleet Utilization</strong></td><td>95%</td><td>94.7%</td><td>-0.3%</td><td>→</td><td><span className="b b-gold">Near</span></td><td>Fleet Director</td></tr>
+                <tr><td><strong>Manning Level</strong></td><td>98%</td><td>96.4%</td><td>-1.6%</td><td>→</td><td><span className="b b-gold">Below</span></td><td>Crewing Manager</td></tr>
+                <tr><td><strong>On-time Crew Changes</strong></td><td>95%</td><td>89%</td><td>-6%</td><td>↓</td><td><span className="b b-red">Action Needed</span></td><td>Crewing Manager</td></tr>
+                <tr><td><strong>Fleet OPEX vs Budget</strong></td><td>≤100%</td><td>96.6%</td><td>-3.4%</td><td>↓</td><td><span className="b b-green">Under Budget</span></td><td>Fleet Director</td></tr>
+                <tr><td><strong>CII Fleet Average</strong></td><td>B or better</td><td>B</td><td>—</td><td>→</td><td><span className="b b-green">On Target</span></td><td>Technical Mgr</td></tr>
+                <tr><td><strong>PSC Detentions</strong></td><td>0</td><td>0</td><td>0</td><td>→</td><td><span className="b b-green">Clean</span></td><td>Superintendents</td></tr>
+                <tr><td><strong>Vessel Ranking Avg Score</strong></td><td>≥85</td><td>88.2</td><td>+3.2</td><td>↑</td><td><span className="b b-green">Above</span></td><td>Fleet Director</td></tr>
+                <tr><td><strong>Certificate Compliance</strong></td><td>100%</td><td>97.2%</td><td>-2.8%</td><td>→</td><td><span className="b b-gold">7 expired</span></td><td>Crewing Manager</td></tr>
+              </tbody></table></div></div>
           </div>
 
           {/* SCREEN 15: CII / EEXI */}
           <div className={`screen ${activeScreen === 'cii' ? 'active' : ''}`} id="sc-cii">
             <div className="sh"><div><h2>CII / EEXI Compliance</h2><div className="sub">Carbon Intensity Indicator — fleet environmental performance</div></div></div>
             <div className="row">
-              <div className="sc c5"><div className="sl">A RATING</div><div className="sv" style={{color: 'var(--success)'}}>18</div></div>
-              <div className="sc c5"><div className="sl">B RATING</div><div className="sv" style={{color: 'var(--success)'}}>20</div></div>
-              <div className="sc c5"><div className="sl">C RATING</div><div className="sv" style={{color: 'var(--gold)'}}>9</div></div>
-              <div className="sc c5"><div className="sl">D RATING</div><div className="sv" style={{color: 'var(--danger)'}}>0</div></div>
-              <div className="sc c5"><div className="sl">TRENDING DOWN</div><div className="sv" style={{color: 'var(--danger)'}}>3</div></div>
+              <div className="sc c5"><div className="sl">A RATING</div><div className="sv" style={{ color: 'var(--success)' }}>18</div></div>
+              <div className="sc c5"><div className="sl">B RATING</div><div className="sv" style={{ color: 'var(--success)' }}>20</div></div>
+              <div className="sc c5"><div className="sl">C RATING</div><div className="sv" style={{ color: 'var(--gold)' }}>9</div></div>
+              <div className="sc c5"><div className="sl">D RATING</div><div className="sv" style={{ color: 'var(--danger)' }}>0</div></div>
+              <div className="sc c5"><div className="sl">TRENDING DOWN</div><div className="sv" style={{ color: 'var(--danger)' }}>3</div></div>
             </div>
             <div className="card"><div className="ch"><h3>Vessels Requiring CII Attention</h3></div>
               <div className="tw"><table><thead><tr><th>Vessel</th><th>Current CII</th><th>Trend</th><th>Predicted 2026</th><th>Action Required</th><th>Owner</th></tr></thead>
-              <tbody>
-                <tr><td><strong>MT Desert Falcon</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Slow steaming order + hull cleaning</td><td>H. Nakamura</td></tr>
-                <tr><td><strong>MV Equinox</strong></td><td><span className="b b-gold">C</span></td><td>→</td><td><span className="b b-gold">C</span></td><td>Propeller polishing scheduled (dry dock)</td><td>N. Horvat</td></tr>
-                <tr><td><strong>MT Crimson Tide</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Engine tuning + speed reduction</td><td>H. Nakamura</td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td><strong>MT Desert Falcon</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Slow steaming order + hull cleaning</td><td>H. Nakamura</td></tr>
+                  <tr><td><strong>MV Equinox</strong></td><td><span className="b b-gold">C</span></td><td>→</td><td><span className="b b-gold">C</span></td><td>Propeller polishing scheduled (dry dock)</td><td>N. Horvat</td></tr>
+                  <tr><td><strong>MT Crimson Tide</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Engine tuning + speed reduction</td><td>H. Nakamura</td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
           {/* SCREEN 16: PSC READINESS */}
           <div className={`screen ${activeScreen === 'psc' ? 'active' : ''}`} id="sc-psc">
             <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Port State Control inspection preparedness — fleet-wide</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">INSPECTIONS YTD</div><div className="sv">12</div></div><div className="sc c4"><div className="sl">DEFICIENCIES</div><div className="sv" style={{color: 'var(--gold)'}}>8</div></div><div className="sc c4"><div className="sl">DETENTIONS</div><div className="sv" style={{color: 'var(--success)'}}>0</div></div><div className="sc c4"><div className="sl">HIGH RISK VESSELS</div><div className="sv" style={{color: 'var(--danger)'}}>2</div></div></div>
+            <div className="row"><div className="sc c4"><div className="sl">INSPECTIONS YTD</div><div className="sv">12</div></div><div className="sc c4"><div className="sl">DEFICIENCIES</div><div className="sv" style={{ color: 'var(--gold)' }}>8</div></div><div className="sc c4"><div className="sl">DETENTIONS</div><div className="sv" style={{ color: 'var(--success)' }}>0</div></div><div className="sc c4"><div className="sl">HIGH RISK VESSELS</div><div className="sv" style={{ color: 'var(--danger)' }}>2</div></div></div>
             <div className="card"><div className="ch"><h3>PSC Risk Assessment</h3></div>
               <div className="tw"><table><thead><tr><th>Vessel</th><th>Flag</th><th>Last PSC</th><th>Deficiencies</th><th>Risk Score</th><th>Next Port</th><th>Readiness</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td><strong>MT Crimson Tide</strong></td><td>Panama</td><td>15 Feb 2026</td><td>3</td><td><span className="b b-gold">Medium (62)</span></td><td>Rotterdam</td><td><span className="b b-gold">Action Needed</span></td><td><button className="tbtn gold">Prep Checklist</button></td></tr>
-                <tr><td><strong>MT Desert Falcon</strong></td><td>Panama</td><td>28 Jan 2026</td><td>2</td><td><span className="b b-gold">Medium (48)</span></td><td>Antwerp</td><td><span className="b b-blue">In Progress</span></td><td><button className="tbtn">Prep Checklist</button></td></tr>
-                <tr><td><strong>MV Ocean Voyager</strong></td><td>Bahamas</td><td>10 Mar 2026</td><td>1</td><td><span className="b b-green">Low (28)</span></td><td>Rotterdam</td><td><span className="b b-green">Ready</span></td><td><button className="tbtn">View</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td><strong>MT Crimson Tide</strong></td><td>Panama</td><td>15 Feb 2026</td><td>3</td><td><span className="b b-gold">Medium (62)</span></td><td>Rotterdam</td><td><span className="b b-gold">Action Needed</span></td><td><button className="tbtn gold">Prep Checklist</button></td></tr>
+                  <tr><td><strong>MT Desert Falcon</strong></td><td>Panama</td><td>28 Jan 2026</td><td>2</td><td><span className="b b-gold">Medium (48)</span></td><td>Antwerp</td><td><span className="b b-blue">In Progress</span></td><td><button className="tbtn">Prep Checklist</button></td></tr>
+                  <tr><td><strong>MV Ocean Voyager</strong></td><td>Bahamas</td><td>10 Mar 2026</td><td>1</td><td><span className="b b-green">Low (28)</span></td><td>Rotterdam</td><td><span className="b b-green">Ready</span></td><td><button className="tbtn">View</button></td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
           {/* SCREEN 17: SAFETY & INCIDENTS */}
           <div className={`screen ${activeScreen === 'safety' ? 'active' : ''}`} id="sc-safety">
             <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet-wide safety monitoring — incidents, near misses, LTIF</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">LTIF (YTD)</div><div className="sv" style={{color: 'var(--success)'}}>0.32</div></div><div className="sc c4"><div className="sl">INCIDENTS (YTD)</div><div className="sv">7</div></div><div className="sc c4"><div className="sl">NEAR MISSES</div><div className="sv">5</div></div><div className="sc c4"><div className="sl">SAFETY SCORE</div><div className="sv" style={{color: 'var(--success)'}}>4.2/5</div></div></div>
+            <div className="row"><div className="sc c4"><div className="sl">LTIF (YTD)</div><div className="sv" style={{ color: 'var(--success)' }}>0.32</div></div><div className="sc c4"><div className="sl">INCIDENTS (YTD)</div><div className="sv">7</div></div><div className="sc c4"><div className="sl">NEAR MISSES</div><div className="sv">5</div></div><div className="sc c4"><div className="sl">SAFETY SCORE</div><div className="sv" style={{ color: 'var(--success)' }}>4.2/5</div></div></div>
             <div className="card"><div className="ch"><h3>Recent Incidents</h3><button className="tbtn success" onClick={() => openModal('report-incident')}><i className="fa-solid fa-plus"></i> Report Incident</button></div>
               <div className="tw"><table><thead><tr><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Description</th><th>Superintendent</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td>12 Apr</td><td>MT Crimson Tide</td><td>Slip/Trip</td><td><span className="b b-gold">Medium</span></td><td>AB slipped on wet deck — minor ankle sprain</td><td>H. Nakamura</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
-                <tr><td>05 Apr</td><td>MV Ocean Voyager</td><td>Near Miss</td><td><span className="b b-blue">Low</span></td><td>Unsecured hatch cover during cargo ops</td><td>N. Horvat</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
-                <tr><td>28 Mar</td><td>MT Desert Falcon</td><td>LTI</td><td><span className="b b-red">High</span></td><td>2/E hand injury during maintenance — 5 days off</td><td>H. Nakamura</td><td><span className="b b-gold">Under Investigation</span></td><td><button className="tbtn gold">Review</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td>12 Apr</td><td>MT Crimson Tide</td><td>Slip/Trip</td><td><span className="b b-gold">Medium</span></td><td>AB slipped on wet deck — minor ankle sprain</td><td>H. Nakamura</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
+                  <tr><td>05 Apr</td><td>MV Ocean Voyager</td><td>Near Miss</td><td><span className="b b-blue">Low</span></td><td>Unsecured hatch cover during cargo ops</td><td>N. Horvat</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
+                  <tr><td>28 Mar</td><td>MT Desert Falcon</td><td>LTI</td><td><span className="b b-red">High</span></td><td>2/E hand injury during maintenance — 5 days off</td><td>H. Nakamura</td><td><span className="b b-gold">Under Investigation</span></td><td><button className="tbtn gold">Review</button></td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
           {/* SCREEN 18: CERTIFICATES */}
           <div className={`screen ${activeScreen === 'certificates' ? 'active' : ''}`} id="sc-certificates">
             <div className="sh"><div><h2>Certificates</h2><div className="sub">Fleet-wide crew certification status — 37 expiring within 30 days</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">TOTAL CERTIFICATES</div><div className="sv">4,820</div></div><div className="sc c4"><div className="sl">VALID</div><div className="sv" style={{color: 'var(--success)'}}>4,776</div></div><div className="sc c4"><div className="sl">EXPIRING ≤30D</div><div className="sv" style={{color: 'var(--gold)'}}>37</div></div><div className="sc c4"><div className="sl">EXPIRED</div><div className="sv" style={{color: 'var(--danger)'}}>7</div></div></div>
+            <div className="row"><div className="sc c4"><div className="sl">TOTAL CERTIFICATES</div><div className="sv">4,820</div></div><div className="sc c4"><div className="sl">VALID</div><div className="sv" style={{ color: 'var(--success)' }}>4,776</div></div><div className="sc c4"><div className="sl">EXPIRING ≤30D</div><div className="sv" style={{ color: 'var(--gold)' }}>37</div></div><div className="sc c4"><div className="sl">EXPIRED</div><div className="sv" style={{ color: 'var(--danger)' }}>7</div></div></div>
             <div className="card"><div className="ch"><h3>Expired & Expiring Certificates</h3></div>
               <div className="fbar"><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Expired</option><option>Expiring ≤30 days</option></select><select className="fsel" defaultValue="All Vessels"><option>All Vessels</option><option>MT Crimson Tide</option><option>MV Ocean Voyager</option></select></div>
               <div className="tw"><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Renewal Plan</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>ECDIS Type-Specific</td><td>10 Jan 2026</td><td style={{color: 'var(--danger)'}}>Expired</td><td><span className="b b-red">Expired</span></td><td><span className="b b-gold">Training scheduled</span></td><td><button className="tbtn danger">Urgent</button></td></tr>
-                <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>STCW COC</td><td>18 May 2026</td><td style={{color: 'var(--gold)'}}>26</td><td><span className="b b-gold">Expiring</span></td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn">Schedule</button></td></tr>
-              </tbody></table></div>
+                <tbody>
+                  <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>ECDIS Type-Specific</td><td>10 Jan 2026</td><td style={{ color: 'var(--danger)' }}>Expired</td><td><span className="b b-red">Expired</span></td><td><span className="b b-gold">Training scheduled</span></td><td><button className="tbtn danger">Urgent</button></td></tr>
+                  <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>STCW COC</td><td>18 May 2026</td><td style={{ color: 'var(--gold)' }}>26</td><td><span className="b b-gold">Expiring</span></td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn">Schedule</button></td></tr>
+                </tbody></table></div>
             </div>
           </div>
 
@@ -1722,7 +1722,7 @@ const FleetDirectorPortal = () => {
                 <div className="fgroup"><label>Include Sections</label><select className="fc" defaultValue="Fleet Status Summary"><option>Fleet Status Summary</option><option>Manning & Crew Changes</option><option>Cost Analysis</option><option>CII / Environmental</option><option>PSC & Safety</option><option>Vessel Ranking</option></select></div>
                 <div className="fgroup"><label>Format</label><select className="fc" defaultValue="PDF + DOCX"><option>PDF + DOCX</option><option>PDF Only</option><option>PowerPoint</option></select></div>
               </div>
-              <div style={{marginTop: '14px', display: 'flex', gap: '8px'}}><button className="tbtn pri"><i className="fa-solid fa-magic-wand-sparkles"></i> Generate</button><button className="tbtn"><i className="fa-solid fa-eye"></i> Preview</button></div>
+              <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}><button className="tbtn pri"><i className="fa-solid fa-magic-wand-sparkles"></i> Generate</button><button className="tbtn"><i className="fa-solid fa-eye"></i> Preview</button></div>
             </div>
           </div>
 
@@ -1748,20 +1748,20 @@ const FleetDirectorPortal = () => {
                     <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="j.henderson@crewdex-shipping.com" /></div>
                     <div className="fgroup"><label>SMS</label><input className="fc" type="tel" defaultValue="+44 7700 123456" /></div>
                   </div>
-                  <div style={{marginTop: '14px'}}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Notifications</button></div>
+                  <div style={{ marginTop: '14px' }}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Notifications</button></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['st-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Approval Thresholds</h3></div>
                   <div className="fg">
-                    <div className="fgroup"><label>Max Budget Authority ($)</label><input className="fc" type="number" defaultValue="10000" readOnly /><small style={{color: 'var(--text2)'}}>Set by MD — above this auto-escalates</small></div>
-                    <div className="fgroup"><label>Crew Change Auto-Approve Below ($)</label><input className="fc" type="number" defaultValue="3000" /><small style={{color: 'var(--text2)'}}>Routine changes below this approved by Superintendent</small></div>
+                    <div className="fgroup"><label>Max Budget Authority ($)</label><input className="fc" type="number" defaultValue="10000" readOnly /><small style={{ color: 'var(--text2)' }}>Set by MD — above this auto-escalates</small></div>
+                    <div className="fgroup"><label>Crew Change Auto-Approve Below ($)</label><input className="fc" type="number" defaultValue="3000" /><small style={{ color: 'var(--text2)' }}>Routine changes below this approved by Superintendent</small></div>
                     <div className="fgroup"><label>SLA for Crew Changes</label><select className="fc" defaultValue="24 hours"><option>12 hours</option><option>24 hours</option><option>48 hours</option></select></div>
                     <div className="fgroup"><label>SLA for Budget Items</label><select className="fc" defaultValue="48 hours"><option>24 hours</option><option>48 hours</option><option>72 hours</option></select></div>
                     <div className="fgroup"><label>Manning Alert Trigger</label><select className="fc" defaultValue="Below company standard — 24 hours"><option>Below flag state minimum — Immediate</option><option>Below company standard — 24 hours</option><option>Both levels</option></select></div>
                     <div className="fgroup"><label>Auto-Escalate to MD After</label><select className="fc" defaultValue="8 hours past SLA"><option>8 hours past SLA</option><option>24 hours past SLA</option><option>Manual only</option></select></div>
                   </div>
-                  <div style={{marginTop: '14px'}}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Thresholds</button></div>
+                  <div style={{ marginTop: '14px' }}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Thresholds</button></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['st-tabs'] === 2 ? 'active' : ''}`}>
@@ -1775,7 +1775,7 @@ const FleetDirectorPortal = () => {
                     <div className="fgroup"><label>Default Port Captain — Middle East</label><select className="fc" defaultValue="Ahmed Khalil — Rotterdam"><option>Liam Gallagher — Shanghai</option><option>Ahmed Khalil — Rotterdam</option></select></div>
                     <div className="fgroup"><label>Default Port Captain — Europe</label><select className="fc" defaultValue="Carlos Vega — Rotterdam"><option>Carlos Vega — Rotterdam</option></select></div>
                   </div>
-                  <div style={{marginTop: '14px'}}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Assignments</button></div>
+                  <div style={{ marginTop: '14px' }}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Assignments</button></div>
                 </div>
               </div>
             </div>
@@ -1785,9 +1785,9 @@ const FleetDirectorPortal = () => {
           <div className={`screen ${activeScreen === 'profile' ? 'active' : ''}`} id="sc-profile">
             <div className="sh"><div><h2>My Profile</h2><div className="sub">Manage your account details and profile settings</div></div></div>
             <div className="card profile-card">
-              <div 
-                className="profile-banner" 
-                style={{ 
+              <div
+                className="profile-banner"
+                style={{
                   backgroundImage: profileBannerUrl ? `url(${profileBannerUrl})` : 'none',
                   backgroundColor: 'var(--navy2)',
                   backgroundSize: 'cover',
@@ -1803,7 +1803,7 @@ const FleetDirectorPortal = () => {
                   </button>
                   <input type="file" ref={bannerInputRef} hidden accept="image/*" onChange={handleBannerUpload} />
                 </div>
-                
+
                 {isBannerPickerOpen && (
                   <div className="banner-picker-popover">
                     <div className="picker-header">
@@ -1821,7 +1821,7 @@ const FleetDirectorPortal = () => {
                   </div>
                 )}
               </div>
-              
+
               <div className="profile-hero">
                 <div className="profile-avatar-container" onClick={() => avatarInputRef.current?.click()}>
                   <div className="profile-avatar-button">
@@ -1836,7 +1836,7 @@ const FleetDirectorPortal = () => {
                   </div>
                   <input type="file" ref={avatarInputRef} hidden accept="image/*" onChange={handleAvatarUpload} />
                 </div>
-                
+
                 <div className="profile-summary">
                   <div className="profile-summary-head">
                     <div>
@@ -1915,336 +1915,336 @@ const FleetDirectorPortal = () => {
 
       {/* ═══════ MODALS ═══════ */}
       {activeModal && (
-        <div id="modal-overlay" className="modal-overlay open" onClick={(e) => { if(e.target.id === 'modal-overlay') closeModal(); }}>
+        <div id="modal-overlay" className="modal-overlay open" onClick={(e) => { if (e.target.id === 'modal-overlay') closeModal(); }}>
 
           {/* Crew Change Modal */}
           {activeModal === 'crew-change' && (
-          <div id="modal-crew-change" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-people-arrows" style={{color: 'var(--brand)'}}></i> Plan / Edit Crew Change</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="card" style={{marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)'}}>
-                <div style={{fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px'}}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px'}}>
-                  <span className="b b-green"><i className="fa-solid fa-check" style={{fontSize: '8px'}}></i> Superintendent — Submitted</span>
-                  <i className="fa-solid fa-arrow-right" style={{color: 'var(--text2)', fontSize: '9px'}}></i>
-                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{fontSize: '8px'}}></i> Fleet Director — Pending (You)</span>
-                  <i className="fa-solid fa-arrow-right" style={{color: 'var(--text2)', fontSize: '9px'}}></i>
-                  <span className="b b-gray">Crewing Mgr — Execute</span>
+            <div id="modal-crew-change" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-people-arrows" style={{ color: 'var(--brand)' }}></i> Plan / Edit Crew Change</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                    <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Superintendent — Submitted</span>
+                    <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                    <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>
+                    <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                    <span className="b b-gray">Crewing Mgr — Execute</span>
+                  </div>
+                </div>
+                <div className="fg">
+                  <div className="fgroup"><label>Vessel</label><select className="fc" defaultValue="MT Crimson Tide"><option>Select vessel...</option><option>MV Ocean Voyager</option><option>MT Crimson Tide</option><option>MV Sea Guardian</option><option>MT Azure Gas</option><option>MV Polar Explorer</option><option>MT Desert Falcon</option></select></div>
+                  <div className="fgroup"><label>Change Type</label><select className="fc" defaultValue="Scheduled Relief"><option>Scheduled Relief</option><option>Emergency Relief</option><option>Cross-fleet Transfer</option><option>Medical Repatriation</option><option>New Hire Embarkation</option></select></div>
+                  <div className="fgroup"><label>Off-signer Name</label><input className="fc" type="text" placeholder="Crew member leaving..." /></div>
+                  <div className="fgroup"><label>Off-signer Rank</label><select className="fc" defaultValue="C/E"><option>Master</option><option>C/O</option><option>2/O</option><option>3/O</option><option>C/E</option><option>2/E</option><option>3/E</option><option>Bosun</option><option>AB</option><option>OS</option><option>Oiler</option><option>Cook</option><option>Steward</option></select></div>
+                  <div className="fgroup"><label>On-signer Name</label><input className="fc" type="text" placeholder="Relief crew member..." /></div>
+                  <div className="fgroup"><label>On-signer Source</label><select className="fc" defaultValue="Manning Pool"><option>Manning Pool</option><option>Cross-fleet Transfer</option><option>New Recruitment</option><option>Agency Hire</option></select></div>
+                  <div className="fgroup"><label>Port of Change</label><select className="fc" defaultValue="Rotterdam"><option>Rotterdam</option><option>Shanghai</option><option>Rotterdam</option><option>Antwerp</option><option>Busan</option><option>Tokyo</option><option>Jakarta</option><option>Other</option></select></div>
+                  <div className="fgroup"><label>Planned Date</label><input className="fc" type="date" defaultValue="2026-04-28" /></div>
+                  <div className="fgroup"><label>Travel Booking</label><select className="fc" defaultValue="Pending Booking"><option>Not Booked</option><option>Pending Booking</option><option>Booked — Confirmed</option></select></div>
+                  <div className="fgroup"><label>Estimated Cost</label><input className="fc" type="text" defaultValue="$3,200" /></div>
+                  <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                  <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Liam Gallagher — Port Captain (SG)</option><option>Ahmed Khalil — Port Captain (Rotterdam)</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Notes</label><textarea className="fc" rows="2" placeholder="Additional notes for this crew change..."></textarea></div>
                 </div>
               </div>
-              <div className="fg">
-                <div className="fgroup"><label>Vessel</label><select className="fc" defaultValue="MT Crimson Tide"><option>Select vessel...</option><option>MV Ocean Voyager</option><option>MT Crimson Tide</option><option>MV Sea Guardian</option><option>MT Azure Gas</option><option>MV Polar Explorer</option><option>MT Desert Falcon</option></select></div>
-                <div className="fgroup"><label>Change Type</label><select className="fc" defaultValue="Scheduled Relief"><option>Scheduled Relief</option><option>Emergency Relief</option><option>Cross-fleet Transfer</option><option>Medical Repatriation</option><option>New Hire Embarkation</option></select></div>
-                <div className="fgroup"><label>Off-signer Name</label><input className="fc" type="text" placeholder="Crew member leaving..." /></div>
-                <div className="fgroup"><label>Off-signer Rank</label><select className="fc" defaultValue="C/E"><option>Master</option><option>C/O</option><option>2/O</option><option>3/O</option><option>C/E</option><option>2/E</option><option>3/E</option><option>Bosun</option><option>AB</option><option>OS</option><option>Oiler</option><option>Cook</option><option>Steward</option></select></div>
-                <div className="fgroup"><label>On-signer Name</label><input className="fc" type="text" placeholder="Relief crew member..." /></div>
-                <div className="fgroup"><label>On-signer Source</label><select className="fc" defaultValue="Manning Pool"><option>Manning Pool</option><option>Cross-fleet Transfer</option><option>New Recruitment</option><option>Agency Hire</option></select></div>
-                <div className="fgroup"><label>Port of Change</label><select className="fc" defaultValue="Rotterdam"><option>Rotterdam</option><option>Shanghai</option><option>Rotterdam</option><option>Antwerp</option><option>Busan</option><option>Tokyo</option><option>Jakarta</option><option>Other</option></select></div>
-                <div className="fgroup"><label>Planned Date</label><input className="fc" type="date" defaultValue="2026-04-28" /></div>
-                <div className="fgroup"><label>Travel Booking</label><select className="fc" defaultValue="Pending Booking"><option>Not Booked</option><option>Pending Booking</option><option>Booked — Confirmed</option></select></div>
-                <div className="fgroup"><label>Estimated Cost</label><input className="fc" type="text" defaultValue="$3,200" /></div>
-                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
-                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Liam Gallagher — Port Captain (SG)</option><option>Ahmed Khalil — Port Captain (Rotterdam)</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Notes</label><textarea className="fc" rows="2" placeholder="Additional notes for this crew change..."></textarea></div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Save Draft</button>
+                <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Crew Change</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Save Draft</button>
-              <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Crew Change</button>
-            </div>
-          </div>
           )}
 
           {/* Transfer Approval Modal */}
           {activeModal === 'approve-transfer' && (
-          <div id="modal-approve-transfer" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-right-left" style={{color: 'var(--accent2)'}}></i> Crew Transfer / Assignment Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>URGENT:</strong> MT Crimson Tide below company manning standard for 12 days</CollapsibleNotice>
-              <div className="card" style={{marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)'}}>
-                <div style={{fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px'}}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px'}}>
-                  <span className="b b-green"><i className="fa-solid fa-check" style={{fontSize: '8px'}}></i> Crewing Manager — Identified Candidate</span>
-                  <i className="fa-solid fa-arrow-right" style={{color: 'var(--text2)', fontSize: '9px'}}></i>
-                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{fontSize: '8px'}}></i> Fleet Director — Pending (You)</span>
+            <div id="modal-approve-transfer" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-right-left" style={{ color: 'var(--accent2)' }}></i> Crew Transfer / Assignment Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>URGENT:</strong> MT Crimson Tide below company manning standard for 12 days</CollapsibleNotice>
+                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                    <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Crewing Manager — Identified Candidate</span>
+                    <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                    <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>
+                  </div>
+                </div>
+                <div className="fg">
+                  <div className="fgroup"><label>Transfer Type</label><select className="fc" defaultValue="Cross-fleet Transfer"><option>Cross-fleet Transfer</option><option>Manning Pool Assignment</option><option>Emergency Hire</option></select></div>
+                  <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="Critical — Overdue"><option>Critical — Overdue</option><option>High</option><option>Normal</option></select></div>
+                  <div className="fgroup"><label>Destination Vessel</label><input className="fc" value="MT Crimson Tide — Tanker" readOnly /></div>
+                  <div className="fgroup"><label>Vacant Rank</label><select className="fc" defaultValue="Chief Officer"><option>Chief Officer</option><option>Bosun</option></select></div>
+                  <div className="fgroup"><label>Candidate Name</label><input className="fc" value="Viktor Sokolov" readOnly /></div>
+                  <div className="fgroup"><label>Current Vessel / Status</label><input className="fc" value="MV Polar Explorer — available for transfer" readOnly /></div>
+                  <div className="fgroup"><label>AI Match Score</label><input className="fc" value="94% — Excellent Match" readOnly /></div>
+                  <div className="fgroup"><label>Nationality</label><input className="fc" value="Ukraine" readOnly /></div>
+                  <div className="fgroup"><label>Experience</label><input className="fc" value="12 years C/O, 2 years tanker" readOnly /></div>
+                  <div className="fgroup"><label>Certification Status</label><select className="fc" defaultValue="All valid — Tanker endorsed"><option>All valid — Tanker endorsed</option><option>Pending 1 certificate</option><option>Needs endorsement</option></select></div>
+                  <div className="fgroup"><label>Transfer Port</label><select className="fc" defaultValue="Rotterdam (nearest to vessel)"><option>Rotterdam (nearest to vessel)</option><option>Shanghai</option><option>Antwerp</option></select></div>
+                  <div className="fgroup"><label>Transfer Date</label><input className="fc" type="date" defaultValue="2026-04-20" /></div>
+                  <div className="fgroup"><label>Est. Travel Cost</label><input className="fc" value="$2,400" readOnly /></div>
+                  <div className="fgroup"><label>Impact on Source Vessel</label><select className="fc" defaultValue="Relief available — no gap on Nordic Star"><option>Relief available — no gap on Nordic Star</option><option>Gap created — needs backfill within 14 days</option><option>Manning remains above standard</option></select></div>
+                  <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Ahmed Khalil — Port Captain (Rotterdam)</option></select></div>
+                  <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Superintendent H. Nakamura"><option>Superintendent H. Nakamura</option><option>Master — MT Crimson Tide</option><option>Master — MV Polar Explorer</option><option>HR Director</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Fleet Director Notes</label><textarea className="fc" rows="2" placeholder="Enter your notes..."></textarea></div>
                 </div>
               </div>
-              <div className="fg">
-                <div className="fgroup"><label>Transfer Type</label><select className="fc" defaultValue="Cross-fleet Transfer"><option>Cross-fleet Transfer</option><option>Manning Pool Assignment</option><option>Emergency Hire</option></select></div>
-                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="Critical — Overdue"><option>Critical — Overdue</option><option>High</option><option>Normal</option></select></div>
-                <div className="fgroup"><label>Destination Vessel</label><input className="fc" value="MT Crimson Tide — Tanker" readOnly /></div>
-                <div className="fgroup"><label>Vacant Rank</label><select className="fc" defaultValue="Chief Officer"><option>Chief Officer</option><option>Bosun</option></select></div>
-                <div className="fgroup"><label>Candidate Name</label><input className="fc" value="Viktor Sokolov" readOnly /></div>
-                <div className="fgroup"><label>Current Vessel / Status</label><input className="fc" value="MV Polar Explorer — available for transfer" readOnly /></div>
-                <div className="fgroup"><label>AI Match Score</label><input className="fc" value="94% — Excellent Match" readOnly /></div>
-                <div className="fgroup"><label>Nationality</label><input className="fc" value="Ukraine" readOnly /></div>
-                <div className="fgroup"><label>Experience</label><input className="fc" value="12 years C/O, 2 years tanker" readOnly /></div>
-                <div className="fgroup"><label>Certification Status</label><select className="fc" defaultValue="All valid — Tanker endorsed"><option>All valid — Tanker endorsed</option><option>Pending 1 certificate</option><option>Needs endorsement</option></select></div>
-                <div className="fgroup"><label>Transfer Port</label><select className="fc" defaultValue="Rotterdam (nearest to vessel)"><option>Rotterdam (nearest to vessel)</option><option>Shanghai</option><option>Antwerp</option></select></div>
-                <div className="fgroup"><label>Transfer Date</label><input className="fc" type="date" defaultValue="2026-04-20" /></div>
-                <div className="fgroup"><label>Est. Travel Cost</label><input className="fc" value="$2,400" readOnly /></div>
-                <div className="fgroup"><label>Impact on Source Vessel</label><select className="fc" defaultValue="Relief available — no gap on Nordic Star"><option>Relief available — no gap on Nordic Star</option><option>Gap created — needs backfill within 14 days</option><option>Manning remains above standard</option></select></div>
-                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Ahmed Khalil — Port Captain (Rotterdam)</option></select></div>
-                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Superintendent H. Nakamura"><option>Superintendent H. Nakamura</option><option>Master — MT Crimson Tide</option><option>Master — MV Polar Explorer</option><option>HR Director</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Fleet Director Notes</label><textarea className="fc" rows="2" placeholder="Enter your notes..."></textarea></div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button>
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD</button>
+                <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject Transfer</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Transfer</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button>
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD</button>
-              <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject Transfer</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Transfer</button>
-            </div>
-          </div>
           )}
 
           {/* Budget Approval Modal */}
           {activeModal === 'approve-budget' && (
-          <div id="modal-approve-budget" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-coins" style={{color: 'var(--gold)'}}></i> Budget Approval (≤$10K)</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="card" style={{marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)'}}>
-                <div style={{fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px'}}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px'}}>
-                  <span className="b b-green"><i className="fa-solid fa-check" style={{fontSize: '8px'}}></i> Originator — Submitted</span>
-                  <i className="fa-solid fa-arrow-right" style={{color: 'var(--text2)', fontSize: '9px'}}></i>
-                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{fontSize: '8px'}}></i> Fleet Director — Pending (You)</span>
+            <div id="modal-approve-budget" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-coins" style={{ color: 'var(--gold)' }}></i> Budget Approval (≤$10K)</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                    <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Originator — Submitted</span>
+                    <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                    <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>
+                  </div>
+                </div>
+                <div className="fg">
+                  <div className="fgroup"><label>Approval ID</label><input className="fc" value="FD-2026-086" readOnly /></div>
+                  <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                  <div className="fgroup"><label>Subject</label><input className="fc" value="Emergency spare parts — MV Ocean Voyager" readOnly /></div>
+                  <div className="fgroup"><label>Amount</label><input className="fc" value="$8,500" readOnly /></div>
+                  <div className="fgroup"><label>Submitted By</label><input className="fc" value="Stavros Kostas — Technical Manager" readOnly /></div>
+                  <div className="fgroup"><label>Cost Center</label><select className="fc" defaultValue="Vessel Maintenance — Spares"><option>Crew Wages</option><option>Travel</option><option>Training</option><option>Vessel Maintenance — Spares</option><option>Manning Agency</option><option>Welfare</option></select></div>
+                  <div className="fgroup"><label>Vessel</label><input className="fc" value="MV Ocean Voyager" readOnly /></div>
+                  <div className="fgroup"><label>Urgency</label><select className="fc" defaultValue="Emergency — vessel safety"><option>Emergency — vessel safety</option><option>Routine — scheduled</option><option>Planned — can wait</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Justification</label><textarea className="fc" rows="2" readOnly value="Steering gear hydraulic pump failure. Spare pump required for safe operation. Current backup operational but single-point-of-failure risk. Vendor: Wärtsilä Shanghai — delivery 3 days."></textarea></div>
+                  <div className="fgroup"><label>Approved Amount</label><input className="fc" type="text" defaultValue="$8,500" /></div>
+                  <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="S. Kostas — Technical Manager"><option>S. Kostas — Technical Manager</option><option>J. Vance — Crewing Manager</option><option>Superintendent — N. Horvat</option></select></div>
+                  <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Technical Manager"><option>Technical Manager</option><option>Superintendent</option><option>Master</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
                 </div>
               </div>
-              <div className="fg">
-                <div className="fgroup"><label>Approval ID</label><input className="fc" value="FD-2026-086" readOnly /></div>
-                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
-                <div className="fgroup"><label>Subject</label><input className="fc" value="Emergency spare parts — MV Ocean Voyager" readOnly /></div>
-                <div className="fgroup"><label>Amount</label><input className="fc" value="$8,500" readOnly /></div>
-                <div className="fgroup"><label>Submitted By</label><input className="fc" value="Stavros Kostas — Technical Manager" readOnly /></div>
-                <div className="fgroup"><label>Cost Center</label><select className="fc" defaultValue="Vessel Maintenance — Spares"><option>Crew Wages</option><option>Travel</option><option>Training</option><option>Vessel Maintenance — Spares</option><option>Manning Agency</option><option>Welfare</option></select></div>
-                <div className="fgroup"><label>Vessel</label><input className="fc" value="MV Ocean Voyager" readOnly /></div>
-                <div className="fgroup"><label>Urgency</label><select className="fc" defaultValue="Emergency — vessel safety"><option>Emergency — vessel safety</option><option>Routine — scheduled</option><option>Planned — can wait</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Justification</label><textarea className="fc" rows="2" readOnly value="Steering gear hydraulic pump failure. Spare pump required for safe operation. Current backup operational but single-point-of-failure risk. Vendor: Wärtsilä Shanghai — delivery 3 days."></textarea></div>
-                <div className="fgroup"><label>Approved Amount</label><input className="fc" type="text" defaultValue="$8,500" /></div>
-                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="S. Kostas — Technical Manager"><option>S. Kostas — Technical Manager</option><option>J. Vance — Crewing Manager</option><option>Superintendent — N. Horvat</option></select></div>
-                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Technical Manager"><option>Technical Manager</option><option>Superintendent</option><option>Master</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD (&gt;$10K)</button>
+                <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD (&gt;$10K)</button>
-              <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve</button>
-            </div>
-          </div>
           )}
 
           {/* Operational Approval Modal */}
           {activeModal === 'approve-ops' && (
-          <div id="modal-approve-ops" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-ship" style={{color: 'var(--purple)'}}></i> Operational Order Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup"><label>Order Type</label><select className="fc" defaultValue="Slow Steaming Order"><option>Slow Steaming Order</option><option>Route Change</option><option>Speed Adjustment</option><option>Bunkering Order</option><option>Vessel Redeployment</option></select></div>
-                <div className="fgroup"><label>Vessel</label><input className="fc" value="MT Desert Falcon" readOnly /></div>
-                <div className="fgroup"><label>Submitted By</label><input className="fc" value="H. Nakamura — Superintendent" readOnly /></div>
-                <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="CII Improvement (C→B target)"><option>CII Improvement (C→B target)</option><option>Fuel Savings</option><option>Weather Routing</option><option>Charterer Request</option></select></div>
-                <div className="fgroup"><label>Speed Reduction</label><input className="fc" value="From 14.5 kn → 12.0 kn (-17%)" readOnly /></div>
-                <div className="fgroup"><label>Duration</label><select className="fc" defaultValue="Until further notice"><option>1 month trial</option><option>Until further notice</option><option>Until CII improves to B</option></select></div>
-                <div className="fgroup"><label>Impact on Schedule</label><input className="fc" value="+1.5 days on current voyage" readOnly /></div>
-                <div className="fgroup"><label>Est. Fuel Savings</label><input className="fc" value="$12,400/month" readOnly /></div>
-                <div className="fgroup"><label>Notify</label><select className="fc" defaultValue="Master — MT Desert Falcon"><option>Master — MT Desert Falcon</option><option>Charterer (if applicable)</option><option>Technical Manager</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+            <div id="modal-approve-ops" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--purple)' }}></i> Operational Order Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="fg">
+                  <div className="fgroup"><label>Order Type</label><select className="fc" defaultValue="Slow Steaming Order"><option>Slow Steaming Order</option><option>Route Change</option><option>Speed Adjustment</option><option>Bunkering Order</option><option>Vessel Redeployment</option></select></div>
+                  <div className="fgroup"><label>Vessel</label><input className="fc" value="MT Desert Falcon" readOnly /></div>
+                  <div className="fgroup"><label>Submitted By</label><input className="fc" value="H. Nakamura — Superintendent" readOnly /></div>
+                  <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="CII Improvement (C→B target)"><option>CII Improvement (C→B target)</option><option>Fuel Savings</option><option>Weather Routing</option><option>Charterer Request</option></select></div>
+                  <div className="fgroup"><label>Speed Reduction</label><input className="fc" value="From 14.5 kn → 12.0 kn (-17%)" readOnly /></div>
+                  <div className="fgroup"><label>Duration</label><select className="fc" defaultValue="Until further notice"><option>1 month trial</option><option>Until further notice</option><option>Until CII improves to B</option></select></div>
+                  <div className="fgroup"><label>Impact on Schedule</label><input className="fc" value="+1.5 days on current voyage" readOnly /></div>
+                  <div className="fgroup"><label>Est. Fuel Savings</label><input className="fc" value="$12,400/month" readOnly /></div>
+                  <div className="fgroup"><label>Notify</label><select className="fc" defaultValue="Master — MT Desert Falcon"><option>Master — MT Desert Falcon</option><option>Charterer (if applicable)</option><option>Technical Manager</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+                </div>
+              </div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button>
+                <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Order</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button>
-              <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Order</button>
-            </div>
-          </div>
           )}
 
           {/* Master Evaluation Modal */}
           {activeModal === 'master-eval' && (
-          <div id="modal-master-eval" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-user-shield" style={{color: 'var(--brand)'}}></i> Master Performance Evaluation</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup"><label>Master</label><input className="fc" value="Capt. M. Rossi" readOnly /></div>
-                <div className="fgroup"><label>Vessel</label><input className="fc" value="MT Crimson Tide — Tanker" readOnly /></div>
-                <div className="fgroup"><label>Evaluation Period</label><select className="fc" defaultValue="Q1 2026 (Jan-Mar)"><option>Q1 2026 (Jan-Mar)</option><option>Q4 2025</option><option>Annual 2025</option></select></div>
-                <div className="fgroup"><label>Overall Rating</label><select className="fc" defaultValue="Meets Expectations (3)"><option>Outstanding (5)</option><option>Exceeds Expectations (4)</option><option>Meets Expectations (3)</option><option>Below Expectations (2)</option><option>Unsatisfactory (1)</option></select></div>
-                <div className="fgroup"><label>Navigation & Seamanship</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>Safety Leadership</label><select className="fc" defaultValue="3"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>Crew Management</label><select className="fc" defaultValue="3"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>PSC Readiness</label><select className="fc" defaultValue="2"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>Vessel Maintenance Oversight</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>Communication & Reporting</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
-                <div className="fgroup"><label>Recommend for Promotion?</label><select className="fc" defaultValue="Yes — after next contract"><option>No</option><option>Not yet — needs improvement</option><option>Yes — after next contract</option><option>Yes — immediate</option></select></div>
-                <div className="fgroup"><label>Recommend Contract Renewal?</label><select className="fc" defaultValue="Yes — standard terms"><option>Yes — standard terms</option><option>Yes — with premium</option><option>No — do not renew</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Comments & Observations</label><textarea className="fc" rows="3" placeholder="Detailed evaluation comments..."></textarea></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Development Areas</label><textarea className="fc" rows="2" placeholder="Areas for improvement, training recommendations..."></textarea></div>
+            <div id="modal-master-eval" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-user-shield" style={{ color: 'var(--brand)' }}></i> Master Performance Evaluation</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="fg">
+                  <div className="fgroup"><label>Master</label><input className="fc" value="Capt. M. Rossi" readOnly /></div>
+                  <div className="fgroup"><label>Vessel</label><input className="fc" value="MT Crimson Tide — Tanker" readOnly /></div>
+                  <div className="fgroup"><label>Evaluation Period</label><select className="fc" defaultValue="Q1 2026 (Jan-Mar)"><option>Q1 2026 (Jan-Mar)</option><option>Q4 2025</option><option>Annual 2025</option></select></div>
+                  <div className="fgroup"><label>Overall Rating</label><select className="fc" defaultValue="Meets Expectations (3)"><option>Outstanding (5)</option><option>Exceeds Expectations (4)</option><option>Meets Expectations (3)</option><option>Below Expectations (2)</option><option>Unsatisfactory (1)</option></select></div>
+                  <div className="fgroup"><label>Navigation & Seamanship</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>Safety Leadership</label><select className="fc" defaultValue="3"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>Crew Management</label><select className="fc" defaultValue="3"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>PSC Readiness</label><select className="fc" defaultValue="2"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>Vessel Maintenance Oversight</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>Communication & Reporting</label><select className="fc" defaultValue="4"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+                  <div className="fgroup"><label>Recommend for Promotion?</label><select className="fc" defaultValue="Yes — after next contract"><option>No</option><option>Not yet — needs improvement</option><option>Yes — after next contract</option><option>Yes — immediate</option></select></div>
+                  <div className="fgroup"><label>Recommend Contract Renewal?</label><select className="fc" defaultValue="Yes — standard terms"><option>Yes — standard terms</option><option>Yes — with premium</option><option>No — do not renew</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Comments & Observations</label><textarea className="fc" rows="3" placeholder="Detailed evaluation comments..."></textarea></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Development Areas</label><textarea className="fc" rows="2" placeholder="Areas for improvement, training recommendations..."></textarea></div>
+                </div>
+              </div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-save"></i> Save Draft</button>
+                <button className="tbtn pri" onClick={closeModal}><i className="fa-solid fa-check"></i> Submit Evaluation</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-save"></i> Save Draft</button>
-              <button className="tbtn pri" onClick={closeModal}><i className="fa-solid fa-check"></i> Submit Evaluation</button>
-            </div>
-          </div>
           )}
 
           {/* Vessel Assignment Modal */}
           {activeModal === 'assign-vessel' && (
-          <div id="modal-assign-vessel" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-sitemap" style={{color: 'var(--accent2)'}}></i> Reassign Vessel to Superintendent</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup"><label>Vessel</label><select className="fc"><option>Select vessel...</option><option>MT Azure Gas — Gas</option><option>MT Noble Gas — Gas</option><option>MT Arctic Pioneer — Gas</option></select></div>
-                <div className="fgroup"><label>Current Superintendent</label><input className="fc" value="Hiroshi Nakamura" readOnly /></div>
-                <div className="fgroup"><label>Reassign To</label><select className="fc"><option>Select new superintendent...</option><option>Nikola Horvat</option><option>Sarah Jenkins</option><option>New Hire (TBD)</option></select></div>
-                <div className="fgroup"><label>Effective Date</label><input className="fc" type="date" defaultValue="2026-05-01" /></div>
-                <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="Workload rebalancing"><option>Workload rebalancing</option><option>Specialization change</option><option>Performance issue</option><option>Superintendent request</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Notes</label><textarea className="fc" rows="2" placeholder="Reason for reassignment..."></textarea></div>
+            <div id="modal-assign-vessel" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-sitemap" style={{ color: 'var(--accent2)' }}></i> Reassign Vessel to Superintendent</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="fg">
+                  <div className="fgroup"><label>Vessel</label><select className="fc"><option>Select vessel...</option><option>MT Azure Gas — Gas</option><option>MT Noble Gas — Gas</option><option>MT Arctic Pioneer — Gas</option></select></div>
+                  <div className="fgroup"><label>Current Superintendent</label><input className="fc" value="Hiroshi Nakamura" readOnly /></div>
+                  <div className="fgroup"><label>Reassign To</label><select className="fc"><option>Select new superintendent...</option><option>Nikola Horvat</option><option>Sarah Jenkins</option><option>New Hire (TBD)</option></select></div>
+                  <div className="fgroup"><label>Effective Date</label><input className="fc" type="date" defaultValue="2026-05-01" /></div>
+                  <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="Workload rebalancing"><option>Workload rebalancing</option><option>Specialization change</option><option>Performance issue</option><option>Superintendent request</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Notes</label><textarea className="fc" rows="2" placeholder="Reason for reassignment..."></textarea></div>
+                </div>
+              </div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}>Cancel</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Reassign</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}>Cancel</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Reassign</button>
-            </div>
-          </div>
           )}
 
           {/* Dry Dock Plan Modal */}
           {activeModal === 'dd-plan' && (
-          <div id="modal-dd-plan" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-wrench" style={{color: 'var(--gold)'}}></i> Dry Dock Crew Plan</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup"><label>Vessel</label><select className="fc" defaultValue="MV Equinox — Bulk"><option>MV Equinox — Bulk</option><option>MV Starlight — Bulk</option><option>MV Western Breeze — Container</option></select></div>
-                <div className="fgroup"><label>Dry Dock Duration</label><input className="fc" value="30 days (05 Apr — 05 May 2026)" readOnly /></div>
-                <div className="fgroup"><label>Skeleton Crew Size</label><input className="fc" type="number" defaultValue="5" /></div>
-                <div className="fgroup"><label>Crew to Redeploy</label><input className="fc" value="17 crew" readOnly /></div>
-                <div className="fgroup"><label>Redeployment Strategy</label><select className="fc" defaultValue="Transfer to fleet vessels with vacancies"><option>Transfer to fleet vessels with vacancies</option><option>Place on standby (paid leave)</option><option>Split — some transfer, some standby</option></select></div>
-                <div className="fgroup"><label>Crew Budget During DD</label><input className="fc" value="$48,000 (skeleton + standby)" readOnly /></div>
-                <div className="fgroup"><label>Assign Coordination To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Superintendent — N. Horvat</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Notes</label><textarea className="fc" rows="2" placeholder="Dry dock crew planning notes..."></textarea></div>
+            <div id="modal-dd-plan" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-wrench" style={{ color: 'var(--gold)' }}></i> Dry Dock Crew Plan</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="fg">
+                  <div className="fgroup"><label>Vessel</label><select className="fc" defaultValue="MV Equinox — Bulk"><option>MV Equinox — Bulk</option><option>MV Starlight — Bulk</option><option>MV Western Breeze — Container</option></select></div>
+                  <div className="fgroup"><label>Dry Dock Duration</label><input className="fc" value="30 days (05 Apr — 05 May 2026)" readOnly /></div>
+                  <div className="fgroup"><label>Skeleton Crew Size</label><input className="fc" type="number" defaultValue="5" /></div>
+                  <div className="fgroup"><label>Crew to Redeploy</label><input className="fc" value="17 crew" readOnly /></div>
+                  <div className="fgroup"><label>Redeployment Strategy</label><select className="fc" defaultValue="Transfer to fleet vessels with vacancies"><option>Transfer to fleet vessels with vacancies</option><option>Place on standby (paid leave)</option><option>Split — some transfer, some standby</option></select></div>
+                  <div className="fgroup"><label>Crew Budget During DD</label><input className="fc" value="$48,000 (skeleton + standby)" readOnly /></div>
+                  <div className="fgroup"><label>Assign Coordination To</label><select className="fc" defaultValue="Julian Vance — Crewing Manager"><option>Julian Vance — Crewing Manager</option><option>Superintendent — N. Horvat</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Notes</label><textarea className="fc" rows="2" placeholder="Dry dock crew planning notes..."></textarea></div>
+                </div>
+              </div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}>Cancel</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve DD Plan</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}>Cancel</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve DD Plan</button>
-            </div>
-          </div>
           )}
 
           {/* Incident Report Modal */}
           {activeModal === 'report-incident' && (
-          <div id="modal-report-incident" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-helmet-safety" style={{color: 'var(--danger)'}}></i> Report Safety Incident</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup"><label>Vessel</label><select className="fc"><option>Select vessel...</option><option>MV Ocean Voyager</option><option>MT Crimson Tide</option><option>MV Sea Guardian</option><option>MT Desert Falcon</option></select></div>
-                <div className="fgroup"><label>Incident Date</label><input className="fc" type="date" /></div>
-                <div className="fgroup"><label>Incident Type</label><select className="fc"><option>Slip / Trip / Fall</option><option>Struck by Object</option><option>Burn / Scald</option><option>Machinery Contact</option><option>Near Miss</option><option>LTI (Lost Time Injury)</option><option>Man Overboard</option><option>Fire / Explosion</option><option>Collision / Grounding</option></select></div>
-                <div className="fgroup"><label>Severity</label><select className="fc" defaultValue="Medium"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
-                <div className="fgroup"><label>Affected Crew Member</label><input className="fc" type="text" placeholder="Name and rank..." /></div>
-                <div className="fgroup"><label>Reported By</label><select className="fc" defaultValue="Superintendent"><option>Master</option><option>Superintendent</option><option>C/O</option><option>C/E</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Description</label><textarea className="fc" rows="3" placeholder="Detailed incident description..."></textarea></div>
-                <div className="fgroup"><label>Immediate Action Taken</label><input className="fc" type="text" placeholder="First aid, medical, etc..." /></div>
-                <div className="fgroup"><label>Escalate to DPA?</label><select className="fc" defaultValue="Yes — requires DPA review"><option>No — routine</option><option>Yes — requires DPA review</option><option>Yes — requires MD notification</option></select></div>
-                <div className="fgroup"><label>Assign Investigation To</label><select className="fc" defaultValue="Superintendent (assigned to vessel)"><option>Superintendent (assigned to vessel)</option><option>Technical Manager</option><option>Port Captain</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Initial Remarks</label><textarea className="fc" rows="2" placeholder="Initial findings..."></textarea></div>
+            <div id="modal-report-incident" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-helmet-safety" style={{ color: 'var(--danger)' }}></i> Report Safety Incident</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="fg">
+                  <div className="fgroup"><label>Vessel</label><select className="fc"><option>Select vessel...</option><option>MV Ocean Voyager</option><option>MT Crimson Tide</option><option>MV Sea Guardian</option><option>MT Desert Falcon</option></select></div>
+                  <div className="fgroup"><label>Incident Date</label><input className="fc" type="date" /></div>
+                  <div className="fgroup"><label>Incident Type</label><select className="fc"><option>Slip / Trip / Fall</option><option>Struck by Object</option><option>Burn / Scald</option><option>Machinery Contact</option><option>Near Miss</option><option>LTI (Lost Time Injury)</option><option>Man Overboard</option><option>Fire / Explosion</option><option>Collision / Grounding</option></select></div>
+                  <div className="fgroup"><label>Severity</label><select className="fc" defaultValue="Medium"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+                  <div className="fgroup"><label>Affected Crew Member</label><input className="fc" type="text" placeholder="Name and rank..." /></div>
+                  <div className="fgroup"><label>Reported By</label><select className="fc" defaultValue="Superintendent"><option>Master</option><option>Superintendent</option><option>C/O</option><option>C/E</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Description</label><textarea className="fc" rows="3" placeholder="Detailed incident description..."></textarea></div>
+                  <div className="fgroup"><label>Immediate Action Taken</label><input className="fc" type="text" placeholder="First aid, medical, etc..." /></div>
+                  <div className="fgroup"><label>Escalate to DPA?</label><select className="fc" defaultValue="Yes — requires DPA review"><option>No — routine</option><option>Yes — requires DPA review</option><option>Yes — requires MD notification</option></select></div>
+                  <div className="fgroup"><label>Assign Investigation To</label><select className="fc" defaultValue="Superintendent (assigned to vessel)"><option>Superintendent (assigned to vessel)</option><option>Technical Manager</option><option>Port Captain</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Initial Remarks</label><textarea className="fc" rows="2" placeholder="Initial findings..."></textarea></div>
+                </div>
+              </div>
+              <div className="mfoot">
+                <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Cancel</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Submit Report</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Cancel</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Submit Report</button>
-            </div>
-          </div>
           )}
 
           {/* Escalations to MD Modal */}
           {activeModal === 'escalations' && (
-          <div id="modal-escalations" className="modal show">
-            <div className="mhdr"><h3><i className="fa-solid fa-arrow-up-right-from-square" style={{color: 'var(--gold)'}}></i> Escalate to Managing Director</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-            <div className="mbody">
-              <div className="card" style={{marginBottom: '18px'}}>
-                <div className="ch" style={{marginBottom: '10px'}}><h3>Items Pending MD Attention (2)</h3></div>
-                <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Reason</th><th>Action</th></tr></thead>
-                <tbody>
-                  <tr><td>FD→MD-039</td><td>Fleet-wide Wi-Fi upgrade</td><td>$82,000</td><td>Budget &gt; $10K</td><td><button className="tbtn gold">Review</button></td></tr>
-                  <tr><td>FD→MD-038</td><td>Medevac insurance upgrade</td><td>$112,000</td><td>Budget &gt; $10K</td><td><button className="tbtn gold">Review</button></td></tr>
-                </tbody></table></div>
+            <div id="modal-escalations" className="modal show">
+              <div className="mhdr"><h3><i className="fa-solid fa-arrow-up-right-from-square" style={{ color: 'var(--gold)' }}></i> Escalate to Managing Director</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
+              <div className="mbody">
+                <div className="card" style={{ marginBottom: '18px' }}>
+                  <div className="ch" style={{ marginBottom: '10px' }}><h3>Items Pending MD Attention (2)</h3></div>
+                  <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Reason</th><th>Action</th></tr></thead>
+                    <tbody>
+                      <tr><td>FD→MD-039</td><td>Fleet-wide Wi-Fi upgrade</td><td>$82,000</td><td>Budget &gt; $10K</td><td><button className="tbtn gold">Review</button></td></tr>
+                      <tr><td>FD→MD-038</td><td>Medevac insurance upgrade</td><td>$112,000</td><td>Budget &gt; $10K</td><td><button className="tbtn gold">Review</button></td></tr>
+                    </tbody></table></div>
+                </div>
+                <div className="sh" style={{ marginBottom: '14px', marginTop: '4px' }}><div><h3>New Escalation</h3><div className="sub">Manually escalate an operational or budget issue to the MD</div></div></div>
+                <div className="fg">
+                  <div className="fgroup"><label>Reference Item</label><select className="fc"><option>Select item to escalate...</option><option>FD-2026-089: C/O cross-fleet transfer</option><option>Safety Incident: MT Desert Falcon LTI</option><option>Custom / New Subject</option></select></div>
+                  <div className="fgroup"><label>Escalation Type</label><select className="fc"><option>Budget &gt; $10K</option><option>Policy Exception</option><option>Critical Safety Incident</option><option>Commercial Impact</option></select></div>
+                  <div className="fgroup"><label>Urgency</label><select className="fc"><option>Standard (48 hrs)</option><option>High (24 hrs)</option><option>Immediate</option></select></div>
+                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Justification &amp; Notes to MD</label><textarea className="fc" rows="3" placeholder="Provide clear reasoning for this escalation..."></textarea></div>
+                </div>
               </div>
-              <div className="sh" style={{marginBottom: '14px', marginTop: '4px'}}><div><h3>New Escalation</h3><div className="sub">Manually escalate an operational or budget issue to the MD</div></div></div>
-              <div className="fg">
-                <div className="fgroup"><label>Reference Item</label><select className="fc"><option>Select item to escalate...</option><option>FD-2026-089: C/O cross-fleet transfer</option><option>Safety Incident: MT Desert Falcon LTI</option><option>Custom / New Subject</option></select></div>
-                <div className="fgroup"><label>Escalation Type</label><select className="fc"><option>Budget &gt; $10K</option><option>Policy Exception</option><option>Critical Safety Incident</option><option>Commercial Impact</option></select></div>
-                <div className="fgroup"><label>Urgency</label><select className="fc"><option>Standard (48 hrs)</option><option>High (24 hrs)</option><option>Immediate</option></select></div>
-                <div className="fgroup" style={{gridColumn: '1/-1'}}><label>Justification &amp; Notes to MD</label><textarea className="fc" rows="3" placeholder="Provide clear reasoning for this escalation..."></textarea></div>
+              <div className="mfoot">
+                <button className="tbtn" onClick={closeModal}>Cancel</button>
+                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-paper-plane"></i> Submit Escalation</button>
               </div>
             </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}>Cancel</button>
-              <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-paper-plane"></i> Submit Escalation</button>
-            </div>
-          </div>
           )}
 
           {/* Notifications Modal */}
           {activeModal === 'notifications' && (
-          <div id="modal-notifications" className="modal show" style={{maxWidth: '540px'}}>
-            <div className="mhdr">
-              <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
-                <i className="fa-solid fa-bell" style={{color: 'var(--brand)', fontSize: '18px'}}></i>
-                <h3 style={{fontSize: '16px'}}>Notifications</h3>
+            <div id="modal-notifications" className="modal show" style={{ maxWidth: '540px' }}>
+              <div className="mhdr">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <i className="fa-solid fa-bell" style={{ color: 'var(--brand)', fontSize: '18px' }}></i>
+                  <h3 style={{ fontSize: '16px' }}>Notifications</h3>
+                </div>
+                <button className="tbtn" style={{ borderRadius: '50%', width: '32px', height: '32px', padding: 0, justifyContent: 'center' }} onClick={closeModal}>
+                  <i className="fa-solid fa-times"></i>
+                </button>
               </div>
-              <button className="tbtn" style={{borderRadius: '50%', width: '32px', height: '32px', padding: 0, justifyContent: 'center'}} onClick={closeModal}>
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
-            <div className="mbody" style={{padding: '10px 25px'}}>
-              <div className="notif-list">
-                <div className="notif-item">
-                  <div className="notif-icon-box red"><i className="fa-solid fa-gavel"></i></div>
-                  <div className="notif-content">
-                    <div className="notif-title">Legal escalation requires immediate action</div>
-                    <div className="notif-time">2 hours ago</div>
+              <div className="mbody" style={{ padding: '10px 25px' }}>
+                <div className="notif-list">
+                  <div className="notif-item">
+                    <div className="notif-icon-box red"><i className="fa-solid fa-gavel"></i></div>
+                    <div className="notif-content">
+                      <div className="notif-title">Legal escalation requires immediate action</div>
+                      <div className="notif-time">2 hours ago</div>
+                    </div>
                   </div>
-                </div>
-                <div className="notif-item">
-                  <div className="notif-icon-box gold"><i className="fa-solid fa-dollar-sign"></i></div>
-                  <div className="notif-content">
-                    <div className="notif-title">Budget approval SLA due today — STCW Training $45K</div>
-                    <div className="notif-time">4 hours ago</div>
+                  <div className="notif-item">
+                    <div className="notif-icon-box gold"><i className="fa-solid fa-dollar-sign"></i></div>
+                    <div className="notif-content">
+                      <div className="notif-title">Budget approval SLA due today — STCW Training $45K</div>
+                      <div className="notif-time">4 hours ago</div>
+                    </div>
                   </div>
-                </div>
-                <div className="notif-item">
-                  <div className="notif-icon-box blue"><i className="fa-solid fa-file-lines"></i></div>
-                  <div className="notif-content">
-                    <div className="notif-title">Q1 Safety Report ready for your review</div>
-                    <div className="notif-time">1 day ago</div>
+                  <div className="notif-item">
+                    <div className="notif-icon-box blue"><i className="fa-solid fa-file-lines"></i></div>
+                    <div className="notif-content">
+                      <div className="notif-title">Q1 Safety Report ready for your review</div>
+                      <div className="notif-time">1 day ago</div>
+                    </div>
                   </div>
-                </div>
-                <div className="notif-item">
-                  <div className="notif-icon-box green"><i className="fa-solid fa-check"></i></div>
-                  <div className="notif-content">
-                    <div className="notif-title">DPA monthly report submitted — no escalations</div>
-                    <div className="notif-time">2 days ago</div>
+                  <div className="notif-item">
+                    <div className="notif-icon-box green"><i className="fa-solid fa-check"></i></div>
+                    <div className="notif-content">
+                      <div className="notif-title">DPA monthly report submitted — no escalations</div>
+                      <div className="notif-time">2 days ago</div>
+                    </div>
                   </div>
-                </div>
-                <div className="notif-item">
-                  <div className="notif-icon-box teal"><i className="fa-solid fa-robot"></i></div>
-                  <div className="notif-content">
-                    <div className="notif-title">AI weekly digest: 3 cost-saving recommendations</div>
-                    <div className="notif-time">3 days ago</div>
+                  <div className="notif-item">
+                    <div className="notif-icon-box teal"><i className="fa-solid fa-robot"></i></div>
+                    <div className="notif-content">
+                      <div className="notif-title">AI weekly digest: 3 cost-saving recommendations</div>
+                      <div className="notif-time">3 days ago</div>
+                    </div>
                   </div>
                 </div>
               </div>
+              <div className="mfoot" style={{ padding: '15px 25px', background: 'var(--card2)', borderTop: '1px solid var(--border)' }}>
+                <button className="tbtn" style={{ padding: '8px 16px', borderRadius: '8px' }} onClick={closeModal}>Close</button>
+                <button className="tbtn pri" style={{ padding: '8px 20px', borderRadius: '8px', marginLeft: 'auto' }} onClick={closeModal}>Mark All Read</button>
+              </div>
             </div>
-            <div className="mfoot" style={{padding: '15px 25px', background: 'var(--card2)', borderTop: '1px solid var(--border)'}}>
-              <button className="tbtn" style={{padding: '8px 16px', borderRadius: '8px'}} onClick={closeModal}>Close</button>
-              <button className="tbtn pri" style={{padding: '8px 20px', borderRadius: '8px', marginLeft: 'auto'}} onClick={closeModal}>Mark All Read</button>
-            </div>
-          </div>
           )}
         </div>
       )}

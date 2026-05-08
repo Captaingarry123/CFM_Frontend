@@ -40,7 +40,6 @@ const HR_CREWING_LOGIN_CARDS = [
   'Fleet Director Login',
   'HR Director Login',
   'DPA Login',
-  'Crewing Manager Login',
   'Crew Supt. Login',
   'Crewing Officer Login',
   'Crewing Asst Login'
@@ -453,7 +452,7 @@ export default function AdminClientDetails() {
 
     // Basic Validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    
+
     if (!staffForm.fullName.trim()) {
       toast.error('Please enter full name.');
       return;
@@ -559,7 +558,7 @@ export default function AdminClientDetails() {
 
     // Basic Validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    
+
     if (!staffEditForm.fullName.trim()) {
       toast.error('Please enter full name.');
       return;
@@ -945,44 +944,43 @@ export default function AdminClientDetails() {
                         {HR_CREWING_LOGIN_CARDS.map((roleLabel) => {
                           const isClickableRole = true;
                           return (
-                          <div
-                            key={roleLabel}
-                            role={isClickableRole ? 'button' : undefined}
-                            tabIndex={isClickableRole ? 0 : -1}
-                            onClick={isClickableRole ? () => setSelectedHrLoginRole(roleLabel) : undefined}
-                            onKeyDown={isClickableRole ? (e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setSelectedHrLoginRole(roleLabel);
-                              }
-                            } : undefined}
-                            className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
-                              selectedHrLoginRole === roleLabel
+                            <div
+                              key={roleLabel}
+                              role={isClickableRole ? 'button' : undefined}
+                              tabIndex={isClickableRole ? 0 : -1}
+                              onClick={isClickableRole ? () => setSelectedHrLoginRole(roleLabel) : undefined}
+                              onKeyDown={isClickableRole ? (e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setSelectedHrLoginRole(roleLabel);
+                                }
+                              } : undefined}
+                              className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${selectedHrLoginRole === roleLabel
                                 ? 'border-[#4a42b6] bg-[#ece9ff] ring-1 ring-[#534ab7]/35'
                                 : 'border-[#534ab7]/25 bg-[#f5f4ff]'
-                            } ${isClickableRole ? 'cursor-pointer hover:bg-[#efecff]' : 'cursor-default'}`}
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#312a7e]">{roleLabel}</p>
-                              <p className="text-xs text-[#5a54ad] mt-0.5">
-                                {getHrRoleMemberCount(roleLabel)} member{getHrRoleMemberCount(roleLabel) === 1 ? '' : 's'}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (isClickableRole) {
-                                  openAddStaff('HR_Crewing', roleLabel.replace(/\s+Login$/i, '').trim());
-                                }
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white text-[#3c3489] text-xs font-semibold border border-[#534ab7]/35 hover:bg-[#ece9ff]"
+                                } ${isClickableRole ? 'cursor-pointer hover:bg-[#efecff]' : 'cursor-default'}`}
                             >
-                              <Plus className="h-3 w-3" />
-                              Add
-                            </button>
-                          </div>
-                        );
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#312a7e]">{roleLabel}</p>
+                                <p className="text-xs text-[#5a54ad] mt-0.5">
+                                  {getHrRoleMemberCount(roleLabel)} member{getHrRoleMemberCount(roleLabel) === 1 ? '' : 's'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isClickableRole) {
+                                    openAddStaff('HR_Crewing', roleLabel.replace(/\s+Login$/i, '').trim());
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white text-[#3c3489] text-xs font-semibold border border-[#534ab7]/35 hover:bg-[#ece9ff]"
+                              >
+                                <Plus className="h-3 w-3" />
+                                Add
+                              </button>
+                            </div>
+                          );
                         })}
                       </div>
 

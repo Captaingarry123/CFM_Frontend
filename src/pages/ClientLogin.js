@@ -34,7 +34,7 @@ const ClientLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedHrCrewingRole, setSelectedHrCrewingRole] = useState(initialHrCrewingRole);
-  
+
   const { register, handleSubmit, formState: { errors } } = useForm();
   const smoothNavigate = (to, options) => {
     if (typeof document !== 'undefined' && document.startViewTransition) {
@@ -56,7 +56,7 @@ const ClientLogin = () => {
       extras.role = selectedHrCrewingRole;
     }
     const result = await login(data.email, data.password, 'client', extras);
-    
+
     if (result.success) {
       toast.success('Login successful!');
       navigate('/client/dashboard', { replace: true });
@@ -141,9 +141,9 @@ const ClientLogin = () => {
         <div className="bg-white rounded-xl shadow-2xl p-8 sm:p-10 border border-gray-100 transform transition-all duration-300 hover:shadow-3xl">
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center space-x-3 mb-3">
-              <img 
-                src="/Crewdex.png?v=1" 
-                alt="Logo" 
+              <img
+                src="/Crewdex.png?v=1"
+                alt="Logo"
                 className="h-12 w-auto"
               />
             </div>
