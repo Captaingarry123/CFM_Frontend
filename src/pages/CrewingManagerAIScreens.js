@@ -58,8 +58,8 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
               <div><span style={{ fontSize: 11, color: 'var(--text2)' }}>Low Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '20%', background: 'var(--success)' }} /></div><span style={{ fontSize: 10, color: 'var(--success)' }}>8 — manageable</span></div>
               <hr className="section-divider" />
               <div className="tw"><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Risk</th><th>Budget Impact</th><th>Action</th></tr></thead><tbody>
-                <tr><td>Ahmed Khan</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">High</span></td><td>$1,200</td><td>Immediate enrollment</td></tr>
-                <tr><td>Raj Patel</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">Medium</span></td><td>$800</td><td>Schedule by 01-May</td></tr>
+                <tr><td>Ahmed Khan</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">High</span></td><td>$1,200</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="Immediate enrollment"><i className="fa-solid fa-rotate" /> Enroll</button></td></tr>
+                <tr><td>Raj Patel</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">Medium</span></td><td>$800</td><td><button type="button" className="tbtn gold" onClick={() => setOpenModal('m-approve')} title="Schedule by 01-May"><i className="fa-solid fa-calendar" /> Schedule</button></td></tr>
               </tbody></table></div>
             </div>
           </div>
@@ -105,9 +105,9 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
           <button type="button" className="tbtn pri" style={{ padding: '10px 24px' }}><i className="fa-solid fa-chart-bar" /> Run Benchmark</button>
           <hr className="section-divider" />
           <div className="tw"><table><thead><tr><th>Rank</th><th>Your Rate</th><th>Industry</th><th>CBA Min</th><th>Difference</th><th>Action</th></tr></thead><tbody>
-            <tr><td>Master</td><td>$12,500</td><td>$13,200</td><td>$10,800</td><td><span style={{ color: '#e84545' }}>-5.3%</span></td><td>Consider increase</td></tr>
-            <tr><td>C/E</td><td>$10,800</td><td>$10,500</td><td>$8,900</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td>Within range</td></tr>
-            <tr><td>AB</td><td>$1,800</td><td>$1,750</td><td>$1,500</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td>Competitive</td></tr>
+            <tr><td>Master</td><td>$12,500</td><td>$13,200</td><td>$10,800</td><td><span style={{ color: '#e84545' }}>-5.3%</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')} title="Consider increase"><i className="fa-solid fa-scale-balanced" /> Review policy</button></td></tr>
+            <tr><td>C/E</td><td>$10,800</td><td>$10,500</td><td>$8,900</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')} title="Within range"><i className="fa-solid fa-check" /> OK</button></td></tr>
+            <tr><td>AB</td><td>$1,800</td><td>$1,750</td><td>$1,500</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')} title="Competitive"><i className="fa-solid fa-check" /> OK</button></td></tr>
           </tbody></table></div>
         </div>
       </div>

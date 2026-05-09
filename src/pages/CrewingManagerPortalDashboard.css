@@ -666,6 +666,32 @@
   color: var(--text);
 }
 
+/* In-card tables: match standard manning / .tw density (override legacy inline padding & old .cm-table-dense) */
+.cm-portal-dom-root .card table {
+  font-size: 13px !important;
+}
+
+.cm-portal-dom-root .card table thead th,
+.cm-portal-dom-root .card table tbody th {
+  padding: 9px 12px !important;
+  background: var(--card2) !important;
+  color: var(--text2) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.4px !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.cm-portal-dom-root .card table tbody td {
+  padding: 10px 12px !important;
+  vertical-align: middle !important;
+  font-size: inherit !important;
+  color: var(--text) !important;
+}
+
 .cm-portal-dom-root .b {
   display: inline-flex;
   align-items: center;
@@ -1163,6 +1189,26 @@
   padding: 22px;
   color: var(--text2);
   font-size: 12px;
+}
+
+/* Table action cells: all .tbtn controls stay on one horizontal line (portal + AI screens) */
+.cm-portal-dom-root table tbody td:has(.tbtn) {
+  white-space: nowrap;
+  vertical-align: middle;
+  width: 1%;
+  max-width: none;
+}
+
+.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn:last-child {
+  margin-right: 0;
 }
 
 /* —— Section header (HR portal parity) —— */
