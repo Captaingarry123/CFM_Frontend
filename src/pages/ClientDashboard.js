@@ -34,7 +34,7 @@ import MDDirectorPortal from './MDDirectorPortal';
 import FleetDirectorPortal from './FleetDirectorPortal';
 import HRDirectorPortal from './HRDirectorPortal';
 import DPAPortal from './DPAPortal';
-import CrewingManagerPortalDashboard from './CrewingManagerPortal';
+import CrewingManagerPortalDashboard from './CrewingManagerPortalDashboard';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
