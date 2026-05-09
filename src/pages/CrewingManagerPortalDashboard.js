@@ -31,6 +31,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--navy);color:va
 .ni:hover{background:var(--navy3);color:var(--text);border-left-color:var(--brand)}
 .ni.active{background:var(--navy3);color:var(--brand);border-left-color:var(--brand);font-weight:600}
 .ni i{width:16px;text-align:center;font-size:12px}
+.ni.ni-static{cursor:default;opacity:.72;pointer-events:none}
+.ni.ni-static:hover{background:transparent;color:var(--text2);border-left-color:transparent}
+.ni.ni-static.active{opacity:1;background:var(--navy3);color:var(--brand);border-left-color:var(--brand);font-weight:600}
+.ni.ni-static.active:hover{background:var(--navy3);color:var(--brand);border-left-color:var(--brand)}
 .nb{margin-left:auto;background:var(--danger);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;font-weight:700}
 .nb.bl{background:var(--brand)}.nb.g{background:var(--success)}.nb.t{background:var(--accent2)}.nb.w{background:var(--warn)}
 .user-block{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
@@ -386,62 +390,62 @@ textarea.fi{
 <div class="ni" onclick="nav('s-staff')"><i class="fa-solid fa-users-gear"></i> Staff Activity Monitor</div>
 
 <div class="sbl">Fleet &amp; Manning</div>
-<div class="ni" onclick="nav('s-gantt')"><i class="fa-solid fa-bars-staggered"></i> Gantt Planner</div>
-<div class="ni" onclick="nav('s-crewmatrix')"><i class="fa-solid fa-table-cells"></i> Crew Matrix &amp; Budget</div>
-<div class="ni" onclick="nav('s-manning')"><i class="fa-solid fa-ship"></i> Vessel Manning Status</div>
-<div class="ni" onclick="nav('s-manning-detail')"><i class="fa-solid fa-users-rectangle"></i> Vessel Manning Detail</div>
-<div class="ni" onclick="nav('s-pool')"><i class="fa-solid fa-database"></i> Crew Pool (View)</div>
-<div class="ni" onclick="nav('s-profile')"><i class="fa-solid fa-id-card"></i> Crew Profile (View)</div>
+<div class="ni ni-static" data-nav="s-gantt"><i class="fa-solid fa-bars-staggered"></i> Gantt Planner</div>
+<div class="ni ni-static" data-nav="s-crewmatrix"><i class="fa-solid fa-table-cells"></i> Crew Matrix &amp; Budget</div>
+<div class="ni ni-static" data-nav="s-manning"><i class="fa-solid fa-ship"></i> Vessel Manning Status</div>
+<div class="ni ni-static" data-nav="s-manning-detail"><i class="fa-solid fa-users-rectangle"></i> Vessel Manning Detail</div>
+<div class="ni ni-static" data-nav="s-pool"><i class="fa-solid fa-database"></i> Crew Pool (View)</div>
+<div class="ni ni-static" data-nav="s-profile"><i class="fa-solid fa-id-card"></i> Crew Profile (View)</div>
 
 <div class="sbl">Operations Oversight</div>
-<div class="ni" onclick="nav('s-crewchange')"><i class="fa-solid fa-right-left"></i> Crew Changes <span class="nb">12</span></div>
-<div class="ni" onclick="nav('s-rotation')"><i class="fa-solid fa-rotate"></i> Rotation Overview</div>
-<div class="ni" onclick="nav('s-signon')"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign-On / Sign-Off</div>
-<div class="ni" onclick="nav('s-contract')"><i class="fa-solid fa-file-signature"></i> Contracts (Review)</div>
+<div class="ni ni-static" data-nav="s-crewchange"><i class="fa-solid fa-right-left"></i> Crew Changes <span class="nb">12</span></div>
+<div class="ni ni-static" data-nav="s-rotation"><i class="fa-solid fa-rotate"></i> Rotation Overview</div>
+<div class="ni ni-static" data-nav="s-signon"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign-On / Sign-Off</div>
+<div class="ni ni-static" data-nav="s-contract"><i class="fa-solid fa-file-signature"></i> Contracts (Review)</div>
 
 <div class="sbl">Documents &amp; Compliance</div>
-<div class="ni" onclick="nav('s-certdoc')"><i class="fa-solid fa-certificate"></i> Certificates &amp; Docs</div>
-<div class="ni" onclick="nav('s-certexpiry')"><i class="fa-solid fa-clock-rotate-left"></i> Certificate Expiry <span class="nb w">28</span></div>
-<div class="ni" onclick="nav('s-training')"><i class="fa-solid fa-graduation-cap"></i> Training &amp; Competency</div>
-<div class="ni" onclick="nav('s-psc')"><i class="fa-solid fa-passport"></i> PSC (Crew Related)</div>
-<div class="ni" onclick="nav('s-flag')"><i class="fa-solid fa-flag"></i> Flag State Compliance</div>
+<div class="ni ni-static" data-nav="s-certdoc"><i class="fa-solid fa-certificate"></i> Certificates &amp; Docs</div>
+<div class="ni ni-static" data-nav="s-certexpiry"><i class="fa-solid fa-clock-rotate-left"></i> Certificate Expiry <span class="nb w">28</span></div>
+<div class="ni ni-static" data-nav="s-training"><i class="fa-solid fa-graduation-cap"></i> Training &amp; Competency</div>
+<div class="ni ni-static" data-nav="s-psc"><i class="fa-solid fa-passport"></i> PSC (Crew Related)</div>
+<div class="ni ni-static" data-nav="s-flag"><i class="fa-solid fa-flag"></i> Flag State Compliance</div>
 
 <div class="sbl">Budget &amp; Finance</div>
-<div class="ni" onclick="nav('s-wage')"><i class="fa-solid fa-money-bill-wave"></i> Wage &amp; Payroll</div>
-<div class="ni" onclick="nav('s-travel')"><i class="fa-solid fa-plane"></i> Travel &amp; Logistics</div>
+<div class="ni ni-static" data-nav="s-wage"><i class="fa-solid fa-money-bill-wave"></i> Wage &amp; Payroll</div>
+<div class="ni ni-static" data-nav="s-travel"><i class="fa-solid fa-plane"></i> Travel &amp; Logistics</div>
 
 <div class="sbl">Agencies &amp; Agents</div>
-<div class="ni" onclick="nav('s-manningagent')"><i class="fa-solid fa-building"></i> Manning Agencies</div>
-<div class="ni" onclick="nav('s-portagent')"><i class="fa-solid fa-anchor"></i> Port Agents</div>
+<div class="ni ni-static" data-nav="s-manningagent"><i class="fa-solid fa-building"></i> Manning Agencies</div>
+<div class="ni ni-static" data-nav="s-portagent"><i class="fa-solid fa-anchor"></i> Port Agents</div>
 
 <div class="sbl">HR &amp; Welfare</div>
-<div class="ni" onclick="nav('s-leave')"><i class="fa-solid fa-calendar-check"></i> Leave &amp; Vacation</div>
-<div class="ni" onclick="nav('s-medical')"><i class="fa-solid fa-heart-pulse"></i> Medical &amp; Fitness</div>
-<div class="ni" onclick="nav('s-provisions')"><i class="fa-solid fa-utensils"></i> Provisions &amp; Accommodation</div>
-<div class="ni" onclick="nav('s-complaints')"><i class="fa-solid fa-comment-dots"></i> Complaints &amp; Grievances</div>
-<div class="ni" onclick="nav('s-discipline')"><i class="fa-solid fa-gavel"></i> Disciplinary Actions</div>
-<div class="ni" onclick="nav('s-recruit')"><i class="fa-solid fa-user-plus"></i> Recruitment Oversight</div>
-<div class="ni" onclick="nav('s-appraisal')"><i class="fa-solid fa-star-half-stroke"></i> Crew Appraisals</div>
-<div class="ni" onclick="nav('s-insurance')"><i class="fa-solid fa-shield-heart"></i> Insurance &amp; P&amp;I</div>
+<div class="ni ni-static" data-nav="s-leave"><i class="fa-solid fa-calendar-check"></i> Leave &amp; Vacation</div>
+<div class="ni ni-static" data-nav="s-medical"><i class="fa-solid fa-heart-pulse"></i> Medical &amp; Fitness</div>
+<div class="ni ni-static" data-nav="s-provisions"><i class="fa-solid fa-utensils"></i> Provisions &amp; Accommodation</div>
+<div class="ni ni-static" data-nav="s-complaints"><i class="fa-solid fa-comment-dots"></i> Complaints &amp; Grievances</div>
+<div class="ni ni-static" data-nav="s-discipline"><i class="fa-solid fa-gavel"></i> Disciplinary Actions</div>
+<div class="ni ni-static" data-nav="s-recruit"><i class="fa-solid fa-user-plus"></i> Recruitment Oversight</div>
+<div class="ni ni-static" data-nav="s-appraisal"><i class="fa-solid fa-star-half-stroke"></i> Crew Appraisals</div>
+<div class="ni ni-static" data-nav="s-insurance"><i class="fa-solid fa-shield-heart"></i> Insurance &amp; P&amp;I</div>
 
 <div class="sbl">Policy &amp; Strategy</div>
-<div class="ni" onclick="nav('s-policy')"><i class="fa-solid fa-book"></i> Policy &amp; SOP</div>
-<div class="ni" onclick="nav('s-comms')"><i class="fa-solid fa-tower-broadcast"></i> Crew Communication</div>
-<div class="ni" onclick="nav('s-reports')"><i class="fa-solid fa-chart-pie"></i> Reports &amp; Analytics</div>
+<div class="ni ni-static" data-nav="s-policy"><i class="fa-solid fa-book"></i> Policy &amp; SOP</div>
+<div class="ni ni-static" data-nav="s-comms"><i class="fa-solid fa-tower-broadcast"></i> Crew Communication</div>
+<div class="ni ni-static" data-nav="s-reports"><i class="fa-solid fa-chart-pie"></i> Reports &amp; Analytics</div>
 
 <div class="sbl"><i class="fa-solid fa-robot" style="margin-right:4px"></i> AI Features</div>
-<div class="ni" onclick="nav('s-ai-match')"><i class="fa-solid fa-brain"></i> AI Crew Matching</div>
-<div class="ni" onclick="nav('s-ai-cert')"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Cert Expiry Predictor</div>
-<div class="ni" onclick="nav('s-ai-rotation')"><i class="fa-solid fa-rotate"></i> AI Rotation Optimizer</div>
-<div class="ni" onclick="nav('s-ai-wage')"><i class="fa-solid fa-scale-balanced"></i> AI Wage Benchmarking</div>
-<div class="ni" onclick="nav('s-ai-gap')"><i class="fa-solid fa-puzzle-piece"></i> AI Competency Gap</div>
-<div class="ni" onclick="nav('s-ai-travel')"><i class="fa-solid fa-route"></i> AI Travel Cost Optimizer</div>
-<div class="ni" onclick="nav('s-ai-forecast')"><i class="fa-solid fa-chart-line"></i> AI Manning Forecast</div>
+<div class="ni ni-static" data-nav="s-ai-match"><i class="fa-solid fa-brain"></i> AI Crew Matching</div>
+<div class="ni ni-static" data-nav="s-ai-cert"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Cert Expiry Predictor</div>
+<div class="ni ni-static" data-nav="s-ai-rotation"><i class="fa-solid fa-rotate"></i> AI Rotation Optimizer</div>
+<div class="ni ni-static" data-nav="s-ai-wage"><i class="fa-solid fa-scale-balanced"></i> AI Wage Benchmarking</div>
+<div class="ni ni-static" data-nav="s-ai-gap"><i class="fa-solid fa-puzzle-piece"></i> AI Competency Gap</div>
+<div class="ni ni-static" data-nav="s-ai-travel"><i class="fa-solid fa-route"></i> AI Travel Cost Optimizer</div>
+<div class="ni ni-static" data-nav="s-ai-forecast"><i class="fa-solid fa-chart-line"></i> AI Manning Forecast</div>
 
 <div class="sbl">System</div>
-<div class="ni" onclick="nav('s-escalation')"><i class="fa-solid fa-arrows-up-down"></i> Inter-Portal Escalations <span class="nb">5</span></div>
-<div class="ni" onclick="nav('s-audit')"><i class="fa-solid fa-list-check"></i> Audit Trail &amp; Logs</div>
-<div class="ni" onclick="nav('s-settings')"><i class="fa-solid fa-sliders"></i> Settings &amp; Config</div>
+<div class="ni ni-static" data-nav="s-escalation"><i class="fa-solid fa-arrows-up-down"></i> Inter-Portal Escalations <span class="nb">5</span></div>
+<div class="ni ni-static" data-nav="s-audit"><i class="fa-solid fa-list-check"></i> Audit Trail &amp; Logs</div>
+<div class="ni ni-static" data-nav="s-settings"><i class="fa-solid fa-sliders"></i> Settings &amp; Config</div>
 
 <div class="user-block">
 <div class="user-ava">CM</div>
@@ -1015,7 +1019,11 @@ function nav(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
   const el=document.getElementById(id);if(el)el.classList.add('active');
-  document.querySelectorAll('.ni').forEach(n=>{if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active')});
+  document.querySelectorAll('.ni').forEach(n=>{
+    const on=n.getAttribute('onclick');
+    const dn=n.getAttribute('data-nav');
+    if((on&&on.includes("'"+id+"'"))||dn===id)n.classList.add('active');
+  });
   document.getElementById('pg-title').innerHTML='<i class="fa-solid fa-'+(icons[id]||'gauge-high')+' ic"></i> '+(titles[id]||'Dashboard');
 }
 function switchTab(btn,gid,pid){
