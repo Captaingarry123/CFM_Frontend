@@ -209,8 +209,9 @@ const icons = {
   's-settings': 'sliders',
 };
 
-/** Sidebar items (except Crew Pool + Strategic Overview + first four Fleet & Manning links): non-interactive. */
+/** Sidebar items (except Strategic Overview + first four Fleet & Manning links): non-interactive. */
 const disabledMenuIds = new Set([
+  's-pool',
   's-profile',
   's-crewchange',
   's-rotation',
