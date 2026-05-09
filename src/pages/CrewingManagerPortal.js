@@ -96,9 +96,6 @@ const CM_PORTAL_ICONS = {
   "s-settings": "sliders"
 };
 
-/** Below Strategic Overview, sidebar rows are non-navigating (no disabled styling). */
-const SIDEBAR_NAV_NOOP = () => {};
-
 
 function CrewingManagerPortalBody({
   activeScreen,
@@ -132,64 +129,64 @@ function CrewingManagerPortalBody({
       <div className={`ni${activeScreen === 's-staff' ? ' active' : ''}`} onClick={() => setActiveScreen('s-staff')}><i className="fa-solid fa-users-gear"></i> Staff Activity Monitor</div>
       
       <div className="sbl">Fleet &amp; Manning</div>
-      <div className={`ni${activeScreen === 's-gantt' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-bars-staggered"></i> Gantt Planner</div>
-      <div className={`ni${activeScreen === 's-crewmatrix' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-table-cells"></i> Crew Matrix &amp; Budget</div>
-      <div className={`ni${activeScreen === 's-manning' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-ship"></i> Vessel Manning Status</div>
-      <div className={`ni${activeScreen === 's-manning-detail' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-users-rectangle"></i> Vessel Manning Detail</div>
-      <div className={`ni${activeScreen === 's-pool' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-database"></i> Crew Pool (View)</div>
-      <div className={`ni${activeScreen === 's-profile' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-id-card"></i> Crew Profile (View)</div>
+      <div className={`ni${activeScreen === 's-gantt' ? ' active' : ''}`} onClick={() => setActiveScreen('s-gantt')}><i className="fa-solid fa-bars-staggered"></i> Gantt Planner</div>
+      <div className={`ni${activeScreen === 's-crewmatrix' ? ' active' : ''}`} onClick={() => setActiveScreen('s-crewmatrix')}><i className="fa-solid fa-table-cells"></i> Crew Matrix &amp; Budget</div>
+      <div className={`ni${activeScreen === 's-manning' ? ' active' : ''}`} onClick={() => setActiveScreen('s-manning')}><i className="fa-solid fa-ship"></i> Vessel Manning Status</div>
+      <div className={`ni${activeScreen === 's-manning-detail' ? ' active' : ''}`} onClick={() => setActiveScreen('s-manning-detail')}><i className="fa-solid fa-users-rectangle"></i> Vessel Manning Detail</div>
+      <div className={`ni${activeScreen === 's-pool' ? ' active' : ''}`} onClick={() => setActiveScreen('s-pool')}><i className="fa-solid fa-database"></i> Crew Pool (View)</div>
+      <div className={`ni${activeScreen === 's-profile' ? ' active' : ''}`} onClick={() => setActiveScreen('s-profile')}><i className="fa-solid fa-id-card"></i> Crew Profile (View)</div>
       
       <div className="sbl">Operations Oversight</div>
-      <div className={`ni${activeScreen === 's-crewchange' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-right-left"></i> Crew Changes <span className="nb">12</span></div>
-      <div className={`ni${activeScreen === 's-rotation' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-rotate"></i> Rotation Overview</div>
-      <div className={`ni${activeScreen === 's-signon' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-arrow-right-to-bracket"></i> Sign-On / Sign-Off</div>
-      <div className={`ni${activeScreen === 's-contract' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-file-signature"></i> Contracts (Review)</div>
+      <div className={`ni${activeScreen === 's-crewchange' ? ' active' : ''}`} onClick={() => setActiveScreen('s-crewchange')}><i className="fa-solid fa-right-left"></i> Crew Changes <span className="nb">12</span></div>
+      <div className={`ni${activeScreen === 's-rotation' ? ' active' : ''}`} onClick={() => setActiveScreen('s-rotation')}><i className="fa-solid fa-rotate"></i> Rotation Overview</div>
+      <div className={`ni${activeScreen === 's-signon' ? ' active' : ''}`} onClick={() => setActiveScreen('s-signon')}><i className="fa-solid fa-arrow-right-to-bracket"></i> Sign-On / Sign-Off</div>
+      <div className={`ni${activeScreen === 's-contract' ? ' active' : ''}`} onClick={() => setActiveScreen('s-contract')}><i className="fa-solid fa-file-signature"></i> Contracts (Review)</div>
       
       <div className="sbl">Documents &amp; Compliance</div>
-      <div className={`ni${activeScreen === 's-certdoc' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-certificate"></i> Certificates &amp; Docs</div>
-      <div className={`ni${activeScreen === 's-certexpiry' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-clock-rotate-left"></i> Certificate Expiry <span className="nb w">28</span></div>
-      <div className={`ni${activeScreen === 's-training' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-graduation-cap"></i> Training &amp; Competency</div>
-      <div className={`ni${activeScreen === 's-psc' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-passport"></i> PSC (Crew Related)</div>
-      <div className={`ni${activeScreen === 's-flag' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-flag"></i> Flag State Compliance</div>
+      <div className={`ni${activeScreen === 's-certdoc' ? ' active' : ''}`} onClick={() => setActiveScreen('s-certdoc')}><i className="fa-solid fa-certificate"></i> Certificates &amp; Docs</div>
+      <div className={`ni${activeScreen === 's-certexpiry' ? ' active' : ''}`} onClick={() => setActiveScreen('s-certexpiry')}><i className="fa-solid fa-clock-rotate-left"></i> Certificate Expiry <span className="nb w">28</span></div>
+      <div className={`ni${activeScreen === 's-training' ? ' active' : ''}`} onClick={() => setActiveScreen('s-training')}><i className="fa-solid fa-graduation-cap"></i> Training &amp; Competency</div>
+      <div className={`ni${activeScreen === 's-psc' ? ' active' : ''}`} onClick={() => setActiveScreen('s-psc')}><i className="fa-solid fa-passport"></i> PSC (Crew Related)</div>
+      <div className={`ni${activeScreen === 's-flag' ? ' active' : ''}`} onClick={() => setActiveScreen('s-flag')}><i className="fa-solid fa-flag"></i> Flag State Compliance</div>
       
       <div className="sbl">Budget &amp; Finance</div>
-      <div className={`ni${activeScreen === 's-wage' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-money-bill-wave"></i> Wage &amp; Payroll</div>
-      <div className={`ni${activeScreen === 's-travel' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-plane"></i> Travel &amp; Logistics</div>
+      <div className={`ni${activeScreen === 's-wage' ? ' active' : ''}`} onClick={() => setActiveScreen('s-wage')}><i className="fa-solid fa-money-bill-wave"></i> Wage &amp; Payroll</div>
+      <div className={`ni${activeScreen === 's-travel' ? ' active' : ''}`} onClick={() => setActiveScreen('s-travel')}><i className="fa-solid fa-plane"></i> Travel &amp; Logistics</div>
       
       <div className="sbl">Agencies &amp; Agents</div>
-      <div className={`ni${activeScreen === 's-manningagent' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-building"></i> Manning Agencies</div>
-      <div className={`ni${activeScreen === 's-portagent' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-anchor"></i> Port Agents</div>
+      <div className={`ni${activeScreen === 's-manningagent' ? ' active' : ''}`} onClick={() => setActiveScreen('s-manningagent')}><i className="fa-solid fa-building"></i> Manning Agencies</div>
+      <div className={`ni${activeScreen === 's-portagent' ? ' active' : ''}`} onClick={() => setActiveScreen('s-portagent')}><i className="fa-solid fa-anchor"></i> Port Agents</div>
       
       <div className="sbl">HR &amp; Welfare</div>
-      <div className={`ni${activeScreen === 's-leave' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-calendar-check"></i> Leave &amp; Vacation</div>
-      <div className={`ni${activeScreen === 's-medical' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-heart-pulse"></i> Medical &amp; Fitness</div>
-      <div className={`ni${activeScreen === 's-provisions' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-utensils"></i> Provisions &amp; Accommodation</div>
-      <div className={`ni${activeScreen === 's-complaints' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-comment-dots"></i> Complaints &amp; Grievances</div>
-      <div className={`ni${activeScreen === 's-discipline' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-gavel"></i> Disciplinary Actions</div>
-      <div className={`ni${activeScreen === 's-recruit' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-user-plus"></i> Recruitment Oversight</div>
-      <div className={`ni${activeScreen === 's-appraisal' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-star-half-stroke"></i> Crew Appraisals</div>
-      <div className={`ni${activeScreen === 's-insurance' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-shield-heart"></i> Insurance &amp; P&amp;I</div>
+      <div className={`ni${activeScreen === 's-leave' ? ' active' : ''}`} onClick={() => setActiveScreen('s-leave')}><i className="fa-solid fa-calendar-check"></i> Leave &amp; Vacation</div>
+      <div className={`ni${activeScreen === 's-medical' ? ' active' : ''}`} onClick={() => setActiveScreen('s-medical')}><i className="fa-solid fa-heart-pulse"></i> Medical &amp; Fitness</div>
+      <div className={`ni${activeScreen === 's-provisions' ? ' active' : ''}`} onClick={() => setActiveScreen('s-provisions')}><i className="fa-solid fa-utensils"></i> Provisions &amp; Accommodation</div>
+      <div className={`ni${activeScreen === 's-complaints' ? ' active' : ''}`} onClick={() => setActiveScreen('s-complaints')}><i className="fa-solid fa-comment-dots"></i> Complaints &amp; Grievances</div>
+      <div className={`ni${activeScreen === 's-discipline' ? ' active' : ''}`} onClick={() => setActiveScreen('s-discipline')}><i className="fa-solid fa-gavel"></i> Disciplinary Actions</div>
+      <div className={`ni${activeScreen === 's-recruit' ? ' active' : ''}`} onClick={() => setActiveScreen('s-recruit')}><i className="fa-solid fa-user-plus"></i> Recruitment Oversight</div>
+      <div className={`ni${activeScreen === 's-appraisal' ? ' active' : ''}`} onClick={() => setActiveScreen('s-appraisal')}><i className="fa-solid fa-star-half-stroke"></i> Crew Appraisals</div>
+      <div className={`ni${activeScreen === 's-insurance' ? ' active' : ''}`} onClick={() => setActiveScreen('s-insurance')}><i className="fa-solid fa-shield-heart"></i> Insurance &amp; P&amp;I</div>
       
       <div className="sbl">Policy &amp; Strategy</div>
-      <div className={`ni${activeScreen === 's-policy' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-book"></i> Policy &amp; SOP</div>
-      <div className={`ni${activeScreen === 's-comms' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-tower-broadcast"></i> Crew Communication</div>
-      <div className={`ni${activeScreen === 's-reports' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-chart-pie"></i> Reports &amp; Analytics</div>
+      <div className={`ni${activeScreen === 's-policy' ? ' active' : ''}`} onClick={() => setActiveScreen('s-policy')}><i className="fa-solid fa-book"></i> Policy &amp; SOP</div>
+      <div className={`ni${activeScreen === 's-comms' ? ' active' : ''}`} onClick={() => setActiveScreen('s-comms')}><i className="fa-solid fa-tower-broadcast"></i> Crew Communication</div>
+      <div className={`ni${activeScreen === 's-reports' ? ' active' : ''}`} onClick={() => setActiveScreen('s-reports')}><i className="fa-solid fa-chart-pie"></i> Reports &amp; Analytics</div>
       
       <div className="sbl"><i className="fa-solid fa-robot" style={{
           marginRight: "4px"
         }}></i> AI Features</div>
-      <div className={`ni${activeScreen === 's-ai-match' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-brain"></i> AI Crew Matching</div>
-      <div className={`ni${activeScreen === 's-ai-cert' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-wand-magic-sparkles"></i> AI Cert Expiry Predictor</div>
-      <div className={`ni${activeScreen === 's-ai-rotation' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-rotate"></i> AI Rotation Optimizer</div>
-      <div className={`ni${activeScreen === 's-ai-wage' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-scale-balanced"></i> AI Wage Benchmarking</div>
-      <div className={`ni${activeScreen === 's-ai-gap' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-puzzle-piece"></i> AI Competency Gap</div>
-      <div className={`ni${activeScreen === 's-ai-travel' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-route"></i> AI Travel Cost Optimizer</div>
-      <div className={`ni${activeScreen === 's-ai-forecast' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-chart-line"></i> AI Manning Forecast</div>
+      <div className={`ni${activeScreen === 's-ai-match' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-match')}><i className="fa-solid fa-brain"></i> AI Crew Matching</div>
+      <div className={`ni${activeScreen === 's-ai-cert' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-cert')}><i className="fa-solid fa-wand-magic-sparkles"></i> AI Cert Expiry Predictor</div>
+      <div className={`ni${activeScreen === 's-ai-rotation' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-rotation')}><i className="fa-solid fa-rotate"></i> AI Rotation Optimizer</div>
+      <div className={`ni${activeScreen === 's-ai-wage' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-wage')}><i className="fa-solid fa-scale-balanced"></i> AI Wage Benchmarking</div>
+      <div className={`ni${activeScreen === 's-ai-gap' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-gap')}><i className="fa-solid fa-puzzle-piece"></i> AI Competency Gap</div>
+      <div className={`ni${activeScreen === 's-ai-travel' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-travel')}><i className="fa-solid fa-route"></i> AI Travel Cost Optimizer</div>
+      <div className={`ni${activeScreen === 's-ai-forecast' ? ' active' : ''}`} onClick={() => setActiveScreen('s-ai-forecast')}><i className="fa-solid fa-chart-line"></i> AI Manning Forecast</div>
       
       <div className="sbl">System</div>
-      <div className={`ni${activeScreen === 's-escalation' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-arrows-up-down"></i> Inter-Portal Escalations <span className="nb">5</span></div>
-      <div className={`ni${activeScreen === 's-audit' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-list-check"></i> Audit Trail &amp; Logs</div>
-      <div className={`ni${activeScreen === 's-settings' ? ' active' : ''}`} onClick={SIDEBAR_NAV_NOOP}><i className="fa-solid fa-sliders"></i> Settings &amp; Config</div>
+      <div className={`ni${activeScreen === 's-escalation' ? ' active' : ''}`} onClick={() => setActiveScreen('s-escalation')}><i className="fa-solid fa-arrows-up-down"></i> Inter-Portal Escalations <span className="nb">5</span></div>
+      <div className={`ni${activeScreen === 's-audit' ? ' active' : ''}`} onClick={() => setActiveScreen('s-audit')}><i className="fa-solid fa-list-check"></i> Audit Trail &amp; Logs</div>
+      <div className={`ni${activeScreen === 's-settings' ? ' active' : ''}`} onClick={() => setActiveScreen('s-settings')}><i className="fa-solid fa-sliders"></i> Settings &amp; Config</div>
       
       <div className="user-block">
       <div className="user-ava">CM</div>
