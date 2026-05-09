@@ -1025,6 +1025,9 @@
 /* TABLES */
 .hr-portal-wrapper .tw {
   overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
 }
 
 .hr-portal-wrapper table {
@@ -1059,14 +1062,25 @@
   vertical-align: middle;
 }
 
+.hr-portal-wrapper tbody tr:last-child {
+  border-bottom: none;
+}
+
 /* Data tables (`.card` + `.tw`) — match other HR tables: no heavy gray row fill */
 .hr-portal-wrapper.light-mode .tw table thead th {
-  background-color: #ffffff !important;
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #7b8798 !important;
 }
 
 .hr-portal-wrapper.light-mode .tw table tbody tr,
 .hr-portal-wrapper.light-mode .tw table tbody td {
   background-color: #ffffff !important;
+}
+
+.hr-portal-wrapper.light-mode .tw {
+  border-color: #f1f5f9;
+  background: #ffffff;
 }
 
 .hr-portal-wrapper.light-mode .tw table tbody tr:hover,
@@ -1077,6 +1091,17 @@
 .hr-portal-wrapper.dark-mode .tw table tbody tr,
 .hr-portal-wrapper.dark-mode .tw table tbody td {
   background-color: transparent;
+}
+
+.hr-portal-wrapper.dark-mode .tw {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.hr-portal-wrapper.dark-mode .tw table thead th {
+  background: var(--card2);
+  color: var(--text2);
+  border-bottom-color: var(--border);
 }
 
 .hr-portal-wrapper.dark-mode .tw table tbody tr:hover,

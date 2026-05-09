@@ -3421,7 +3421,7 @@ const HRDirectorPortal = () => {
         <div className="sb-logo">
           <div className="li">
             <img
-              src={theme === 'dark' ? '/DarkML.jpeg' : '/Crewdex.png'}
+              src={theme === 'dark' ? '/DarkML.jpeg' : '/images/Logo.png'}
               alt="CrewDex Logo"
               style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
             />

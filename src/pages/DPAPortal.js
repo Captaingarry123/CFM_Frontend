@@ -683,7 +683,7 @@ const DPAPortal = () => {
         <div className={`sb-logo${sidebarOpen ? '' : ' sb-logo--rail-only'}`}>
           <div className="sb-logo-inner">
             <div className="li sb-logo-mark">
-              <img src="/Crewdex.png?v=1" alt="CrewDex" />
+              <img src={theme === 'dark' ? '/DarkML.jpeg' : '/images/Logo.png'} alt="CrewDex" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }} />
             </div>
             <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
           </div>
@@ -1192,9 +1192,6 @@ const DPAPortal = () => {
               </div>
             ) : null}
           </div>
-          <button type="button" className="tbtn" onClick={() => openModal('m-report')} title="Help">
-            <i className="fa-solid fa-circle-question"></i>
-          </button>
         </header>
 
         <div id="content">

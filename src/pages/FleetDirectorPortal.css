@@ -320,7 +320,7 @@
 
 .fd-portal-wrapper .card { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 18px; }
 .fd-portal-wrapper .ch { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.fd-portal-wrapper .ch h3 { font-size: 13px; font-weight: 700; }
+.fd-portal-wrapper .ch h3 { font-size: 13px; font-weight: 700; color: var(--heading); }
 .fd-portal-wrapper .ch .ca { display: flex; gap: 6px; }
 
 .fd-portal-wrapper .sc { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 16px 18px; cursor: pointer; transition: all .12s; }
@@ -331,19 +331,49 @@
 .fd-portal-wrapper .sc .si { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; margin-bottom: 6px; }
 
 /* TABLES */
-.fd-portal-wrapper .tw { overflow-x: auto; }
+.fd-portal-wrapper .tw {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: none;
+}
 .fd-portal-wrapper table { width: 100%; border-collapse: collapse; }
-.fd-portal-wrapper thead th { background: var(--card2); color: var(--text2); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; transition: all 0.2s; position: relative; padding-right: 24px; }
+.fd-portal-wrapper thead th { background: var(--card2); color: var(--heading); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; transition: all 0.2s; position: relative; padding-right: 24px; }
 .fd-portal-wrapper thead th:hover { background: var(--navy3); color: var(--brand); }
 .fd-portal-wrapper thead th::after { content: '\f0dc'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); opacity: 0.2; font-size: 10px; }
 .fd-portal-wrapper thead th[data-order="asc"]::after { content: '\f0de'; opacity: 1; color: var(--brand); }
 .fd-portal-wrapper thead th[data-order="desc"]::after { content: '\f0dd'; opacity: 1; color: var(--brand); }
 .fd-portal-wrapper thead th:last-child { cursor: default; padding-right: 12px; }
 .fd-portal-wrapper thead th:last-child::after { display: none; }
-.fd-portal-wrapper tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+.fd-portal-wrapper tbody tr { border-bottom: 1px solid var(--border); transition: background .15s ease; background: var(--card); }
 .fd-portal-wrapper tbody tr:hover { background: var(--card2); }
-.fd-portal-wrapper tbody td { padding: 10px 12px; vertical-align: middle; }
+.fd-portal-wrapper tbody td { padding: 10px 12px; vertical-align: middle; color: var(--text); }
 .fd-portal-wrapper tbody td:last-child { white-space: nowrap; }
+.fd-portal-wrapper tbody tr:last-child { border-bottom: none; }
+
+/* Light mode specific table styling */
+.fd-portal-wrapper.light-mode .tw { border-color: #f1f5f9; background: #ffffff; }
+.fd-portal-wrapper.light-mode thead th { background: #f8fafc; color: #0f172a !important; border-bottom-color: #f1f5f9; }
+.fd-portal-wrapper.light-mode thead th:hover { background: #f1f5f9; color: var(--brand); }
+.fd-portal-wrapper.light-mode tbody tr { border-bottom-color: #f5f7fb; background: #ffffff; }
+.fd-portal-wrapper.light-mode tbody tr:hover { background: #f8fafc; }
+.fd-portal-wrapper.light-mode tbody td { color: #0f172a; }
+.fd-portal-wrapper.light-mode .ch h3 { color: #0f172a; }
+
+/* Force FD light-mode table header readability (guard against global overrides) */
+.fd-portal-wrapper.light-mode table thead th,
+.fd-portal-wrapper.light-mode .tw table thead th,
+.fd-portal-wrapper.light-mode .card table thead th {
+  color: #0f172a !important;
+}
+
+.fd-portal-wrapper:not(.light-mode) .ch h3 { color: #ffffff; }
+.fd-portal-wrapper:not(.light-mode) table thead th,
+.fd-portal-wrapper:not(.light-mode) .tw table thead th,
+.fd-portal-wrapper:not(.light-mode) .card table thead th {
+  color: #ffffff;
+}
 
 /* BADGES */
 .fd-portal-wrapper .b { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }

@@ -724,7 +724,7 @@ const FleetDirectorPortal = () => {
         <div className="sb-logo">
           <div className="li">
             <img
-              src={isLightMode ? '/Crewdex.png' : '/DarkML.jpeg'}
+              src={isLightMode ? '/images/Logo.png' : '/DarkML.jpeg'}
               alt="CrewDex Logo"
               style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
             />

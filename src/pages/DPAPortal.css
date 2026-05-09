@@ -346,6 +346,11 @@
   color: var(--text);
 }
 
+.dpa-portal-root[data-theme='light'] .tw {
+  border-color: #f1f5f9;
+  background: #ffffff;
+}
+
 /* Table frames in light mode should not look like dark glass */
 .dpa-portal-root[data-theme='light'] #content > .screen > table,
 .dpa-portal-root[data-theme='light'] #content .tab-panels table {
@@ -1952,6 +1957,9 @@
 .tw {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(36, 61, 92, 0.75);
+  border-radius: var(--dpa-radius-sm);
+  background: rgba(8, 15, 28, 0.45);
 }
 
 /* —— DPA data tables (main content) —— */
@@ -2634,8 +2642,8 @@ textarea.fc {
   margin-bottom: 22px;
   flex-wrap: wrap;
   gap: 14px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(36, 61, 92, 0.75);
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .sh h2 {
@@ -2646,14 +2654,15 @@ textarea.fc {
   line-height: 1.22;
 }
 
+/* Hide accidental top section headings/subheadings across DPA screens */
+.dpa-portal-root .sh h2,
+.dpa-portal-root .sh .sub {
+  display: none;
+}
+
 .sh h2::after {
-  content: '';
-  display: block;
-  width: 44px;
-  height: 3px;
-  margin-top: 12px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--brand) 0%, rgba(255, 111, 26, 0.15) 100%);
+  content: none;
+  display: none;
 }
 
 .sh .sub {
@@ -4261,6 +4270,25 @@ textarea.fc {
   position: relative;
   padding-left: 11px;
   padding-right: 11px;
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dpa-notif-trigger > i {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 1;
+  color: currentColor;
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-notif-trigger > i {
+  color: #334155;
+}
+
+.dpa-portal-root[data-theme='dark'] .dpa-notif-trigger > i {
+  color: #e2eaf4;
 }
 
 .dpa-notif-trigger--open {
