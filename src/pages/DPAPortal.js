@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { api } from '../utils/api';
 import './DPAPortal.css';
+import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './DPAPortalModals';
 import { Menu } from 'lucide-react';
 
@@ -55,12 +56,13 @@ function riskMatrixScoreBand(score) {
 
 const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
-  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs',
+  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
   'escalation', 'settings', 'profile'
 ]);
 
 const DPA_TABS_DEFAULT = {
+  fleetVessels: 'All Fleet',
   ism: 'tp-ism-doc',
   incidents: 'tp-inc-open',
   risk: 'tp-risk-reg',
@@ -259,8 +261,9 @@ const DPAPortal = () => {
   const [notifPanelOpen, setNotifPanelOpen] = useState(false);
   const [notifPanelPos, setNotifPanelPos] = useState({ top: 0, right: 16 });
   const notifBellRef = useRef(null);
-  const [vesselMenuOpen, setVesselMenuOpen] = useState(false);
-  const vesselMenuRef = useRef(null);
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [escBannerVisible, setEscBannerVisible] = useState(false);
   const flipNotif = (i) => setNotifToggles((prev) => {
     const n = [...prev];
@@ -582,6 +585,28 @@ const DPAPortal = () => {
     [setSearchParams]
   );
 
+  const fetchVesselStats = useCallback(async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/client/crewing/fleet-vessels-stats');
+      setVesselStats(res.data?.vessels || []);
+    } catch {
+      toast.error('Failed to load fleet vessels stats.');
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 'dash' || activeScreen === 'fleet-vessels') {
+      fetchVesselStats();
+    }
+  }, [activeScreen, fetchVesselStats]);
+
+  useEffect(() => {
+    if (activeScreen !== 'fleet-vessels') setExpandedVesselId(null);
+  }, [activeScreen]);
+
   const switchTab = (group, tabId) => {
     setActiveTabs((prev) => ({ ...prev, [group]: tabId }));
   };
@@ -623,16 +648,6 @@ const DPAPortal = () => {
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, [notifPanelOpen]);
 
-  useEffect(() => {
-    if (!vesselMenuOpen) return undefined;
-    const handleMouseDown = (e) => {
-      if (vesselMenuRef.current?.contains(e.target)) return;
-      setVesselMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleMouseDown);
-    return () => document.removeEventListener('mousedown', handleMouseDown);
-  }, [vesselMenuOpen]);
-
   const markDpaNotifRead = (id) => {
     setHeaderNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
@@ -652,12 +667,11 @@ const DPAPortal = () => {
     const handleEsc = (event) => {
       if (event.key !== 'Escape' && event.keyCode !== 27) return;
       if (notifPanelOpen) setNotifPanelOpen(false);
-      else if (vesselMenuOpen) setVesselMenuOpen(false);
       else closeModal();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [notifPanelOpen, vesselMenuOpen]);
+  }, [notifPanelOpen]);
 
   return (
     <div
@@ -983,9 +997,10 @@ const DPAPortal = () => {
                                           activeScreen === 'psc' ? 'fa-anchor' :
                                             activeScreen === 'flag' ? 'fa-flag' :
                                               activeScreen === 'class' ? 'fa-building-columns' :
-                                                activeScreen === 'vessel-board' ? 'fa-ship' :
-                                                  activeScreen === 'inspections' ? 'fa-search' :
-                                                    activeScreen === 'vessel-certs' ? 'fa-scroll' :
+                                                activeScreen === 'fleet-vessels' ? 'fa-ship' :
+                                                  activeScreen === 'vessel-board' ? 'fa-ship' :
+                                                    activeScreen === 'inspections' ? 'fa-search' :
+                                                      activeScreen === 'vessel-certs' ? 'fa-scroll' :
                                                       activeScreen === 'safety-equip' ? 'fa-fire-extinguisher' :
                                                         activeScreen === 'environmental' ? 'fa-leaf' :
                                                           activeScreen === 'crew-comp' ? 'fa-user-shield' :
@@ -1034,6 +1049,8 @@ const DPAPortal = () => {
                     ? 'Flag State Compliance'
                   : activeScreen === 'class'
                     ? 'Classification Society'
+                  : activeScreen === 'fleet-vessels'
+                    ? 'Fleet Vessels Database'
                   : activeScreen === 'vessel-board'
                     ? 'Vessel Status Board'
                   : activeScreen === 'inspections'
@@ -1065,67 +1082,16 @@ const DPAPortal = () => {
           <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
             <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>4</span>
           </button>
-          <div className="dpa-topbar-menu-wrap" ref={vesselMenuRef}>
-            <button
-              type="button"
-              className={`tbtn dpa-vessels-btn${vesselMenuOpen ? ' dpa-vessels-btn--open' : ''}`}
-              onClick={() => setVesselMenuOpen((v) => !v)}
-              title="Vessels"
-              aria-expanded={vesselMenuOpen}
-              aria-haspopup="menu"
-            >
-              <i className="fa-solid fa-ship" aria-hidden="true"></i>
-              Vessel
-              <span className="nb" style={{ marginLeft: '6px' }}>{topbarVessels.length}</span>
-              <i
-                className={`fa-solid ${vesselMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}
-                aria-hidden="true"
-                style={{ marginLeft: '8px', fontSize: '11px', opacity: 0.9 }}
-              ></i>
-            </button>
-            {vesselMenuOpen ? (
-              <div className="dpa-topbar-dropdown" role="menu" aria-label="Vessels">
-                <div className="dpa-topbar-dropdown__head">
-                  <span>Vessels (view only)</span>
-                  <button
-                    type="button"
-                    className="tbtn"
-                    style={{ padding: '4px 8px', fontSize: '10px' }}
-                    onClick={() => { setVesselMenuOpen(false); nav('vessel-board'); }}
-                  >
-                    Open Board
-                  </button>
-                </div>
-                <div className="dpa-topbar-dropdown__body">
-                  {topbarVessels.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      className="dpa-topbar-dropdown__item"
-                      role="menuitem"
-                      onClick={() => {
-                        setVesselMenuOpen(false);
-                        nav('vessel-board');
-                        toast.success(`${v.name}`);
-                      }}
-                    >
-                      <i className="fa-solid fa-ship" style={{ color: 'var(--brand)' }} aria-hidden="true"></i>
-                      <span style={{ flex: 1, textAlign: 'left' }}>{v.name}</span>
-                      <span className="dpa-topbar-dropdown__badge">View</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="dpa-topbar-dropdown__foot">
-                  <button type="button" className="dpa-topbar-dropdown__link" onClick={() => { setVesselMenuOpen(false); nav('inspections'); }}>
-                    <i className="fa-solid fa-search" aria-hidden="true"></i> Inspections
-                  </button>
-                  <button type="button" className="dpa-topbar-dropdown__link" onClick={() => { setVesselMenuOpen(false); nav('vessel-certs'); }}>
-                    <i className="fa-solid fa-scroll" aria-hidden="true"></i> Certificates
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
+          <button
+            type="button"
+            className={`tbtn dpa-fleet-db-btn${activeScreen === 'fleet-vessels' ? ' dpa-fleet-db-btn--active' : ''}`}
+            onClick={() => nav('fleet-vessels')}
+            title="Fleet Vessels Database"
+          >
+            <i className="fa-solid fa-ship" aria-hidden="true"></i>
+            Vessels
+            <span className="dpa-fleet-db-btn__count">{vesselStats.length || topbarVessels.length}</span>
+          </button>
           <div className="dpa-notif-wrap" ref={notifBellRef}>
             <button
               type="button"
@@ -1297,6 +1263,23 @@ const DPAPortal = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {activeScreen === 'fleet-vessels' && (
+            <CmFleetVesselsDatabaseScreen
+              activeTabs={activeTabs}
+              setActiveTabs={setActiveTabs}
+              vesselStats={vesselStats}
+              vesselStatsLoading={vesselStatsLoading}
+              fetchVesselStats={fetchVesselStats}
+              expandedVesselId={expandedVesselId}
+              setExpandedVesselId={setExpandedVesselId}
+              setActiveScreen={(id) => nav(id)}
+              plannerNavTarget="drills"
+              plannerButtonTitle="Drill management"
+              screenRootId="dpa-fleet-vessels"
+              wrapClassName="dpa-fleet-vessels"
+            />
           )}
 
           {/* ==================== SCREEN 2: ISM COMPLIANCE ==================== */}

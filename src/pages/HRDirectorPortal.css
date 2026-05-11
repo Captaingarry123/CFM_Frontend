@@ -1025,7 +1025,8 @@
 /* TABLES */
 .hr-portal-wrapper .tw {
   overflow-x: auto;
-  border: 1px solid var(--border);
+  border: none;
+  outline: none;
   border-radius: 12px;
   background: var(--card);
 }
@@ -1033,6 +1034,16 @@
 .hr-portal-wrapper table {
   width: 100%;
   border-collapse: collapse;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.hr-portal-wrapper table:not(.matrix-table) th,
+.hr-portal-wrapper table:not(.matrix-table) td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
 }
 
 .hr-portal-wrapper thead th {
@@ -1079,7 +1090,8 @@
 }
 
 .hr-portal-wrapper.light-mode .tw {
-  border-color: #f1f5f9;
+  border: none;
+  outline: none;
   background: #ffffff;
 }
 
@@ -1094,7 +1106,8 @@
 }
 
 .hr-portal-wrapper.dark-mode .tw {
-  border-color: var(--border);
+  border: none;
+  outline: none;
   background: var(--card);
 }
 

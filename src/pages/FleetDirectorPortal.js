@@ -857,8 +857,8 @@ const FleetDirectorPortal = () => {
               </div>
             )}
           </button>
-          <button className="user-logout-btn" onClick={handleLogout} title="Logout">
-            <i className="fa-solid fa-right-from-bracket"></i>
+          <button type="button" className="portal-logout-btn" onClick={handleLogout} title="Logout" aria-label="Logout">
+            <i className="fa-solid fa-power-off" aria-hidden />
           </button>
         </div>
       </nav>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { CmTableWrap } from './CmTablePagination';
 
 export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
   if (activeScreen === 's-ai-match') {
@@ -24,11 +25,11 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
           <div className="c2">
             <div className="card">
               <div className="ch"><h3>AI Match Results</h3><div className="ca"><span className="ai-tag"><i className="fa-solid fa-robot" /> 5 Matches</span></div></div>
-              <div className="tw"><table><thead><tr><th>#</th><th>Candidate</th><th>Score</th><th>Experience</th><th>Available</th><th>Agency</th><th>Action</th></tr></thead><tbody>
+              <div className="tw"><CmTableWrap><table><thead><tr><th>#</th><th>Candidate</th><th>Score</th><th>Experience</th><th>Available</th><th>Agency</th><th>Action</th></tr></thead><tbody>
                 <tr><td>1</td><td><strong>Michael Brown</strong></td><td><span style={{ color: '#2ecc71', fontWeight: 700 }}>94%</span></td><td>18 yrs</td><td><span className="b b-green">Now</span></td><td>Direct</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
                 <tr><td>2</td><td><strong>James Wilson</strong></td><td><span style={{ color: '#2ecc71', fontWeight: 700 }}>89%</span></td><td>15 yrs</td><td><span className="b b-green">Now</span></td><td>ABC Manning</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
                 <tr><td>3</td><td><strong>Kim Sung-Ho</strong></td><td><span style={{ color: '#f39c12', fontWeight: 700 }}>82%</span></td><td>12 yrs</td><td><span className="b b-gold">30 May</span></td><td>XYZ Crew</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
-              </tbody></table></div>
+              </tbody></table></CmTableWrap></div>
             </div>
           </div>
         </div>
@@ -57,10 +58,10 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
               <div style={{ marginBottom: 10 }}><span style={{ fontSize: 11, color: 'var(--text2)' }}>Medium Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '45%', background: 'var(--warn)' }} /></div><span style={{ fontSize: 10, color: 'var(--warn)' }}>12 — tight timeline</span></div>
               <div><span style={{ fontSize: 11, color: 'var(--text2)' }}>Low Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '20%', background: 'var(--success)' }} /></div><span style={{ fontSize: 10, color: 'var(--success)' }}>8 — manageable</span></div>
               <hr className="section-divider" />
-              <div className="tw"><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Risk</th><th>Budget Impact</th><th>Action</th></tr></thead><tbody>
+              <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Risk</th><th>Budget Impact</th><th>Action</th></tr></thead><tbody>
                 <tr><td>Ahmed Khan</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">High</span></td><td>$1,200</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="Immediate enrollment"><i className="fa-solid fa-rotate" /> Enroll</button></td></tr>
                 <tr><td>Raj Patel</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">Medium</span></td><td>$800</td><td><button type="button" className="tbtn gold" onClick={() => setOpenModal('m-approve')} title="Schedule by 01-May"><i className="fa-solid fa-calendar" /> Schedule</button></td></tr>
-              </tbody></table></div>
+              </tbody></table></CmTableWrap></div>
             </div>
           </div>
         </div>
@@ -104,11 +105,11 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
           </div>
           <button type="button" className="tbtn pri" style={{ padding: '10px 24px' }}><i className="fa-solid fa-chart-bar" /> Run Benchmark</button>
           <hr className="section-divider" />
-          <div className="tw"><table><thead><tr><th>Rank</th><th>Your Rate</th><th>Industry</th><th>CBA Min</th><th>Difference</th><th>Action</th></tr></thead><tbody>
+          <div className="tw"><CmTableWrap><table><thead><tr><th>Rank</th><th>Your Rate</th><th>Industry</th><th>CBA Min</th><th>Difference</th><th>Action</th></tr></thead><tbody>
             <tr><td>Master</td><td>$12,500</td><td>$13,200</td><td>$10,800</td><td><span style={{ color: '#e84545' }}>-5.3%</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')} title="Consider increase"><i className="fa-solid fa-scale-balanced" /> Review policy</button></td></tr>
             <tr><td>C/E</td><td>$10,800</td><td>$10,500</td><td>$8,900</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')} title="Within range"><i className="fa-solid fa-check" /> OK</button></td></tr>
             <tr><td>AB</td><td>$1,800</td><td>$1,750</td><td>$1,500</td><td><span style={{ color: '#2ecc71' }}>+2.9%</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')} title="Competitive"><i className="fa-solid fa-check" /> OK</button></td></tr>
-          </tbody></table></div>
+          </tbody></table></CmTableWrap></div>
         </div>
       </div>
     );
@@ -133,10 +134,10 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
             <div className="c4"><div className="sc"><div className="sl">TRAINING NEEDED</div><div className="sv" style={{ color: '#f39c12' }}>23</div></div></div>
             <div className="c4"><div className="sc"><div className="sl">BUDGET IMPACT</div><div className="sv" style={{ color: 'var(--brand-light)' }}>$68K</div></div></div>
           </div>
-          <div className="tw"><table><thead><tr><th>Area</th><th>Gaps</th><th>Critical</th><th>Cost</th><th>Priority</th><th>Action</th></tr></thead><tbody>
+          <div className="tw"><CmTableWrap><table><thead><tr><th>Area</th><th>Gaps</th><th>Critical</th><th>Cost</th><th>Priority</th><th>Action</th></tr></thead><tbody>
             <tr><td>ECDIS</td><td>12</td><td><span className="b b-red">4</span></td><td>$18K</td><td><span className="b b-red">High</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve Training</button></td></tr>
             <tr><td>High Voltage</td><td>8</td><td><span className="b b-gold">2</span></td><td>$12K</td><td><span className="b b-gold">Medium</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve Training</button></td></tr>
-          </tbody></table></div>
+          </tbody></table></CmTableWrap></div>
         </div>
       </div>
     );
@@ -161,9 +162,9 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
             <div className="c3"><div className="sc"><div className="sl">OPTIMIZED</div><div className="sv" style={{ color: '#2ecc71' }}>$6,180</div></div></div>
             <div className="c3"><div className="sc"><div className="sl">SAVINGS</div><div className="sv" style={{ color: '#2ecc71' }}>$2,240</div><div className="ss">26.6%</div></div></div>
           </div>
-          <div className="tw"><table><thead><tr><th>Crew</th><th>Route</th><th>Airline</th><th>Cost</th><th>Saving</th><th>Action</th></tr></thead><tbody>
+          <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Route</th><th>Airline</th><th>Cost</th><th>Saving</th><th>Action</th></tr></thead><tbody>
             <tr><td>Michael Brown</td><td>LHR→IST→SIN</td><td>Turkish</td><td>$1,280</td><td><span style={{ color: '#2ecc71' }}>$570</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
-          </tbody></table></div>
+          </tbody></table></CmTableWrap></div>
         </div>
       </div>
     );
@@ -188,10 +189,10 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
             <div className="c4"><div className="sc"><div className="sl">ATTRITION</div><div className="sv" style={{ color: '#f39c12' }}>8.2%</div></div></div>
             <div className="c4"><div className="sc"><div className="sl">RECRUIT NEED</div><div className="sv" style={{ color: '#e84545' }}>156</div><div className="ss">12 months</div></div></div>
           </div>
-          <div className="tw"><table><thead><tr><th>Rank</th><th>Current</th><th>Needed</th><th>Gap</th><th>Budget</th><th>Plan</th></tr></thead><tbody>
+          <div className="tw"><CmTableWrap><table><thead><tr><th>Rank</th><th>Current</th><th>Needed</th><th>Gap</th><th>Budget</th><th>Plan</th></tr></thead><tbody>
             <tr><td>Master</td><td>48</td><td>52</td><td><span className="b b-red">+4</span></td><td>$150K</td><td>2 internal + 2 external</td></tr>
             <tr><td>AB</td><td>192</td><td>208</td><td><span className="b b-red">+16</span></td><td>$48K</td><td>Manning agent recruitment</td></tr>
-          </tbody></table></div>
+          </tbody></table></CmTableWrap></div>
         </div>
       </div>
     );

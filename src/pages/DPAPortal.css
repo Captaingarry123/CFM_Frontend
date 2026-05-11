@@ -347,21 +347,22 @@
 }
 
 .dpa-portal-root[data-theme='light'] .tw {
-  border-color: #f1f5f9;
+  border: none;
+  outline: none;
   background: #ffffff;
 }
 
-/* Table frames in light mode should not look like dark glass */
+/* Table frames in light mode — no outer rim (match other portals) */
 .dpa-portal-root[data-theme='light'] #content > .screen > table,
 .dpa-portal-root[data-theme='light'] #content .tab-panels table {
-  border-color: rgba(15, 23, 42, 0.10);
+  border: none;
   background: #ffffff;
-  box-shadow: var(--dpa-shadow-soft);
+  box-shadow: none;
 }
 
 .dpa-portal-root[data-theme='light'] .card table {
   background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 
 .dpa-portal-root[data-theme='light'] .card thead th {
@@ -1954,10 +1955,11 @@
   margin-bottom: 6px;
 }
 
-.tw {
+.dpa-portal-root .tw {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid rgba(36, 61, 92, 0.75);
+  border: none;
+  outline: none;
   border-radius: var(--dpa-radius-sm);
   background: rgba(8, 15, 28, 0.45);
 }
@@ -1966,6 +1968,20 @@
 .dpa-portal-root table {
   width: 100%;
   border-collapse: collapse;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.dpa-portal-root table:not(.risk-matrix-table) th,
+.dpa-portal-root table:not(.risk-matrix-table) td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+}
+
+.dpa-portal-root tbody tr:last-child {
+  border-bottom: none !important;
 }
 
 .dpa-portal-root thead th {
@@ -2050,24 +2066,19 @@
   margin-left: 4px;
 }
 
-/* Full-width & tab-panel data tables — framed */
-#content > .screen > table,
-#content .tab-panels table {
-  border: 1px solid rgba(36, 61, 92, 0.75);
+/* Full-width & tab-panel data tables — no outer frame */
+.dpa-portal-root #content > .screen > table,
+.dpa-portal-root #content .tab-panels table {
+  border: none;
   border-radius: var(--dpa-radius);
-  box-shadow:
-    var(--dpa-shadow-soft),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 0 0 1px rgba(0, 0, 0, 0.15);
+  box-shadow: none;
   background: rgba(10, 18, 32, 0.4);
 }
 
-/* Tables inside cards — inset grid */
+/* Tables inside cards — no inset rim */
 .dpa-portal-root .card table {
   border-radius: var(--dpa-radius-sm);
-  box-shadow:
-    inset 0 0 0 1px rgba(36, 61, 92, 0.65),
-    0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: none;
   background: rgba(8, 15, 28, 0.45);
 }
 
@@ -4529,4 +4540,87 @@ textarea.fc {
 
 .dpa-notif-panel__btn--primary:hover {
   filter: brightness(0.96);
+}
+
+/* ---------- Fleet Vessels Database (navbar) — DPA orange ---------- */
+.dpa-portal-root .dpa-fleet-db-btn {
+  background: rgba(255, 111, 26, 0.12);
+  border: 1px solid rgba(255, 111, 26, 0.42);
+  color: var(--brand-light);
+}
+
+.dpa-portal-root .dpa-fleet-db-btn:hover,
+.dpa-portal-root .dpa-fleet-db-btn.dpa-fleet-db-btn--active {
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 111, 26, 0.2);
+}
+
+.dpa-portal-root .dpa-fleet-db-btn__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 2px 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-fleet-db-btn {
+  background: rgba(230, 81, 0, 0.08);
+  color: var(--brand-dark);
+}
+
+.dpa-portal-root[data-theme='light'] .dpa-fleet-db-btn:hover,
+.dpa-portal-root[data-theme='light'] .dpa-fleet-db-btn.dpa-fleet-db-btn--active {
+  color: #fff;
+  background: var(--brand);
+}
+
+.dpa-portal-root .tbtn.brand {
+  background: var(--brand-glow);
+  border-color: rgba(255, 111, 26, 0.45);
+  color: var(--brand-light);
+}
+
+.dpa-portal-root .tbtn.brand:hover {
+  border-color: var(--brand);
+  color: #fff;
+  background: rgba(255, 111, 26, 0.22);
+}
+
+.dpa-portal-root #dpa-fleet-vessels .ca .tbtn.brand {
+  min-width: 38px;
+  justify-content: center;
+  border-color: rgba(255, 180, 120, 0.5);
+  background: rgba(255, 111, 26, 0.22);
+  color: #fff8f3;
+}
+
+.dpa-portal-root #dpa-fleet-vessels .ca .tbtn.brand:hover {
+  background: rgba(255, 111, 26, 0.35);
+  border-color: rgba(255, 213, 180, 0.75);
+  color: #fff;
+}
+
+.dpa-portal-root #dpa-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
+  background: rgba(255, 111, 26, 0.42);
+  border-color: rgba(255, 235, 220, 0.55);
+}
+
+.dpa-portal-root[data-theme='light'] #dpa-fleet-vessels .ca .tbtn.brand {
+  background: rgba(230, 81, 0, 0.12);
+  border-color: rgba(230, 81, 0, 0.35);
+  color: var(--brand-dark);
+}
+
+.dpa-portal-root[data-theme='light'] #dpa-fleet-vessels .ca .tbtn.brand:hover,
+.dpa-portal-root[data-theme='light'] #dpa-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
+  background: rgba(230, 81, 0, 0.22);
+  color: var(--brand);
 }

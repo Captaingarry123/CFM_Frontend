@@ -333,12 +333,25 @@
 /* TABLES */
 .fd-portal-wrapper .tw {
   overflow-x: auto;
-  border: 1px solid var(--border);
+  border: none;
+  outline: none;
   border-radius: 12px;
   background: var(--card);
   box-shadow: none;
 }
-.fd-portal-wrapper table { width: 100%; border-collapse: collapse; }
+.fd-portal-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+.fd-portal-wrapper table th,
+.fd-portal-wrapper table td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+}
 .fd-portal-wrapper thead th { background: var(--card2); color: var(--heading); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; transition: all 0.2s; position: relative; padding-right: 24px; }
 .fd-portal-wrapper thead th:hover { background: var(--navy3); color: var(--brand); }
 .fd-portal-wrapper thead th::after { content: '\f0dc'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); opacity: 0.2; font-size: 10px; }
@@ -350,10 +363,10 @@
 .fd-portal-wrapper tbody tr:hover { background: var(--card2); }
 .fd-portal-wrapper tbody td { padding: 10px 12px; vertical-align: middle; color: var(--text); }
 .fd-portal-wrapper tbody td:last-child { white-space: nowrap; }
-.fd-portal-wrapper tbody tr:last-child { border-bottom: none; }
+.fd-portal-wrapper tbody tr:last-child { border-bottom: none !important; }
 
 /* Light mode specific table styling */
-.fd-portal-wrapper.light-mode .tw { border-color: #f1f5f9; background: #ffffff; }
+.fd-portal-wrapper.light-mode .tw { border: none; outline: none; background: #ffffff; }
 .fd-portal-wrapper.light-mode thead th { background: #f8fafc; color: #0f172a !important; border-bottom-color: #f1f5f9; }
 .fd-portal-wrapper.light-mode thead th:hover { background: #f1f5f9; color: var(--brand); }
 .fd-portal-wrapper.light-mode tbody tr { border-bottom-color: #f5f7fb; background: #ffffff; }

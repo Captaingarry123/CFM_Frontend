@@ -129,7 +129,7 @@
 .md-portal-wrapper.dark-theme .sc .si { background: var(--bg-hover); }
 
 /* Table Overrides */
-.md-portal-wrapper.dark-theme .tw { background: var(--card); border-color: var(--border); box-shadow: none; }
+.md-portal-wrapper.dark-theme .tw { background: var(--card); border: none; outline: none; box-shadow: none; }
 .md-portal-wrapper.dark-theme thead th { background: var(--card2); border-bottom-color: var(--border); color: var(--text2); }
 .md-portal-wrapper.dark-theme tbody tr { border-bottom-color: rgba(30, 58, 88, 0.45); background: var(--card); }
 .md-portal-wrapper.dark-theme tbody tr:hover { background: var(--card2); }
@@ -694,14 +694,28 @@
 .md-portal-wrapper .tw {
   overflow-x: auto;
   border-radius: 12px;
-  border: 1px solid #f7f9fc;
+  border: none;
+  outline: none;
   background: #ffffff;
   box-shadow: none;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .md-portal-wrapper .tw::-webkit-scrollbar { display: none; }
-.md-portal-wrapper table { width: 100%; border-collapse: collapse; }
+.md-portal-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+/* Match Crewing Manager: no outer table box; row dividers only */
+.md-portal-wrapper table th,
+.md-portal-wrapper table td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+}
 .md-portal-wrapper thead th {
   background: #f8fafc;
   color: #7b8798;
@@ -748,7 +762,7 @@
 .md-portal-wrapper tbody tr:hover { background: #f8fafc; }
 .md-portal-wrapper tbody tr:hover td { color: var(--text); }
 .md-portal-wrapper tbody td { padding: 14px 16px; vertical-align: middle; color: var(--text); font-size: 13px; }
-.md-portal-wrapper tbody tr:last-child { border-bottom: none; }
+.md-portal-wrapper tbody tr:last-child { border-bottom: none !important; }
 .md-portal-wrapper .action-stack { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: nowrap; white-space: nowrap; min-width: max-content; }
 .md-portal-wrapper .action-stack .tbtn { width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .md-portal-wrapper .action-stack .tbtn svg { flex-shrink: 0; }
