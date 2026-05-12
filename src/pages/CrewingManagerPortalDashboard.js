@@ -215,10 +215,6 @@ const icons = {
 
 /** Sidebar items (except Strategic Overview + first four Fleet & Manning links): non-interactive. */
 const disabledMenuIds = new Set([
-  's-signon',
-  's-contract',
-  's-certdoc',
-  's-certexpiry',
   's-training',
   's-psc',
   's-flag',
