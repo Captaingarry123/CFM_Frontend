@@ -4285,6 +4285,8 @@ textarea.fc {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-right: 8px;
+  overflow: visible;
 }
 
 .dpa-notif-trigger > i {
@@ -4314,8 +4316,8 @@ textarea.fc {
 
 .dpa-notif-trigger-badge {
   position: absolute;
-  top: 1px;
-  right: 1px;
+  top: -7px;
+  right: -8px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -4330,6 +4332,7 @@ textarea.fc {
   line-height: 1;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   pointer-events: none;
+  z-index: 2;
 }
 
 .dpa-notif-panel {

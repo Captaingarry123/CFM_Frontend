@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+  import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -213,13 +213,8 @@ const icons = {
   's-settings': 'sliders',
 };
 
-/** Sidebar items (except Strategic Overview + first four Fleet & Manning links): non-interactive. */
+/** Sidebar items not yet opened for navigation. */
 const disabledMenuIds = new Set([
-  's-training',
-  's-psc',
-  's-flag',
-  's-wage',
-  's-travel',
   's-manningagent',
   's-portagent',
   's-leave',
@@ -1399,9 +1394,32 @@ const CrewingManagerPortalDashboard = () => {
                   </div>
                 )}
                 {activeTabs.matrix === 'budget' && (
-                  <div className="card"><h3>Budget Dashboard</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Category</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Annual Budget</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>YTD Spent</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Remaining</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Utilization</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th></tr>
-                    <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Crew Wages</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$4,200,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$1,680,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$2,520,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>40.0%</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-green">On Track</span></td></tr>
-                  </tbody></table></CmTableWrap></div>
+                  <div className="card">
+                    <h3>Budget Dashboard</h3>
+                    <CmTableWrap>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                        <thead>
+                          <tr>
+                            <th>Category</th>
+                            <th>Annual Budget</th>
+                            <th>YTD Spent</th>
+                            <th>Remaining</th>
+                            <th>Utilization</th>
+                            <th>Variance</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr><td>Crew Wages</td><td>$4,200,000</td><td>$1,680,000</td><td>$2,520,000</td><td>40.0%</td><td>-</td><td><span className="b b-green">On Track</span></td></tr>
+                          <tr><td>Travel</td><td>$800,000</td><td>$380,000</td><td>$420,000</td><td>47.5%</td><td><span className="b b-gold">+7.5%</span></td><td><span className="b b-gold">Warning</span></td></tr>
+                          <tr><td>Training</td><td>$550,000</td><td>$225,000</td><td>$325,000</td><td>40.9%</td><td><span className="b b-green">+0.9%</span></td><td><span className="b b-green">On Track</span></td></tr>
+                          <tr><td>Agency Fees</td><td>$600,000</td><td>$275,000</td><td>$325,000</td><td>45.8%</td><td><span className="b b-gold">+5.8%</span></td><td><span className="b b-gold">Warning</span></td></tr>
+                          <tr><td>Insurance</td><td>$450,000</td><td>$165,000</td><td>$285,000</td><td>36.7%</td><td><span className="b b-green">-3.3%</span></td><td><span className="b b-green">On Track</span></td></tr>
+                          <tr><td><strong>Total</strong></td><td><strong>$6,600,000</strong></td><td><strong>$2,725,000</strong></td><td><strong>$3,875,000</strong></td><td><strong>41.3%</strong></td><td><span className="b b-gold">+1.3%</span></td><td><span className="b b-green">On Track</span></td></tr>
+                        </tbody>
+                      </table>
+                    </CmTableWrap>
+                  </div>
                 )}
                 {activeTabs.matrix === 'salary' && (
                   <div className="card"><h3>Salary Disbursement Overview</h3><CmTableWrap><table style={{ width: '100%', marginTop: 10 }}><thead><tr><th>Vessel</th><th>Officers</th><th>Ratings</th><th>Total</th><th>Monthly Wages</th><th>OT</th><th>Allotments</th><th>Net</th><th>Status</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>8</td><td>14</td><td>22</td><td>$114,800</td><td>$12,400</td><td>$42,000</td><td>$169,200</td><td><span className="b b-green">Paid</span></td></tr></tbody></table></CmTableWrap></div>
@@ -2796,6 +2814,8 @@ const CrewingManagerPortalDashboard = () => {
           <div className="fg"><label className="fl">Position Breakdown</label><textarea className="fi" rows="3" placeholder="Master x1, C/O x1, 2/O x1..." /></div>
           <div className="fg"><label className="fl">Special Requirements</label><textarea className="fi" rows="3" placeholder="DP certification, flag endorsements..." /></div>
           <div className="fg"><label className="fl">Upload Agreement</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
+          <div className="fg"><label className="fl">Agreed with Shipowner</label><select className="fi"><option value="">- Select -</option><option>Yes - Agreed</option><option>No - Pending Agreement</option><option>Sent for Review</option><option>Requires Revision</option></select></div>
+          <div className="fg"><label className="fl">Notify</label><select className="fi"><option value="">- Select -</option><option>Shipowner Only</option><option>Shipowner + Fleet Director</option><option>Shipowner + HR</option><option>All Connected Portals</option></select></div>
         </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
         )}
 
