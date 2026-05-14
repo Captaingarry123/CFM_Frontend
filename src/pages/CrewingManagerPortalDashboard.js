@@ -215,9 +215,6 @@ const icons = {
 
 /** Sidebar items not yet opened for navigation. */
 const disabledMenuIds = new Set([
-  's-manningagent',
-  's-portagent',
-  's-leave',
   's-medical',
   's-provisions',
   's-complaints',
