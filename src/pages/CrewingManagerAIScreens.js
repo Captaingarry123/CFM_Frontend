@@ -1,5 +1,5 @@
 import React from 'react';
-import { CmTableWrap } from './CmTablePagination';
+import { CmTableWrap } from './CrewingManagerPortalDashboard';
 
 export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
   if (activeScreen === 's-ai-match') {

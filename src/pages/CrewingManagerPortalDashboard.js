@@ -1,11 +1,214 @@
-  import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, createContext, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import './CrewingManagerPortalDashboard.css';
+import { CollapsibleNotice } from './DPAPortalModals';
 import { renderAiScreen } from './CrewingManagerAIScreens';
-import { CmPagerContext, CmTableWrap } from './CmTablePagination';
+
+export const CM_TABLE_PAGE_SIZE = 5;
+export const CmPagerContext = createContext('');
+
+function buildPageList(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current, current - 1, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out = [];
+  let prev = 0;
+  sorted.forEach((p) => {
+    if (prev && p - prev > 1) out.push('…');
+    out.push(p);
+    prev = p;
+  });
+  return out;
+}
+
+export function CmTableWrap({ children, pageSize = CM_TABLE_PAGE_SIZE }) {
+  const resetKey = useContext(CmPagerContext);
+  const wrapRef = useRef(null);
+  const [page, setPage] = useState(1);
+  const [rowCount, setRowCount] = useState(0);
+  const [sortConfig, setSortConfig] = useState(null);
+
+  useLayoutEffect(() => {
+    setPage(1);
+  }, [resetKey, sortConfig]);
+
+  useLayoutEffect(() => {
+    const unit = wrapRef.current;
+    if (!unit) return undefined;
+    const table = unit.querySelector(':scope > table');
+    if (!table) { setRowCount(0); return undefined; }
+    
+    const thead = table.querySelector('thead');
+    if (thead) {
+      const ths = Array.from(thead.querySelectorAll('th'));
+      ths.forEach((th, i) => {
+        if (!th.dataset.sortable) {
+          th.dataset.sortable = 'true';
+          th.style.cursor = 'pointer';
+          th.style.userSelect = 'none';
+          th.addEventListener('click', () => {
+            setSortConfig((prev) => {
+              if (prev && prev.colIdx === i) {
+                return { colIdx: i, asc: !prev.asc };
+              }
+              return { colIdx: i, asc: true };
+            });
+          });
+        }
+        
+        const oldArrow = th.querySelector('.sort-arrow');
+        if (oldArrow) oldArrow.remove();
+        
+        const arrow = document.createElement('span');
+        arrow.className = 'sort-arrow';
+        arrow.style.marginLeft = '6px';
+        arrow.style.fontSize = '11px';
+        if (sortConfig && sortConfig.colIdx === i) {
+          arrow.innerHTML = sortConfig.asc ? '▲' : '▼';
+          arrow.style.opacity = '1';
+          arrow.style.color = 'var(--brand-light)';
+        } else {
+          arrow.innerHTML = '↕';
+          arrow.style.opacity = '0.3';
+          arrow.style.color = 'inherit';
+        }
+        th.appendChild(arrow);
+      });
+    }
+
+    const tbody = table.querySelector('tbody');
+    if (!tbody) { setRowCount(0); return undefined; }
+    
+    const rows = Array.from(tbody.querySelectorAll(':scope > tr')).filter((tr) =>
+      Array.from(tr.children).some((cell) => cell.tagName === 'TD')
+    );
+    
+    if (sortConfig) {
+      rows.sort((a, b) => {
+        const aCell = a.children[sortConfig.colIdx];
+        const bCell = b.children[sortConfig.colIdx];
+        if (!aCell || !bCell) return 0;
+        const aVal = aCell.textContent.trim();
+        const bVal = bCell.textContent.trim();
+        
+        const aNum = parseFloat(aVal.replace(/[^0-9.-]+/g, ""));
+        const bNum = parseFloat(bVal.replace(/[^0-9.-]+/g, ""));
+        
+        if (!isNaN(aNum) && !isNaN(bNum) && String(aNum) === aVal.replace(/[^0-9.-]+/g, "")) {
+           return sortConfig.asc ? aNum - bNum : bNum - aNum;
+        }
+        
+        const aDate = new Date(aVal);
+        const bDate = new Date(bVal);
+        if (!isNaN(aDate.getTime()) && !isNaN(bDate.getTime()) && (aVal.match(/^[0-9]{1,2}-[a-zA-Z]{3}-[0-9]{2,4}$/) || aVal.match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/))) {
+           return sortConfig.asc ? aDate.getTime() - bDate.getTime() : bDate.getTime() - aDate.getTime();
+        }
+
+        return sortConfig.asc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+      });
+      
+      rows.forEach(tr => tbody.appendChild(tr));
+    }
+
+    const n = rows.length;
+    setRowCount(n);
+    const pages = Math.max(1, Math.ceil(n / pageSize) || 1);
+    const clamped = Math.min(Math.max(1, page), pages);
+    if (clamped !== page) {
+      setPage(clamped);
+      return undefined;
+    }
+    const start = (clamped - 1) * pageSize;
+    const end = start + pageSize;
+    rows.forEach((tr, i) => {
+      tr.style.display = i >= start && i < end ? '' : 'none';
+    });
+    return () => {
+      rows.forEach((tr) => {
+        tr.style.display = '';
+      });
+    };
+  }, [resetKey, page, pageSize, sortConfig]);
+
+  const totalPages = Math.max(1, Math.ceil(rowCount / pageSize) || 1);
+  const startIdx = rowCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endIdx = rowCount === 0 ? 0 : Math.min(page * pageSize, rowCount);
+  const pageButtons = useMemo(() => buildPageList(page, totalPages), [page, totalPages]);
+
+  const pbBaseStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '28px',
+    minWidth: '28px',
+    padding: '0 8px',
+    borderRadius: '6px',
+    border: '1px solid var(--border)',
+    background: 'transparent',
+    color: 'var(--text2)',
+    fontSize: '12px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    transition: 'all 0.15s ease'
+  };
+  const pbActiveStyle = { ...pbBaseStyle, background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' };
+
+  return (
+    <div className="cm-table-pager-unit" ref={wrapRef}>
+      {children}
+      {rowCount > 0 && (
+        <div className="cm-table-pagination" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--card2)', borderTop: '1px solid var(--border)', borderRadius: '0 0 11px 11px', marginTop: '-1px' }}>
+          <span className="cm-tp-meta" style={{ fontSize: '12px', color: 'var(--text2)', fontWeight: '500' }}>
+            Showing {startIdx}–{endIdx} of {rowCount}
+          </span>
+          <div className="cm-tp-btns" style={{ display: 'flex', gap: '6px' }}>
+            <button
+              type="button"
+              style={{ ...pbBaseStyle, padding: '0 12px', ...(page <= 1 ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onMouseEnter={(e) => { if (page > 1) { e.currentTarget.style.background = 'var(--navy3)'; e.currentTarget.style.color = 'var(--text)'; } }}
+              onMouseLeave={(e) => { if (page > 1) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text2)'; } }}
+            >
+              <i className="fa-solid fa-angle-left" style={{ marginRight: '6px', fontSize: '11px' }}></i> Prev
+            </button>
+            {pageButtons.map((p, i) =>
+              p === '…' ? (
+                <span key={`cm-tp-gap-${i}`} className="cm-tp-ellipsis" style={{ display: 'flex', alignItems: 'center', padding: '0 4px', color: 'var(--text2)' }}>
+                  …
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  key={p}
+                  style={p === page ? pbActiveStyle : pbBaseStyle}
+                  onClick={() => setPage(p)}
+                  onMouseEnter={(e) => { if (p !== page) { e.currentTarget.style.background = 'var(--navy3)'; e.currentTarget.style.color = 'var(--text)'; } }}
+                  onMouseLeave={(e) => { if (p !== page) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text2)'; } }}
+                >
+                  {p}
+                </button>
+              )
+            )}
+            <button
+              type="button"
+              style={{ ...pbBaseStyle, padding: '0 12px', ...(page >= totalPages ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onMouseEnter={(e) => { if (page < totalPages) { e.currentTarget.style.background = 'var(--navy3)'; e.currentTarget.style.color = 'var(--text)'; } }}
+              onMouseLeave={(e) => { if (page < totalPages) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text2)'; } }}
+            >
+              Next <i className="fa-solid fa-angle-right" style={{ marginLeft: '6px', fontSize: '11px' }}></i>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from './CmFleetVesselsDatabaseScreen';
 
 const portalStyles = `
@@ -215,11 +418,6 @@ const icons = {
 
 /** Sidebar items not yet opened for navigation. */
 const disabledMenuIds = new Set([
-  's-medical',
-  's-provisions',
-  's-complaints',
-  's-discipline',
-  's-recruit',
   's-appraisal',
   's-insurance',
   's-policy',
@@ -983,7 +1181,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-dash' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-crown" /> <strong>Crewing Manager — Strategic Lead.</strong> Manage department budgets, crew matrices, manning agency relationships, and approve/escalate operational decisions. Monitor all junior staff activities.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-crown" /> <strong>Crewing Manager — Strategic Lead.</strong> Manage department budgets, crew matrices, manning agency relationships, and approve/escalate operational decisions. Monitor all junior staff activities.</CollapsibleNotice>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                   <span className="b b-gold"><i className="fa-solid fa-crown" /> MD Director</span>
                   <span className="b b-blue"><i className="fa-solid fa-ship" /> Fleet Director</span>
@@ -1066,7 +1264,7 @@ const CrewingManagerPortalDashboard = () => {
                       <div className="conn-card" style={{ borderColor: 'rgba(0,131,143,.3)' }}><i className="fa-solid fa-gear" style={{ color: '#00838F' }} /><div className="cc-name">Technical</div><div className="cc-role">Tech Manning · Quals</div></div>
                       <div className="conn-card" style={{ borderColor: 'rgba(48,63,159,.3)' }}><i className="fa-solid fa-anchor" style={{ color: 'var(--brand-light)' }} /><div className="cc-name">Vessels</div><div className="cc-role">Onboard Crew · Reports</div></div>
                     </div>
-                    <div className="info-bar" style={{ background: 'var(--brand-glow)', borderColor: 'rgba(48,63,159,.3)' }}><i className="fa-solid fa-sitemap" /> <strong>Direct Reports:</strong> Crewing Superintendent → Sr Crewing Officer → Crewing Officer → Crewing Coordinator → Document Controller &nbsp;|&nbsp; <strong>External:</strong> Manning Agencies · Port Agents</div>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'var(--brand-glow)', borderColor: 'rgba(48,63,159,.3)' }}><i className="fa-solid fa-sitemap" /> <strong>Direct Reports:</strong> Crewing Superintendent → Sr Crewing Officer → Crewing Officer → Crewing Coordinator → Document Controller &nbsp;|&nbsp; <strong>External:</strong> Manning Agencies · Port Agents</CollapsibleNotice>
                   </div>
                 </div></div>
               </>
@@ -1087,7 +1285,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-approvals' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Items requiring Crewing Manager approval — crew changes, budget overrides, contract extensions, emergency actions, escalations from junior staff.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Items requiring Crewing Manager approval — crew changes, budget overrides, contract extensions, emergency actions, escalations from junior staff.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.appr === 'all' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'all' }))}>All Pending</button>
                   <button className={`tb ${activeTabs.appr === 'crew' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'crew' }))}>Crew Changes</button>
@@ -1154,7 +1352,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-staff' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Monitor all junior staff activities in real-time. View what Crewing Superintendents, Officers, Coordinators, and Document Controllers are doing. Intervene or reassign as needed.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Monitor all junior staff activities in real-time. View what Crewing Superintendents, Officers, Coordinators, and Document Controllers are doing. Intervene or reassign as needed.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,var(--brand),var(--brand-dark))', color: '#fff' }}><i className="fa-solid fa-users-gear" /></div><div className="sl">Staff Online</div><div className="sv">8/12</div><div className="ss">Active now</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-list-check" /></div><div className="sl">Tasks Completed (Today)</div><div className="sv">34</div><div className="ss">By all staff</div></div></div>
@@ -1318,7 +1516,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-gantt' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Fleet Gantt planner — vessel-wise crew rotation overview. Monitor all rotations, identify gaps, and intervene when plans need adjustment. Crewing Officers manage day-to-day scheduling.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Fleet Gantt planner — vessel-wise crew rotation overview. Monitor all rotations, identify gaps, and intervene when plans need adjustment. Crewing Officers manage day-to-day scheduling.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.gantt === 'vessel' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'vessel' }))}>Vessel-Wise View</button>
                   <button className={`tb ${activeTabs.gantt === 'officer' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'officer' }))}>Crewing Officer View</button>
@@ -1372,7 +1570,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-crewmatrix' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-table-cells" /> <strong>Crewing Manager Responsibility:</strong> Define crew matrices with shipowners, manage total crew budget, and establish manning standards. Connected to: <span className="b b-gold">MD</span> <span className="b b-green">HR</span> <span className="b b-blue">Fleet Dir</span></div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-table-cells" /> <strong>Crewing Manager Responsibility:</strong> Define crew matrices with shipowners, manage total crew budget, and establish manning standards. Connected to: <span className="b b-gold">MD</span> <span className="b b-green">HR</span> <span className="b b-blue">Fleet Dir</span></CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.matrix === 'matrices' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, matrix: 'matrices' }))}>Crew Matrices</button>
                   <button className={`tb ${activeTabs.matrix === 'budget' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, matrix: 'budget' }))}>Budget Dashboard</button>
@@ -1435,7 +1633,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-manning' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> View fleet-wide manning status. Data maintained by Crewing Officers. Crewing Manager monitors, approves manning changes, and escalates gaps.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> View fleet-wide manning status. Data maintained by Crewing Officers. Crewing Manager monitors, approves manning changes, and escalates gaps.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">Total Vessels</div><div className="sv">48</div><div className="ss">Under management</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Fully Manned</div><div className="sv">39</div><div className="ss">81.3%</div></div></div>
@@ -1472,7 +1670,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-manning-detail' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Vessel crew manifest managed by Crewing Officers. Crewing Manager reviews, approves assignments, and handles escalations.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Vessel crew manifest managed by Crewing Officers. Crewing Manager reviews, approves assignments, and handles escalations.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.manningDetail === 'manifest' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, manningDetail: 'manifest' }))}>Crew Manifest</button>
                   <button className={`tb ${activeTabs.manningDetail === 'scale' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, manningDetail: 'scale' }))}>Manning Scale</button>
@@ -1502,7 +1700,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-pool' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew database managed by Crewing Officers &amp; HR. Crewing Manager views records, monitors pool health, and reviews flagged profiles. Cannot add new crew — that is done by Crewing Officers.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew database managed by Crewing Officers &amp; HR. Crewing Manager views records, monitors pool health, and reviews flagged profiles. Cannot add new crew — that is done by Crewing Officers.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.pool === 'all' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, pool: 'all' }))}>All Crew</button>
                   <button className={`tb ${activeTabs.pool === 'officers' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, pool: 'officers' }))}>Officers</button>
@@ -1542,7 +1740,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-profile' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew profile managed by Crewing Officers. Crewing Manager views full profile, reviews flagged items, and approves special requests.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew profile managed by Crewing Officers. Crewing Manager views full profile, reviews flagged items, and approves special requests.</CollapsibleNotice>
                 <div className="row">
                   <div className="c3">
                     <div className="card">
@@ -1588,7 +1786,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-crewchange' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew changes initiated by Crewing Officers/Superintendents. Crewing Manager approves, monitors progress, and can initiate emergency crew changes only.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew changes initiated by Crewing Officers/Superintendents. Crewing Manager approves, monitors progress, and can initiate emergency crew changes only.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Total Pending</div><div className="sv">34</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Need Approval</div><div className="sv">12</div><div className="ss">From junior staff</div></div></div>
@@ -1612,7 +1810,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-rotation' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew rotations planned by Crewing Officers. Crewing Manager oversees vessel-wise and Crewing Officer-wise rotation schedules. Can intervene to adjust plans.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew rotations planned by Crewing Officers. Crewing Manager oversees vessel-wise and Crewing Officer-wise rotation schedules. Can intervene to adjust plans.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.rotation === 'schedule' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'schedule' }))}>Rotation Schedule</button>
                   <button className={`tb ${activeTabs.rotation === 'vessel' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'vessel' }))}>By Vessel</button>
@@ -1630,7 +1828,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-signon' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Sign-on/off processed by Crewing Officers. Crewing Manager monitors queue and approves special cases (early sign-off, emergency, etc.).</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Sign-on/off processed by Crewing Officers. Crewing Manager monitors queue and approves special cases (early sign-off, emergency, etc.).</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.signon === 'on' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'on' }))}>Sign-On Queue</button>
                   <button className={`tb ${activeTabs.signon === 'off' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'off' }))}>Sign-Off Queue</button>
@@ -1646,7 +1844,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-contract' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Employment contracts created by HR Director. Crewing Manager reviews, approves extensions/modifications, and ensures MLC compliance. Cannot create contracts.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Employment contracts created by HR Director. Crewing Manager reviews, approves extensions/modifications, and ensures MLC compliance. Cannot create contracts.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-file-signature" /></div><div className="sl">Active</div><div className="sv">1,892</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring (60d)</div><div className="sv">45</div></div></div>
@@ -1670,7 +1868,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-certdoc' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Certificate management handled by Document Controllers and Crewing Officers. Crewing Manager monitors compliance status and reviews flagged items.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Certificate management handled by Document Controllers and Crewing Officers. Crewing Manager monitors compliance status and reviews flagged items.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-certificate" /></div><div className="sl">Total Certs</div><div className="sv">4,385</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">4,291</div></div></div>
@@ -1694,7 +1892,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-certexpiry' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager monitors critical expirations and approves renewal budgets. Renewals coordinated by Crewing Officers.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager monitors critical expirations and approves renewal budgets. Renewals coordinated by Crewing Officers.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">8</div><div className="ss">Immediate</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">30 Days</div><div className="sv">19</div><div className="ss">Urgent</div></div></div>
@@ -1718,7 +1916,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-training' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Training scheduled by Crewing Officers. Crewing Manager approves training budgets, reviews competency gaps, and defines training policy.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Training scheduled by Crewing Officers. Crewing Manager approves training budgets, reviews competency gaps, and defines training policy.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-graduation-cap" /></div><div className="sl">Training Due</div><div className="sv">41</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Budget Pending</div><div className="sv">$24K</div><div className="ss">Needs CM approval</div></div></div>
@@ -1744,7 +1942,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-psc' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> PSC findings logged by vessels and Crewing Officers. Crewing Manager monitors fleet PSC status, approves corrective actions, and escalates to DPA.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> PSC findings logged by vessels and Crewing Officers. Crewing Manager monitors fleet PSC status, approves corrective actions, and escalates to DPA.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.psc === 'inspections' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'inspections' }))}>PSC Inspections</button>
                   <button className={`tb ${activeTabs.psc === 'def' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'def' }))}>Crew Deficiencies</button>
@@ -1760,7 +1958,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-flag' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Flag state requirements monitored by Crewing Manager. Endorsement tracking by Document Controllers. CM acts as regulatory liaison for audits.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Flag state requirements monitored by Crewing Manager. Endorsement tracking by Document Controllers. CM acts as regulatory liaison for audits.</CollapsibleNotice>
                 <div className="tabs">
                   <button className={`tb ${activeTabs.flag === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, flag: 'dashboard' }))}>Compliance Dashboard</button>
                   <button className={`tb ${activeTabs.flag === 'req' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, flag: 'req' }))}>Flag Requirements</button>
@@ -1778,7 +1976,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-wage' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll processed by Crewing Officers / HR. Crewing Manager oversees total wage budget, approves salary disbursements, and monitors cost variances.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll processed by Crewing Officers / HR. Crewing Manager oversees total wage budget, approves salary disbursements, and monitors cost variances.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-money-bill-wave" /></div><div className="sl">Monthly Payroll</div><div className="sv">$1.24M</div><div className="ss">48 vessels</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">$142K</div><div className="ss" /></div></div>
@@ -1836,7 +2034,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-travel' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Travel bookings handled by Crewing Coordinators. Crewing Manager oversees travel budget and approves high-cost bookings.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Travel bookings handled by Crewing Coordinators. Crewing Manager oversees travel budget and approves high-cost bookings.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-plane" /></div><div className="sl">Active Bookings</div><div className="sv">23</div><div className="ss" /></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-dollar-sign" /></div><div className="sl">Monthly Spend</div><div className="sv">$42.5K</div><div className="ss">72% of budget</div></div></div>
@@ -1896,7 +2094,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-manningagent' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-building" /> <strong>Crewing Manager Responsibility:</strong> Establish contracts with manning agencies, manage access, monitor performance, and define recruitment parameters. Connected to: <span className="b b-green">HR</span> <span className="b b-gold">MD</span></div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-building" /> <strong>Crewing Manager Responsibility:</strong> Establish contracts with manning agencies, manage access, monitor performance, and define recruitment parameters. Connected to: <span className="b b-green">HR</span> <span className="b b-gold">MD</span></CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.manningagent === 'active' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, manningagent: 'active' }))}>Active Agencies</button>
                   <button type="button" className={`tb ${activeTabs.manningagent === 'perf' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, manningagent: 'perf' }))}>Agency Performance</button>
@@ -1938,7 +2136,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-portagent' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-anchor" /> Port agent management — coordinate crew changes at ports worldwide. Crewing Manager maintains port agent relationships.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-anchor" /> Port agent management — coordinate crew changes at ports worldwide. Crewing Manager maintains port agent relationships.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-anchor" /></div><div className="sl">Active Agents</div><div className="sv">12</div><div className="ss">Across 9 ports</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">CCs (YTD)</div><div className="sv">186</div><div className="ss">Fleet-wide</div></div></div>
@@ -1988,7 +2186,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-leave' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-calendar-days" /> <strong>Strategic Oversight:</strong> Leave planning by Crewing Officers; Crewing Manager approves extended leave, monitors MLC rest compliance, and resolves shore-leave conflicts.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-calendar-days" /> <strong>Strategic Oversight:</strong> Leave planning by Crewing Officers; Crewing Manager approves extended leave, monitors MLC rest compliance, and resolves shore-leave conflicts.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">Pending CM</div><div className="sv">14</div><div className="ss">Approvals</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-umbrella-beach" /></div><div className="sl">On Leave</div><div className="sv">62</div><div className="ss">Active now</div></div></div>
@@ -2047,7 +2245,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-medical' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Medical records managed by Crewing Officers/HR. Crewing Manager monitors fitness status and approves medical repatriation decisions.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Medical records managed by Crewing Officers/HR. Crewing Manager monitors fitness status and approves medical repatriation decisions.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Fit</div><div className="sv">2,684</div><div className="ss" /></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">PEME Due</div><div className="sv">34</div><div className="ss" /></div></div>
@@ -2098,7 +2296,7 @@ const CrewingManagerPortalDashboard = () => {
                 {activeTabs.medical === 'repat' && (
                   <div className="card"><h3>Repatriation</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Reason</th><th>Repatriation Date</th><th>Route</th><th>Cost</th><th>Insurance</th><th>Status</th></tr></thead><tbody>
                     <tr><td>REP-0018</td><td>Horizon Master</td><td>Master</td><td>MV Horizon Trader</td><td>Medical emergency</td><td>01-May-26</td><td>Singapore → London</td><td>$8,200</td><td>P&amp;I covered</td><td><span className="b b-red">In Transit</span></td></tr>
-                    <tr><td>REP-0017</td><td>R. Santos</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Contract end (medical)</td><td>22-Apr-26</td><td>Singapore → Manila</td><td>$1,200</td><td>Company</td><td>Completed</td></tr>
+                    <tr><td>REP-0017</td><td>R. Santos</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Contract end (medical)</td><td>22-Apr-26</td><td>Singapore → Manila</td><td>$1,200</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
                     <tr><td>REP-0016</td><td>K. Ngata</td><td>AB</td><td>MV Atlantic</td><td>Compassionate</td><td>18-Apr-26</td><td>Durban → Auckland</td><td>$3,800</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
                   </tbody></table></CmTableWrap></div></div>
                 )}
@@ -2107,7 +2305,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-provisions' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crewing Manager monitors vessel provision requests and crew accommodation during transit. Can escalate delays to Fleet Director.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crewing Manager monitors vessel provision requests and crew accommodation during transit. Can escalate delays to Fleet Director.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-cart-shopping" /></div><div className="sl">Open Requests</div><div className="sv">34</div><div className="ss">Fleet</div></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clock-rotate-left" /></div><div className="sl">Overdue</div><div className="sv">4</div><div className="ss">Action needed</div></div></div>
@@ -2158,7 +2356,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-complaints' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Complaints received from crew/vessels. Crewing Manager reviews serious cases and decides escalation path.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Complaints received from crew/vessels. Crewing Manager reviews serious cases and decides escalation path.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.complaints === 'open' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'open' }))}>Open Cases</button>
                   <button type="button" className={`tb ${activeTabs.complaints === 'investigation' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'investigation' }))}>Under Investigation</button>
@@ -2201,7 +2399,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-discipline' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Disciplinary cases initiated by Crewing Officers/Superintendents. Crewing Manager approves severe actions (dismissal, blacklisting).</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Disciplinary cases initiated by Crewing Officers/Superintendents. Crewing Manager approves severe actions (dismissal, blacklisting).</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.discipline === 'active' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'active' }))}>Active Cases</button>
                   <button type="button" className={`tb ${activeTabs.discipline === 'pending' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'pending' }))}>Pending CM Decision</button>
@@ -2248,7 +2446,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-recruit' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Recruitment handled by Crewing Officers &amp; Manning Agencies. Crewing Manager defines recruitment strategy, approves hiring, and sets crew matrices.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Recruitment handled by Crewing Officers &amp; Manning Agencies. Crewing Manager defines recruitment strategy, approves hiring, and sets crew matrices.</CollapsibleNotice>
                 <div className="row">
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-user-plus" /></div><div className="sl">Open Positions</div><div className="sv">18</div><div className="ss" /></div></div>
                   <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Applicants</div><div className="sv">124</div><div className="ss" /></div></div>
@@ -2301,7 +2499,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-appraisal' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Appraisals conducted by vessel Masters and Crewing Superintendents. Crewing Manager reviews results and approves promotion recommendations.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Appraisals conducted by vessel Masters and Crewing Superintendents. Crewing Manager reviews results and approves promotion recommendations.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.appraisal === 'pending' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appraisal: 'pending' }))}>Pending Review</button>
                   <button type="button" className={`tb ${activeTabs.appraisal === 'completed' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appraisal: 'completed' }))}>Completed</button>
@@ -2342,7 +2540,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-insurance' && (
               <>
-                <div className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Insurance policies and claims managed in coordination with HR and MD. Crewing Manager monitors crew insurance status.</div>
+                <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Insurance policies and claims managed in coordination with HR and MD. Crewing Manager monitors crew insurance status.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.insurance === 'policies' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, insurance: 'policies' }))}>Active Policies</button>
                   <button type="button" className={`tb ${activeTabs.insurance === 'claims' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, insurance: 'claims' }))}>Claims</button>
@@ -2382,7 +2580,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-policy' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-book" /> <strong>Crewing Manager Responsibility:</strong> Develop, implement, and update crewing policies and standard operating procedures. MLC 2006 compliance management.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-book" /> <strong>Crewing Manager Responsibility:</strong> Develop, implement, and update crewing policies and standard operating procedures. MLC 2006 compliance management.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.policy === 'active' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, policy: 'active' }))}>Active Policies</button>
                   <button type="button" className={`tb ${activeTabs.policy === 'sop' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, policy: 'sop' }))}>SOP Library</button>
@@ -2434,7 +2632,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-comms' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew communication managed by Crewing Officers. Crewing Manager issues company-wide notices, directives, and policy circulars.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew communication managed by Crewing Officers. Crewing Manager issues company-wide notices, directives, and policy circulars.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.comms === 'notices' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'notices' }))}>Notices &amp; Circulars</button>
                   <button type="button" className={`tb ${activeTabs.comms === 'directives' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'directives' }))}>Directives</button>
@@ -2474,7 +2672,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-reports' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-chart-pie" /> Comprehensive reporting and analytics for strategic decision-making.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-chart-pie" /> Comprehensive reporting and analytics for strategic decision-making.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.reports === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'dashboard' }))}>Dashboard</button>
                   <button type="button" className={`tb ${activeTabs.reports === 'standard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'standard' }))}>Standard Reports</button>
@@ -2518,7 +2716,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-escalation' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Inter-portal escalation management — Crewing Manager is final escalation authority for crew-related decisions. Escalates to MD for budget overrides.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Inter-portal escalation management — Crewing Manager is final escalation authority for crew-related decisions. Escalates to MD for budget overrides.</CollapsibleNotice>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                   <span className="b b-gold"><i className="fa-solid fa-crown" /> MD Director</span>
                   <span className="b b-blue"><i className="fa-solid fa-ship" /> Fleet Director</span>
@@ -2574,7 +2772,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-audit' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Complete audit trail — all actions by Crewing Manager and junior staff logged with timestamps.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Complete audit trail — all actions by Crewing Manager and junior staff logged with timestamps.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.audit === 'activity' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, audit: 'activity' }))}>Activity Log</button>
                   <button type="button" className={`tb ${activeTabs.audit === 'changes' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, audit: 'changes' }))}>Change History</button>
@@ -2617,7 +2815,7 @@ const CrewingManagerPortalDashboard = () => {
 
             {activeScreen === 's-settings' && (
               <>
-                <div className="info-bar"><i className="fa-solid fa-sliders" /> Portal settings — system configuration, user management, portal connections, and AI settings.</div>
+                <CollapsibleNotice className="info-bar"><i className="fa-solid fa-sliders" /> Portal settings — system configuration, user management, portal connections, and AI settings.</CollapsibleNotice>
                 <div className="tabs">
                   <button type="button" className={`tb ${activeTabs.settings === 'general' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, settings: 'general' }))}>General</button>
                   <button type="button" className={`tb ${activeTabs.settings === 'users' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, settings: 'users' }))}>User Management</button>
