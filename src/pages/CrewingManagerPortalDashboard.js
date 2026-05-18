@@ -2198,10 +2198,10 @@ const CrewingManagerPortalDashboard = () => {
                     {activeTabs.leave === 'dashboard' && (
                       <div className="card">
                         <div className="ch"><h3>Leave Dashboard</h3><div className="ca"><button type="button" className="tbtn" onClick={() => setOpenModal('m-intervene')}><i className="fa-solid fa-hand" /> CM Override</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Managed By</th><th>Status</th></tr></thead><tbody>
-                          <tr><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>Annual</td><td>01-May-26</td><td>30-Jun-26</td><td>61</td><td>Anna Kim</td><td><span className="b b-gold">Pending CM</span></td></tr>
-                          <tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>Annual</td><td>01-Jul-26</td><td>30-Aug-26</td><td>61</td><td>Sarah Lee</td><td><span className="b b-blue">Planned</span></td></tr>
-                          <tr><td>Maria Lopez</td><td>C/E</td><td>Pool</td><td>Compassionate</td><td>10-May-26</td><td>24-May-26</td><td>15</td><td>Mark Chen</td><td><span className="b b-green">Approved</span></td></tr>
+                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                          <tr><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>Annual</td><td>01-May-26</td><td>30-Jun-26</td><td>61</td><td>Anna Kim</td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
+                          <tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>Annual</td><td>01-Jul-26</td><td>30-Aug-26</td><td>61</td><td>Sarah Lee</td><td><span className="b b-blue">Planned</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
+                          <tr><td>Maria Lopez</td><td>C/E</td><td>Pool</td><td>Compassionate</td><td>10-May-26</td><td>24-May-26</td><td>15</td><td>Mark Chen</td><td><span className="b b-green">Approved</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -2216,10 +2216,11 @@ const CrewingManagerPortalDashboard = () => {
                     )}
                     {activeTabs.leave === 'mlc' && (
                       <div className="card">
-                        <div className="ch"><h3>MLC 2006 — Rest Hours &amp; Records</h3><div className="ca"><button type="button" className="tbtn orange" onClick={() => setOpenModal('m-escalateup')}><i className="fa-solid fa-arrow-up" /> Escalate</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Period</th><th>Violations</th><th>Crew Affected</th><th>Root Cause</th><th>Corrective</th><th>Status</th></tr></thead><tbody>
-                          <tr><td>MV Horizon Trader</td><td>Apr-26</td><td>2</td><td>4</td><td>Undermanning</td><td>Extra AB joined 02-May</td><td><span className="b b-gold">Monitoring</span></td></tr>
-                          <tr><td>MV Nordic Wave</td><td>Mar-26</td><td>0</td><td>0</td><td>—</td><td>—</td><td><span className="b b-green">Compliant</span></td></tr>
+                        <div className="ch"><h3>MLC Compliance</h3><div className="ca"><button type="button" className="tbtn orange" onClick={() => setOpenModal('m-escalateup')}><i className="fa-solid fa-arrow-up" /> Escalate</button></div></div>
+                        <div className="tw"><CmTableWrap><table><thead><tr><th>VESSEL</th><th>CREW</th><th>MIN LEAVE (MLC)</th><th>AVG LEAVE GIVEN</th><th>OVERDUE</th><th>COMPLIANCE</th><th>STATUS</th></tr></thead><tbody>
+                          <tr><td>MV Pacific Star</td><td>22</td><td>2.5 d/m</td><td>3.0 d/m</td><td>0</td><td>100%</td><td><span className="b b-green">Compliant</span></td></tr>
+                          <tr><td>MV Dragon Bulk</td><td>21</td><td>2.5 d/m</td><td>2.8 d/m</td><td>0</td><td>100%</td><td><span className="b b-green">Compliant</span></td></tr>
+                          <tr><td>MV Horizon</td><td>22</td><td>2.5 d/m</td><td>2.3 d/m</td><td>2</td><td>91%</td><td><span className="b b-gold">Review</span></td></tr>
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -3042,23 +3043,103 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-manningagency' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-building" /> Manning Agency</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="form-row"><div className="fg"><label className="fl">Agency Name</label><input type="text" className="fi" placeholder="Registered legal name" /></div><div className="fg"><label className="fl">Country</label><input type="text" className="fi" placeholder="Country" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">License / Registration</label><input type="text" className="fi" placeholder="e.g. POEA-2024-0042" /></div><div className="fg"><label className="fl">Primary Contact</label><input type="text" className="fi" placeholder="Name" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Email</label><input type="email" className="fi" placeholder="contact@agency.com" /></div><div className="fg"><label className="fl">Phone</label><input type="text" className="fi" placeholder="+00 ..." /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Contract Start</label><input type="date" className="fi" /></div><div className="fg"><label className="fl">Contract End</label><input type="date" className="fi" /></div></div>
-              <div className="fg"><label className="fl">Fee Structure / Notes</label><textarea className="fi" rows="2" placeholder="Standard fees, exclusivity, SLA..." /></div>
-              <div className="fg"><label className="fl">Upload Contract</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-building" /> Manning Agency Management</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
+              <div className="form-row">
+                <div className="fg"><label className="fl">AGENCY NAME</label><input type="text" className="fi" placeholder="Manning agency name" /></div>
+                <div className="fg"><label className="fl">COUNTRY</label><input type="text" className="fi" placeholder="Country" /></div>
+              </div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">LICENSE NUMBER</label><input type="text" className="fi" placeholder="POEA, DGS, etc." /></div>
+                <div className="fg"><label className="fl">LICENSE EXPIRY</label><input type="date" className="fi" /></div>
+              </div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">CONTACT PERSON</label><input type="text" className="fi" placeholder="Primary contact" /></div>
+                <div className="fg"><label className="fl">PHONE</label><input type="text" className="fi" placeholder="Phone number" /></div>
+              </div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">EMAIL</label><input type="email" className="fi" placeholder="Email address" /></div>
+                <div className="fg"><label className="fl">WEBSITE</label><input type="text" className="fi" placeholder="Website URL" /></div>
+              </div>
+              <div className="fg">
+                <label className="fl">SERVICES PROVIDED</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>Officers Only</option>
+                  <option>Ratings Only</option>
+                  <option>All Ranks</option>
+                  <option>Specialized (DP, LNG, etc.)</option>
+                </select>
+              </div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">FEE STRUCTURE</label><input type="text" className="fi" placeholder="e.g. $500 per crew" /></div>
+                <div className="fg"><label className="fl">CONTRACT VALUE</label><input type="text" className="fi" placeholder="Annual contract value" /></div>
+              </div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">CONTRACT START</label><input type="date" className="fi" /></div>
+                <div className="fg"><label className="fl">CONTRACT END</label><input type="date" className="fi" /></div>
+              </div>
+              <div className="fg">
+                <label className="fl">EXCLUSIVITY</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>Non-Exclusive</option>
+                  <option>Exclusive — All Ranks</option>
+                  <option>Exclusive — Specific Ranks</option>
+                  <option>Exclusive — Specific Region</option>
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">PORTAL ACCESS LEVEL</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>No Access</option>
+                  <option>View Only</option>
+                  <option>Submit Candidates</option>
+                  <option>Full Access</option>
+                </select>
+              </div>
+              <div className="fg"><label className="fl">UPLOAD CONTRACT</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
+              <div className="fg"><label className="fl">KPI TARGETS</label><textarea className="fi" rows="3" placeholder="Response time, document accuracy, crew quality..." /></div>
+              <div className="fg"><label className="fl">CM NOTES</label><textarea className="fi" rows="3" placeholder="Crewing Manager notes..." /></div>
             </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
           )}
 
           {openModal === 'm-agentaccess' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-key" /> Agency Portal Access</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="fg"><label className="fl">Manning Agency</label><select className="fi"><option value="">- Select -</option><option>ABC Manning Corp</option><option>XYZ Crew Services</option><option>Global Maritime HR</option></select></div>
-              <div className="form-row"><div className="fg"><label className="fl">User Name</label><input type="text" className="fi" placeholder="Full name" /></div><div className="fg"><label className="fl">Email (login)</label><input type="email" className="fi" placeholder="user@agency.com" /></div></div>
-              <div className="fg"><label className="fl">Role</label><select className="fi"><option value="">- Select -</option><option>View Only</option><option>Submit Candidates</option><option>Agency Admin</option></select></div>
-              <div className="fg"><label className="fl">Permissions</label><select className="fi" multiple style={{ minHeight: 80 }}><option>View open vacancies</option><option>Upload CVs</option><option>Track assignments</option></select></div>
-              <div className="fg"><label className="fl">Status</label><select className="fi"><option value="">- Select -</option><option>Active</option><option>Suspended</option><option>Pending Invite</option></select></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-key" /> Manage Agency Portal Access</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
+              <div className="fg">
+                <label className="fl">MANNING AGENCY</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>ABC Manning Corp</option>
+                  <option>XYZ Crew Services</option>
+                  <option>Global Maritime HR</option>
+                  <option>Pacific Crew</option>
+                  <option>All Agencies</option>
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">ACCESS LEVEL</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>No Access</option>
+                  <option>View Open Positions Only</option>
+                  <option>Submit Candidates</option>
+                  <option>View + Submit</option>
+                  <option>Full Access (with reports)</option>
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">MODULES ACCESSIBLE</label>
+                <select className="fi">
+                  <option value="">— Select —</option>
+                  <option>Recruitment Only</option>
+                  <option>Recruitment + Documents</option>
+                  <option>Recruitment + Training</option>
+                  <option>Custom</option>
+                </select>
+              </div>
+              <div className="fg"><label className="fl">ACCESS EXPIRY</label><input type="date" className="fi" /></div>
+              <div className="fg"><label className="fl">NOTES</label><textarea className="fi" rows="3" placeholder="Access management notes..." /></div>
             </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
           )}
 
