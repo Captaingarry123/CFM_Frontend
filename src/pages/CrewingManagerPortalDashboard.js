@@ -417,18 +417,7 @@ const icons = {
 };
 
 /** Sidebar items not yet opened for navigation. */
-const disabledMenuIds = new Set([
-  's-ai-match',
-  's-ai-cert',
-  's-ai-rotation',
-  's-ai-wage',
-  's-ai-gap',
-  's-ai-travel',
-  's-ai-forecast',
-  's-escalation',
-  's-audit',
-  's-settings',
-]);
+const disabledMenuIds = new Set([]);
 
 /** Topbar notifications (same pattern as HR Director portal — timeline list in modal). */
 const CM_NOTIFICATIONS_LIST = [
