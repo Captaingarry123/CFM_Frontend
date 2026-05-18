@@ -486,12 +486,98 @@ const CM_PROFILE_PREDEFINED_BANNERS = [
 ];
 
 const THEME_STORAGE_KEY = 'cm-portal-theme';
+const CM_SESSION_STORAGE_KEY = 'cm-portal-navigation';
+
+const DEFAULT_ACTIVE_TABS = {
+  appr: 'all',
+  fleetVessels: 'All Fleet',
+  staff: 'all',
+  gantt: 'vessel',
+  matrix: 'matrices',
+  manning: 'all',
+  manningDetail: 'manifest',
+  pool: 'all',
+  profile: 'certs',
+  crewchange: 'all',
+  rotation: 'schedule',
+  signon: 'on',
+  contract: 'pending',
+  certdoc: 'overview',
+  certexpiry: 'dashboard',
+  training: 'matrix',
+  psc: 'inspections',
+  flag: 'dashboard',
+  wage: 'budget',
+  travel: 'overview',
+  manningagent: 'active',
+  portagent: 'directory',
+  leave: 'dashboard',
+  medical: 'overview',
+  provisions: 'requests',
+  complaints: 'open',
+  discipline: 'active',
+  recruit: 'pipeline',
+  appraisal: 'pending',
+  insurance: 'policies',
+  policy: 'active',
+  comms: 'notices',
+  reports: 'dashboard',
+  escalation: 'all',
+  audit: 'activity',
+  settings: 'general',
+};
+
+function loadCmNavigationSession() {
+  try {
+    const raw = sessionStorage.getItem(CM_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function saveCmNavigationSession(payload) {
+  try {
+    sessionStorage.setItem(CM_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearCmNavigationSession() {
+  try {
+    sessionStorage.removeItem(CM_SESSION_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function resolveInitialActiveScreen() {
+  const saved = loadCmNavigationSession();
+  const screen = saved?.activeScreen;
+  if (screen && titles[screen]) return screen;
+  return 's-dash';
+}
+
+function resolveInitialActiveTabs() {
+  const saved = loadCmNavigationSession();
+  if (saved?.activeTabs && typeof saved.activeTabs === 'object') {
+    return { ...DEFAULT_ACTIVE_TABS, ...saved.activeTabs };
+  }
+  return DEFAULT_ACTIVE_TABS;
+}
+
+function resolveInitialSidebarCollapsed() {
+  const saved = loadCmNavigationSession();
+  return Boolean(saved?.sidebarCollapsed);
+}
 
 const CrewingManagerPortalDashboard = () => {
   const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
-  const [activeScreen, setActiveScreen] = useState('s-dash');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [activeScreen, setActiveScreen] = useState(resolveInitialActiveScreen);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(resolveInitialSidebarCollapsed);
   const [colorMode, setColorMode] = useState(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
@@ -597,6 +683,7 @@ const CrewingManagerPortalDashboard = () => {
   };
 
   const handleLogout = () => {
+    clearCmNavigationSession();
     logout();
     navigate('/login');
   };
@@ -604,44 +691,7 @@ const CrewingManagerPortalDashboard = () => {
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
-  const [activeTabs, setActiveTabs] = useState({
-    appr: 'all',
-    fleetVessels: 'All Fleet',
-    staff: 'all',
-    gantt: 'vessel',
-    matrix: 'matrices',
-    manning: 'all',
-    manningDetail: 'manifest',
-    pool: 'all',
-    profile: 'certs',
-    crewchange: 'all',
-    rotation: 'schedule',
-    signon: 'on',
-    contract: 'pending',
-    certdoc: 'overview',
-    certexpiry: 'dashboard',
-    training: 'matrix',
-    psc: 'inspections',
-    flag: 'dashboard',
-    wage: 'budget',
-    travel: 'overview',
-    manningagent: 'active',
-    portagent: 'directory',
-    leave: 'dashboard',
-    medical: 'overview',
-    provisions: 'requests',
-    complaints: 'open',
-    discipline: 'active',
-    recruit: 'pipeline',
-    appraisal: 'pending',
-    insurance: 'policies',
-    policy: 'active',
-    comms: 'notices',
-    reports: 'dashboard',
-    escalation: 'all',
-    audit: 'activity',
-    settings: 'general',
-  });
+  const [activeTabs, setActiveTabs] = useState(resolveInitialActiveTabs);
 
   const cmPagerResetKey = useMemo(
     () => `${activeScreen}|${openModal}|${JSON.stringify(activeTabs)}`,
@@ -659,6 +709,10 @@ const CrewingManagerPortalDashboard = () => {
       setVesselStatsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    saveCmNavigationSession({ activeScreen, activeTabs, sidebarCollapsed });
+  }, [activeScreen, activeTabs, sidebarCollapsed]);
 
   useEffect(() => {
     if (activeScreen === 's-dash' || activeScreen === 's-fleet-vessels') {
