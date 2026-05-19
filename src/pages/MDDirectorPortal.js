@@ -65,6 +65,26 @@ import {
 import "./MDDirectorPortal.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
 
+const SCREEN_TITLES = {
+  dashboard: 'Executive Dashboard',
+  financials: 'Financial Overview',
+  approvals: 'Approvals Center',
+  'direct-reports': 'Direct Reports',
+  'board-reports': 'Board Reports',
+  'fleet-overview': 'Fleet Performance',
+  'crew-overview': 'Crew Summary',
+  worldmap: 'World Map',
+  compliance: 'Compliance Status',
+  safety: 'Safety & Incidents',
+  psc: 'PSC Readiness',
+  'kpi-targets': 'KPI & Targets',
+  'ai-insights': 'AI Insights',
+  strategy: 'Strategic Planning',
+  'audit-log': 'Audit Log',
+  settings: 'Settings',
+  profile: 'Profile',
+};
+
 const MDDirectorPortal = () => {
   const { user, userType, logout, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
@@ -935,7 +955,7 @@ const MDDirectorPortal = () => {
   });
 
   return (
-    <div className={`md-portal-wrapper ${theme === 'dark' ? 'dark-theme' : ''}`}>
+    <div className={`md-portal-wrapper ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
 
 
       {/*  ═══════ SIDEBAR — MD Director View ═══════  */}
@@ -1011,7 +1031,7 @@ const MDDirectorPortal = () => {
       {/*  ═══════ MAIN ═══════  */}
       <div id="main">
         <div id="topbar">
-          <div id="pg-title"><Crown className="crown" size={16} strokeWidth={2.2} /> <span id="pg-text">Executive Dashboard</span></div>
+          <div id="pg-title"><Crown className="crown" size={16} strokeWidth={2.2} /> <span id="pg-text">{SCREEN_TITLES[activeScreen] || 'Executive Dashboard'}</span></div>
           <div className="sb2" style={{ maxWidth: "260px", flex: "0 0 260px" }}>
             <Search size={13} strokeWidth={2.2} />
             <input placeholder="Search fleet, crew, approvals..." />

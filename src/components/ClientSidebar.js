@@ -483,16 +483,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'cm-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
     ];
   } else if (isCrewSuperintendentRole) {
-    menuItems = [
-      { id: 'cs-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
-      { id: 'cs-my-vessels', label: 'My Vessels', icon: Ship, path: '#' },
-      { id: 'cs-performance', label: 'Performance', icon: Monitor, path: '#' },
-      { id: 'cs-sign-on-off', label: 'Sign-On/Off', icon: Users, path: '#' },
-      { id: 'cs-visits', label: 'Visits', icon: MapPin, path: '#' },
-      { id: 'cs-duty-roster', label: 'Duty Roster', icon: Calendar, path: '#' },
-      { id: 'cs-escalate', label: 'Escalate', icon: ShieldCheck, path: '#' },
-      { id: 'cs-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
-    ];
+    menuItems = [];
   } else if (isDpaRole) {
     menuItems = [
       { id: 'dpa-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
@@ -550,7 +541,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
   if (isMdOrDirectorRole) {
     menuItems.push(getApprovalWorkflow(false));
-  } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole || isCrewSuperintendentRole || isCrewingOfficerCustomRole) {
+  } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole || isCrewingOfficerCustomRole) {
     menuItems.push(getApprovalWorkflow(true));
   }
 
@@ -717,6 +708,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </div>
 
         {/* Sidebar Navigation */}
+        {!isCrewSuperintendentRole && (
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {menuItems.map((item) => {
             if (item.type === 'divider') {
@@ -904,8 +896,9 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             );
           })}
         </nav>
+        )}
 
-        {/* Sidebar Footer - same as Vessel profile block */}
+        {!isCrewSuperintendentRole && (
         <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
             <button
@@ -955,6 +948,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
             </button>
           </div>
         </div>
+        )}
       </div>
     </>
   );

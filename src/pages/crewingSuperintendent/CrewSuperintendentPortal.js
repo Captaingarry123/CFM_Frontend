@@ -1,0 +1,292 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import portalNav from './portalNav.json';
+import portalScreensStructured from './portalScreensStructured.json';
+import PortalScreen from './PortalScreen';
+import SuperintendentProfileView from './SuperintendentProfileView';
+import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
+import './CrewSuperintendentPortal.css';
+import './CrewSuperintendentPortal.light.css';
+
+const THEME_STORAGE_KEY = 'supt-portal-theme';
+
+const decodeHtml = (value = '') =>
+  String(value)
+    .replace(/&amp;/g, '&')
+    .replace(/&mdash;/g, '—')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+const getUserInitials = (name) => {
+  const parts = String(name || 'CS').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (parts[0]?.slice(0, 2) || 'CS').toUpperCase();
+};
+
+const SCREEN_ICONS = {
+  's-dash': 'fa-solid fa-gauge-high',
+  's-hierarchy': 'fa-solid fa-sitemap',
+  's-approvals': 'fa-solid fa-clipboard-check',
+  's-worldmap': 'fa-solid fa-earth-americas',
+  's-crew-profiles': 'fa-solid fa-id-card',
+  's-onboard': 'fa-solid fa-users-rectangle',
+  's-vessel-ops': 'fa-solid fa-anchor',
+  's-fleet': 'fa-solid fa-ship',
+  's-manning': 'fa-solid fa-bars-staggered',
+  's-crewchange': 'fa-solid fa-right-left',
+  's-crew-calendar': 'fa-solid fa-calendar-days',
+  's-pool': 'fa-solid fa-database',
+  's-crew-pool': 'fa-solid fa-users-between-lines',
+  's-rotation': 'fa-solid fa-rotate',
+  's-gantt': 'fa-solid fa-chart-gantt',
+  's-budget': 'fa-solid fa-wallet',
+  's-contracts': 'fa-solid fa-file-signature',
+  's-wages': 'fa-solid fa-money-bill-wave',
+  's-mlc': 'fa-solid fa-scale-balanced',
+  's-stcw': 'fa-solid fa-certificate',
+  's-flagpsc': 'fa-solid fa-flag',
+  's-safety': 'fa-solid fa-shield-halved',
+  's-dpa': 'fa-solid fa-user-shield',
+  's-kpi': 'fa-solid fa-chart-line',
+  's-perf': 'fa-solid fa-star-half-stroke',
+  's-vessel-perf': 'fa-solid fa-ship',
+  's-retention': 'fa-solid fa-person-walking-arrow-loop-left',
+  's-recruit': 'fa-solid fa-user-plus',
+  's-training': 'fa-solid fa-graduation-cap',
+  's-competency': 'fa-solid fa-puzzle-piece',
+  's-travel': 'fa-solid fa-plane',
+  's-travel-approvals': 'fa-solid fa-plane-circle-check',
+  's-skynav': 'fa-solid fa-plane-departure',
+  's-expenses': 'fa-solid fa-receipt',
+  's-tasks': 'fa-solid fa-clipboard-list',
+  's-agent-monitor': 'fa-solid fa-tower-broadcast',
+  's-co-interviews': 'fa-solid fa-user-check',
+  's-rejection-reports': 'fa-solid fa-user-xmark',
+  's-comms': 'fa-solid fa-envelope',
+  's-escalation': 'fa-solid fa-arrows-up-down',
+  's-meetings': 'fa-solid fa-video',
+  's-ai-crew': 'fa-solid fa-brain',
+  's-ai-compliance': 'fa-solid fa-wand-magic-sparkles',
+  's-ai-analytics': 'fa-solid fa-chart-line',
+  's-ai-docs': 'fa-solid fa-file-magnifying-glass',
+  's-audit': 'fa-solid fa-list-check',
+  's-settings': 'fa-solid fa-sliders',
+};
+
+const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
+
+/** Sidebar entries that may navigate; all others stay visible but ignore clicks. */
+const CLICKABLE_NAV_IDS = new Set(['s-dash', 's-approvals', 's-worldmap']);
+
+const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
+
+const CrewSuperintendentPortal = () => {
+  const { user, logout } = useAuth();
+  const contentRef = useRef(null);
+  const [activeScreen, setActiveScreen] = useState('s-dash');
+  const [showProfile, setShowProfile] = useState(false);
+  const [colorMode, setColorMode] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
+  const userInitials = getUserInitials(displayName);
+  const userRole = user?.staffDesignation || user?.designation || 'Crewing Superintendent';
+  const profileImageUrl = user?.profileImageUrl || user?.photoUrl || '';
+
+  const screenTitle = useMemo(() => {
+    if (showProfile) return 'My Profile';
+    const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
+    return item ? getNavLabel(item) : 'Dashboard';
+  }, [activeScreen, showProfile]);
+
+  const activeIcon = showProfile ? 'fa-solid fa-user' : SCREEN_ICONS[activeScreen] || 'fa-solid fa-gauge-high';
+  const screenStructure = portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
+
+  const scrollContentTop = () => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  };
+
+  const openProfile = () => {
+    setShowProfile(true);
+    scrollContentTop();
+  };
+
+  const handleNavigate = (screenId) => {
+    if (!isNavClickable(screenId)) return;
+    setShowProfile(false);
+    setActiveScreen(screenId);
+    scrollContentTop();
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    window.location.href = '/login';
+  };
+
+  const toggleColorMode = () => {
+    setColorMode((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div
+      className={`crewing-supt-portal${colorMode === 'light' ? ' supt-theme-light' : ''}`}
+    >
+      <aside id="sb">
+        <div className="sb-logo">
+          <div className="li">
+            <img
+              src={colorMode === 'light' ? '/images/Logo.png' : '/DarkML.jpeg'}
+              alt="CrewDex"
+            />
+          </div>
+          <div className="lt">
+            Crew<span>Dex</span>
+            <small>Crewing Superintendent Portal</small>
+            <span className="sb-portal-tag">Fleet Command</span>
+          </div>
+        </div>
+
+        <div className="sb-nav">
+        {portalNav.sections?.map((section) => (
+          <React.Fragment key={section.category}>
+            <div
+              className="sbl"
+              dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
+            />
+            {section.items.map((item) => {
+              const navLocked = !isNavClickable(item.id);
+              return (
+              <button
+                key={item.id}
+                type="button"
+                className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && activeScreen === item.id ? ' active' : ''}`}
+                onClick={() => {
+                  if (!navLocked) handleNavigate(item.id);
+                }}
+                aria-disabled={navLocked || undefined}
+              >
+                <span className="ni-icon" aria-hidden="true">
+                  <i className={item.icon} />
+                </span>
+                <span className="ni-label">{getNavLabel(item)}</span>
+                {item.badge ? (
+                  <span className={`nb ${item.badgeClass || ''}`.trim()}>{item.badge}</span>
+                ) : null}
+              </button>
+            );
+            })}
+          </React.Fragment>
+        ))}
+        </div>
+
+        <div className="user-block">
+          <button
+            type="button"
+            className="user-profile-trigger"
+            onClick={openProfile}
+            title="Open profile"
+          >
+            <div className="user-ava">
+              {profileImageUrl ? (
+                <img src={profileImageUrl} alt={displayName} />
+              ) : (
+                userInitials
+              )}
+            </div>
+            <div className="user-info">
+              <div className="un">{displayName}</div>
+              <div className="ur">{decodeHtml(userRole)}</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            className="sb-logout"
+            onClick={handleLogout}
+            title="Logout"
+            aria-label="Logout"
+          >
+            <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+          </button>
+        </div>
+      </aside>
+
+      <main id="main">
+        <div id="topbar">
+          <div id="pg-title">
+            <span className="ic">
+              <i className={activeIcon} aria-hidden="true" />
+            </span>
+            <span className="pg-title-text">{screenTitle}</span>
+          </div>
+
+          <div className="topbar-search">
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Search fleet, crew, approvals..."
+              aria-label="Search"
+            />
+          </div>
+
+          <div className="topbar-actions">
+            <button type="button" className="tbtn tbtn-alert">
+              <i className="fa-solid fa-bell" aria-hidden="true" />
+              <span className="tbtn-label">Alerts</span>
+              <span className="nb">7</span>
+            </button>
+            <button
+              type="button"
+              className="tbtn tbtn-ghost"
+              onClick={toggleColorMode}
+              title={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              <i
+                className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`}
+                aria-hidden="true"
+              />
+              <span className="tbtn-label">{colorMode === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+            <button type="button" className="tbtn tbtn-icon" aria-label="Fullscreen">
+              <i className="fa-solid fa-expand" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div id="content" ref={contentRef}>
+          <div key={showProfile ? 'profile' : activeScreen} className="supt-content-pane">
+            {showProfile ? (
+              <SuperintendentProfileView onOpenSettings={() => handleNavigate('s-settings')} />
+            ) : activeScreen === 's-worldmap' ? (
+              <SuperintendentWorldMapScreen
+                structure={screenStructure}
+                onNavigate={handleNavigate}
+              />
+            ) : (
+              <PortalScreen
+                screenId={activeScreen}
+                structure={screenStructure}
+                onNavigate={handleNavigate}
+              />
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default CrewSuperintendentPortal;

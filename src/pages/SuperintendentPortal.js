@@ -10,9 +10,7 @@ import {
   Wallet, Receipt, Calculator, HeartPulse, GraduationCap, Scale,
   Megaphone, MessageSquare, HelpCircle, Info
 } from 'lucide-react';
-import { useSidebar } from '../contexts/SidebarContext';
 import { useAuth } from '../contexts/AuthContext';
-import { usePortal } from '../contexts/PortalContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
 import "./SuperintendentPortal.css";
@@ -23,9 +21,84 @@ const RANK_OPTIONS = [
   'AB Seaman', 'Bosun', 'Cook'
 ];
 
+const SCREEN_TITLES = {
+  dashboard: 'Superintendent Overview',
+  'fleet-view': 'Fleet View',
+  'sea-contracts': 'SEA Contracts',
+  embarkation: 'Embarkation Logs',
+  repatriation: 'Repatriation',
+  'visual-planner': 'Visual Planner',
+  'manning-pool': 'Manning Pool',
+  'open-positions': 'Open Positions',
+  'recruitment-pipeline': 'Recruitment Pipeline',
+  allotments: 'Monthly Allotments',
+  'portage-bills': 'Portage Bills',
+  'wage-scales': 'Wage Scales',
+  certificates: 'Certificates',
+  medicals: 'Medicals',
+  'training-stcw': 'Training & STCW',
+  'mlc-compliance': 'MLC Compliance',
+  'portal-settings': 'Portal Settings'
+};
+
+const getUserInitials = (name) => {
+  const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (parts[0]?.slice(0, 2) || 'U').toUpperCase();
+};
+
+const SIDEBAR_SECTIONS = [
+  {
+    category: 'Main',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'fleet-view', label: 'Fleet View', icon: Ship }
+    ]
+  },
+  {
+    category: 'Crewing Ops',
+    items: [
+      { id: 'sea-contracts', label: 'SEA Contracts', icon: FileText, badge: '12' },
+      { id: 'embarkation', label: 'Embarkation Logs', icon: UserCheck },
+      { id: 'repatriation', label: 'Repatriation', icon: UserMinus },
+      { id: 'visual-planner', label: 'Visual Planner', icon: ClipboardList }
+    ]
+  },
+  {
+    category: 'Recruitment',
+    items: [
+      { id: 'manning-pool', label: 'Manning Pool', icon: Users },
+      { id: 'open-positions', label: 'Open Positions', icon: Briefcase, badge: '5' },
+      { id: 'recruitment-pipeline', label: 'Recruitment Pipeline', icon: UserPlus }
+    ]
+  },
+  {
+    category: 'Payroll & Accounts',
+    items: [
+      { id: 'allotments', label: 'Monthly Allotments', icon: Wallet },
+      { id: 'portage-bills', label: 'Portage Bills', icon: Receipt },
+      { id: 'wage-scales', label: 'Wage Scales', icon: Calculator }
+    ]
+  },
+  {
+    category: 'Compliance',
+    items: [
+      { id: 'certificates', label: 'Certificates', icon: ShieldCheck, badge: '7' },
+      { id: 'medicals', label: 'Medicals', icon: HeartPulse },
+      { id: 'training-stcw', label: 'Training & STCW', icon: GraduationCap },
+      { id: 'mlc-compliance', label: 'MLC Compliance', icon: Scale }
+    ]
+  },
+  {
+    category: 'System',
+    items: [
+      { id: 'portal-settings', label: 'Portal Settings', icon: Settings }
+    ]
+  }
+];
+
 const SuperintendentPortal = () => {
-  const { user, logout, userType, checkAuthStatus } = useAuth();
-  const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const { user, logout } = useAuth();
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -193,6 +266,23 @@ const SuperintendentPortal = () => {
     window.location.href = '/login';
   };
 
+  const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Superintendent';
+  const userInitials = getUserInitials(displayName);
+  const screenTitle = SCREEN_TITLES[activeScreen] || 'Superintendent Overview';
+
+  const renderPlaceholder = () => (
+    <div style={{ textAlign: 'center', padding: '100px', color: 'var(--text2)' }}>
+      <div className="u-i" style={{ width: '80px', height: '80px', margin: '0 auto 20px', fontSize: '32px' }}>
+        <Clock3 size={40} />
+      </div>
+      <h2>{screenTitle}</h2>
+      <p>This module is currently being optimized for the new Superintendent workflow.</p>
+      <button type="button" className="tbtn pri" style={{ marginTop: '20px' }} onClick={() => setActiveScreen('dashboard')}>
+        Return to Dashboard
+      </button>
+    </div>
+  );
+
   // Render Functions
   const renderDashboard = () => (
     <div className="animate-in fade-in duration-500">
@@ -311,7 +401,7 @@ const SuperintendentPortal = () => {
       {/* SIDEBAR */}
       <aside id="sb">
         <div className="sb-h">
-          <img src="/logo.png" alt="CrewDex" onError={(e) => e.target.src = 'https://crewdex.com/logo.png'} />
+          <img src="/Crewdex.png?v=1" alt="CrewDex" />
           <span>CrewDex</span>
         </div>
         <div className="sb-menu">
@@ -319,7 +409,7 @@ const SuperintendentPortal = () => {
           <div className={`sb-item ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveScreen('dashboard')}>
             <LayoutDashboard size={16}/> Dashboard
           </div>
-          <div className="sb-item"><Ship size={16}/> Fleet View</div>
+          <div className={`sb-item ${activeScreen === 'fleet-view' ? 'active' : ''}`} onClick={() => setActiveScreen('fleet-view')}><Ship size={16}/> Fleet View</div>
 
           <div className="sb-cat">Crewing Ops</div>
           <div className={`sb-item ${activeScreen === 'sea-contracts' ? 'active' : ''}`} onClick={() => setActiveScreen('sea-contracts')}>
@@ -328,8 +418,8 @@ const SuperintendentPortal = () => {
           <div className={`sb-item ${activeScreen === 'embarkation' ? 'active' : ''}`} onClick={() => setActiveScreen('embarkation')}>
             <UserCheck size={16}/> Embarkation Logs
           </div>
-          <div className="sb-item"><UserMinus size={16}/> Repatriation</div>
-          <div className="sb-item"><ClipboardList size={16}/> Visual Planner</div>
+          <div className={`sb-item ${activeScreen === 'repatriation' ? 'active' : ''}`} onClick={() => setActiveScreen('repatriation')}><UserMinus size={16}/> Repatriation</div>
+          <div className={`sb-item ${activeScreen === 'visual-planner' ? 'active' : ''}`} onClick={() => setActiveScreen('visual-planner')}><ClipboardList size={16}/> Visual Planner</div>
 
           <div className="sb-cat">Recruitment</div>
           <div className={`sb-item ${activeScreen === 'manning-pool' ? 'active' : ''}`} onClick={() => setActiveScreen('manning-pool')}>
@@ -338,23 +428,23 @@ const SuperintendentPortal = () => {
           <div className={`sb-item ${activeScreen === 'open-positions' ? 'active' : ''}`} onClick={() => setActiveScreen('open-positions')}>
             <Briefcase size={16}/> Open Positions <span className="badge">5</span>
           </div>
-          <div className="sb-item"><UserPlus size={16}/> Recruitment Pipeline</div>
+          <div className={`sb-item ${activeScreen === 'recruitment-pipeline' ? 'active' : ''}`} onClick={() => setActiveScreen('recruitment-pipeline')}><UserPlus size={16}/> Recruitment Pipeline</div>
 
           <div className="sb-cat">Payroll & Accounts</div>
           <div className={`sb-item ${activeScreen === 'allotments' ? 'active' : ''}`} onClick={() => setActiveScreen('allotments')}>
             <Wallet size={16}/> Monthly Allotments
           </div>
-          <div className="sb-item"><Receipt size={16}/> Portage Bills</div>
-          <div className="sb-item"><Calculator size={16}/> Wage Scales</div>
+          <div className={`sb-item ${activeScreen === 'portage-bills' ? 'active' : ''}`} onClick={() => setActiveScreen('portage-bills')}><Receipt size={16}/> Portage Bills</div>
+          <div className={`sb-item ${activeScreen === 'wage-scales' ? 'active' : ''}`} onClick={() => setActiveScreen('wage-scales')}><Calculator size={16}/> Wage Scales</div>
 
           <div className="sb-cat">Compliance</div>
-          <div className="sb-item"><ShieldCheck size={16}/> Certificates <span className="badge">7</span></div>
-          <div className="sb-item"><HeartPulse size={16}/> Medicals</div>
-          <div className="sb-item"><GraduationCap size={16}/> Training & STCW</div>
-          <div className="sb-item"><Scale size={16}/> MLC Compliance</div>
+          <div className={`sb-item ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => setActiveScreen('certificates')}><ShieldCheck size={16}/> Certificates <span className="badge">7</span></div>
+          <div className={`sb-item ${activeScreen === 'medicals' ? 'active' : ''}`} onClick={() => setActiveScreen('medicals')}><HeartPulse size={16}/> Medicals</div>
+          <div className={`sb-item ${activeScreen === 'training-stcw' ? 'active' : ''}`} onClick={() => setActiveScreen('training-stcw')}><GraduationCap size={16}/> Training & STCW</div>
+          <div className={`sb-item ${activeScreen === 'mlc-compliance' ? 'active' : ''}`} onClick={() => setActiveScreen('mlc-compliance')}><Scale size={16}/> MLC Compliance</div>
 
           <div className="sb-cat">System</div>
-          <div className="sb-item"><Settings size={16}/> Portal Settings</div>
+          <div className={`sb-item ${activeScreen === 'portal-settings' ? 'active' : ''}`} onClick={() => setActiveScreen('portal-settings')}><Settings size={16}/> Portal Settings</div>
           <div className="sb-item" onClick={handleLogout}><LogOut size={16}/> Logout</div>
         </div>
       </aside>
@@ -363,10 +453,9 @@ const SuperintendentPortal = () => {
       <main id="main">
         <header>
           <div className="h-l">
-            <button className="h-btn" onClick={() => setSidebarOpen(!sidebarOpen)}><ChevronLeft/></button>
             <div className="h-tit">
-              <Users size={18}/> 
-              {activeScreen === 'dashboard' ? 'Superintendent Overview' : activeScreen.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ')}
+              <Users size={18}/>
+              {screenTitle}
             </div>
           </div>
           <div className="h-r">
@@ -376,10 +465,10 @@ const SuperintendentPortal = () => {
             </div>
             <div className="u-p">
               <div className="u-d">
-                <span className="u-n">{user?.staffName || 'Julian Vance'}</span>
+                <span className="u-n">{displayName}</span>
                 <span className="u-r">Superintendent</span>
               </div>
-              <div className="u-i">JV</div>
+              <div className="u-i">{userInitials}</div>
             </div>
           </div>
         </header>
@@ -388,14 +477,7 @@ const SuperintendentPortal = () => {
           {activeScreen === 'dashboard' && renderDashboard()}
           {activeScreen === 'sea-contracts' && renderContracts()}
           {/* Add more screen renders here */}
-          {activeScreen !== 'dashboard' && activeScreen !== 'sea-contracts' && (
-            <div style={{textAlign:'center', padding:'100px', color:'var(--text2)'}}>
-              <div className="u-i" style={{width:'80px', height:'80px', margin:'0 auto 20px', fontSize:'32px'}}><Clock3 size={40}/></div>
-              <h2>{activeScreen.replace(/-/g, ' ').toUpperCase()} Module</h2>
-              <p>This module is currently being optimized for the new Superintendent workflow.</p>
-              <button className="tbtn pri" style={{marginTop:'20px'}} onClick={() => setActiveScreen('dashboard')}>Return to Dashboard</button>
-            </div>
-          )}
+          {activeScreen !== 'dashboard' && activeScreen !== 'sea-contracts' && renderPlaceholder()}
         </section>
       </main>
 
