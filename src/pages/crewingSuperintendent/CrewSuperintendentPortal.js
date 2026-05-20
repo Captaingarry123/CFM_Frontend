@@ -83,6 +83,7 @@ const CLICKABLE_NAV_IDS = new Set(
 
 /** Sidebar-only locked items: shown but not clickable. */
 const SIDEBAR_LOCKED_IDS = new Set([
+  's-crew-calendar',
   's-pool',
   's-crew-pool',
   's-rotation',
@@ -142,6 +143,7 @@ const CrewSuperintendentPortal = () => {
       return 'dark';
     }
   });
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
   const userInitials = getUserInitials(displayName);
@@ -198,11 +200,15 @@ const CrewSuperintendentPortal = () => {
     });
   };
 
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => !prev);
+  };
+
   return (
     <div
       className={`crewing-supt-portal${colorMode === 'light' ? ' supt-theme-light' : ''}`}
     >
-      <aside id="sb">
+      <aside id="sb" className={isSidebarCollapsed ? 'collapsed' : ''}>
         <div className="sb-logo">
           <div className="li">
             <img
@@ -215,6 +221,19 @@ const CrewSuperintendentPortal = () => {
             <small>Crewing Superintendent Portal</small>
             <span className="sb-portal-tag">Fleet Command</span>
           </div>
+          <button
+            type="button"
+            className="sb-toggle-btn"
+            onClick={toggleSidebar}
+            title={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
+            aria-label={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
+            aria-expanded={!isSidebarCollapsed}
+          >
+            <i
+              className={`fa-solid ${isSidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <div className="sb-nav">
@@ -235,6 +254,7 @@ const CrewSuperintendentPortal = () => {
                   if (!navLocked) handleNavigate(item.id);
                 }}
                 aria-disabled={navLocked || undefined}
+                title={getNavLabel(item)}
               >
                 <span className="ni-icon" aria-hidden="true">
                   <i className={item.icon} />

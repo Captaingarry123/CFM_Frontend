@@ -213,6 +213,10 @@
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 
+.crewing-supt-portal.supt-theme-light .sb-toggle-btn {
+  background: var(--card2);
+}
+
 .crewing-supt-portal.supt-theme-light .tbtn:hover:not(.pri):not(.emergency):not(.purple) {
   color: var(--text);
   background: #ffffff;

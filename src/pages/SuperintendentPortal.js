@@ -100,6 +100,7 @@ const SIDEBAR_SECTIONS = [
 const SuperintendentPortal = () => {
   const { user, logout } = useAuth();
   const [activeScreen, setActiveScreen] = useState('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -399,7 +400,16 @@ const SuperintendentPortal = () => {
   return (
     <div className="supt-portal">
       {/* SIDEBAR */}
-      <aside id="sb">
+      <aside id="sb" className={isSidebarCollapsed ? 'collapsed' : ''}>
+        <button
+          type="button"
+          className="sb-toggle-fab"
+          onClick={() => setIsSidebarCollapsed(prev => !prev)}
+          title={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
+          aria-label={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
+        >
+          {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
         <div className="sb-h">
           <img src="/Crewdex.png?v=1" alt="CrewDex" />
           <span>CrewDex</span>
