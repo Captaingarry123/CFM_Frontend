@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import portalNav from './portalNav.json';
 import portalScreensStructured from './portalScreensStructured.json';
@@ -9,6 +9,7 @@ import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
+const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -75,15 +76,64 @@ const SCREEN_ICONS = {
 
 const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
 
-/** Sidebar entries that may navigate; all others stay visible but ignore clicks. */
-const CLICKABLE_NAV_IDS = new Set(['s-dash', 's-approvals', 's-worldmap']);
+/** Allow navigation for every sidebar item present in nav config. */
+const CLICKABLE_NAV_IDS = new Set(
+  (portalNav.sections || []).flatMap((section) => (section.items || []).map((item) => item.id))
+);
+
+/** Sidebar-only locked items: shown but not clickable. */
+const SIDEBAR_LOCKED_IDS = new Set([
+  's-pool',
+  's-crew-pool',
+  's-rotation',
+  's-gantt',
+  's-budget',
+  's-contracts',
+  's-wages',
+  's-mlc',
+  's-stcw',
+  's-flagpsc',
+  's-safety',
+  's-dpa',
+  's-kpi',
+  's-perf',
+  's-vessel-perf',
+  's-retention',
+  's-recruit',
+  's-training',
+  's-competency',
+  's-travel',
+  's-travel-approvals',
+  's-skynav',
+  's-expenses',
+  's-tasks',
+  's-agent-monitor',
+  's-co-interviews',
+  's-rejection-reports',
+  's-comms',
+  's-escalation',
+  's-meetings',
+  's-ai-crew',
+  's-ai-compliance',
+  's-ai-analytics',
+  's-audit',
+  's-settings',
+]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
+const isSidebarLocked = (screenId) => SIDEBAR_LOCKED_IDS.has(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();
   const contentRef = useRef(null);
-  const [activeScreen, setActiveScreen] = useState('s-dash');
+  const [activeScreen, setActiveScreen] = useState(() => {
+    try {
+      const savedScreen = localStorage.getItem(ACTIVE_SCREEN_STORAGE_KEY);
+      return savedScreen && isNavClickable(savedScreen) ? savedScreen : 's-dash';
+    } catch {
+      return 's-dash';
+    }
+  });
   const [showProfile, setShowProfile] = useState(false);
   const [colorMode, setColorMode] = useState(() => {
     try {
@@ -106,6 +156,14 @@ const CrewSuperintendentPortal = () => {
 
   const activeIcon = showProfile ? 'fa-solid fa-user' : SCREEN_ICONS[activeScreen] || 'fa-solid fa-gauge-high';
   const screenStructure = portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_SCREEN_STORAGE_KEY, activeScreen);
+    } catch {
+      // ignore
+    }
+  }, [activeScreen]);
 
   const scrollContentTop = () => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -167,7 +225,7 @@ const CrewSuperintendentPortal = () => {
               dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
             />
             {section.items.map((item) => {
-              const navLocked = !isNavClickable(item.id);
+              const navLocked = isSidebarLocked(item.id);
               return (
               <button
                 key={item.id}

@@ -135,8 +135,21 @@
   transition: border-left-color 0.12s var(--cm-ease);
 }
 
-.crewing-supt-portal.supt-theme-light .modal {
+.crewing-supt-portal.supt-theme-light .supt-approval-modal {
+  background: #ffffff;
+  border-color: rgba(148, 163, 184, 0.35);
   animation: cmFadeInUp 0.38s var(--cm-ease-out) both;
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom-color: rgba(148, 163, 184, 0.28);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-close {
+  background: rgba(241, 245, 249, 0.9);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: var(--text2);
 }
 
 .crewing-supt-portal.supt-theme-light .cm-content-pane {
@@ -152,7 +165,7 @@
     transform: none;
   }
 
-  .crewing-supt-portal.supt-theme-light .modal {
+  .crewing-supt-portal.supt-theme-light .supt-approval-modal {
     animation: none;
   }
 }
@@ -279,8 +292,8 @@
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 
-.crewing-supt-portal.supt-theme-light .modal-overlay {
-  background: rgba(15, 23, 42, 0.45);
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-overlay {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.48));
 }
 
 .crewing-supt-portal.supt-theme-light .info-bar {
