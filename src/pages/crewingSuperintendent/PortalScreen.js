@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import SuptFormModal from './SuptFormModal';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -655,6 +656,134 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [approvalFormOpen, screenId, selectedApprovalId, approvalFormHtml]);
 
+  const anyFormModalOpen = approvalFormOpen || crewFormOpen || crewChangeFormOpen
+    || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
+    || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen;
+
+  useEffect(() => {
+    const portalRoot = document.querySelector('.crewing-supt-portal');
+    if (!anyFormModalOpen) {
+      document.body.classList.remove('supt-form-modal-open');
+      portalRoot?.classList.remove('supt-form-modal-open');
+      return undefined;
+    }
+    document.body.classList.add('supt-form-modal-open');
+    portalRoot?.classList.add('supt-form-modal-open');
+    return () => {
+      document.body.classList.remove('supt-form-modal-open');
+      portalRoot?.classList.remove('supt-form-modal-open');
+    };
+  }, [anyFormModalOpen]);
+
+  /** Match HR Director Portal: custom dropdown UI for single-select fields */
+  useEffect(() => {
+    const root = document.querySelector('.crewing-supt-portal');
+    if (!root) return undefined;
+
+    const nativeSelects = Array.from(root.querySelectorAll('select.fi, select.fc, select.fsel')).filter((el) => !el.multiple);
+    const createdShells = [];
+
+    const closeAllSelectMenus = () => {
+      root.querySelectorAll('.portal-select-shell.open').forEach((shell) => {
+        shell.classList.remove('open');
+      });
+    };
+
+    nativeSelects.forEach((select) => {
+      select.classList.add('native-select-hidden');
+
+      const existingShell = select.nextElementSibling;
+      if (existingShell && existingShell.classList.contains('portal-select-shell')) {
+        existingShell.remove();
+      }
+
+      const shell = document.createElement('div');
+      shell.className = `portal-select-shell ${select.classList.contains('fsel') ? 'compact' : 'field'}`;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'portal-select-trigger';
+
+      const triggerLabel = document.createElement('span');
+      triggerLabel.className = 'portal-select-trigger-label';
+      triggerLabel.textContent = select.options[select.selectedIndex]?.text || select.options[0]?.text || 'Select';
+
+      const triggerIcon = document.createElement('span');
+      triggerIcon.className = 'portal-select-trigger-icon';
+      triggerIcon.textContent = '▾';
+
+      trigger.appendChild(triggerLabel);
+      trigger.appendChild(triggerIcon);
+      shell.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'portal-select-menu';
+
+      Array.from(select.options).forEach((option) => {
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.className = `portal-select-option ${option.selected ? 'selected' : ''}`;
+        optionButton.textContent = option.text;
+
+        optionButton.addEventListener('click', () => {
+          select.value = option.value;
+          Array.from(select.options).forEach((nativeOption) => {
+            nativeOption.selected = nativeOption.value === option.value;
+          });
+          triggerLabel.textContent = option.text;
+          menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
+          optionButton.classList.add('selected');
+          shell.classList.remove('open');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        menu.appendChild(optionButton);
+      });
+
+      shell.appendChild(menu);
+      trigger.addEventListener('click', () => {
+        const isOpen = shell.classList.contains('open');
+        closeAllSelectMenus();
+        if (!isOpen) {
+          shell.classList.add('open');
+        }
+      });
+
+      select.insertAdjacentElement('afterend', shell);
+      createdShells.push(shell);
+    });
+
+    const handleDocumentClick = (event) => {
+      if (!event.target.closest('.portal-select-shell')) {
+        closeAllSelectMenus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleDocumentClick);
+
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentClick);
+      createdShells.forEach((shell) => shell.remove());
+      nativeSelects.forEach((select) => select.classList.remove('native-select-hidden'));
+    };
+  }, [
+    screenId,
+    activeTabIndex,
+    anyFormModalOpen,
+    approvalFormHtml,
+    crewChangeFormHtml,
+    editCrewProfileFormHtml,
+    uploadDocumentFormHtml,
+    planReliefFormHtml,
+    welfareConcernFormHtml,
+    gapResolutionFormHtml,
+    newContractFormHtml,
+    newAllotmentFormHtml,
+    newAdjustmentFormHtml,
+    selectedApprovalId,
+  ]);
+
   if (!structure) return null;
 
   if (screenId === 's-gantt') {
@@ -845,58 +974,25 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
           />
         ))}
 
-      {screenId === 's-approvals' && approvalFormOpen && approvalFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setApprovalFormOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-clipboard-check" /> Approval Action Form
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close approval form"
-                onClick={() => setApprovalFormOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              ref={modalBodyRef}
-              dangerouslySetInnerHTML={{ __html: approvalFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-approvals' && approvalFormOpen && !!approvalFormHtml}
+        onClose={() => setApprovalFormOpen(false)}
+        title="Approval Action Form"
+        iconClass="fa-solid fa-clipboard-check"
+        closeLabel="Close approval form"
+        bodyRef={modalBodyRef}
+      >
+        <div dangerouslySetInnerHTML={{ __html: approvalFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-crew-profiles' && crewFormOpen ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCrewFormOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-user-plus" /> Add New Crew
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close add new crew form"
-                onClick={() => setCrewFormOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div className="supt-approval-modal-body">
+      <SuptFormModal
+        open={screenId === 's-crew-profiles' && crewFormOpen}
+        onClose={() => setCrewFormOpen(false)}
+        title="Add New Crew"
+        iconClass="fa-solid fa-user-plus"
+        closeLabel="Close add new crew form"
+      >
+        <div>
               <div className="form-row">
                 <div className="fg">
                   <label className="fl">Name / ID</label>
@@ -1004,271 +1100,98 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
                   <i className="fa-solid fa-xmark" /> Cancel
                 </button>
               </div>
-            </div>
-          </div>
         </div>
-      ) : null}
+      </SuptFormModal>
 
-      {screenId === 's-approvals' && crewChangeFormOpen && crewChangeFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCrewChangeFormOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-right-left" /> New Crew Change Request
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close crew change form"
-                onClick={() => setCrewChangeFormOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: crewChangeFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-approvals' && crewChangeFormOpen && !!crewChangeFormHtml}
+        onClose={() => setCrewChangeFormOpen(false)}
+        title="New Crew Change Request"
+        iconClass="fa-solid fa-right-left"
+        closeLabel="Close crew change form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: crewChangeFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-crew-profiles' && editCrewProfileOpen && editCrewProfileFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setEditCrewProfileOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-user-pen" /> Edit Crew Profile
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close edit crew profile form"
-                onClick={() => setEditCrewProfileOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: editCrewProfileFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-crew-profiles' && editCrewProfileOpen && !!editCrewProfileFormHtml}
+        onClose={() => setEditCrewProfileOpen(false)}
+        title="Edit Crew Profile"
+        iconClass="fa-solid fa-user-pen"
+        closeLabel="Close edit crew profile form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: editCrewProfileFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-crew-profiles' && uploadDocumentOpen && uploadDocumentFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setUploadDocumentOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-cloud-arrow-up" /> Upload New Document
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close upload document form"
-                onClick={() => setUploadDocumentOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: uploadDocumentFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-crew-profiles' && uploadDocumentOpen && !!uploadDocumentFormHtml}
+        onClose={() => setUploadDocumentOpen(false)}
+        title="Upload New Document"
+        iconClass="fa-solid fa-cloud-arrow-up"
+        closeLabel="Close upload document form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: uploadDocumentFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-onboard' && planReliefOpen && planReliefFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setPlanReliefOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-right-left" /> Plan Crew Relief
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close plan crew relief form"
-                onClick={() => setPlanReliefOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: planReliefFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-onboard' && planReliefOpen && !!planReliefFormHtml}
+        onClose={() => setPlanReliefOpen(false)}
+        title="Plan Crew Relief"
+        iconClass="fa-solid fa-right-left"
+        closeLabel="Close plan crew relief form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: planReliefFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-onboard' && welfareConcernOpen && welfareConcernFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setWelfareConcernOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-heart-circle-exclamation" /> Submit Welfare Concern
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close welfare concern form"
-                onClick={() => setWelfareConcernOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: welfareConcernFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-onboard' && welfareConcernOpen && !!welfareConcernFormHtml}
+        onClose={() => setWelfareConcernOpen(false)}
+        title="Submit Welfare Concern"
+        iconClass="fa-solid fa-heart-circle-exclamation"
+        closeLabel="Close welfare concern form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: welfareConcernFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-fleet' && gapResolutionOpen && gapResolutionFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setGapResolutionOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-clipboard-check" /> Add Gap Resolution
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close gap resolution form"
-                onClick={() => setGapResolutionOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: gapResolutionFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-fleet' && gapResolutionOpen && !!gapResolutionFormHtml}
+        onClose={() => setGapResolutionOpen(false)}
+        title="Add Gap Resolution"
+        iconClass="fa-solid fa-clipboard-check"
+        closeLabel="Close gap resolution form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: gapResolutionFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-contracts' && newContractOpen && newContractFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setNewContractOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-file-signature" /> New Manning Agency Contract
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close new contract form"
-                onClick={() => setNewContractOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: newContractFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-contracts' && newContractOpen && !!newContractFormHtml}
+        onClose={() => setNewContractOpen(false)}
+        title="New Manning Agency Contract"
+        iconClass="fa-solid fa-file-signature"
+        closeLabel="Close new contract form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newContractFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-wages' && newAllotmentOpen && newAllotmentFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setNewAllotmentOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-wallet" /> New / Edit Allotment
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close allotment form"
-                onClick={() => setNewAllotmentOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: newAllotmentFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-wages' && newAllotmentOpen && !!newAllotmentFormHtml}
+        onClose={() => setNewAllotmentOpen(false)}
+        title="New / Edit Allotment"
+        iconClass="fa-solid fa-wallet"
+        closeLabel="Close allotment form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newAllotmentFormHtml }} />
+      </SuptFormModal>
 
-      {screenId === 's-wages' && newAdjustmentOpen && newAdjustmentFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setNewAdjustmentOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-file-invoice-dollar" /> Submit Wage Adjustment
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close wage adjustment form"
-                onClick={() => setNewAdjustmentOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: newAdjustmentFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <SuptFormModal
+        open={screenId === 's-wages' && newAdjustmentOpen && !!newAdjustmentFormHtml}
+        onClose={() => setNewAdjustmentOpen(false)}
+        title="Submit Wage Adjustment"
+        iconClass="fa-solid fa-file-invoice-dollar"
+        closeLabel="Close wage adjustment form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newAdjustmentFormHtml }} />
+      </SuptFormModal>
     </div>
   );
 };

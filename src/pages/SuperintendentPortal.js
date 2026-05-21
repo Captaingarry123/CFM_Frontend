@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Search, Bell, Plus, AlertTriangle, X, Ship, Users, FileText, 
   PieChart, Gauge, Network, Globe, ShieldCheck, HardHat, Anchor, 
@@ -231,6 +232,120 @@ const SuperintendentPortal = () => {
 
   useEffect(() => { loadCoreData(); }, [loadCoreData]);
   useEffect(() => { loadScreenData(); }, [loadScreenData]);
+
+  const activeModal = isNewContractModalOpen || isAddToPoolModalOpen || isRecordSignOnModalOpen
+    || isRecordSignOffModalOpen || isAddPositionModalOpen || isProcessAllModalOpen;
+
+  useEffect(() => {
+    if (!activeModal) {
+      document.body.classList.remove('supt-form-modal-open');
+      return undefined;
+    }
+    document.body.classList.add('supt-form-modal-open');
+    return () => document.body.classList.remove('supt-form-modal-open');
+  }, [activeModal]);
+
+  /** Match HR Director Portal: custom dropdown UI for single-select fields */
+  useEffect(() => {
+    const root = document.querySelector('.supt-portal');
+    if (!root) return undefined;
+
+    const nativeSelects = Array.from(root.querySelectorAll('select.fc, select.fsel')).filter((el) => !el.multiple);
+    const createdShells = [];
+
+    const closeAllSelectMenus = () => {
+      root.querySelectorAll('.portal-select-shell.open').forEach((shell) => {
+        shell.classList.remove('open');
+      });
+    };
+
+    nativeSelects.forEach((select) => {
+      select.classList.add('native-select-hidden');
+
+      const existingShell = select.nextElementSibling;
+      if (existingShell && existingShell.classList.contains('portal-select-shell')) {
+        existingShell.remove();
+      }
+
+      const shell = document.createElement('div');
+      shell.className = `portal-select-shell ${select.classList.contains('fsel') ? 'compact' : 'field'}`;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'portal-select-trigger';
+
+      const triggerLabel = document.createElement('span');
+      triggerLabel.className = 'portal-select-trigger-label';
+      triggerLabel.textContent = select.options[select.selectedIndex]?.text || select.options[0]?.text || 'Select';
+
+      const triggerIcon = document.createElement('span');
+      triggerIcon.className = 'portal-select-trigger-icon';
+      triggerIcon.textContent = '▾';
+
+      trigger.appendChild(triggerLabel);
+      trigger.appendChild(triggerIcon);
+      shell.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'portal-select-menu';
+
+      Array.from(select.options).forEach((option) => {
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.className = `portal-select-option ${option.selected ? 'selected' : ''}`;
+        optionButton.textContent = option.text;
+
+        optionButton.addEventListener('click', () => {
+          select.value = option.value;
+          Array.from(select.options).forEach((nativeOption) => {
+            nativeOption.selected = nativeOption.value === option.value;
+          });
+          triggerLabel.textContent = option.text;
+          menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
+          optionButton.classList.add('selected');
+          shell.classList.remove('open');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        menu.appendChild(optionButton);
+      });
+
+      shell.appendChild(menu);
+      trigger.addEventListener('click', () => {
+        const isOpen = shell.classList.contains('open');
+        closeAllSelectMenus();
+        if (!isOpen) {
+          shell.classList.add('open');
+        }
+      });
+
+      select.insertAdjacentElement('afterend', shell);
+      createdShells.push(shell);
+    });
+
+    const handleDocumentClick = (event) => {
+      if (!event.target.closest('.portal-select-shell')) {
+        closeAllSelectMenus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleDocumentClick);
+
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentClick);
+      createdShells.forEach((shell) => shell.remove());
+      nativeSelects.forEach((select) => select.classList.remove('native-select-hidden'));
+    };
+  }, [
+    activeScreen,
+    activeModal,
+    manningPool.length,
+    vessels.length,
+    contractForm.crewId,
+    contractForm.vesselId,
+    contractForm.assignAsRank,
+  ]);
 
   // Form Submissions (Keeping existing logic)
   const submitContract = async () => {
@@ -491,61 +606,71 @@ const SuperintendentPortal = () => {
         </section>
       </main>
 
-      {/* MODALS (Simplified for demo, but keeping existing logic) */}
-      <div className={`modal-o ${isNewContractModalOpen ? 'active' : ''}`}>
-        <div className="modal">
-          <div className="modal-h">
-            <h3>New SEA Contract</h3>
-            <button className="h-btn" onClick={() => setIsNewContractModalOpen(false)}><X/></button>
-          </div>
-          <div className="modal-b">
-            <div className="fgrid">
-              <div className="fgroup" style={{gridColumn:'1/-1'}}>
-                <label>Crew Member</label>
-                <select className="fc" value={contractForm.crewId} onChange={e => setContractForm({...contractForm, crewId: e.target.value})}>
-                  <option value="">Select from pool...</option>
-                  {manningPool.map(c => <option key={c._id} value={c._id}>{c.fullName} — {c.rank}</option>)}
-                </select>
-              </div>
-              <div className="fgroup">
-                <label>Vessel</label>
-                <select className="fc" value={contractForm.vesselId} onChange={e => setContractForm({...contractForm, vesselId: e.target.value})}>
-                  <option value="">Select vessel...</option>
-                  {vessels.map(v => <option key={v._id} value={v._id}>{v.name}</option>)}
-                </select>
-              </div>
-              <div className="fgroup">
-                <label>Rank</label>
-                <select className="fc" value={contractForm.assignAsRank} onChange={e => setContractForm({...contractForm, assignAsRank: e.target.value})}>
-                  {RANK_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-              <div className="fgroup">
-                <label>Start Date</label>
-                <input type="date" className="fc" value={contractForm.contractStartDate} onChange={e => setContractForm({...contractForm, contractStartDate: e.target.value})}/>
-              </div>
-              <div className="fgroup">
-                <label>Duration (Months)</label>
-                <input type="number" className="fc" value={contractForm.durationMonths} onChange={e => setContractForm({...contractForm, durationMonths: e.target.value})}/>
-              </div>
-              <div className="fgroup">
-                <label>Basic Wage (USD)</label>
-                <input type="number" className="fc" value={contractForm.basicWage} onChange={e => setContractForm({...contractForm, basicWage: e.target.value})}/>
-              </div>
-              <div className="fgroup">
-                <label>Port of Sign-On</label>
-                <input type="text" className="fc" value={contractForm.signOnPort} onChange={e => setContractForm({...contractForm, signOnPort: e.target.value})}/>
+      {isNewContractModalOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="supt-modal-overlay open"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="supt-new-contract-title"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsNewContractModalOpen(false); }}
+        >{/* keep within .supt-portal so scoped CSS applies */}
+          <div className="modal show" onClick={(e) => e.stopPropagation()}>
+            <div className="mhdr">
+              <h3 id="supt-new-contract-title"><FileText size={16} /> New SEA Contract</h3>
+              <button type="button" className="modal-close-btn" aria-label="Close" onClick={() => setIsNewContractModalOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="mbody">
+              <div className="fg">
+                <div className="fgroup" style={{ gridColumn: '1 / -1' }}>
+                  <label>Crew Member</label>
+                  <select className="fc" value={contractForm.crewId} onChange={e => setContractForm({ ...contractForm, crewId: e.target.value })}>
+                    <option value="">Select from pool...</option>
+                    {manningPool.map(c => <option key={c._id} value={c._id}>{c.fullName} — {c.rank}</option>)}
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Vessel</label>
+                  <select className="fc" value={contractForm.vesselId} onChange={e => setContractForm({ ...contractForm, vesselId: e.target.value })}>
+                    <option value="">Select vessel...</option>
+                    {vessels.map(v => <option key={v._id} value={v._id}>{v.name}</option>)}
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Rank</label>
+                  <select className="fc" value={contractForm.assignAsRank} onChange={e => setContractForm({ ...contractForm, assignAsRank: e.target.value })}>
+                    {RANK_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>Start Date</label>
+                  <input type="date" className="fc" value={contractForm.contractStartDate} onChange={e => setContractForm({ ...contractForm, contractStartDate: e.target.value })} />
+                </div>
+                <div className="fgroup">
+                  <label>Duration (Months)</label>
+                  <input type="number" className="fc" value={contractForm.durationMonths} onChange={e => setContractForm({ ...contractForm, durationMonths: e.target.value })} />
+                </div>
+                <div className="fgroup">
+                  <label>Basic Wage (USD)</label>
+                  <input type="number" className="fc" value={contractForm.basicWage} onChange={e => setContractForm({ ...contractForm, basicWage: e.target.value })} />
+                </div>
+                <div className="fgroup">
+                  <label>Port of Sign-On</label>
+                  <input type="text" className="fc" value={contractForm.signOnPort} onChange={e => setContractForm({ ...contractForm, signOnPort: e.target.value })} placeholder="e.g. Singapore" />
+                </div>
               </div>
             </div>
+            <div className="mfoot">
+              <button type="button" className="tbtn" onClick={() => setIsNewContractModalOpen(false)}><X size={12} /> Cancel</button>
+              <button type="button" className="tbtn pri" onClick={submitContract} disabled={submitting}>
+                {submitting ? 'Creating...' : <><Check size={12} /> Generate Contract</>}
+              </button>
+            </div>
           </div>
-          <div className="modal-f">
-            <button className="tbtn" onClick={() => setIsNewContractModalOpen(false)}>Cancel</button>
-            <button className="tbtn pri" onClick={submitContract} disabled={submitting}>
-              {submitting ? 'Creating...' : 'Generate Contract'}
-            </button>
-          </div>
-        </div>
-      </div>
+        </div>,
+        document.querySelector('.supt-portal') || document.body
+      )}
     </div>
   );
 };
