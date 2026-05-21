@@ -81,8 +81,18 @@ const CLICKABLE_NAV_IDS = new Set(
   (portalNav.sections || []).flatMap((section) => (section.items || []).map((item) => item.id))
 );
 
-/** Sidebar-only locked items: shown but not clickable. */
-const SIDEBAR_LOCKED_IDS = new Set([
+/** Only selected superintendent items are clickable in sidebar. */
+const CLICKABLE_SUPERINTENDENT_IDS = new Set([
+  's-dash',
+  's-approvals',
+  's-worldmap',
+  's-crew-profiles',
+  's-onboard',
+  's-vessel-ops',
+  's-fleet',
+  's-manning',
+  's-crewchange',
+  's-crew-calendar',
   's-pool',
   's-crew-pool',
   's-rotation',
@@ -90,38 +100,10 @@ const SIDEBAR_LOCKED_IDS = new Set([
   's-budget',
   's-contracts',
   's-wages',
-  's-mlc',
-  's-stcw',
-  's-flagpsc',
-  's-safety',
-  's-dpa',
-  's-kpi',
-  's-perf',
-  's-vessel-perf',
-  's-retention',
-  's-recruit',
-  's-training',
-  's-competency',
-  's-travel',
-  's-travel-approvals',
-  's-skynav',
-  's-expenses',
-  's-tasks',
-  's-agent-monitor',
-  's-co-interviews',
-  's-rejection-reports',
-  's-comms',
-  's-escalation',
-  's-meetings',
-  's-ai-crew',
-  's-ai-compliance',
-  's-ai-analytics',
-  's-audit',
-  's-settings',
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
-const isSidebarLocked = (screenId) => SIDEBAR_LOCKED_IDS.has(screenId);
+const isSidebarLocked = (screenId) => !CLICKABLE_SUPERINTENDENT_IDS.has(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();

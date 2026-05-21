@@ -59,6 +59,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [welfareConcernFormHtml, setWelfareConcernFormHtml] = useState('');
   const [gapResolutionOpen, setGapResolutionOpen] = useState(false);
   const [gapResolutionFormHtml, setGapResolutionFormHtml] = useState('');
+  const [newContractOpen, setNewContractOpen] = useState(false);
+  const [newContractFormHtml, setNewContractFormHtml] = useState('');
+  const [newAllotmentOpen, setNewAllotmentOpen] = useState(false);
+  const [newAllotmentFormHtml, setNewAllotmentFormHtml] = useState('');
+  const [newAdjustmentOpen, setNewAdjustmentOpen] = useState(false);
+  const [newAdjustmentFormHtml, setNewAdjustmentFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
 
   useEffect(() => {
@@ -94,6 +100,16 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     if (screenId !== 's-fleet') {
       setGapResolutionOpen(false);
       setGapResolutionFormHtml('');
+    }
+    if (screenId !== 's-contracts') {
+      setNewContractOpen(false);
+      setNewContractFormHtml('');
+    }
+    if (screenId !== 's-wages') {
+      setNewAllotmentOpen(false);
+      setNewAllotmentFormHtml('');
+      setNewAdjustmentOpen(false);
+      setNewAdjustmentFormHtml('');
     }
   }, [screenId]);
 
@@ -212,6 +228,46 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
+      if (screenId === 's-contracts') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new contract')) {
+            event.preventDefault();
+            setNewContractOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewContractOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-wages') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new allotment')) {
+            event.preventDefault();
+            setNewAllotmentOpen(true);
+            return;
+          }
+          if (actionText.includes('new adjustment')) {
+            event.preventDefault();
+            setNewAdjustmentOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            if (newAdjustmentOpen) setNewAdjustmentOpen(false);
+            if (newAllotmentOpen) setNewAllotmentOpen(false);
+            return;
+          }
+        }
+      }
+
       const navEl = event.target.closest('[data-nav-screen]');
       if (!navEl || !root.contains(navEl)) return;
       event.preventDefault();
@@ -221,7 +277,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
     root.addEventListener('click', handleClick);
     return () => root.removeEventListener('click', handleClick);
-  }, [screenId, activeTabIndex, onNavigate]);
+  }, [screenId, activeTabIndex, onNavigate, newAllotmentOpen, newAdjustmentOpen]);
 
   useEffect(() => {
     if (screenId !== 's-approvals') return;
@@ -351,6 +407,97 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     filterCard.style.display = 'none';
     if (filterDivider) filterDivider.style.display = 'none';
   }, [screenId, activeTabIndex]);
+
+  useEffect(() => {
+    if (screenId !== 's-contracts') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const contractHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('new manning agency contract')
+    );
+    const contractCard = contractHeading?.closest('.card');
+    const contractDivider =
+      contractCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? contractCard.previousElementSibling
+        : null;
+
+    if (!contractCard) return;
+    if (!newContractFormHtml) setNewContractFormHtml(contractCard.innerHTML);
+    contractCard.style.display = 'none';
+    if (contractDivider) contractDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newContractFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-contracts') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      let iconClass = '';
+      let label = '';
+
+      if (lowerText.includes('new contract')) {
+        iconClass = 'fa-file-signature';
+        label = 'New Contract';
+      } else if (lowerText.includes('new cba')) {
+        iconClass = 'fa-scale-balanced';
+        label = 'New CBA';
+      } else if (lowerText.includes('new template')) {
+        iconClass = 'fa-file-lines';
+        label = 'New Template';
+      }
+
+      if (!iconClass || !label) return;
+      btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
+    });
+  }, [screenId, activeTabIndex, newContractOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-wages') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const allotmentHeading = headingEls.find((el) => {
+      const text = String(el.textContent || '').toLowerCase();
+      return text.includes('new / edit allotment') || text.includes('new/edit allotment');
+    });
+    const allotmentCard = allotmentHeading?.closest('.card');
+    const allotmentDivider =
+      allotmentCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? allotmentCard.previousElementSibling
+        : null;
+
+    if (!allotmentCard) return;
+    if (!newAllotmentFormHtml) setNewAllotmentFormHtml(allotmentCard.innerHTML);
+    allotmentCard.style.display = 'none';
+    if (allotmentDivider) allotmentDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newAllotmentFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-wages') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const adjustmentHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('submit wage adjustment')
+    );
+    const adjustmentCard = adjustmentHeading?.closest('.card');
+    const adjustmentDivider =
+      adjustmentCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? adjustmentCard.previousElementSibling
+        : null;
+
+    if (!adjustmentCard) return;
+    if (!newAdjustmentFormHtml) setNewAdjustmentFormHtml(adjustmentCard.innerHTML);
+    adjustmentCard.style.display = 'none';
+    if (adjustmentDivider) adjustmentDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newAdjustmentFormHtml]);
 
   useEffect(() => {
     if (screenId !== 's-crew-profiles') return;
@@ -1031,6 +1178,93 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             <div
               className="supt-approval-modal-body"
               dangerouslySetInnerHTML={{ __html: gapResolutionFormHtml }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {screenId === 's-contracts' && newContractOpen && newContractFormHtml ? (
+        <div
+          className="supt-approval-modal-overlay open"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setNewContractOpen(false);
+          }}
+        >
+          <div className="supt-approval-modal">
+            <div className="supt-approval-modal-header">
+              <h2>
+                <i className="fa-solid fa-file-signature" /> New Manning Agency Contract
+              </h2>
+              <button
+                type="button"
+                className="supt-approval-modal-close"
+                aria-label="Close new contract form"
+                onClick={() => setNewContractOpen(false)}
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+            <div
+              className="supt-approval-modal-body"
+              dangerouslySetInnerHTML={{ __html: newContractFormHtml }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {screenId === 's-wages' && newAllotmentOpen && newAllotmentFormHtml ? (
+        <div
+          className="supt-approval-modal-overlay open"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setNewAllotmentOpen(false);
+          }}
+        >
+          <div className="supt-approval-modal">
+            <div className="supt-approval-modal-header">
+              <h2>
+                <i className="fa-solid fa-wallet" /> New / Edit Allotment
+              </h2>
+              <button
+                type="button"
+                className="supt-approval-modal-close"
+                aria-label="Close allotment form"
+                onClick={() => setNewAllotmentOpen(false)}
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+            <div
+              className="supt-approval-modal-body"
+              dangerouslySetInnerHTML={{ __html: newAllotmentFormHtml }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {screenId === 's-wages' && newAdjustmentOpen && newAdjustmentFormHtml ? (
+        <div
+          className="supt-approval-modal-overlay open"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setNewAdjustmentOpen(false);
+          }}
+        >
+          <div className="supt-approval-modal">
+            <div className="supt-approval-modal-header">
+              <h2>
+                <i className="fa-solid fa-file-invoice-dollar" /> Submit Wage Adjustment
+              </h2>
+              <button
+                type="button"
+                className="supt-approval-modal-close"
+                aria-label="Close wage adjustment form"
+                onClick={() => setNewAdjustmentOpen(false)}
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+            <div
+              className="supt-approval-modal-body"
+              dangerouslySetInnerHTML={{ __html: newAdjustmentFormHtml }}
             />
           </div>
         </div>
