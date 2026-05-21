@@ -192,8 +192,17 @@
 .crewing-supt-portal.supt-theme-light .sh h2,
 .crewing-supt-portal.supt-theme-light .profile-info-card strong,
 .crewing-supt-portal.supt-theme-light .picker-header,
-.crewing-supt-portal.supt-theme-light .profile-summary-head h3 {
+.crewing-supt-portal.supt-theme-light .profile-summary-head h3,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header h2,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body h3,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body h4,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body legend,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body label {
   color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header h2 i {
+  color: var(--brand);
 }
 
 .crewing-supt-portal.supt-theme-light .sb-logo .lt span {

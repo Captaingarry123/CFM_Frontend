@@ -1436,6 +1436,21 @@ body.supt-form-modal-open,
   color: var(--text);
 }
 
+/* Keep action buttons on a single horizontal line within table cells */
+.crewing-supt-portal tbody td:has(.tbtn) {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.crewing-supt-portal tbody td:has(.tbtn) .tbtn {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.crewing-supt-portal tbody td:has(.tbtn) .tbtn:last-child {
+  margin-right: 0;
+}
+
 .crewing-supt-portal .b {
   padding: 4px 10px;
   font-size: 10px;
