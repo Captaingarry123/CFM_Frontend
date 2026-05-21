@@ -445,6 +445,67 @@
   opacity: 0.2;
 }
 
+/* Light mode sidebar readability: keep labels/icons clearly visible */
+.crewing-supt-portal.supt-theme-light #sb {
+  background: linear-gradient(180deg, #ffffff 0%, #eef4fa 120px, #eef4fa 100%);
+  border-right-color: #b8c9da;
+  box-shadow: 2px 0 14px rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light .sb-logo {
+  border-bottom-color: #c5d4e3;
+}
+
+.crewing-supt-portal.supt-theme-light .sbl {
+  color: #7ea1c2;
+  opacity: 1;
+}
+
+.crewing-supt-portal.supt-theme-light .ni {
+  color: #355675;
+  font-weight: 600;
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover {
+  background: #e4eef8;
+  color: #1d466a;
+}
+
+.crewing-supt-portal.supt-theme-light .ni.active {
+  background: #cdeff2;
+  color: #005e53;
+  box-shadow: inset 0 0 0 1px rgba(0, 105, 92, 0.2);
+}
+
+.crewing-supt-portal.supt-theme-light .ni-icon {
+  background: #ffffff;
+  border: 1px solid #cedbea;
+  color: #537190;
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover .ni-icon,
+.crewing-supt-portal.supt-theme-light .ni.active .ni-icon {
+  background: #e6f7f5;
+  border-color: #8ed1c9;
+  color: #00695c;
+}
+
+.crewing-supt-portal.supt-theme-light .ni .nb.bl,
+.crewing-supt-portal.supt-theme-light .ni .nb.t {
+  background: #00bcd4;
+  color: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light .ni .nb:not(.bl):not(.g):not(.t):not(.w) {
+  background: #ef5350;
+  color: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light .user-block {
+  background: #eaf1f8;
+  border-top-color: #c5d4e3;
+}
+
 .cm-portal-dom-root .cm-table-pager-unit {
   width: 100%;
 }

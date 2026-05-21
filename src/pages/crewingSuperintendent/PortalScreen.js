@@ -8,6 +8,12 @@ const decodeHtml = (value = '') =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>');
 
+const stripInfoRows = (html = '') =>
+  String(html).replace(
+    /<div[^>]*class=["'][^"']*\binfo-bar\b[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+    ''
+  );
+
 const getStoredTabIndex = (screenId, fallbackIndex = 0) => {
   try {
     const raw = localStorage.getItem(TAB_STATE_STORAGE_KEY);
@@ -51,10 +57,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [planReliefFormHtml, setPlanReliefFormHtml] = useState('');
   const [welfareConcernOpen, setWelfareConcernOpen] = useState(false);
   const [welfareConcernFormHtml, setWelfareConcernFormHtml] = useState('');
-  const [addVesselOpen, setAddVesselOpen] = useState(false);
-  const [addVesselFormHtml, setAddVesselFormHtml] = useState('');
   const [gapResolutionOpen, setGapResolutionOpen] = useState(false);
   const [gapResolutionFormHtml, setGapResolutionFormHtml] = useState('');
+  const [ganttView, setGanttView] = useState('vessel');
 
   useEffect(() => {
     setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
@@ -87,12 +92,28 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setWelfareConcernFormHtml('');
     }
     if (screenId !== 's-fleet') {
-      setAddVesselOpen(false);
-      setAddVesselFormHtml('');
       setGapResolutionOpen(false);
       setGapResolutionFormHtml('');
     }
   }, [screenId]);
+
+  useEffect(() => {
+    if (screenId !== 's-gantt') return;
+    setGanttView('vessel');
+  }, [screenId]);
+
+  useEffect(() => {
+    if (screenId !== 's-fleet' || !structure?.hasTabs) return;
+    const fleetTabs = structure.tabs || [];
+    const visibleFleetTabs = fleetTabs.filter(
+      (tab) => !decodeHtml(tab.label).toLowerCase().includes('vessel manning')
+    );
+    if (!visibleFleetTabs.length) return;
+    const isActiveVisible = visibleFleetTabs.some((tab) => tab.index === activeTabIndex);
+    if (!isActiveVisible) {
+      setActiveTabIndex(visibleFleetTabs[0].index);
+    }
+  }, [screenId, structure, activeTabIndex]);
 
   useEffect(() => {
     const root = panelRef.current;
@@ -183,11 +204,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         const actionBtn = event.target.closest('button.tbtn');
         if (actionBtn && root.contains(actionBtn)) {
           const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('add vessel')) {
-            event.preventDefault();
-            setAddVesselOpen(true);
-            return;
-          }
           if (actionText.includes('add gap resolution')) {
             event.preventDefault();
             setGapResolutionOpen(true);
@@ -269,24 +285,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       newCrewChangeBtn.innerHTML = `<i class="fa-solid fa-right-left"></i> ${normalizedLabel}`;
     }
   }, [screenId, activeTabIndex, crewChangeFormOpen]);
-
-  useEffect(() => {
-    if (screenId !== 's-fleet') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    const addVesselBtn = actionButtons.find((btn) =>
-      String(btn.textContent || '').toLowerCase().includes('add vessel')
-    );
-    if (!addVesselBtn) return;
-
-    const label = String(addVesselBtn.textContent || '');
-    const normalizedLabel = label.replace(/^\s*\+\s*/, '').replace(/\s{2,}/g, ' ').trim();
-    if (normalizedLabel && normalizedLabel !== label.trim()) {
-      addVesselBtn.innerHTML = `<i class="fa-solid fa-ship"></i> ${normalizedLabel}`;
-    }
-  }, [screenId, activeTabIndex, addVesselOpen]);
 
   useEffect(() => {
     if (screenId !== 's-fleet') return;
@@ -473,6 +471,14 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const root = panelRef.current;
     if (!root) return;
 
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const actionText = String(btn.textContent || '').toLowerCase().trim();
+      if (actionText.includes('add vessel')) {
+        btn.style.display = 'none';
+      }
+    });
+
     const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
     const addVesselHeading = headingEls.find((el) =>
       String(el.textContent || '').toLowerCase().includes('add vessel to fleet')
@@ -484,11 +490,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         : null;
 
     if (!addVesselCard) return;
-
-    if (!addVesselFormHtml) setAddVesselFormHtml(addVesselCard.innerHTML);
     addVesselCard.style.display = 'none';
     if (addVesselDivider) addVesselDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, addVesselFormHtml]);
+  }, [screenId, activeTabIndex]);
 
   useEffect(() => {
     if (!approvalFormOpen || screenId !== 's-approvals') return;
@@ -506,24 +510,173 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
   if (!structure) return null;
 
+  if (screenId === 's-gantt') {
+    return (
+      <div className="screen active" id={screenId} ref={panelRef}>
+        <div className="tabs">
+          <button type="button" className={`tb ${ganttView === 'vessel' ? 'active' : ''}`} onClick={() => setGanttView('vessel')}>Vessel-Wise View</button>
+          <button type="button" className={`tb ${ganttView === 'officer' ? 'active' : ''}`} onClick={() => setGanttView('officer')}>Operations Desk View</button>
+          <button type="button" className={`tb ${ganttView === 'timeline' ? 'active' : ''}`} onClick={() => setGanttView('timeline')}>Rotation Timeline</button>
+          <button type="button" className={`tb ${ganttView === 'gap' ? 'active' : ''}`} onClick={() => setGanttView('gap')}>Gap Analysis</button>
+          <button type="button" className={`tb ${ganttView === 'intervention' ? 'active' : ''}`} onClick={() => setGanttView('intervention')}>Intervention Log</button>
+        </div>
+
+        {ganttView === 'vessel' ? (
+          <div className="card">
+            <div className="ch">
+              <h3>Fleet Rotation Gantt — Vessel Wise</h3>
+              <div className="ca">
+                <button type="button" className="tbtn"><i className="fa-solid fa-filter" /> Filter Vessel</button>
+                <button type="button" className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button>
+                <button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button>
+              </div>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <div style={{ minWidth: 900 }}>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ width: 180, fontSize: 11, fontWeight: 700, color: 'var(--text2)' }}>VESSEL / RANK</div>
+                  <div style={{ flex: 1, display: 'flex' }}>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>MAY</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUN</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUL</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>AUG</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>SEP</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>OCT</div>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Meridian Star</div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — Capt. R. D'Souza</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '33%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>R. D'Souza (→Jul)</div></div></div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — Capt. L. Costa</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '50%', marginLeft: '33%', background: 'linear-gradient(90deg,#1a8fe3,#1565c0)' }}>L. Costa (Jul→Oct)</div></div></div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/O — M. Rahman</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '55%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>M. Rahman (→Aug)</div></div></div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — V. Novik</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '25%', background: 'linear-gradient(90deg,#f39c12,#e67e22)' }}>V. Novik (→Jun) <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: 8 }} /></div></div></div>
+
+                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Coral Pioneer</div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — A. Fjord</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '66%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>A. Fjord (→Sep)</div></div></div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — VACANT</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-exclamation-circle" /> GAP — No reliever assigned</div></div></div>
+
+                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Northern Crest</div>
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — EMERGENCY</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-triangle-exclamation" /> Emergency repatriation — needs immediate replacement</div></div></div>
+              </div>
+            </div>
+            <hr className="section-divider" />
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#2ecc71' }} /> On Board</span>
+              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#1a8fe3' }} /> Reliever Assigned</span>
+              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#f39c12' }} /> Approaching End</span>
+              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#e84545' }} /> Gap / Emergency</span>
+            </div>
+          </div>
+        ) : null}
+
+        {ganttView === 'officer' ? (
+          <div className="card">
+            <h3>Operations Desk View</h3>
+            <div className="tw">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                <tbody>
+                  <tr style={{ background: 'var(--navy3)' }}>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Desk Lead</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessels</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CCs (30d)</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Pending</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Overdue</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Workload</th>
+                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Nadia Verma</td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Meridian Star, Coral Pioneer, Northern Crest</td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>4</td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2</td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>1</td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-orange">High</span></td>
+                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Managing</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {ganttView === 'timeline' ? (
+          <div className="card">
+            <h3>Rotation Timeline</h3>
+            <div className="tw">
+              <table style={{ width: '100%', marginTop: 10 }}>
+                <thead>
+                  <tr><th>Vessel</th><th>Rank</th><th>Current</th><th>Sign-On</th><th>Contract End</th><th>Reliever</th><th>Status</th><th>Days</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>MV Meridian Star</td><td>Master</td><td>Capt. R. D'Souza</td><td>01-Jan-26</td><td>01-Jul-26</td><td>Capt. L. Costa</td><td><span className="b b-green">Available</span></td><td>54</td></tr>
+                  <tr><td>MV Meridian Star</td><td>C/E</td><td>V. Novik</td><td>15-Feb-26</td><td>15-Aug-26</td><td>—</td><td><span className="b b-red">Not Assigned</span></td><td>99</td></tr>
+                  <tr><td>MV Coral Pioneer</td><td>C/E</td><td>—</td><td>—</td><td>—</td><td>D. Han</td><td><span className="b b-gold">In Process</span></td><td>Vacant</td></tr>
+                  <tr><td>MV Northern Crest</td><td>2/O</td><td>K. Ito</td><td>01-Oct-25</td><td>01-Apr-26</td><td>S. Karim</td><td><span className="b b-green">Confirmed</span></td><td><span className="b b-red">Overdue</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {ganttView === 'gap' ? (
+          <div className="card">
+            <h3>Gap Analysis</h3>
+            <div className="tw">
+              <table style={{ width: '100%', marginTop: 10 }}>
+                <thead>
+                  <tr><th>Vessel</th><th>Rank</th><th>Gap Type</th><th>Severity</th><th>Days</th><th>Impact</th><th>Recommendation</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>MV Northern Crest</td><td>Master</td><td>Unplanned</td><td>Critical</td><td>3</td><td>Ops halted</td><td>Capt. L. Costa available — assign now</td><td><button type="button" className="tbtn danger"><i className="fa-solid fa-triangle-exclamation" /> URGENT</button></td></tr>
+                  <tr><td>MV Coral Pioneer</td><td>C/E</td><td>Contract End</td><td>High</td><td>0</td><td>Engine risk</td><td>D. Han 94% match</td><td><button type="button" className="tbtn green"><i className="fa-solid fa-check" /> Approve CC</button></td></tr>
+                  <tr><td>MV Meridian Star</td><td>2/O</td><td>Overdue</td><td>Medium</td><td>37</td><td>Fatigue risk</td><td>S. Karim confirmed, flights booked</td><td><button type="button" className="tbtn green"><i className="fa-solid fa-check-double" /> Complete</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {ganttView === 'intervention' ? (
+          <div className="card">
+            <h3>Intervention Log</h3>
+            <p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Log of superintendent-level interventions — plan changes, overrides, and emergency actions.</p>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   if (!structure.hasTabs) {
     return (
       <div className="screen active" id={screenId} ref={panelRef}>
-        <div dangerouslySetInnerHTML={{ __html: structure.content || '' }} />
+        <div dangerouslySetInnerHTML={{ __html: stripInfoRows(structure.content || '') }} />
       </div>
     );
   }
 
   const { tabs = [], panels = [] } = structure;
+  const hiddenTabIndexes =
+    screenId === 's-fleet'
+      ? new Set(
+          tabs
+            .filter((tab) => decodeHtml(tab.label).toLowerCase().includes('vessel manning'))
+            .map((tab) => tab.index)
+        )
+      : new Set();
+  const visibleTabs = screenId === 's-fleet' ? tabs.filter((tab) => !hiddenTabIndexes.has(tab.index)) : tabs;
+  const visiblePanels =
+    screenId === 's-fleet'
+      ? panels.filter((panel) => !hiddenTabIndexes.has(panel.index))
+      : panels;
 
   return (
     <div className="screen active" id={screenId} ref={panelRef}>
       {structure.header ? (
-        <div dangerouslySetInnerHTML={{ __html: structure.header }} />
+        <div dangerouslySetInnerHTML={{ __html: stripInfoRows(structure.header) }} />
       ) : null}
 
       <div className="tabs">
-        {tabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={`${tab.group}-${tab.index}`}
             type="button"
@@ -535,13 +688,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         ))}
       </div>
 
-      {panels.map((panel) => (
+      {visiblePanels.map((panel) => (
           <div
             key={panel.id}
             className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
             data-tg={panel.group}
             id={panel.id}
-            dangerouslySetInnerHTML={{ __html: panel.html }}
+            dangerouslySetInnerHTML={{ __html: stripInfoRows(panel.html) }}
           />
         ))}
 
@@ -849,35 +1002,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             <div
               className="supt-approval-modal-body"
               dangerouslySetInnerHTML={{ __html: welfareConcernFormHtml }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {screenId === 's-fleet' && addVesselOpen && addVesselFormHtml ? (
-        <div
-          className="supt-approval-modal-overlay open"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setAddVesselOpen(false);
-          }}
-        >
-          <div className="supt-approval-modal">
-            <div className="supt-approval-modal-header">
-              <h2>
-                <i className="fa-solid fa-ship" /> Add Vessel to Fleet
-              </h2>
-              <button
-                type="button"
-                className="supt-approval-modal-close"
-                aria-label="Close add vessel form"
-                onClick={() => setAddVesselOpen(false)}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <div
-              className="supt-approval-modal-body"
-              dangerouslySetInnerHTML={{ __html: addVesselFormHtml }}
             />
           </div>
         </div>

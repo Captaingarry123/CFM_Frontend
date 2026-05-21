@@ -1176,3 +1176,137 @@ textarea.fi{resize:vertical;min-height:60px}
   border-radius: 14px;
   box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.15);
 }
+
+/* Superintendent sidebar: simplified reference-style navigation */
+.crewing-supt-portal #sb {
+  background: linear-gradient(180deg, #0b1d32 0%, #081a2c 100%);
+  border-right: 1px solid #163354;
+  box-shadow: none;
+}
+
+.crewing-supt-portal #sb::before {
+  display: none;
+}
+
+.crewing-supt-portal .sb-logo {
+  background: transparent;
+  border-bottom: 1px solid #173555;
+  min-height: 56px;
+  padding: 14px 16px 12px;
+}
+
+.crewing-supt-portal .sb-logo .lt {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .sb-logo .lt small,
+.crewing-supt-portal .sb-portal-tag {
+  display: none;
+}
+
+.crewing-supt-portal .sb-nav {
+  padding: 6px 0 10px;
+}
+
+.crewing-supt-portal .sbl {
+  color: #9dc2e8;
+  opacity: 0.95;
+  letter-spacing: 1px;
+  padding: 14px 16px 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .sbl::after {
+  display: none;
+}
+
+.crewing-supt-portal .ni {
+  margin: 1px 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border-left: 0;
+  color: #d5e5f7;
+  font-size: 13px;
+  font-weight: 500;
+  transform: none;
+}
+
+.crewing-supt-portal .ni:hover {
+  background: rgba(130, 176, 227, 0.09);
+  border-left-color: transparent;
+  color: #ffffff;
+  transform: none;
+}
+
+.crewing-supt-portal .ni.active {
+  background: rgba(130, 176, 227, 0.12);
+  border-left-color: transparent;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(125, 177, 233, 0.2);
+}
+
+.crewing-supt-portal .ni-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: #8fbbeb;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni i {
+  width: 18px;
+  font-size: 13px;
+}
+
+.crewing-supt-portal .ni:hover .ni-icon,
+.crewing-supt-portal .ni.active .ni-icon {
+  background: transparent;
+  border: none;
+  color: #c3defa;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni .nb {
+  min-width: 20px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni .nb.bl {
+  background: #07b6c8;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .ni .nb:not(.bl):not(.g):not(.t):not(.w) {
+  background: #ef4e59;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .ni .nb.t {
+  background: #00b6d4;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .user-block {
+  background: rgba(6, 20, 35, 0.72);
+  border-top: 1px solid #163354;
+  box-shadow: none;
+}
+
+.crewing-supt-portal #sb.collapsed .ni {
+  width: 52px;
+  margin: 2px auto;
+  padding: 8px 0;
+}
+
+.crewing-supt-portal #sb.collapsed .ni .ni-icon {
+  width: 16px;
+  height: 16px;
+}

@@ -83,7 +83,6 @@ const CLICKABLE_NAV_IDS = new Set(
 
 /** Sidebar-only locked items: shown but not clickable. */
 const SIDEBAR_LOCKED_IDS = new Set([
-  's-crew-calendar',
   's-pool',
   's-crew-pool',
   's-rotation',
