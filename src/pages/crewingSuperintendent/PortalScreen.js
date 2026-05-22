@@ -9,6 +9,259 @@ const decodeHtml = (value = '') =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>');
 
+const getInitials = (name = '') =>
+  String(name)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'NA';
+
+const getStatusBadgeClass = (status = '') => {
+  const normalized = String(status).toLowerCase();
+  if (normalized.includes('on board')) return 'b-green';
+  if (normalized.includes('pool')) return 'b-blue';
+  if (normalized.includes('leave') || normalized.includes('deploy')) return 'b-gold';
+  return 'b-blue';
+};
+
+const toCamelCaseStyleProp = (prop = '') =>
+  String(prop)
+    .trim()
+    .replace(/-([a-z])/g, (_, char) => char.toUpperCase());
+
+const parseInlineStyleToObject = (styleText = '') => {
+  if (!styleText || typeof styleText !== 'string') return null;
+  const result = {};
+
+  styleText.split(';').forEach((rule) => {
+    if (!rule.trim()) return;
+    const [rawProp, ...rawValueParts] = rule.split(':');
+    const prop = toCamelCaseStyleProp(rawProp || '');
+    const value = rawValueParts.join(':').trim();
+    if (!prop || !value) return;
+    result[prop] = value;
+  });
+
+  return Object.keys(result).length ? result : null;
+};
+
+const readCellText = (row, index) =>
+  String(row?.querySelectorAll('td')?.[index]?.textContent || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const extractCrewProfileFromRow = (row) => {
+  if (!row) return null;
+
+  const avatar = row.querySelector('.staff-ava');
+  const name = readCellText(row, 2);
+  const vessel = readCellText(row, 4);
+  const normalizedVessel = !vessel || vessel === '—' ? 'In Pool' : vessel;
+  const statusBadge = row.querySelector('td:nth-child(11) .b');
+  const status = statusBadge?.textContent?.trim() || readCellText(row, 10) || 'In Pool';
+
+  return {
+    crewId: readCellText(row, 1),
+    name,
+    rank: readCellText(row, 3),
+    vessel: normalizedVessel,
+    nationality: readCellText(row, 5),
+    age: readCellText(row, 6),
+    contractEnd: readCellText(row, 7),
+    performance: readCellText(row, 9),
+    status,
+    statusClass: getStatusBadgeClass(status),
+    initials: (avatar?.textContent || '').trim() || getInitials(name),
+    avatarStyle: parseInlineStyleToObject(avatar?.getAttribute('style') || ''),
+  };
+};
+
+const PROFILE_VIEW_TABS = [
+  { key: 'certificates', label: 'Certificates' },
+  { key: 'service', label: 'Sea Service' },
+  { key: 'contracts', label: 'Contracts' },
+  { key: 'training', label: 'Training' },
+  { key: 'medical', label: 'Medical' },
+  { key: 'appraisals', label: 'Appraisals' },
+  { key: 'documents', label: 'Documents' },
+  { key: 'notes', label: 'Notes' },
+];
+
+const PROFILE_VIEW_TABLES = {
+  certificates: {
+    title: 'Certificates & Endorsements (View)',
+    columns: ['Certificate', 'Number', 'Expiry', 'Status', 'Verified By'],
+    rows: [
+      ['STCW CoC — Master', 'MCA-992847', '01-Jan-29', '<span class="b b-green">Valid</span>', 'Rita Lopez'],
+      ['GMDSS', 'GMDSS-44291', '15-Mar-28', '<span class="b b-green">Valid</span>', 'Rita Lopez'],
+      ['Medical', 'MED-88231', '01-Jun-27', '<span class="b b-green">Valid</span>', 'Anna Kim'],
+    ],
+  },
+  service: {
+    title: 'Sea Service (View)',
+    columns: ['Vessel', 'Type', 'Rank', 'From', 'To', 'Duration', 'Flag', 'Remarks'],
+    rows: [
+      ['MV Pacific Star', 'Bulk', 'Master', '01-Jan-26', 'Present', '4m', 'Panama', 'Current assignment'],
+      ['MV Nordic Wave', 'LNG', 'Master', '01-Jul-25', '31-Dec-25', '6m', 'Bahamas', 'Good performance'],
+      ['MV Dragon Bulk', 'Bulk', 'C/O', '01-Jan-25', '30-Jun-25', '6m', 'Liberia', 'Promoted to Master'],
+    ],
+  },
+  contracts: {
+    title: 'Contracts (View)',
+    columns: ['Contract ID', 'Vessel', 'Duration', 'Start', 'End', 'Wage', 'Type', 'Status'],
+    rows: [
+      ['CON-0892', 'MV Pacific Star', '6 months', '01-Jan-26', '01-Jul-26', '$12,500/m', 'SEA', '<span class="b b-green">Active</span>'],
+      ['CON-0845', 'MV Nordic Wave', '6 months', '01-Jul-25', '31-Dec-25', '$12,000/m', 'SEA', '<span class="b b-gray">Completed</span>'],
+    ],
+  },
+  training: {
+    title: 'Training (View)',
+    columns: ['Course', 'Institute', 'Completed', 'Valid Till', 'Status'],
+    rows: [
+      ['Bridge Resource Mgmt', 'MAAP', '12-Jan-26', '12-Jan-31', '<span class="b b-green">Valid</span>'],
+      ['Advanced Fire Fighting', 'MSTC Manila', '08-Nov-25', '08-Nov-30', '<span class="b b-green">Valid</span>'],
+    ],
+  },
+  medical: {
+    title: 'Medical (View)',
+    columns: ['Exam', 'Date', 'Result', 'Valid Till', 'Doctor'],
+    rows: [
+      ['Pre-Join Medical', '01-Jun-26', '<span class="b b-green">Fit</span>', '01-Jun-27', 'Dr. Ann Reyes'],
+      ['Eye Test', '15-Feb-26', '<span class="b b-green">Pass</span>', '15-Feb-28', 'Dr. Ken Lim'],
+    ],
+  },
+  appraisals: {
+    title: 'Appraisals (View)',
+    columns: ['Period', 'Vessel', 'Appraiser', 'Technical', 'Leadership', 'Safety', 'Overall'],
+    rows: [
+      ['Jul-Dec 25', 'MV Nordic Wave', 'Fleet Dir', '9.0', '8.8', '9.2', '<span class="b b-green">9.0/10</span>'],
+      ['Jan-Jun 25', 'MV Dragon Bulk', 'Fleet Dir', '8.5', '8.2', '8.8', '<span class="b b-green">8.5/10</span>'],
+    ],
+  },
+  documents: {
+    title: 'Documents (View)',
+    columns: ['Document', 'Ref No', 'Uploaded On', 'Status', 'Action'],
+    rows: [
+      ['Passport', 'P-889122', '12-Apr-26', '<span class="b b-green">Verified</span>', '<button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button>'],
+      ['SEA Contract', 'CON-0892', '01-Jan-26', '<span class="b b-green">Signed</span>', '<button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button>'],
+    ],
+  },
+  notes: {
+    title: 'CM Notes (View)',
+    columns: ['Date', 'Note', 'Category', 'Added By'],
+    rows: [
+      ['28-Apr-26', 'Excellent Master — recommend for LNG fleet expansion', '<span class="b b-green">Positive</span>', 'Crewing Manager'],
+      ['15-Mar-26', 'Approved for Master promotion from C/O', '<span class="b b-blue">Promotion</span>', 'Crewing Manager'],
+    ],
+  },
+};
+
+const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
+  const crew = crewProfile || {
+    crewId: 'CR-1001',
+    name: 'John Smith',
+    rank: 'Master',
+    vessel: 'MV Pacific Star',
+    nationality: 'British',
+    age: '43',
+    status: 'On Board',
+    statusClass: 'b-green',
+    initials: 'JS',
+    avatarStyle: {
+      background: 'linear-gradient(135deg,#1a8fe3,#0d47a1)',
+      width: 84,
+      height: 84,
+      fontSize: 28,
+      margin: '0 auto 10px',
+    },
+    performance: '4.8/5',
+  };
+
+  const activeConfig = PROFILE_VIEW_TABLES[activeTab] || PROFILE_VIEW_TABLES.certificates;
+
+  return (
+    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ flex: '0 0 320px', maxWidth: 320, width: '100%' }}>
+        <div className="card" style={{ padding: 14 }}>
+          <div style={{ textAlign: 'center', paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
+            <div
+              className="staff-ava"
+              style={crew.avatarStyle || { width: 84, height: 84, fontSize: 28, margin: '0 auto 10px' }}
+            >
+              {crew.initials}
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>{crew.name}</div>
+            <div style={{ fontSize: 12, color: 'var(--brand-light)', marginTop: 2 }}>{crew.rank}</div>
+            <div style={{ marginTop: 8 }}>
+              <span className={`b ${crew.statusClass || 'b-green'}`}>{crew.status}</span>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 6 }}>{crew.vessel}</div>
+          </div>
+
+          <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 1.8, paddingTop: 10 }}>
+            <div><strong>Nationality:</strong> {crew.nationality}</div>
+            <div><strong>Age:</strong> {crew.age}</div>
+            <div><strong>Crew ID:</strong> {crew.crewId}</div>
+            <div><strong>Performance:</strong> {crew.performance || '—'}</div>
+          </div>
+
+          <div style={{ marginTop: 14 }}>
+            <button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'center' }}>
+              <i className="fa-solid fa-print" /> Print Profile
+            </button>
+            <button type="button" className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}>
+              <i className="fa-solid fa-flag" /> Flag for Review
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ flex: '1 1 680px', minWidth: 300 }}>
+        <div className="tabs" style={{ marginBottom: 12 }}>
+          {PROFILE_VIEW_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`tb ${activeTab === tab.key ? 'active' : ''}`}
+              onClick={() => onTabChange(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="card">
+          <div className="ch">
+            <h3>{activeConfig.title}</h3>
+          </div>
+          <div className="tw">
+            <table>
+              <thead>
+                <tr>
+                  {activeConfig.columns.map((column) => (
+                    <th key={column}>{column}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {activeConfig.rows.map((row, rowIndex) => (
+                  <tr key={`${activeTab}-${rowIndex}`}>
+                    {row.map((cell, cellIndex) => (
+                      <td key={`${activeTab}-${rowIndex}-${cellIndex}`} dangerouslySetInnerHTML={{ __html: cell }} />
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const stripInfoRows = (html = '') =>
   String(html).replace(
     /<div[^>]*class=["'][^"']*\binfo-bar\b[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
@@ -133,6 +386,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newAdjustmentOpen, setNewAdjustmentOpen] = useState(false);
   const [newAdjustmentFormHtml, setNewAdjustmentFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
+  const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
+  const [profileViewTab, setProfileViewTab] = useState('certificates');
 
   useEffect(() => {
     setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
@@ -157,6 +412,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setEditCrewProfileFormHtml('');
       setUploadDocumentOpen(false);
       setUploadDocumentFormHtml('');
+      setSelectedCrewProfile(null);
+      setProfileViewTab('certificates');
     }
     if (screenId !== 's-onboard') {
       setPlanReliefOpen(false);
@@ -236,6 +493,15 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         const actionBtn = event.target.closest('button.tbtn');
         if (actionBtn && root.contains(actionBtn)) {
           const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('view profile')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const selectedProfile = extractCrewProfileFromRow(row);
+            if (selectedProfile) setSelectedCrewProfile(selectedProfile);
+            setProfileViewTab('certificates');
+            setActiveTabIndex(1);
+            return;
+          }
           if (actionText.includes('add new crew')) {
             event.preventDefault();
             setCrewFormOpen(true);
@@ -637,6 +903,26 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, activeTabIndex]);
 
   useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return;
+
+    const roleStripLabels = ['md director', 'fleet director', 'hr director', 'dpa', 'safety/qhse', 'technical', 'crewing manager', 'co / sr co', 'manning agents', 'port agents'];
+    const candidateContainers = Array.from(root.querySelectorAll('div'));
+
+    candidateContainers.forEach((container) => {
+      const badges = Array.from(container.querySelectorAll(':scope > span.b'));
+      if (badges.length < 4) return;
+      const badgeTexts = badges.map((badge) => String(badge.textContent || '').toLowerCase().trim());
+      const matchedCount = badgeTexts.filter((text) =>
+        roleStripLabels.some((label) => text.includes(label))
+      ).length;
+      if (matchedCount >= 4) {
+        container.style.display = 'none';
+      }
+    });
+  }, [screenId, activeTabIndex]);
+
+  useEffect(() => {
     if (screenId !== 's-onboard') return;
     const root = panelRef.current;
     if (!root) return;
@@ -1030,7 +1316,25 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         ))}
       </div>
 
-      {visiblePanels.map((panel) => (
+      {visiblePanels.map((panel) => {
+        if (screenId === 's-crew-profiles' && panel.index === 1) {
+          return (
+            <div
+              key={panel.id}
+              className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
+              data-tg={panel.group}
+              id={panel.id}
+            >
+              <CrewProfileDetailView
+                crewProfile={selectedCrewProfile}
+                activeTab={profileViewTab}
+                onTabChange={setProfileViewTab}
+              />
+            </div>
+          );
+        }
+
+        return (
           <div
             key={panel.id}
             className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
@@ -1038,7 +1342,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             id={panel.id}
             dangerouslySetInnerHTML={{ __html: stripInfoRows(panel.html) }}
           />
-        ))}
+        );
+      })}
 
       <SuptFormModal
         open={screenId === 's-approvals' && approvalFormOpen && !!approvalFormHtml}
