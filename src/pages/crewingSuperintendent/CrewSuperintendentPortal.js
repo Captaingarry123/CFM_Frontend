@@ -100,6 +100,12 @@ const CLICKABLE_SUPERINTENDENT_IDS = new Set([
   's-budget',
   's-contracts',
   's-wages',
+  's-mlc',
+  's-stcw',
+  's-flagpsc',
+  's-safety',
+  's-dpa',
+  's-kpi',
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);

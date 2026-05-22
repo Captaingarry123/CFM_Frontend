@@ -3197,10 +3197,10 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-flagaudit' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-calendar-days" /> Schedule Flag State Audit</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-calendar-days" /> Schedule DPA Audit</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
               <div className="form-row"><div className="fg"><label className="fl">Flag State</label><select className="fi"><option value="">- Select -</option><option>Panama</option><option>Liberia</option><option>Marshall Islands</option><option>Singapore</option></select></div><div className="fg"><label className="fl">Audit Type</label><select className="fi"><option value="">- Select -</option><option>Annual</option><option>Renewal</option><option>Follow-up</option><option>Extraordinary</option></select></div></div>
               <div className="form-row"><div className="fg"><label className="fl">Proposed Date</label><input type="date" className="fi" /></div><div className="fg"><label className="fl">Vessels in Scope</label><input type="text" className="fi" placeholder="e.g. All Panama-flag or list" /></div></div>
-              <div className="fg"><label className="fl">Flag / Auditor Contact</label><input type="text" className="fi" placeholder="Registry or surveyor" /></div>
+              <div className="fg"><label className="fl">Auditor / DPA Contact</label><input type="text" className="fi" placeholder="DPA office or assigned auditor" /></div>
               <div className="fg"><label className="fl">Internal Coordinator</label><select className="fi"><option value="">- Select -</option><option>Sarah Lee</option><option>Anna Kim</option><option>Rita Lopez</option></select></div>
               <div className="fg"><label className="fl">Notes</label><textarea className="fi" rows="2" placeholder="Documentation requirements, vessel prep..." /></div>
             </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>

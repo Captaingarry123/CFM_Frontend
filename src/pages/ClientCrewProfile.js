@@ -1570,6 +1570,14 @@ const ClientCrewProfile = () => {
     setIsExportPreviewOpen(true);
   };
 
+  const handleBackNavigation = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate('/client/crew/profile');
+  };
+
   const handleDownloadFromPreview = () => {
     const frameWin = exportPreviewFrameRef.current?.contentWindow;
     if (!frameWin) {
@@ -3454,7 +3462,7 @@ const ClientCrewProfile = () => {
       <div className="screen-only mx-auto max-w-[1500px] space-y-4 text-slate-100">
         <div className="flex items-center">
           <button
-            onClick={() => navigate('/client/crew/profile')}
+            onClick={handleBackNavigation}
             className="inline-flex items-center gap-1 rounded-lg border border-[#2d527d] bg-[#0b2745] px-3 py-2 text-xs font-semibold hover:bg-[#12345c]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back

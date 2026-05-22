@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 /* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
 import './components/common/clientTableTheme.css';
@@ -367,6 +367,46 @@ const PublicAuthRoute = ({ children }) => {
   return <Navigate to="/admin/dashboard" replace />;
 };
 
+const LAST_PORTAL_TAB_KEY = 'crewdex:lastPortalTab';
+
+const isPortalPath = (pathname = '') =>
+  pathname.startsWith('/admin') ||
+  pathname.startsWith('/client') ||
+  pathname.startsWith('/operation') ||
+  pathname.startsWith('/vessel');
+
+const BackToLastPortalTabGuard = () => {
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const navigationType = useNavigationType();
+
+  useEffect(() => {
+    if (!user) {
+      sessionStorage.removeItem(LAST_PORTAL_TAB_KEY);
+      return;
+    }
+
+    if (!isPortalPath(location.pathname)) return;
+
+    const fullPath = `${location.pathname}${location.search || ''}${location.hash || ''}`;
+    sessionStorage.setItem(LAST_PORTAL_TAB_KEY, fullPath);
+  }, [user, location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (location.pathname !== '/') return;
+    if (navigationType !== 'POP') return;
+
+    const previousTab = sessionStorage.getItem(LAST_PORTAL_TAB_KEY);
+    if (!previousTab || previousTab === '/') return;
+
+    navigate(previousTab, { replace: true });
+  }, [user, location.pathname, navigationType, navigate]);
+
+  return null;
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -376,6 +416,7 @@ function App() {
           v7_relativeSplatPath: true
         }}
       >
+        <BackToLastPortalTabGuard />
         <ScrollToTop />
         <div className="min-h-screen bg-gray-50">
           <Toaster

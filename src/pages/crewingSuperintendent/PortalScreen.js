@@ -385,6 +385,22 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newAllotmentFormHtml, setNewAllotmentFormHtml] = useState('');
   const [newAdjustmentOpen, setNewAdjustmentOpen] = useState(false);
   const [newAdjustmentFormHtml, setNewAdjustmentFormHtml] = useState('');
+  const [dmlcReviewOpen, setDmlcReviewOpen] = useState(false);
+  const [dmlcReviewFormHtml, setDmlcReviewFormHtml] = useState('');
+  const [scheduleInspectionOpen, setScheduleInspectionOpen] = useState(false);
+  const [scheduleInspectionFormHtml, setScheduleInspectionFormHtml] = useState('');
+  const [newCorrectiveActionOpen, setNewCorrectiveActionOpen] = useState(false);
+  const [newCorrectiveActionFormHtml, setNewCorrectiveActionFormHtml] = useState('');
+  const [logDeficiencyOpen, setLogDeficiencyOpen] = useState(false);
+  const [logDeficiencyFormHtml, setLogDeficiencyFormHtml] = useState('');
+  const [reportIncidentOpen, setReportIncidentOpen] = useState(false);
+  const [reportIncidentFormHtml, setReportIncidentFormHtml] = useState('');
+  const [newCampaignOpen, setNewCampaignOpen] = useState(false);
+  const [newCampaignFormHtml, setNewCampaignFormHtml] = useState('');
+  const [dpaAuditOpen, setDpaAuditOpen] = useState(false);
+  const [dpaAuditFormHtml, setDpaAuditFormHtml] = useState('');
+  const [dpaMessageOpen, setDpaMessageOpen] = useState(false);
+  const [dpaMessageFormHtml, setDpaMessageFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
   const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
   const [profileViewTab, setProfileViewTab] = useState('certificates');
@@ -434,6 +450,30 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setNewAllotmentFormHtml('');
       setNewAdjustmentOpen(false);
       setNewAdjustmentFormHtml('');
+    }
+    if (screenId !== 's-mlc') {
+      setDmlcReviewOpen(false);
+      setDmlcReviewFormHtml('');
+      setScheduleInspectionOpen(false);
+      setScheduleInspectionFormHtml('');
+      setNewCorrectiveActionOpen(false);
+      setNewCorrectiveActionFormHtml('');
+    }
+    if (!['s-mlc', 's-flagpsc'].includes(screenId)) {
+      setLogDeficiencyOpen(false);
+      setLogDeficiencyFormHtml('');
+    }
+    if (screenId !== 's-safety') {
+      setReportIncidentOpen(false);
+      setReportIncidentFormHtml('');
+      setNewCampaignOpen(false);
+      setNewCampaignFormHtml('');
+    }
+    if (screenId !== 's-dpa') {
+      setDpaAuditOpen(false);
+      setDpaAuditFormHtml('');
+      setDpaMessageOpen(false);
+      setDpaMessageFormHtml('');
     }
   }, [screenId]);
 
@@ -601,6 +641,104 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
+      if (screenId === 's-mlc') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('log deficiency')) {
+            event.preventDefault();
+            setLogDeficiencyOpen(true);
+            return;
+          }
+          if (actionText.includes('new corrective action')) {
+            event.preventDefault();
+            setNewCorrectiveActionOpen(true);
+            return;
+          }
+          if (actionText.includes('schedule inspection')) {
+            event.preventDefault();
+            setScheduleInspectionOpen(true);
+            return;
+          }
+          if (actionText.includes('add dmlc item')) {
+            event.preventDefault();
+            setDmlcReviewOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setDmlcReviewOpen(false);
+            setScheduleInspectionOpen(false);
+            setNewCorrectiveActionOpen(false);
+            setLogDeficiencyOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-flagpsc') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('log deficiency')) {
+            event.preventDefault();
+            setLogDeficiencyOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setLogDeficiencyOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-safety') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new campaign')) {
+            event.preventDefault();
+            setNewCampaignOpen(true);
+            return;
+          }
+          if (actionText.includes('report incident')) {
+            event.preventDefault();
+            setReportIncidentOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setReportIncidentOpen(false);
+            setNewCampaignOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-dpa') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('schedule audit')) {
+            event.preventDefault();
+            setDpaAuditOpen(true);
+            return;
+          }
+          if (actionText.includes('new message')) {
+            event.preventDefault();
+            setDpaMessageOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setDpaAuditOpen(false);
+            setDpaMessageOpen(false);
+            return;
+          }
+        }
+      }
+
       const navEl = event.target.closest('[data-nav-screen]');
       if (!navEl || !root.contains(navEl)) return;
       event.preventDefault();
@@ -610,7 +748,242 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
     root.addEventListener('click', handleClick);
     return () => root.removeEventListener('click', handleClick);
-  }, [screenId, activeTabIndex, onNavigate, newAllotmentOpen, newAdjustmentOpen]);
+  }, [screenId, activeTabIndex, onNavigate, newAllotmentOpen, newAdjustmentOpen, dmlcReviewOpen, scheduleInspectionOpen, newCorrectiveActionOpen, logDeficiencyOpen, reportIncidentOpen, newCampaignOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-mlc') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const dmlcHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('dmlc review form')
+    );
+    const dmlcCard = dmlcHeading?.closest('.card');
+    const dmlcDivider =
+      dmlcCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? dmlcCard.previousElementSibling
+        : null;
+
+    if (!dmlcCard) return;
+    if (!dmlcReviewFormHtml) setDmlcReviewFormHtml(dmlcCard.innerHTML);
+    dmlcCard.style.display = 'none';
+    if (dmlcDivider) dmlcDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, dmlcReviewFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-mlc') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const scheduleHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('schedule new inspection')
+    );
+    const scheduleCard = scheduleHeading?.closest('.card');
+    const scheduleDivider =
+      scheduleCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? scheduleCard.previousElementSibling
+        : null;
+
+    if (!scheduleCard) return;
+    if (!scheduleInspectionFormHtml) setScheduleInspectionFormHtml(scheduleCard.innerHTML);
+    scheduleCard.style.display = 'none';
+    if (scheduleDivider) scheduleDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, scheduleInspectionFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-mlc') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const correctiveActionHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('new corrective action')
+    );
+    const correctiveActionCard = correctiveActionHeading?.closest('.card');
+    const correctiveActionDivider =
+      correctiveActionCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? correctiveActionCard.previousElementSibling
+        : null;
+
+    if (!correctiveActionCard) return;
+    if (!newCorrectiveActionFormHtml) setNewCorrectiveActionFormHtml(correctiveActionCard.innerHTML);
+    correctiveActionCard.style.display = 'none';
+    if (correctiveActionDivider) correctiveActionDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newCorrectiveActionFormHtml]);
+
+  useEffect(() => {
+    if (!['s-mlc', 's-flagpsc'].includes(screenId)) return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const logDefHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('log new crew deficiency')
+    );
+    const logDefCard = logDefHeading?.closest('.card');
+    const logDefDivider =
+      logDefCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? logDefCard.previousElementSibling
+        : null;
+
+    if (!logDefCard) return;
+    if (!logDeficiencyFormHtml) setLogDeficiencyFormHtml(logDefCard.innerHTML);
+    logDefCard.style.display = 'none';
+    if (logDefDivider) logDefDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, logDeficiencyFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-safety') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const reportIncidentHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('report new incident')
+    );
+    const reportIncidentCard = reportIncidentHeading?.closest('.card');
+    const reportIncidentDivider =
+      reportIncidentCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? reportIncidentCard.previousElementSibling
+        : null;
+
+    if (!reportIncidentCard) return;
+    if (!reportIncidentFormHtml) setReportIncidentFormHtml(reportIncidentCard.innerHTML);
+    reportIncidentCard.style.display = 'none';
+    if (reportIncidentDivider) reportIncidentDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, reportIncidentFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-safety') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const campaignHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('launch new safety campaign')
+    );
+    const campaignCard = campaignHeading?.closest('.card');
+    const campaignDivider =
+      campaignCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? campaignCard.previousElementSibling
+        : null;
+
+    if (!campaignCard) return;
+    if (!newCampaignFormHtml) setNewCampaignFormHtml(campaignCard.innerHTML);
+    campaignCard.style.display = 'none';
+    if (campaignDivider) campaignDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newCampaignFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-dpa') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const dpaAuditHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('schedule dpa audit')
+    );
+    const dpaAuditCard = dpaAuditHeading?.closest('.card');
+    const dpaAuditDivider =
+      dpaAuditCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? dpaAuditCard.previousElementSibling
+        : null;
+
+    if (!dpaAuditCard) return;
+    if (!dpaAuditFormHtml) setDpaAuditFormHtml(dpaAuditCard.innerHTML);
+    dpaAuditCard.style.display = 'none';
+    if (dpaAuditDivider) dpaAuditDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, dpaAuditFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-dpa') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const dpaMessageHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('compose message to dpa')
+    );
+    const dpaMessageCard = dpaMessageHeading?.closest('.card');
+    const dpaMessageDivider =
+      dpaMessageCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? dpaMessageCard.previousElementSibling
+        : null;
+
+    if (!dpaMessageCard) return;
+    if (!dpaMessageFormHtml) setDpaMessageFormHtml(dpaMessageCard.innerHTML);
+    dpaMessageCard.style.display = 'none';
+    if (dpaMessageDivider) dpaMessageDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, dpaMessageFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-mlc') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      let iconClass = '';
+      let label = '';
+
+      if (lowerText.includes('new corrective action')) {
+        iconClass = 'fa-screwdriver-wrench';
+        label = 'New Corrective Action';
+      } else if (lowerText.includes('schedule inspection')) {
+        iconClass = 'fa-calendar-plus';
+        label = 'Schedule Inspection';
+      } else if (lowerText.includes('add dmlc item')) {
+        iconClass = 'fa-clipboard-check';
+        label = 'Add DMLC Item';
+      } else if (lowerText.includes('log deficiency')) {
+        iconClass = 'fa-clipboard-list';
+        label = 'Log Deficiency';
+      }
+
+      if (!iconClass || !label) return;
+      btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
+    });
+  }, [screenId, activeTabIndex, newCorrectiveActionOpen, scheduleInspectionOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-safety') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      let iconClass = '';
+      let label = '';
+
+      if (lowerText.includes('new campaign')) {
+        iconClass = 'fa-bullhorn';
+        label = 'New Campaign';
+      } else if (lowerText.includes('report incident')) {
+        iconClass = 'fa-triangle-exclamation';
+        label = 'Report Incident';
+      }
+
+      if (!iconClass || !label) return;
+      btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
+    });
+  }, [screenId, activeTabIndex, newCampaignOpen, reportIncidentOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-flagpsc') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (!lowerText.includes('log deficiency')) return;
+      btn.innerHTML = '<i class="fa-solid fa-clipboard-list"></i> Log Deficiency';
+    });
+  }, [screenId, activeTabIndex, logDeficiencyOpen]);
 
   useEffect(() => {
     if (screenId !== 's-approvals') return;
@@ -1010,7 +1383,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
   const anyFormModalOpen = approvalFormOpen || crewFormOpen || crewChangeFormOpen
     || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
-    || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen;
+    || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen
+    || dmlcReviewOpen || scheduleInspectionOpen || newCorrectiveActionOpen || logDeficiencyOpen
+    || reportIncidentOpen || newCampaignOpen || dpaAuditOpen || dpaMessageOpen;
 
   useEffect(() => {
     const portalRoot = document.querySelector('.crewing-supt-portal');
@@ -1133,6 +1508,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     newContractFormHtml,
     newAllotmentFormHtml,
     newAdjustmentFormHtml,
+    dmlcReviewFormHtml,
+    scheduleInspectionFormHtml,
+    newCorrectiveActionFormHtml,
+    logDeficiencyFormHtml,
+    reportIncidentFormHtml,
+    newCampaignFormHtml,
     selectedApprovalId,
   ]);
 
@@ -1562,6 +1943,86 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         closeLabel="Close wage adjustment form"
       >
         <div dangerouslySetInnerHTML={{ __html: newAdjustmentFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-mlc' && dmlcReviewOpen && !!dmlcReviewFormHtml}
+        onClose={() => setDmlcReviewOpen(false)}
+        title="DMLC Review Form"
+        iconClass="fa-solid fa-clipboard-check"
+        closeLabel="Close DMLC review form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: dmlcReviewFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-mlc' && scheduleInspectionOpen && !!scheduleInspectionFormHtml}
+        onClose={() => setScheduleInspectionOpen(false)}
+        title="Schedule New Inspection"
+        iconClass="fa-solid fa-calendar-plus"
+        closeLabel="Close schedule new inspection form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: scheduleInspectionFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-mlc' && newCorrectiveActionOpen && !!newCorrectiveActionFormHtml}
+        onClose={() => setNewCorrectiveActionOpen(false)}
+        title="New Corrective Action"
+        iconClass="fa-solid fa-screwdriver-wrench"
+        closeLabel="Close new corrective action form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newCorrectiveActionFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={['s-mlc', 's-flagpsc'].includes(screenId) && logDeficiencyOpen && !!logDeficiencyFormHtml}
+        onClose={() => setLogDeficiencyOpen(false)}
+        title="Log New Crew Deficiency"
+        iconClass="fa-solid fa-clipboard-list"
+        closeLabel="Close log new crew deficiency form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: logDeficiencyFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-safety' && reportIncidentOpen && !!reportIncidentFormHtml}
+        onClose={() => setReportIncidentOpen(false)}
+        title="Report New Incident"
+        iconClass="fa-solid fa-triangle-exclamation"
+        closeLabel="Close report new incident form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: reportIncidentFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-safety' && newCampaignOpen && !!newCampaignFormHtml}
+        onClose={() => setNewCampaignOpen(false)}
+        title="Launch New Safety Campaign"
+        iconClass="fa-solid fa-bullhorn"
+        closeLabel="Close launch new safety campaign form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newCampaignFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-dpa' && dpaAuditOpen && !!dpaAuditFormHtml}
+        onClose={() => setDpaAuditOpen(false)}
+        title="Schedule DPA Audit"
+        iconClass="fa-solid fa-calendar-days"
+        closeLabel="Close schedule DPA audit form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: dpaAuditFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-dpa' && dpaMessageOpen && !!dpaMessageFormHtml}
+        onClose={() => setDpaMessageOpen(false)}
+        title="Compose Message to DPA"
+        iconClass="fa-solid fa-paper-plane"
+        closeLabel="Close compose message to DPA form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: dpaMessageFormHtml }} />
       </SuptFormModal>
     </div>
   );
