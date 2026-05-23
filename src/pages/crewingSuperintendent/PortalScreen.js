@@ -182,44 +182,44 @@ const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
   const activeConfig = PROFILE_VIEW_TABLES[activeTab] || PROFILE_VIEW_TABLES.certificates;
 
   return (
-    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <div style={{ flex: '0 0 320px', maxWidth: 320, width: '100%' }}>
-        <div className="card" style={{ padding: 14 }}>
-          <div style={{ textAlign: 'center', paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
+    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ flex: '0 0 280px', maxWidth: 280, width: '100%' }}>
+        <div className="card" style={{ padding: 12 }}>
+          <div style={{ textAlign: 'center', paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
             <div
               className="staff-ava"
-              style={crew.avatarStyle || { width: 84, height: 84, fontSize: 28, margin: '0 auto 10px' }}
+              style={crew.avatarStyle || { width: 72, height: 72, fontSize: 24, margin: '0 auto 8px' }}
             >
               {crew.initials}
             </div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>{crew.name}</div>
-            <div style={{ fontSize: 12, color: 'var(--brand-light)', marginTop: 2 }}>{crew.rank}</div>
-            <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{crew.name}</div>
+            <div style={{ fontSize: 11, color: 'var(--brand-light)', marginTop: 2 }}>{crew.rank}</div>
+            <div style={{ marginTop: 6 }}>
               <span className={`b ${crew.statusClass || 'b-green'}`}>{crew.status}</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 6 }}>{crew.vessel}</div>
+            <div style={{ fontSize: 10.5, color: 'var(--text2)', marginTop: 6 }}>{crew.vessel}</div>
           </div>
 
-          <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 1.8, paddingTop: 10 }}>
-            <div><strong>Nationality:</strong> {crew.nationality}</div>
-            <div><strong>Age:</strong> {crew.age}</div>
-            <div><strong>Crew ID:</strong> {crew.crewId}</div>
-            <div><strong>Performance:</strong> {crew.performance || '—'}</div>
+          <div style={{ fontSize: 10.5, color: 'var(--text2)', lineHeight: 1.7, paddingTop: 9 }}>
+            <div><strong style={{ color: 'var(--text)' }}>Nationality:</strong> {crew.nationality}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Age:</strong> {crew.age}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Crew ID:</strong> {crew.crewId}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Performance:</strong> {crew.performance || '—'}</div>
           </div>
 
-          <div style={{ marginTop: 14 }}>
-            <button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'center' }}>
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'center', minHeight: 34 }}>
               <i className="fa-solid fa-print" /> Print Profile
             </button>
-            <button type="button" className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}>
+            <button type="button" className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6, minHeight: 34 }}>
               <i className="fa-solid fa-flag" /> Flag for Review
             </button>
           </div>
         </div>
       </div>
 
-      <div style={{ flex: '1 1 680px', minWidth: 300 }}>
-        <div className="tabs" style={{ marginBottom: 12 }}>
+      <div style={{ flex: '1 1 720px', minWidth: 0 }}>
+        <div className="tabs" style={{ marginBottom: 10 }}>
           {PROFILE_VIEW_TABS.map((tab) => (
             <button
               key={tab.key}
@@ -232,7 +232,7 @@ const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
           ))}
         </div>
 
-        <div className="card">
+        <div className="card" style={{ padding: 14 }}>
           <div className="ch">
             <h3>{activeConfig.title}</h3>
           </div>
@@ -401,6 +401,24 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [dpaAuditFormHtml, setDpaAuditFormHtml] = useState('');
   const [dpaMessageOpen, setDpaMessageOpen] = useState(false);
   const [dpaMessageFormHtml, setDpaMessageFormHtml] = useState('');
+  const [newAppraisalOpen, setNewAppraisalOpen] = useState(false);
+  const [newAppraisalFormHtml, setNewAppraisalFormHtml] = useState('');
+  const [newDisciplinaryRecordOpen, setNewDisciplinaryRecordOpen] = useState(false);
+  const [newDisciplinaryRecordFormHtml, setNewDisciplinaryRecordFormHtml] = useState('');
+  const [newRetentionProgramOpen, setNewRetentionProgramOpen] = useState(false);
+  const [newRetentionProgramFormHtml, setNewRetentionProgramFormHtml] = useState('');
+  const [newExitInterviewOpen, setNewExitInterviewOpen] = useState(false);
+  const [newExitInterviewFormHtml, setNewExitInterviewFormHtml] = useState('');
+  const [newRequisitionOpen, setNewRequisitionOpen] = useState(false);
+  const [newRequisitionFormHtml, setNewRequisitionFormHtml] = useState('');
+  const [addCourseOpen, setAddCourseOpen] = useState(false);
+  const [addCourseFormHtml, setAddCourseFormHtml] = useState('');
+  const [newDevPlanOpen, setNewDevPlanOpen] = useState(false);
+  const [newDevPlanFormHtml, setNewDevPlanFormHtml] = useState('');
+  const [newCompetencyAssessmentOpen, setNewCompetencyAssessmentOpen] = useState(false);
+  const [newCompetencyAssessmentFormHtml, setNewCompetencyAssessmentFormHtml] = useState('');
+  const [newVisaApplicationOpen, setNewVisaApplicationOpen] = useState(false);
+  const [newVisaApplicationFormHtml, setNewVisaApplicationFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
   const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
   const [profileViewTab, setProfileViewTab] = useState('certificates');
@@ -474,6 +492,36 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setDpaAuditFormHtml('');
       setDpaMessageOpen(false);
       setDpaMessageFormHtml('');
+    }
+    if (screenId !== 's-perf') {
+      setNewAppraisalOpen(false);
+      setNewAppraisalFormHtml('');
+      setNewDisciplinaryRecordOpen(false);
+      setNewDisciplinaryRecordFormHtml('');
+    }
+    if (screenId !== 's-retention') {
+      setNewRetentionProgramOpen(false);
+      setNewRetentionProgramFormHtml('');
+      setNewExitInterviewOpen(false);
+      setNewExitInterviewFormHtml('');
+    }
+    if (screenId !== 's-recruit') {
+      setNewRequisitionOpen(false);
+      setNewRequisitionFormHtml('');
+    }
+    if (screenId !== 's-training') {
+      setAddCourseOpen(false);
+      setAddCourseFormHtml('');
+      setNewDevPlanOpen(false);
+      setNewDevPlanFormHtml('');
+    }
+    if (screenId !== 's-competency') {
+      setNewCompetencyAssessmentOpen(false);
+      setNewCompetencyAssessmentFormHtml('');
+    }
+    if (screenId !== 's-travel') {
+      setNewVisaApplicationOpen(false);
+      setNewVisaApplicationFormHtml('');
     }
   }, [screenId]);
 
@@ -739,6 +787,126 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
+      if (screenId === 's-perf') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new appraisal')) {
+            event.preventDefault();
+            setNewAppraisalOpen(true);
+            return;
+          }
+          if (actionText.includes('new record')) {
+            event.preventDefault();
+            setNewDisciplinaryRecordOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewAppraisalOpen(false);
+            setNewDisciplinaryRecordOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-retention') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new program')) {
+            event.preventDefault();
+            setNewRetentionProgramOpen(true);
+            return;
+          }
+          if (actionText.includes('new exit interview')) {
+            event.preventDefault();
+            setNewExitInterviewOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewRetentionProgramOpen(false);
+            setNewExitInterviewOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-recruit') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new requisition')) {
+            event.preventDefault();
+            setNewRequisitionOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewRequisitionOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-training') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('add course')) {
+            event.preventDefault();
+            setAddCourseOpen(true);
+            return;
+          }
+          if (actionText.includes('new dev plan')) {
+            event.preventDefault();
+            setNewDevPlanOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setAddCourseOpen(false);
+            setNewDevPlanOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-competency') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new assessment')) {
+            event.preventDefault();
+            setNewCompetencyAssessmentOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewCompetencyAssessmentOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-travel') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new visa application')) {
+            event.preventDefault();
+            setNewVisaApplicationOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewVisaApplicationOpen(false);
+            return;
+          }
+        }
+      }
+
       const navEl = event.target.closest('[data-nav-screen]');
       if (!navEl || !root.contains(navEl)) return;
       event.preventDefault();
@@ -919,6 +1087,195 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, activeTabIndex, dpaMessageFormHtml]);
 
   useEffect(() => {
+    if (screenId !== 's-perf') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const appraisalHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('submit performance appraisal')
+    );
+    const appraisalCard = appraisalHeading?.closest('.card');
+    const appraisalDivider =
+      appraisalCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? appraisalCard.previousElementSibling
+        : null;
+
+    if (!appraisalCard) return;
+    if (!newAppraisalFormHtml) setNewAppraisalFormHtml(appraisalCard.innerHTML);
+    appraisalCard.style.display = 'none';
+    if (appraisalDivider) appraisalDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newAppraisalFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-perf') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const disciplinaryHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('log disciplinary action')
+    );
+    const disciplinaryCard = disciplinaryHeading?.closest('.card');
+    const disciplinaryDivider =
+      disciplinaryCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? disciplinaryCard.previousElementSibling
+        : null;
+
+    if (!disciplinaryCard) return;
+    if (!newDisciplinaryRecordFormHtml) setNewDisciplinaryRecordFormHtml(disciplinaryCard.innerHTML);
+    disciplinaryCard.style.display = 'none';
+    if (disciplinaryDivider) disciplinaryDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newDisciplinaryRecordFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-retention') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const retentionHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('create retention program')
+    );
+    const retentionCard = retentionHeading?.closest('.card');
+    const retentionDivider =
+      retentionCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? retentionCard.previousElementSibling
+        : null;
+
+    if (!retentionCard) return;
+    if (!newRetentionProgramFormHtml) setNewRetentionProgramFormHtml(retentionCard.innerHTML);
+    retentionCard.style.display = 'none';
+    if (retentionDivider) retentionDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newRetentionProgramFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-retention') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const exitInterviewHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('conduct exit interview')
+    );
+    const exitInterviewCard = exitInterviewHeading?.closest('.card');
+    const exitInterviewDivider =
+      exitInterviewCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? exitInterviewCard.previousElementSibling
+        : null;
+
+    if (!exitInterviewCard) return;
+    if (!newExitInterviewFormHtml) setNewExitInterviewFormHtml(exitInterviewCard.innerHTML);
+    exitInterviewCard.style.display = 'none';
+    if (exitInterviewDivider) exitInterviewDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newExitInterviewFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-recruit') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const requisitionHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('create recruitment requisition')
+    );
+    const requisitionCard = requisitionHeading?.closest('.card');
+    const requisitionDivider =
+      requisitionCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? requisitionCard.previousElementSibling
+        : null;
+
+    if (!requisitionCard) return;
+    if (!newRequisitionFormHtml) setNewRequisitionFormHtml(requisitionCard.innerHTML);
+    requisitionCard.style.display = 'none';
+    if (requisitionDivider) requisitionDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newRequisitionFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-training') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const addCourseHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('schedule training enrollment')
+    );
+    const addCourseCard = addCourseHeading?.closest('.card');
+    const addCourseDivider =
+      addCourseCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? addCourseCard.previousElementSibling
+        : null;
+
+    if (!addCourseCard) return;
+    if (!addCourseFormHtml) setAddCourseFormHtml(addCourseCard.innerHTML);
+    addCourseCard.style.display = 'none';
+    if (addCourseDivider) addCourseDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, addCourseFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-training') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const devPlanHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('create development plan')
+    );
+    const devPlanCard = devPlanHeading?.closest('.card');
+    const devPlanDivider =
+      devPlanCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? devPlanCard.previousElementSibling
+        : null;
+
+    if (!devPlanCard) return;
+    if (!newDevPlanFormHtml) setNewDevPlanFormHtml(devPlanCard.innerHTML);
+    devPlanCard.style.display = 'none';
+    if (devPlanDivider) devPlanDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newDevPlanFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-competency') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const competencyHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('conduct competency assessment')
+    );
+    const competencyCard = competencyHeading?.closest('.card');
+    const competencyDivider =
+      competencyCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? competencyCard.previousElementSibling
+        : null;
+
+    if (!competencyCard) return;
+    if (!newCompetencyAssessmentFormHtml) setNewCompetencyAssessmentFormHtml(competencyCard.innerHTML);
+    competencyCard.style.display = 'none';
+    if (competencyDivider) competencyDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newCompetencyAssessmentFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-travel') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const visaAppHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('visa application form')
+    );
+    const visaAppCard = visaAppHeading?.closest('.card');
+    const visaAppDivider =
+      visaAppCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? visaAppCard.previousElementSibling
+        : null;
+
+    if (!visaAppCard) return;
+    if (!newVisaApplicationFormHtml) setNewVisaApplicationFormHtml(visaAppCard.innerHTML);
+    visaAppCard.style.display = 'none';
+    if (visaAppDivider) visaAppDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newVisaApplicationFormHtml]);
+
+  useEffect(() => {
     if (screenId !== 's-mlc') return;
     const root = panelRef.current;
     if (!root) return;
@@ -971,6 +1328,96 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
     });
   }, [screenId, activeTabIndex, newCampaignOpen, reportIncidentOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-perf') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('new appraisal')) {
+        btn.textContent = '+ New Appraisal';
+      } else if (lowerText.includes('new record')) {
+        btn.textContent = '+ New Record';
+      }
+    });
+  }, [screenId, activeTabIndex, newAppraisalOpen, newDisciplinaryRecordOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-retention') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('new program')) {
+        btn.textContent = '+ New Program';
+      } else if (lowerText.includes('new exit interview')) {
+        btn.textContent = '+ New Exit Interview';
+      }
+    });
+  }, [screenId, activeTabIndex, newRetentionProgramOpen, newExitInterviewOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-recruit') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('new requisition')) {
+        btn.textContent = '+ New Requisition';
+      }
+    });
+  }, [screenId, activeTabIndex, newRequisitionOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-training') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('add course')) {
+        btn.textContent = '+ Add Course';
+      } else if (lowerText.includes('new dev plan')) {
+        btn.textContent = '+ New Dev Plan';
+      }
+    });
+  }, [screenId, activeTabIndex, addCourseOpen, newDevPlanOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-competency') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('new assessment')) {
+        btn.textContent = '+ New Assessment';
+      }
+    });
+  }, [screenId, activeTabIndex, newCompetencyAssessmentOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-travel') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const lowerText = String(btn.textContent || '').toLowerCase();
+      if (lowerText.includes('new visa application')) {
+        btn.textContent = '+ New Visa Application';
+      }
+    });
+  }, [screenId, activeTabIndex, newVisaApplicationOpen]);
 
   useEffect(() => {
     if (screenId !== 's-flagpsc') return;
@@ -1385,7 +1832,10 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
     || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen
     || dmlcReviewOpen || scheduleInspectionOpen || newCorrectiveActionOpen || logDeficiencyOpen
-    || reportIncidentOpen || newCampaignOpen || dpaAuditOpen || dpaMessageOpen;
+    || reportIncidentOpen || newCampaignOpen || dpaAuditOpen || dpaMessageOpen
+    || newAppraisalOpen || newDisciplinaryRecordOpen || newRetentionProgramOpen
+    || newExitInterviewOpen || newRequisitionOpen || addCourseOpen || newDevPlanOpen
+    || newCompetencyAssessmentOpen || newVisaApplicationOpen;
 
   useEffect(() => {
     const portalRoot = document.querySelector('.crewing-supt-portal');
@@ -2023,6 +2473,96 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         closeLabel="Close compose message to DPA form"
       >
         <div dangerouslySetInnerHTML={{ __html: dpaMessageFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-perf' && newAppraisalOpen && !!newAppraisalFormHtml}
+        onClose={() => setNewAppraisalOpen(false)}
+        title="Submit Performance Appraisal"
+        iconClass="fa-solid fa-star-half-stroke"
+        closeLabel="Close submit performance appraisal form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newAppraisalFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-perf' && newDisciplinaryRecordOpen && !!newDisciplinaryRecordFormHtml}
+        onClose={() => setNewDisciplinaryRecordOpen(false)}
+        title="Log Disciplinary Action"
+        iconClass="fa-solid fa-triangle-exclamation"
+        closeLabel="Close log disciplinary action form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newDisciplinaryRecordFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-retention' && newRetentionProgramOpen && !!newRetentionProgramFormHtml}
+        onClose={() => setNewRetentionProgramOpen(false)}
+        title="Create Retention Program"
+        iconClass="fa-solid fa-hand-holding-heart"
+        closeLabel="Close create retention program form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newRetentionProgramFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-retention' && newExitInterviewOpen && !!newExitInterviewFormHtml}
+        onClose={() => setNewExitInterviewOpen(false)}
+        title="Conduct Exit Interview"
+        iconClass="fa-solid fa-user-pen"
+        closeLabel="Close conduct exit interview form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newExitInterviewFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-recruit' && newRequisitionOpen && !!newRequisitionFormHtml}
+        onClose={() => setNewRequisitionOpen(false)}
+        title="Create Recruitment Requisition"
+        iconClass="fa-solid fa-user-plus"
+        closeLabel="Close create recruitment requisition form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newRequisitionFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-training' && addCourseOpen && !!addCourseFormHtml}
+        onClose={() => setAddCourseOpen(false)}
+        title="Schedule Training Enrollment"
+        iconClass="fa-solid fa-graduation-cap"
+        closeLabel="Close schedule training enrollment form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: addCourseFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-training' && newDevPlanOpen && !!newDevPlanFormHtml}
+        onClose={() => setNewDevPlanOpen(false)}
+        title="Create Development Plan"
+        iconClass="fa-solid fa-route"
+        closeLabel="Close create development plan form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newDevPlanFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-competency' && newCompetencyAssessmentOpen && !!newCompetencyAssessmentFormHtml}
+        onClose={() => setNewCompetencyAssessmentOpen(false)}
+        title="Conduct Competency Assessment"
+        iconClass="fa-solid fa-clipboard-check"
+        closeLabel="Close conduct competency assessment form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newCompetencyAssessmentFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-travel' && newVisaApplicationOpen && !!newVisaApplicationFormHtml}
+        onClose={() => setNewVisaApplicationOpen(false)}
+        title="Visa Application Form"
+        iconClass="fa-solid fa-passport"
+        closeLabel="Close visa application form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newVisaApplicationFormHtml }} />
       </SuptFormModal>
     </div>
   );

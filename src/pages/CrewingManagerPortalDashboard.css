@@ -1814,17 +1814,16 @@
 }
 
 .cm-portal-dom-root .profile-stats-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
   padding: 20px 30px;
   background: var(--card2);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
 }
 
 .cm-portal-dom-root .profile-stat-tile {
-  flex: 1;
-  min-width: 120px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
