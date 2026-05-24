@@ -80,12 +80,10 @@ const extractCrewProfileFromRow = (row) => {
 
 const PROFILE_VIEW_TABS = [
   { key: 'certificates', label: 'Certificates' },
-  { key: 'service', label: 'Sea Service' },
   { key: 'contracts', label: 'Contracts' },
   { key: 'training', label: 'Training' },
   { key: 'medical', label: 'Medical' },
   { key: 'appraisals', label: 'Appraisals' },
-  { key: 'documents', label: 'Documents' },
   { key: 'notes', label: 'Notes' },
 ];
 
@@ -97,15 +95,6 @@ const PROFILE_VIEW_TABLES = {
       ['STCW CoC — Master', 'MCA-992847', '01-Jan-29', '<span class="b b-green">Valid</span>', 'Rita Lopez'],
       ['GMDSS', 'GMDSS-44291', '15-Mar-28', '<span class="b b-green">Valid</span>', 'Rita Lopez'],
       ['Medical', 'MED-88231', '01-Jun-27', '<span class="b b-green">Valid</span>', 'Anna Kim'],
-    ],
-  },
-  service: {
-    title: 'Sea Service (View)',
-    columns: ['Vessel', 'Type', 'Rank', 'From', 'To', 'Duration', 'Flag', 'Remarks'],
-    rows: [
-      ['MV Pacific Star', 'Bulk', 'Master', '01-Jan-26', 'Present', '4m', 'Panama', 'Current assignment'],
-      ['MV Nordic Wave', 'LNG', 'Master', '01-Jul-25', '31-Dec-25', '6m', 'Bahamas', 'Good performance'],
-      ['MV Dragon Bulk', 'Bulk', 'C/O', '01-Jan-25', '30-Jun-25', '6m', 'Liberia', 'Promoted to Master'],
     ],
   },
   contracts: {
@@ -140,14 +129,6 @@ const PROFILE_VIEW_TABLES = {
       ['Jan-Jun 25', 'MV Dragon Bulk', 'Fleet Dir', '8.5', '8.2', '8.8', '<span class="b b-green">8.5/10</span>'],
     ],
   },
-  documents: {
-    title: 'Documents (View)',
-    columns: ['Document', 'Ref No', 'Uploaded On', 'Status', 'Action'],
-    rows: [
-      ['Passport', 'P-889122', '12-Apr-26', '<span class="b b-green">Verified</span>', '<button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button>'],
-      ['SEA Contract', 'CON-0892', '01-Jan-26', '<span class="b b-green">Signed</span>', '<button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button>'],
-    ],
-  },
   notes: {
     title: 'CM Notes (View)',
     columns: ['Date', 'Note', 'Category', 'Added By'],
@@ -158,7 +139,7 @@ const PROFILE_VIEW_TABLES = {
   },
 };
 
-const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
+export const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
   const crew = crewProfile || {
     crewId: 'CR-1001',
     name: 'John Smith',
@@ -419,9 +400,17 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newCompetencyAssessmentFormHtml, setNewCompetencyAssessmentFormHtml] = useState('');
   const [newVisaApplicationOpen, setNewVisaApplicationOpen] = useState(false);
   const [newVisaApplicationFormHtml, setNewVisaApplicationFormHtml] = useState('');
+  const [travelRejectionFormOpen, setTravelRejectionFormOpen] = useState(false);
+  const [selectedTravelRef, setSelectedTravelRef] = useState('');
+  const [travelRejectionFormHtml, setTravelRejectionFormHtml] = useState('');
+  const [travelBudgetAdjustmentOpen, setTravelBudgetAdjustmentOpen] = useState(false);
+  const [travelBudgetAdjustmentFormHtml, setTravelBudgetAdjustmentFormHtml] = useState('');
+  const [invoiceApprovalFormOpen, setInvoiceApprovalFormOpen] = useState(false);
+  const [selectedInvoiceRef, setSelectedInvoiceRef] = useState('');
+  const [invoiceApprovalFormHtml, setInvoiceApprovalFormHtml] = useState('');
+  const [submitExpenseClaimOpen, setSubmitExpenseClaimOpen] = useState(false);
+  const [submitExpenseClaimFormHtml, setSubmitExpenseClaimFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
-  const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
-  const [profileViewTab, setProfileViewTab] = useState('certificates');
 
   useEffect(() => {
     setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
@@ -446,8 +435,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setEditCrewProfileFormHtml('');
       setUploadDocumentOpen(false);
       setUploadDocumentFormHtml('');
-      setSelectedCrewProfile(null);
-      setProfileViewTab('certificates');
     }
     if (screenId !== 's-onboard') {
       setPlanReliefOpen(false);
@@ -523,6 +510,20 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setNewVisaApplicationOpen(false);
       setNewVisaApplicationFormHtml('');
     }
+    if (screenId !== 's-travel-approvals') {
+      setTravelRejectionFormOpen(false);
+      setSelectedTravelRef('');
+      setTravelRejectionFormHtml('');
+      setTravelBudgetAdjustmentOpen(false);
+      setTravelBudgetAdjustmentFormHtml('');
+    }
+    if (screenId !== 's-expenses') {
+      setInvoiceApprovalFormOpen(false);
+      setSelectedInvoiceRef('');
+      setInvoiceApprovalFormHtml('');
+      setSubmitExpenseClaimOpen(false);
+      setSubmitExpenseClaimFormHtml('');
+    }
   }, [screenId]);
 
   useEffect(() => {
@@ -540,6 +541,19 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const isActiveVisible = visibleFleetTabs.some((tab) => tab.index === activeTabIndex);
     if (!isActiveVisible) {
       setActiveTabIndex(visibleFleetTabs[0].index);
+    }
+  }, [screenId, structure, activeTabIndex]);
+
+  useEffect(() => {
+    if (screenId !== 's-crew-profiles' || !structure?.hasTabs) return;
+    const blockedCrewProfileTabs = new Set(['profile view', 'documents', 'service history']);
+    const visibleCrewTabs = (structure.tabs || []).filter(
+      (tab) => !blockedCrewProfileTabs.has(decodeHtml(tab.label).toLowerCase().trim())
+    );
+    if (!visibleCrewTabs.length) return;
+    const isActiveVisible = visibleCrewTabs.some((tab) => tab.index === activeTabIndex);
+    if (!isActiveVisible) {
+      setActiveTabIndex(visibleCrewTabs[0].index);
     }
   }, [screenId, structure, activeTabIndex]);
 
@@ -585,9 +599,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             event.preventDefault();
             const row = actionBtn.closest('tr');
             const selectedProfile = extractCrewProfileFromRow(row);
-            if (selectedProfile) setSelectedCrewProfile(selectedProfile);
-            setProfileViewTab('certificates');
-            setActiveTabIndex(1);
+            if (selectedProfile) {
+              onNavigate('s-crew-profile-detail', { crewProfile: selectedProfile });
+            }
             return;
           }
           if (actionText.includes('add new crew')) {
@@ -902,6 +916,70 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
           if (actionText.includes('cancel')) {
             event.preventDefault();
             setNewVisaApplicationOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-travel-approvals') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('request additional budget')) {
+            event.preventDefault();
+            setTravelBudgetAdjustmentOpen(true);
+            return;
+          }
+          if (actionText.includes('reject') && !actionText.includes('booking')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const travelRef = row?.querySelector('td')?.textContent?.trim() || '';
+            setSelectedTravelRef(travelRef);
+            setTravelRejectionFormOpen(true);
+            return;
+          }
+          if (actionText.includes('reject booking') || actionText.includes('cancel')) {
+            event.preventDefault();
+            setTravelRejectionFormOpen(false);
+            setTravelBudgetAdjustmentOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-skynav') {
+        const actionBtn = event.target.closest('button, a, [role="button"]');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('open skynav portal')) {
+            event.preventDefault();
+            window.open('https://sky-nav.net/', '_blank', 'noopener,noreferrer');
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-expenses') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('submit expense')) {
+            event.preventDefault();
+            setSubmitExpenseClaimOpen(true);
+            return;
+          }
+          if (actionText.includes('approve') && !actionText.includes('approve all') && !actionText.includes('batch approve')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const invoiceRef = row?.querySelector('td')?.textContent?.trim() || '';
+            setSelectedInvoiceRef(invoiceRef);
+            setInvoiceApprovalFormOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setInvoiceApprovalFormOpen(false);
+            setSubmitExpenseClaimOpen(false);
             return;
           }
         }
@@ -1276,6 +1354,110 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, activeTabIndex, newVisaApplicationFormHtml]);
 
   useEffect(() => {
+    if (screenId !== 's-travel-approvals') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const rejectionHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('travel rejection form')
+    );
+    const rejectionCard = rejectionHeading?.closest('.card');
+    const rejectionDivider =
+      rejectionCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? rejectionCard.previousElementSibling
+        : null;
+
+    if (!rejectionCard) return;
+    if (!travelRejectionFormHtml) setTravelRejectionFormHtml(rejectionCard.innerHTML);
+    rejectionCard.style.display = 'none';
+    if (rejectionDivider) rejectionDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, travelRejectionFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-travel-approvals') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const budgetAdjustmentHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('adjust vessel travel budget')
+    );
+    const budgetAdjustmentCard = budgetAdjustmentHeading?.closest('.card');
+    const budgetAdjustmentDivider =
+      budgetAdjustmentCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? budgetAdjustmentCard.previousElementSibling
+        : null;
+
+    if (!budgetAdjustmentCard) return;
+    if (!travelBudgetAdjustmentFormHtml) setTravelBudgetAdjustmentFormHtml(budgetAdjustmentCard.innerHTML);
+    budgetAdjustmentCard.style.display = 'none';
+    if (budgetAdjustmentDivider) budgetAdjustmentDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, travelBudgetAdjustmentFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-expenses') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const invoiceApprovalHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('invoice approval action')
+    );
+    const invoiceApprovalCard = invoiceApprovalHeading?.closest('.card');
+    const invoiceApprovalDivider =
+      invoiceApprovalCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? invoiceApprovalCard.previousElementSibling
+        : null;
+
+    if (!invoiceApprovalCard) return;
+    if (!invoiceApprovalFormHtml) setInvoiceApprovalFormHtml(invoiceApprovalCard.innerHTML);
+    invoiceApprovalCard.style.display = 'none';
+    if (invoiceApprovalDivider) invoiceApprovalDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, invoiceApprovalFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-expenses') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const submitExpenseHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('submit expense claim')
+    );
+    const submitExpenseCard = submitExpenseHeading?.closest('.card');
+    const submitExpenseDivider =
+      submitExpenseCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? submitExpenseCard.previousElementSibling
+        : null;
+
+    if (!submitExpenseCard) return;
+    if (!submitExpenseClaimFormHtml) setSubmitExpenseClaimFormHtml(submitExpenseCard.innerHTML);
+    submitExpenseCard.style.display = 'none';
+    if (submitExpenseDivider) submitExpenseDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, submitExpenseClaimFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-rejection-reports') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const aiPatternHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('ai rejection pattern analysis')
+    );
+    const aiPatternCard = aiPatternHeading?.closest('.card');
+    const aiPatternDivider =
+      aiPatternCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? aiPatternCard.previousElementSibling
+        : null;
+
+    if (!aiPatternCard) return;
+    aiPatternCard.style.display = 'none';
+    if (aiPatternDivider) aiPatternDivider.style.display = 'none';
+  }, [screenId, activeTabIndex]);
+
+  useEffect(() => {
     if (screenId !== 's-mlc') return;
     const root = panelRef.current;
     if (!root) return;
@@ -1404,6 +1586,25 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       }
     });
   }, [screenId, activeTabIndex, newCompetencyAssessmentOpen]);
+
+  useEffect(() => {
+    if (!['s-expenses', 's-tasks'].includes(screenId)) return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
+    actionButtons.forEach((btn) => {
+      const plusIcon = btn.querySelector('i[class*="fa-plus"]');
+      if (!plusIcon) return;
+
+      const rawLabel = String(btn.textContent || '');
+      const normalizedLabel = rawLabel.replace(/^\s*\+\s*/, '').replace(/\s{2,}/g, ' ').trim();
+      if (!normalizedLabel || normalizedLabel === rawLabel.trim()) return;
+
+      const iconClass = plusIcon.getAttribute('class') || 'fa-solid fa-plus';
+      btn.innerHTML = `<i class="${iconClass}"></i> ${normalizedLabel}`;
+    });
+  }, [screenId, activeTabIndex, submitExpenseClaimOpen]);
 
   useEffect(() => {
     if (screenId !== 's-travel') return;
@@ -1697,32 +1898,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, activeTabIndex, uploadDocumentFormHtml]);
 
   useEffect(() => {
-    if (screenId !== 's-crew-profiles') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const activePanel = root.querySelector('.tp.active');
-    if (!activePanel) return;
-
-    const headingEls = Array.from(activePanel.querySelectorAll('.card .ch h3'));
-    const summaryHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('service summary')
-    );
-    const summaryCard = summaryHeading?.closest('.card');
-    const summaryDivider =
-      summaryCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? summaryCard.previousElementSibling
-        : null;
-    const firstCard = activePanel.querySelector('.card');
-
-    if (!summaryCard || !firstCard || summaryCard === firstCard) return;
-
-    // Keep Service Summary at the top of Service History panel.
-    activePanel.insertBefore(summaryCard, firstCard);
-    if (summaryDivider) activePanel.insertBefore(summaryDivider, summaryCard.nextSibling);
-  }, [screenId, activeTabIndex]);
-
-  useEffect(() => {
     const root = panelRef.current;
     if (!root) return;
 
@@ -1828,6 +2003,34 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [approvalFormOpen, screenId, selectedApprovalId, approvalFormHtml]);
 
+  useEffect(() => {
+    if (!travelRejectionFormOpen || screenId !== 's-travel-approvals') return;
+    const modalBody = modalBodyRef.current;
+    if (!modalBody) return;
+
+    const selectRefField = modalBody.querySelector('select.fi');
+    if (selectRefField && selectedTravelRef) {
+      const matchingOption = Array.from(selectRefField.options || []).find((opt) =>
+        String(opt.textContent || '').includes(selectedTravelRef)
+      );
+      if (matchingOption) selectRefField.value = matchingOption.value;
+    }
+  }, [travelRejectionFormOpen, screenId, selectedTravelRef, travelRejectionFormHtml]);
+
+  useEffect(() => {
+    if (!invoiceApprovalFormOpen || screenId !== 's-expenses') return;
+    const modalBody = modalBodyRef.current;
+    if (!modalBody) return;
+
+    const selectInvoiceField = modalBody.querySelector('select.fi');
+    if (selectInvoiceField && selectedInvoiceRef) {
+      const matchingOption = Array.from(selectInvoiceField.options || []).find((opt) =>
+        String(opt.textContent || '').includes(selectedInvoiceRef)
+      );
+      if (matchingOption) selectInvoiceField.value = matchingOption.value;
+    }
+  }, [invoiceApprovalFormOpen, screenId, selectedInvoiceRef, invoiceApprovalFormHtml]);
+
   const anyFormModalOpen = approvalFormOpen || crewFormOpen || crewChangeFormOpen
     || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
     || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen
@@ -1835,7 +2038,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     || reportIncidentOpen || newCampaignOpen || dpaAuditOpen || dpaMessageOpen
     || newAppraisalOpen || newDisciplinaryRecordOpen || newRetentionProgramOpen
     || newExitInterviewOpen || newRequisitionOpen || addCourseOpen || newDevPlanOpen
-    || newCompetencyAssessmentOpen || newVisaApplicationOpen;
+    || newCompetencyAssessmentOpen || newVisaApplicationOpen || travelRejectionFormOpen
+    || travelBudgetAdjustmentOpen || invoiceApprovalFormOpen || submitExpenseClaimOpen;
 
   useEffect(() => {
     const portalRoot = document.querySelector('.crewing-supt-portal');
@@ -2114,19 +2318,20 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }
 
   const { tabs = [], panels = [] } = structure;
-  const hiddenTabIndexes =
-    screenId === 's-fleet'
-      ? new Set(
-          tabs
-            .filter((tab) => decodeHtml(tab.label).toLowerCase().includes('vessel manning'))
-            .map((tab) => tab.index)
-        )
-      : new Set();
-  const visibleTabs = screenId === 's-fleet' ? tabs.filter((tab) => !hiddenTabIndexes.has(tab.index)) : tabs;
-  const visiblePanels =
-    screenId === 's-fleet'
-      ? panels.filter((panel) => !hiddenTabIndexes.has(panel.index))
-      : panels;
+  const hiddenTabIndexes = new Set();
+  if (screenId === 's-fleet') {
+    tabs
+      .filter((tab) => decodeHtml(tab.label).toLowerCase().includes('vessel manning'))
+      .forEach((tab) => hiddenTabIndexes.add(tab.index));
+  }
+  if (screenId === 's-crew-profiles') {
+    const blockedCrewProfileTabs = new Set(['profile view', 'documents', 'service history']);
+    tabs
+      .filter((tab) => blockedCrewProfileTabs.has(decodeHtml(tab.label).toLowerCase().trim()))
+      .forEach((tab) => hiddenTabIndexes.add(tab.index));
+  }
+  const visibleTabs = tabs.filter((tab) => !hiddenTabIndexes.has(tab.index));
+  const visiblePanels = panels.filter((panel) => !hiddenTabIndexes.has(panel.index));
 
   return (
     <div className="screen active" id={screenId} ref={panelRef}>
@@ -2134,47 +2339,30 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         <div dangerouslySetInnerHTML={{ __html: stripInfoRows(structure.header) }} />
       ) : null}
 
-      <div className="tabs">
-        {visibleTabs.map((tab) => (
-          <button
-            key={`${tab.group}-${tab.index}`}
-            type="button"
-            className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
-            onClick={() => setActiveTabIndex(tab.index)}
-          >
-            {decodeHtml(tab.label)}
-          </button>
-        ))}
-      </div>
-
-      {visiblePanels.map((panel) => {
-        if (screenId === 's-crew-profiles' && panel.index === 1) {
-          return (
-            <div
-              key={panel.id}
-              className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
-              data-tg={panel.group}
-              id={panel.id}
+      {screenId !== 's-crew-profiles' ? (
+        <div className="tabs">
+          {visibleTabs.map((tab) => (
+            <button
+              key={`${tab.group}-${tab.index}`}
+              type="button"
+              className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
+              onClick={() => setActiveTabIndex(tab.index)}
             >
-              <CrewProfileDetailView
-                crewProfile={selectedCrewProfile}
-                activeTab={profileViewTab}
-                onTabChange={setProfileViewTab}
-              />
-            </div>
-          );
-        }
+              {decodeHtml(tab.label)}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-        return (
-          <div
-            key={panel.id}
-            className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
-            data-tg={panel.group}
-            id={panel.id}
-            dangerouslySetInnerHTML={{ __html: stripInfoRows(panel.html) }}
-          />
-        );
-      })}
+      {visiblePanels.map((panel) => (
+        <div
+          key={panel.id}
+          className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
+          data-tg={panel.group}
+          id={panel.id}
+          dangerouslySetInnerHTML={{ __html: stripInfoRows(panel.html) }}
+        />
+      ))}
 
       <SuptFormModal
         open={screenId === 's-approvals' && approvalFormOpen && !!approvalFormHtml}
@@ -2563,6 +2751,48 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         closeLabel="Close visa application form"
       >
         <div dangerouslySetInnerHTML={{ __html: newVisaApplicationFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-travel-approvals' && travelRejectionFormOpen && !!travelRejectionFormHtml}
+        onClose={() => setTravelRejectionFormOpen(false)}
+        title="Travel Rejection Form"
+        iconClass="fa-solid fa-circle-xmark"
+        closeLabel="Close travel rejection form"
+        bodyRef={modalBodyRef}
+      >
+        <div dangerouslySetInnerHTML={{ __html: travelRejectionFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-travel-approvals' && travelBudgetAdjustmentOpen && !!travelBudgetAdjustmentFormHtml}
+        onClose={() => setTravelBudgetAdjustmentOpen(false)}
+        title="Adjust Vessel Travel Budget"
+        iconClass="fa-solid fa-wallet"
+        closeLabel="Close adjust vessel travel budget form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: travelBudgetAdjustmentFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-expenses' && invoiceApprovalFormOpen && !!invoiceApprovalFormHtml}
+        onClose={() => setInvoiceApprovalFormOpen(false)}
+        title="Invoice Approval Action"
+        iconClass="fa-solid fa-file-invoice-dollar"
+        closeLabel="Close invoice approval action form"
+        bodyRef={modalBodyRef}
+      >
+        <div dangerouslySetInnerHTML={{ __html: invoiceApprovalFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-expenses' && submitExpenseClaimOpen && !!submitExpenseClaimFormHtml}
+        onClose={() => setSubmitExpenseClaimOpen(false)}
+        title="Submit Expense Claim"
+        iconClass="fa-solid fa-receipt"
+        closeLabel="Close submit expense claim form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: submitExpenseClaimFormHtml }} />
       </SuptFormModal>
     </div>
   );

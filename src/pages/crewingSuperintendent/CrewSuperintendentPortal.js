@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import portalNav from './portalNav.json';
 import portalScreensStructured from './portalScreensStructured.json';
-import PortalScreen from './PortalScreen';
+import PortalScreen, { CrewProfileDetailView } from './PortalScreen';
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import './CrewSuperintendentPortal.css';
@@ -10,6 +10,7 @@ import './CrewSuperintendentPortal.light.css';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
+const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crew-profile-detail';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -30,6 +31,7 @@ const SCREEN_ICONS = {
   's-approvals': 'fa-solid fa-clipboard-check',
   's-worldmap': 'fa-solid fa-earth-americas',
   's-crew-profiles': 'fa-solid fa-id-card',
+  [CREW_PROFILE_DETAIL_SCREEN_ID]: 'fa-solid fa-address-card',
   's-onboard': 'fa-solid fa-users-rectangle',
   's-vessel-ops': 'fa-solid fa-anchor',
   's-fleet': 'fa-solid fa-ship',
@@ -113,6 +115,13 @@ const CLICKABLE_SUPERINTENDENT_IDS = new Set([
   's-training',
   's-competency',
   's-travel',
+  's-travel-approvals',
+  's-skynav',
+  's-expenses',
+  's-tasks',
+  's-agent-monitor',
+  's-co-interviews',
+  's-rejection-reports',
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
@@ -138,6 +147,8 @@ const CrewSuperintendentPortal = () => {
     }
   });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
+  const [profileViewTab, setProfileViewTab] = useState('certificates');
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
   const userInitials = getUserInitials(displayName);
@@ -146,6 +157,7 @@ const CrewSuperintendentPortal = () => {
 
   const screenTitle = useMemo(() => {
     if (showProfile) return 'My Profile';
+    if (activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID) return 'Crew Profile Details';
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
   }, [activeScreen, showProfile]);
@@ -170,7 +182,17 @@ const CrewSuperintendentPortal = () => {
     scrollContentTop();
   };
 
-  const handleNavigate = (screenId) => {
+  const handleNavigate = (screenId, payload) => {
+    if (screenId === CREW_PROFILE_DETAIL_SCREEN_ID) {
+      if (payload?.crewProfile) {
+        setSelectedCrewProfile(payload.crewProfile);
+      }
+      setProfileViewTab('certificates');
+      setShowProfile(false);
+      setActiveScreen(CREW_PROFILE_DETAIL_SCREEN_ID);
+      scrollContentTop();
+      return;
+    }
     if (!isNavClickable(screenId)) return;
     setShowProfile(false);
     setActiveScreen(screenId);
@@ -347,6 +369,23 @@ const CrewSuperintendentPortal = () => {
                 structure={screenStructure}
                 onNavigate={handleNavigate}
               />
+            ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
+              <div className="screen active" id={CREW_PROFILE_DETAIL_SCREEN_ID}>
+                <div style={{ marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    className="tbtn"
+                    onClick={() => handleNavigate('s-crew-profiles')}
+                  >
+                    <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Crew Profiles
+                  </button>
+                </div>
+                <CrewProfileDetailView
+                  crewProfile={selectedCrewProfile}
+                  activeTab={profileViewTab}
+                  onTabChange={setProfileViewTab}
+                />
+              </div>
             ) : (
               <PortalScreen
                 screenId={activeScreen}

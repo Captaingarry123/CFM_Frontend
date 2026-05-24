@@ -919,6 +919,50 @@ body.supt-form-modal-open,
   transform: none;
 }
 
+/* Form polish inside popup modals */
+.crewing-supt-portal .supt-approval-modal-body .form-row {
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fg {
+  gap: 6px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fl {
+  font-size: 10px;
+  letter-spacing: 0.45px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fi,
+.crewing-supt-portal .supt-approval-modal-body .fc {
+  border-radius: 10px;
+  min-height: 40px;
+  background: var(--navy3);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fi:focus,
+.crewing-supt-portal .supt-approval-modal-body .fc:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.22);
+}
+
+.crewing-supt-portal .supt-approval-modal-body textarea.fi,
+.crewing-supt-portal .supt-approval-modal-body textarea.fc {
+  min-height: 88px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body input[type='file'].fi {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.crewing-supt-portal .supt-approval-modal-body .mf {
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
 .crewing-supt-portal .supt-approval-modal-body .mf,
 .crewing-supt-portal .mf {
   display: flex;

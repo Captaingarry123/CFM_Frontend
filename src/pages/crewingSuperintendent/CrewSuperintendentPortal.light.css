@@ -309,6 +309,21 @@
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.48));
 }
 
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fi,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fc {
+  background: #fff;
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fi:focus,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fc:focus {
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.14);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body input[type='file'].fi {
+  background: #f8fafc;
+}
+
 .crewing-supt-portal.supt-theme-light .info-bar {
   background: rgba(0, 105, 92, 0.08);
   border-color: rgba(0, 105, 92, 0.22);
