@@ -456,6 +456,26 @@
   color: var(--text);
 }
 
+.crewing-supt-portal.supt-theme-light #topbar .fleet-vessels-btn {
+  background: #f1f5f9;
+  color: #303f9f;
+  border-color: #cbd5e1;
+}
+
+.crewing-supt-portal.supt-theme-light .kpi {
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light .kpi .kv {
+  color: #0f172a;
+}
+
+.crewing-supt-portal.supt-theme-light .fleet-vessel-action-active {
+  background: rgba(48, 63, 159, 0.2);
+  color: var(--brand);
+}
+
 .crewing-supt-portal.supt-theme-light .sh h2 {
   background: linear-gradient(90deg, var(--text) 0%, var(--brand) 100%);
   -webkit-background-clip: text;

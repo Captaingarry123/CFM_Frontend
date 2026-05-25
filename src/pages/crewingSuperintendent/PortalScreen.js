@@ -410,6 +410,10 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [invoiceApprovalFormHtml, setInvoiceApprovalFormHtml] = useState('');
   const [submitExpenseClaimOpen, setSubmitExpenseClaimOpen] = useState(false);
   const [submitExpenseClaimFormHtml, setSubmitExpenseClaimFormHtml] = useState('');
+  const [newCircularOpen, setNewCircularOpen] = useState(false);
+  const [newCircularFormHtml, setNewCircularFormHtml] = useState('');
+  const [newAnnouncementOpen, setNewAnnouncementOpen] = useState(false);
+  const [newAnnouncementFormHtml, setNewAnnouncementFormHtml] = useState('');
   const [ganttView, setGanttView] = useState('vessel');
 
   useEffect(() => {
@@ -523,6 +527,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setInvoiceApprovalFormHtml('');
       setSubmitExpenseClaimOpen(false);
       setSubmitExpenseClaimFormHtml('');
+    }
+    if (screenId !== 's-comms') {
+      setNewCircularOpen(false);
+      setNewCircularFormHtml('');
+      setNewAnnouncementOpen(false);
+      setNewAnnouncementFormHtml('');
     }
   }, [screenId]);
 
@@ -980,6 +990,29 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             event.preventDefault();
             setInvoiceApprovalFormOpen(false);
             setSubmitExpenseClaimOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (screenId === 's-comms') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new circular')) {
+            event.preventDefault();
+            setNewCircularOpen(true);
+            return;
+          }
+          if (actionText.includes('new announcement')) {
+            event.preventDefault();
+            setNewAnnouncementOpen(true);
+            return;
+          }
+          if (actionText.includes('cancel')) {
+            event.preventDefault();
+            setNewCircularOpen(false);
+            setNewAnnouncementOpen(false);
             return;
           }
         }
@@ -2031,6 +2064,48 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [invoiceApprovalFormOpen, screenId, selectedInvoiceRef, invoiceApprovalFormHtml]);
 
+  useEffect(() => {
+    if (screenId !== 's-comms') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const circularHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('issue fleet circular')
+    );
+    const circularCard = circularHeading?.closest('.card');
+    const circularDivider =
+      circularCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? circularCard.previousElementSibling
+        : null;
+
+    if (!circularCard) return;
+    if (!newCircularFormHtml) setNewCircularFormHtml(circularCard.innerHTML);
+    circularCard.style.display = 'none';
+    if (circularDivider) circularDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newCircularFormHtml]);
+
+  useEffect(() => {
+    if (screenId !== 's-comms') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const announcementHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('post announcement')
+    );
+    const announcementCard = announcementHeading?.closest('.card');
+    const announcementDivider =
+      announcementCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? announcementCard.previousElementSibling
+        : null;
+
+    if (!announcementCard) return;
+    if (!newAnnouncementFormHtml) setNewAnnouncementFormHtml(announcementCard.innerHTML);
+    announcementCard.style.display = 'none';
+    if (announcementDivider) announcementDivider.style.display = 'none';
+  }, [screenId, activeTabIndex, newAnnouncementFormHtml]);
+
   const anyFormModalOpen = approvalFormOpen || crewFormOpen || crewChangeFormOpen
     || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
     || gapResolutionOpen || newContractOpen || newAllotmentOpen || newAdjustmentOpen
@@ -2039,7 +2114,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     || newAppraisalOpen || newDisciplinaryRecordOpen || newRetentionProgramOpen
     || newExitInterviewOpen || newRequisitionOpen || addCourseOpen || newDevPlanOpen
     || newCompetencyAssessmentOpen || newVisaApplicationOpen || travelRejectionFormOpen
-    || travelBudgetAdjustmentOpen || invoiceApprovalFormOpen || submitExpenseClaimOpen;
+    || travelBudgetAdjustmentOpen || invoiceApprovalFormOpen || submitExpenseClaimOpen
+    || newCircularOpen || newAnnouncementOpen;
 
   useEffect(() => {
     const portalRoot = document.querySelector('.crewing-supt-portal');
@@ -2055,6 +2131,27 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       portalRoot?.classList.remove('supt-form-modal-open');
     };
   }, [anyFormModalOpen]);
+
+  useEffect(() => {
+    const normalizePlusButtonLabels = (container) => {
+      if (!container) return;
+      const buttons = container.querySelectorAll('button.tbtn');
+      buttons.forEach((button) => {
+        if (!button.querySelector('i.fa-plus')) return;
+        button.childNodes.forEach((node) => {
+          if (node.nodeType !== Node.TEXT_NODE) return;
+          const original = node.textContent || '';
+          const normalized = original.replace(/^(\s*)\+\s+/, '$1');
+          if (normalized !== original) {
+            node.textContent = normalized;
+          }
+        });
+      });
+    };
+
+    normalizePlusButtonLabels(panelRef.current);
+    normalizePlusButtonLabels(modalBodyRef.current);
+  }, [screenId, activeTabIndex, anyFormModalOpen]);
 
   /** Match HR Director Portal: custom dropdown UI for single-select fields */
   useEffect(() => {
@@ -2168,6 +2265,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     logDeficiencyFormHtml,
     reportIncidentFormHtml,
     newCampaignFormHtml,
+    newCircularFormHtml,
+    newAnnouncementFormHtml,
     selectedApprovalId,
   ]);
 
@@ -2793,6 +2892,26 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         closeLabel="Close submit expense claim form"
       >
         <div dangerouslySetInnerHTML={{ __html: submitExpenseClaimFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-comms' && newCircularOpen && !!newCircularFormHtml}
+        onClose={() => setNewCircularOpen(false)}
+        title="Issue Fleet Circular"
+        iconClass="fa-solid fa-bullhorn"
+        closeLabel="Close issue fleet circular form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newCircularFormHtml }} />
+      </SuptFormModal>
+
+      <SuptFormModal
+        open={screenId === 's-comms' && newAnnouncementOpen && !!newAnnouncementFormHtml}
+        onClose={() => setNewAnnouncementOpen(false)}
+        title="Post Announcement"
+        iconClass="fa-solid fa-bullhorn"
+        closeLabel="Close post announcement form"
+      >
+        <div dangerouslySetInnerHTML={{ __html: newAnnouncementFormHtml }} />
       </SuptFormModal>
     </div>
   );

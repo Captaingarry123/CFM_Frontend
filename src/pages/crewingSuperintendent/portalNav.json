@@ -334,20 +334,6 @@
           "label": "AI Crew Optimization",
           "badge": null,
           "badgeClass": ""
-        },
-        {
-          "id": "s-ai-compliance",
-          "icon": "fa-solid fa-wand-magic-sparkles",
-          "label": "AI Compliance Monitor",
-          "badge": null,
-          "badgeClass": ""
-        },
-        {
-          "id": "s-ai-analytics",
-          "icon": "fa-solid fa-chart-line",
-          "label": "AI Analytics &amp; Insights",
-          "badge": null,
-          "badgeClass": ""
         }
       ]
     },
@@ -358,13 +344,6 @@
           "id": "s-audit",
           "icon": "fa-solid fa-list-check",
           "label": "Audit Trail &amp; Reports",
-          "badge": null,
-          "badgeClass": ""
-        },
-        {
-          "id": "s-settings",
-          "icon": "fa-solid fa-sliders",
-          "label": "Settings &amp; Access",
           "badge": null,
           "badgeClass": ""
         }
@@ -413,9 +392,6 @@
     "s-escalation": "Escalation Mgmt",
     "s-meetings": "Meetings &amp; Reviews",
     "s-ai-crew": "AI Crew Optimization",
-    "s-ai-compliance": "AI Compliance Monitor",
-    "s-ai-analytics": "AI Analytics &amp; Insights",
-    "s-audit": "Audit Trail &amp; Reports",
-    "s-settings": "Settings &amp; Access"
+    "s-audit": "Audit Trail &amp; Reports"
   }
 }

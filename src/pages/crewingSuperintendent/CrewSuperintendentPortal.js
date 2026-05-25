@@ -1,17 +1,19 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../utils/api';
 import portalNav from './portalNav.json';
 import portalScreensStructured from './portalScreensStructured.json';
 import PortalScreen, { CrewProfileDetailView } from './PortalScreen';
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
+import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crew-profile-detail';
-
+const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const decodeHtml = (value = '') =>
   String(value)
     .replace(/&amp;/g, '&')
@@ -34,6 +36,7 @@ const SCREEN_ICONS = {
   [CREW_PROFILE_DETAIL_SCREEN_ID]: 'fa-solid fa-address-card',
   's-onboard': 'fa-solid fa-users-rectangle',
   's-vessel-ops': 'fa-solid fa-anchor',
+  [FLEET_VESSELS_SCREEN_ID]: 'fa-solid fa-ship',
   's-fleet': 'fa-solid fa-ship',
   's-manning': 'fa-solid fa-bars-staggered',
   's-crewchange': 'fa-solid fa-right-left',
@@ -69,11 +72,8 @@ const SCREEN_ICONS = {
   's-escalation': 'fa-solid fa-arrows-up-down',
   's-meetings': 'fa-solid fa-video',
   's-ai-crew': 'fa-solid fa-brain',
-  's-ai-compliance': 'fa-solid fa-wand-magic-sparkles',
-  's-ai-analytics': 'fa-solid fa-chart-line',
   's-ai-docs': 'fa-solid fa-file-magnifying-glass',
   's-audit': 'fa-solid fa-list-check',
-  's-settings': 'fa-solid fa-sliders',
 };
 
 const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
@@ -83,49 +83,8 @@ const CLICKABLE_NAV_IDS = new Set(
   (portalNav.sections || []).flatMap((section) => (section.items || []).map((item) => item.id))
 );
 
-/** Only selected superintendent items are clickable in sidebar. */
-const CLICKABLE_SUPERINTENDENT_IDS = new Set([
-  's-dash',
-  's-approvals',
-  's-worldmap',
-  's-crew-profiles',
-  's-onboard',
-  's-vessel-ops',
-  's-fleet',
-  's-manning',
-  's-crewchange',
-  's-crew-calendar',
-  's-pool',
-  's-crew-pool',
-  's-rotation',
-  's-gantt',
-  's-budget',
-  's-contracts',
-  's-wages',
-  's-mlc',
-  's-stcw',
-  's-flagpsc',
-  's-safety',
-  's-dpa',
-  's-kpi',
-  's-perf',
-  's-vessel-perf',
-  's-retention',
-  's-recruit',
-  's-training',
-  's-competency',
-  's-travel',
-  's-travel-approvals',
-  's-skynav',
-  's-expenses',
-  's-tasks',
-  's-agent-monitor',
-  's-co-interviews',
-  's-rejection-reports',
-]);
-
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
-const isSidebarLocked = (screenId) => !CLICKABLE_SUPERINTENDENT_IDS.has(screenId);
+const isSidebarLocked = (screenId) => !isNavClickable(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();
@@ -149,6 +108,10 @@ const CrewSuperintendentPortal = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
   const [profileViewTab, setProfileViewTab] = useState('certificates');
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedVesselId, setExpandedVesselId] = useState(null);
+  const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
   const userInitials = getUserInitials(displayName);
@@ -158,6 +121,7 @@ const CrewSuperintendentPortal = () => {
   const screenTitle = useMemo(() => {
     if (showProfile) return 'My Profile';
     if (activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID) return 'Crew Profile Details';
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
   }, [activeScreen, showProfile]);
@@ -172,6 +136,30 @@ const CrewSuperintendentPortal = () => {
       // ignore
     }
   }, [activeScreen]);
+
+  const fetchVesselStats = useCallback(async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/client/crewing/fleet-vessels-stats');
+      setVesselStats(res.data?.vessels || []);
+    } catch {
+      setVesselStats([]);
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID) {
+      fetchVesselStats();
+    }
+  }, [activeScreen, fetchVesselStats]);
+
+  useEffect(() => {
+    if (activeScreen !== FLEET_VESSELS_SCREEN_ID) setExpandedVesselId(null);
+  }, [activeScreen]);
+
+  const topbarVesselsCount = vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
 
   const scrollContentTop = () => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -266,9 +254,8 @@ const CrewSuperintendentPortal = () => {
                 key={item.id}
                 type="button"
                 className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && activeScreen === item.id ? ' active' : ''}`}
-                onClick={() => {
-                  if (!navLocked) handleNavigate(item.id);
-                }}
+                onClick={navLocked ? undefined : () => handleNavigate(item.id)}
+                disabled={navLocked}
                 aria-disabled={navLocked || undefined}
                 title={getNavLabel(item)}
               >
@@ -336,6 +323,20 @@ const CrewSuperintendentPortal = () => {
           </div>
 
           <div className="topbar-actions">
+            <button
+              type="button"
+              className={`tbtn fleet-vessels-btn${!showProfile && activeScreen === FLEET_VESSELS_SCREEN_ID ? ' active' : ''}`}
+              onClick={() => {
+                setShowProfile(false);
+                setActiveScreen(FLEET_VESSELS_SCREEN_ID);
+                scrollContentTop();
+              }}
+              title="Vessel Operations"
+            >
+              <i className="fa-solid fa-ship" aria-hidden="true" />
+              <span className="tbtn-label">Vessels</span>
+              <span className="fleet-vessels-count">{topbarVesselsCount}</span>
+            </button>
             <button type="button" className="tbtn tbtn-alert">
               <i className="fa-solid fa-bell" aria-hidden="true" />
               <span className="tbtn-label">Alerts</span>
@@ -363,7 +364,21 @@ const CrewSuperintendentPortal = () => {
         <div id="content" ref={contentRef}>
           <div key={showProfile ? 'profile' : activeScreen} className="supt-content-pane">
             {showProfile ? (
-              <SuperintendentProfileView onOpenSettings={() => handleNavigate('s-settings')} />
+              <SuperintendentProfileView onOpenSettings={() => handleNavigate('s-audit')} />
+            ) : activeScreen === FLEET_VESSELS_SCREEN_ID ? (
+              <CmFleetVesselsDatabaseScreen
+                activeTabs={activeTabs}
+                setActiveTabs={setActiveTabs}
+                vesselStats={vesselStats}
+                vesselStatsLoading={vesselStatsLoading}
+                fetchVesselStats={fetchVesselStats}
+                expandedVesselId={expandedVesselId}
+                setExpandedVesselId={setExpandedVesselId}
+                setActiveScreen={setActiveScreen}
+                plannerNavTarget="s-gantt"
+                plannerButtonTitle="Open Gantt planner"
+                screenRootId={FLEET_VESSELS_SCREEN_ID}
+              />
             ) : activeScreen === 's-worldmap' ? (
               <SuperintendentWorldMapScreen
                 structure={screenStructure}

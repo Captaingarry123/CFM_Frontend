@@ -1350,6 +1350,104 @@ body.supt-form-modal-open,
   flex-shrink: 0;
   margin-left: auto;
 }
+
+.crewing-supt-portal .fleet-vessels-btn {
+  background: var(--card2);
+  color: #3949ab;
+  border-color: var(--border);
+}
+
+.crewing-supt-portal .fleet-vessels-btn:hover,
+.crewing-supt-portal .fleet-vessels-btn.active {
+  border-color: #303f9f;
+  color: #3949ab;
+  box-shadow: 0 0 0 3px rgba(48, 63, 159, 0.22);
+}
+
+.crewing-supt-portal .fleet-vessels-count {
+  background: #303f9f;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.crewing-supt-portal .sh-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.crewing-supt-portal .kpi-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.crewing-supt-portal .kpi {
+  flex: 1;
+  min-width: 150px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.crewing-supt-portal .kpi::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70px;
+  height: 70px;
+  background: var(--brand-glow);
+  border-radius: 0 0 0 100%;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.crewing-supt-portal .kpi .kl {
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.crewing-supt-portal .kpi .kv {
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.crewing-supt-portal .kpi .kd {
+  font-size: 10px;
+  margin-top: 3px;
+  color: var(--text2);
+}
+
+.crewing-supt-portal .vessel-list-container {
+  width: 100%;
+}
+
+.crewing-supt-portal .fleet-vessel-action-active {
+  background: rgba(57, 73, 171, 0.58);
+  border-color: rgba(238, 240, 255, 0.5);
+  color: #fff;
+}
+
+.crewing-supt-portal .table-group-divider td {
+  border-bottom: 1px solid var(--border);
+}
+
 .crewing-supt-portal .tbtn-alert {
   position: relative;
 }
