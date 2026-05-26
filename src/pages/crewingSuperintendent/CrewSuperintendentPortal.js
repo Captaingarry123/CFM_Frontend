@@ -3,7 +3,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import portalNav from './portalNav.json';
 import portalScreensStructured from './portalScreensStructured.json';
-import PortalScreen, { CrewProfileDetailView } from './PortalScreen';
+import PortalScreen from './PortalScreen';
+import PortalCrewProfileDetail from '../../components/portal/PortalCrewProfileDetail';
+import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
@@ -107,8 +109,7 @@ const CrewSuperintendentPortal = () => {
     }
   });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [selectedCrewProfile, setSelectedCrewProfile] = useState(null);
-  const [profileViewTab, setProfileViewTab] = useState('certificates');
+  const [selectedCrewId, setSelectedCrewId] = useState('');
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
@@ -121,11 +122,15 @@ const CrewSuperintendentPortal = () => {
 
   const screenTitle = useMemo(() => {
     if (showProfile) return 'My Profile';
+    if (activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID && selectedCrewId) {
+      const crew = getPortalCrewProfile(selectedCrewId);
+      return `Crew Profile — ${crew.displayName}`;
+    }
     if (activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID) return 'Crew Profile Details';
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
-  }, [activeScreen, showProfile]);
+  }, [activeScreen, showProfile, selectedCrewId]);
 
   const activeIcon = showProfile ? 'fa-solid fa-user' : SCREEN_ICONS[activeScreen] || 'fa-solid fa-gauge-high';
   const screenStructure = portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
@@ -173,14 +178,16 @@ const CrewSuperintendentPortal = () => {
 
   const handleNavigate = (screenId, payload) => {
     if (screenId === CREW_PROFILE_DETAIL_SCREEN_ID) {
-      if (payload?.crewProfile) {
-        setSelectedCrewProfile(payload.crewProfile);
+      if (payload?.crewId) {
+        setSelectedCrewId(payload.crewId);
       }
-      setProfileViewTab('certificates');
       setShowProfile(false);
       setActiveScreen(CREW_PROFILE_DETAIL_SCREEN_ID);
       scrollContentTop();
       return;
+    }
+    if (screenId === 's-crew-profiles') {
+      setSelectedCrewId('');
     }
     if (!isNavClickable(screenId)) return;
     setShowProfile(false);
@@ -255,7 +262,7 @@ const CrewSuperintendentPortal = () => {
               <button
                 key={item.id}
                 type="button"
-                className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && activeScreen === item.id ? ' active' : ''}`}
+                className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && (activeScreen === item.id || (item.id === 's-crew-profiles' && activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID)) ? ' active' : ''}`}
                 onClick={navLocked ? undefined : () => handleNavigate(item.id)}
                 disabled={navLocked}
                 aria-disabled={navLocked || undefined}
@@ -376,22 +383,13 @@ const CrewSuperintendentPortal = () => {
                 onNavigate={handleNavigate}
               />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
-              <div className="screen active" id={CREW_PROFILE_DETAIL_SCREEN_ID}>
-                <div style={{ marginBottom: 10 }}>
-                  <button
-                    type="button"
-                    className="tbtn"
-                    onClick={() => handleNavigate('s-crew-profiles')}
-                  >
-                    <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Crew Profiles
-                  </button>
-                </div>
-                <CrewProfileDetailView
-                  crewProfile={selectedCrewProfile}
-                  activeTab={profileViewTab}
-                  onTabChange={setProfileViewTab}
-                />
-              </div>
+              <PortalCrewProfileDetail
+                crewId={selectedCrewId}
+                backScreenId="s-crew-profiles"
+                screenId={CREW_PROFILE_DETAIL_SCREEN_ID}
+                tabStorageKey="supt-portal-tab-state"
+                onNavigate={handleNavigate}
+              />
             ) : (
               <PortalScreen
                 screenId={activeScreen}

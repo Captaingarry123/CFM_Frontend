@@ -639,9 +639,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
           if (actionText.includes('view profile')) {
             event.preventDefault();
             const row = actionBtn.closest('tr');
-            const selectedProfile = extractCrewProfileFromRow(row);
-            if (selectedProfile) {
-              onNavigate('s-crew-profile-detail', { crewProfile: selectedProfile });
+            const crewId = readCellText(row, 1);
+            if (crewId) {
+              onNavigate('s-crew-profile-detail', { crewId });
             }
             return;
           }

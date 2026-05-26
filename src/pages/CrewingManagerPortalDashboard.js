@@ -7,6 +7,9 @@ import './CrewingManagerPortalDashboard.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import { renderAiScreen } from './CrewingManagerAIScreens';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
+import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
+import { CM_CREW_DIRECTORY_ROWS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
 
 export const CM_TABLE_PAGE_SIZE = 5;
 export const CmPagerContext = createContext('');
@@ -329,6 +332,7 @@ const titles = {
   's-pool': 'Crew Pool (View)',
   's-account': 'My Profile',
   's-profile': 'Crew Profile (View)',
+  's-profile-detail': 'Crew Profile Details',
   's-crewchange': 'Crew Change Management',
   's-rotation': 'Rotation Overview',
   's-signon': 'Sign-On / Sign-Off',
@@ -377,6 +381,7 @@ const icons = {
   's-pool': 'database',
   's-account': 'user',
   's-profile': 'id-card',
+  's-profile-detail': 'id-card',
   's-crewchange': 'right-left',
   's-rotation': 'rotate',
   's-signon': 'arrow-right-to-bracket',
@@ -542,7 +547,7 @@ function clearCmNavigationSession() {
 function resolveInitialActiveScreen() {
   const saved = loadCmNavigationSession();
   const screen = saved?.activeScreen;
-  if (screen && titles[screen]) return screen;
+  if (screen && (titles[screen] || screen === 's-profile-detail')) return screen;
   return 's-dash';
 }
 
@@ -576,6 +581,8 @@ const CrewingManagerPortalDashboard = () => {
   const [localAvatarUrl, setLocalAvatarUrl] = useState('');
   const [localBannerUrl, setLocalBannerUrl] = useState('');
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
+  const [selectedCrewId, setSelectedCrewId] = useState('');
+  const [selectedCrewRow, setSelectedCrewRow] = useState(null);
 
   const displayName = useMemo(() => resolveDisplayName(user), [user]);
   const displayRole = useMemo(() => resolveDisplayRole(user), [user]);
@@ -905,8 +912,25 @@ const CrewingManagerPortalDashboard = () => {
     if (disabledMenuIds.has(activeScreen)) setActiveScreen('s-dash');
   }, [activeScreen]);
 
-  const pageTitle = useMemo(() => titles[activeScreen] || 'Dashboard', [activeScreen]);
+  const pageTitle = useMemo(() => {
+    if (activeScreen === 's-profile-detail' && selectedCrewId) {
+      return `Crew Profile — ${getPortalCrewProfile(selectedCrewId, selectedCrewRow).displayName}`;
+    }
+    return titles[activeScreen] || 'Dashboard';
+  }, [activeScreen, selectedCrewId, selectedCrewRow]);
   const pageIcon = useMemo(() => icons[activeScreen] || 'gauge-high', [activeScreen]);
+
+  const openCrewProfileDetail = useCallback((crewId, row) => {
+    setSelectedCrewId(crewId);
+    setSelectedCrewRow(row || CM_CREW_DIRECTORY_ROWS.find((item) => item.id === crewId) || null);
+    setActiveScreen('s-profile-detail');
+  }, []);
+
+  const openCrewProfileList = useCallback(() => {
+    setSelectedCrewId('');
+    setSelectedCrewRow(null);
+    setActiveScreen('s-profile');
+  }, []);
 
   const toggleColorMode = () => {
     setColorMode((prev) => {
@@ -959,15 +983,23 @@ const CrewingManagerPortalDashboard = () => {
                       role="button"
                       tabIndex={0}
                       title={sidebarCollapsed ? item.text : undefined}
-                      className={`ni ${activeScreen === item.id ? 'active' : ''} ${disabledMenuIds.has(item.id) ? 'disabled' : ''}`}
+                      className={`ni ${activeScreen === item.id || (item.id === 's-profile' && activeScreen === 's-profile-detail') ? 'active' : ''} ${disabledMenuIds.has(item.id) ? 'disabled' : ''}`}
                       onClick={() => {
                         if (disabledMenuIds.has(item.id)) return;
+                        if (item.id === 's-profile') {
+                          setSelectedCrewId('');
+                          setSelectedCrewRow(null);
+                        }
                         setActiveScreen(item.id);
                       }}
                       onKeyDown={(e) => {
                         if (e.key !== 'Enter' && e.key !== ' ') return;
                         e.preventDefault();
                         if (disabledMenuIds.has(item.id)) return;
+                        if (item.id === 's-profile') {
+                          setSelectedCrewId('');
+                          setSelectedCrewRow(null);
+                        }
                         setActiveScreen(item.id);
                       }}
                     >
@@ -1754,9 +1786,9 @@ const CrewingManagerPortalDashboard = () => {
                         </div>
                         <div className="card"><div className="ch"><h3>Crew Pool Register (View Only)</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-filter" /> Advanced Filter</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
                           <div className="tw"><CmTableWrap><table><thead><tr><th>ID</th><th>Name</th><th>Rank</th><th>Nationality</th><th>Status</th><th>Vessel</th><th>Managed By</th><th>Certs</th><th>Actions</th></tr></thead><tbody>
-                            <tr><td>CRW-0001</td><td><strong>John Smith</strong></td><td>Master</td><td>British</td><td><span className="b b-green">On Board</span></td><td>MV Pacific Star</td><td>Anna Kim</td><td><span className="b b-green">Valid</span></td><td><button className="tbtn" onClick={() => setActiveScreen('s-profile')}><i className="fa-solid fa-eye" /> View</button></td></tr>
-                            <tr><td>CRW-0002</td><td><strong>Maria Lopez</strong></td><td>C/E</td><td>Filipino</td><td><span className="b b-blue">Available</span></td><td>—</td><td>Sarah Lee</td><td><span className="b b-gold">Expiring</span></td><td><button className="tbtn" onClick={() => setActiveScreen('s-profile')}><i className="fa-solid fa-eye" /> View</button></td></tr>
-                            <tr><td>CRW-0005</td><td><strong>David Wong</strong></td><td>3/E</td><td>Malaysian</td><td><span className="b b-red">Blacklisted</span></td><td>—</td><td>Sarah Lee</td><td><span className="b b-gray">N/A</span></td><td><button className="tbtn" onClick={() => setActiveScreen('s-profile')}><i className="fa-solid fa-eye" /> View</button></td></tr>
+                            <tr><td>CRW-0001</td><td><strong>John Smith</strong></td><td>Master</td><td>British</td><td><span className="b b-green">On Board</span></td><td>MV Pacific Star</td><td>Anna Kim</td><td><span className="b b-green">Valid</span></td><td><button className="tbtn" onClick={() => openCrewProfileDetail('CRW-0001')}><i className="fa-solid fa-eye" /> View</button></td></tr>
+                            <tr><td>CRW-0002</td><td><strong>Maria Lopez</strong></td><td>C/E</td><td>Filipino</td><td><span className="b b-blue">Available</span></td><td>—</td><td>Sarah Lee</td><td><span className="b b-gold">Expiring</span></td><td><button className="tbtn" onClick={() => openCrewProfileDetail('CRW-0002')}><i className="fa-solid fa-eye" /> View</button></td></tr>
+                            <tr><td>CRW-0005</td><td><strong>David Wong</strong></td><td>3/E</td><td>Malaysian</td><td><span className="b b-red">Blacklisted</span></td><td>—</td><td>Sarah Lee</td><td><span className="b b-gray">N/A</span></td><td><button className="tbtn" onClick={() => openCrewProfileDetail('CRW-0005')}><i className="fa-solid fa-eye" /> View</button></td></tr>
                           </tbody></table></CmTableWrap></div>
                         </div>
                       </>
@@ -1774,47 +1806,31 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-profile' && (
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew profile managed by Crewing Officers. Crewing Manager views full profile, reviews flagged items, and approves special requests.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c3">
-                        <div className="card">
-                          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg,var(--brand),var(--brand-dark))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 800, color: '#fff', margin: '0 auto 12px' }}>JS</div>
-                            <h3 style={{ fontSize: 16, fontWeight: 700 }}>Capt. John Smith</h3>
-                            <p style={{ color: 'var(--text2)', fontSize: 12 }}>Master — CRW-0001</p>
-                            <div style={{ marginTop: 8 }}><span className="b b-green">On Board</span> <span className="b b-blue">MV Pacific Star</span></div>
-                            <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text2)' }}>Managed by: Anna Kim (Crewing Officer)</div>
-                          </div>
-                          <hr className="section-divider" />
-                          <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 2 }}>
-                            <div><strong>Nationality:</strong> British</div><div><strong>Date of Birth:</strong> 15-Mar-1978</div><div><strong>CDC No:</strong> CDC-847291</div><div><strong>Passport:</strong> GB-9928374</div><div><strong>Phone:</strong> +44 7700 900123</div><div><strong>Email:</strong> j.smith@email.com</div><div><strong>NOK:</strong> Jane Smith (Wife)</div><div><strong>Blood Group:</strong> O+</div>
-                          </div>
-                          <hr className="section-divider" />
-                          <button className="tbtn" style={{ width: '100%', justifyContent: 'center' }}><i className="fa-solid fa-print" /> Print Profile</button>
-                          <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }} onClick={() => setOpenModal('m-cmreview')}><i className="fa-solid fa-flag" /> Flag for Review</button>
-                        </div>
-                      </div>
-                      <div className="col">
-                        <div className="tabs">
-                          <button className={`tb ${activeTabs.profile === 'certs' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'certs' }))}>Certificates</button>
-                          <button className={`tb ${activeTabs.profile === 'service' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'service' }))}>Sea Service</button>
-                          <button className={`tb ${activeTabs.profile === 'contracts' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'contracts' }))}>Contracts</button>
-                          <button className={`tb ${activeTabs.profile === 'training' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'training' }))}>Training</button>
-                          <button className={`tb ${activeTabs.profile === 'medical' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'medical' }))}>Medical</button>
-                          <button className={`tb ${activeTabs.profile === 'appraisals' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'appraisals' }))}>Appraisals</button>
-                          <button className={`tb ${activeTabs.profile === 'docs' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'docs' }))}>Documents</button>
-                          <button className={`tb ${activeTabs.profile === 'notes' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, profile: 'notes' }))}>Notes</button>
-                        </div>
-                        {activeTabs.profile === 'certs' && <div className="card"><div className="ch"><h3>Certificates &amp; Endorsements (View)</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Certificate</th><th>Number</th><th>Expiry</th><th>Status</th><th>Verified By</th></tr></thead><tbody><tr><td>STCW CoC — Master</td><td>MCA-992847</td><td>01-Jan-29</td><td><span className="b b-green">Valid</span></td><td>Rita Lopez</td></tr><tr><td>GMDSS</td><td>GMDSS-44291</td><td>15-Mar-28</td><td><span className="b b-green">Valid</span></td><td>Rita Lopez</td></tr><tr><td>Medical</td><td>MED-88231</td><td>01-Jun-27</td><td><span className="b b-green">Valid</span></td><td>Anna Kim</td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'service' && <div className="card"><h3>Sea Service (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Type</th><th>Rank</th><th>From</th><th>To</th><th>Duration</th><th>Flag</th><th>Remarks</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>Bulk</td><td>Master</td><td>01-Jan-26</td><td>Present</td><td>4m</td><td>Panama</td><td>Current assignment</td></tr><tr><td>MV Nordic Wave</td><td>LNG</td><td>Master</td><td>01-Jul-25</td><td>31-Dec-25</td><td>6m</td><td>Bahamas</td><td>Good performance</td></tr><tr><td>MV Dragon Bulk</td><td>Bulk</td><td>C/O</td><td>01-Jan-25</td><td>30-Jun-25</td><td>6m</td><td>Liberia</td><td>Promoted to Master</td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'contracts' && <div className="card"><h3>Contracts (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract ID</th><th>Vessel</th><th>Duration</th><th>Start</th><th>End</th><th>Wage</th><th>Type</th><th>Status</th></tr></thead><tbody><tr><td>CON-0892</td><td>MV Pacific Star</td><td>6 months</td><td>01-Jan-26</td><td>01-Jul-26</td><td>$12,500/m</td><td>SEA</td><td><span className="b b-green">Active</span></td></tr><tr><td>CON-0845</td><td>MV Nordic Wave</td><td>6 months</td><td>01-Jul-25</td><td>31-Dec-25</td><td>$12,000/m</td><td>SEA</td><td><span className="b b-gray">Completed</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'training' && <div className="card"><h3>Training (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Course</th><th>Provider</th><th>Date</th><th>Duration</th><th>Result</th><th>Certificate</th><th>Expiry</th></tr></thead><tbody><tr><td>ECDIS Generic</td><td>MSTC Manila</td><td>15-Jun-24</td><td>5 days</td><td><span className="b b-green">Pass</span></td><td>EC-4421</td><td>15-Jun-29</td></tr><tr><td>BRM/BTM</td><td>STC Rotterdam</td><td>10-Mar-24</td><td>3 days</td><td><span className="b b-green">Pass</span></td><td>BRM-882</td><td>10-Mar-29</td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'medical' && <div className="card"><h3>Medical (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Type</th><th>Provider</th><th>Date</th><th>Expiry</th><th>Result</th><th>Certificate</th><th>Status</th></tr></thead><tbody><tr><td>PEME</td><td>Manila Medical Center</td><td>01-Dec-25</td><td>01-Dec-27</td><td><span className="b b-green">Fit</span></td><td>MED-88231</td><td><span className="b b-green">Valid</span></td></tr><tr><td>Drug &amp; Alcohol</td><td>Manila Medical Center</td><td>01-Dec-25</td><td>01-Jun-26</td><td><span className="b b-green">Negative</span></td><td>DA-4412</td><td><span className="b b-green">Valid</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'appraisals' && <div className="card"><h3>Appraisals (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Period</th><th>Vessel</th><th>Appraiser</th><th>Technical</th><th>Leadership</th><th>Safety</th><th>Overall</th><th>Recommendation</th></tr></thead><tbody><tr><td>Jul-Dec 25</td><td>MV Nordic Wave</td><td>Fleet Dir</td><td>9.0</td><td>8.8</td><td>9.2</td><td><span className="b b-green">9.0/10</span></td><td><span className="b b-green">Re-employ</span></td></tr><tr><td>Jan-Jun 25</td><td>MV Dragon Bulk</td><td>Fleet Dir</td><td>8.5</td><td>8.2</td><td>8.8</td><td><span className="b b-green">8.5/10</span></td><td><span className="b b-green">Promote</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'docs' && <div className="card"><h3>Documents (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Document</th><th>Number</th><th>Issue Date</th><th>Expiry</th><th>Verified By</th><th>Status</th></tr></thead><tbody><tr><td>Passport</td><td>GB-9928374</td><td>01-Jan-23</td><td>01-Jan-33</td><td>Rita Lopez</td><td><span className="b b-green">Valid</span></td></tr><tr><td>CDC</td><td>CDC-847291</td><td>15-Mar-20</td><td>—</td><td>Rita Lopez</td><td><span className="b b-green">Valid</span></td></tr><tr><td>Yellow Fever</td><td>YF-22918</td><td>01-Jun-22</td><td>Life</td><td>Rita Lopez</td><td><span className="b b-green">Valid</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                        {activeTabs.profile === 'notes' && <div className="card"><h3>CM Notes (View)</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Date</th><th>Note</th><th>Category</th><th>Added By</th></tr></thead><tbody><tr><td>28-Apr-26</td><td>Excellent Master — recommend for LNG fleet expansion</td><td><span className="b b-green">Positive</span></td><td>Crewing Manager</td></tr><tr><td>15-Mar-26</td><td>Approved for Master promotion from C/O</td><td><span className="b b-blue">Promotion</span></td><td>Crewing Manager</td></tr></tbody></table></CmTableWrap></div></div>}
-                      </div>
-                    </div>
+                    <PortalCrewProfileDirectory
+                      screenId="s-profile"
+                      title="Crew Profile (View)"
+                      subtitle="Browse crew directory and open full profiles"
+                      stats={{ total: 2847, onBoard: 1892, onLeave: 156, inPool: 614 }}
+                      rows={CM_CREW_DIRECTORY_ROWS}
+                      detailScreenId="s-profile-detail"
+                      onViewProfile={openCrewProfileDetail}
+                    />
                   </>
+                )}
+
+                {activeScreen === 's-profile-detail' && (
+                  <PortalCrewProfileDetail
+                    crewId={selectedCrewId}
+                    profileRow={selectedCrewRow}
+                    backScreenId="s-profile"
+                    screenId="s-profile-detail"
+                    tabStorageKey="cm-portal-tab-state"
+                    viewOnly
+                    onNavigate={(screen) => {
+                      if (screen === 's-profile') openCrewProfileList();
+                      else setActiveScreen(screen);
+                    }}
+                  />
                 )}
 
                 {activeScreen === 's-crewchange' && (
@@ -2929,7 +2945,7 @@ const CrewingManagerPortalDashboard = () => {
 
                 {renderAiScreen({ activeScreen, setOpenModal })}
 
-                {!['s-dash', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match', 's-ai-cert', 's-ai-rotation', 's-ai-wage', 's-ai-gap', 's-ai-travel', 's-ai-forecast'].includes(activeScreen) && (
+                {!['s-dash', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match', 's-ai-cert', 's-ai-rotation', 's-ai-wage', 's-ai-gap', 's-ai-travel', 's-ai-forecast'].includes(activeScreen) && (
                   <div className="card">
                     <div className="ch"><h3>{pageTitle}</h3></div>
                     <div className="placeholder">This screen is wired with full navigation and will be rendered in the same layout block-by-block next. AI screens are split into a separate file as requested.</div>

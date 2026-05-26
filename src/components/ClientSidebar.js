@@ -297,8 +297,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       ]));
     }
 
-    // Crewing Officer
-    if (isCrewingOfficer || isHrOfficer) {
+    // HR Officer
+    if (isHrOfficer) {
       return withCommonTail(withEmailInbox([
         ...(can('assignmentView', true) ? [{
           id: 'crew-planning',
@@ -325,6 +325,10 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           path: '/client/crew/register'
         }
       ]));
+    }
+
+    if (isCrewingOfficer) {
+      return [];
     }
 
     // Payroll Officer
@@ -469,15 +473,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
       { id: 'ca-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
     ];
   } else if (isCrewingOfficerCustomRole) {
-    menuItems = [
-      { id: 'cod-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
-      { id: 'cod-daily-tasks', label: 'Daily Tasks', icon: LayoutDashboard, path: '#' },
-      { id: 'cod-doc-processing', label: 'Doc Processing', icon: FileText, path: '#' },
-      { id: 'cod-travel', label: 'Travel', icon: Plane, path: '#' },
-      { id: 'cod-crew-pool', label: 'Crew Pool', icon: Users, path: '#' },
-      { id: 'cod-submit-approval', label: 'Submit Approval', icon: ShieldCheck, path: '#' },
-      { id: 'cod-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
-    ];
+    menuItems = [];
   } else if (isCrewingManagerRole) {
     menuItems = [
       { id: 'cm-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
@@ -541,7 +537,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
   if (isMdOrDirectorRole) {
     menuItems.push(getApprovalWorkflow(false));
-  } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole || isCrewingOfficerCustomRole) {
+  } else if (isFleetDirectorRole || isHrDirectorRole || isDpaRole) {
     menuItems.push(getApprovalWorkflow(true));
   }
 

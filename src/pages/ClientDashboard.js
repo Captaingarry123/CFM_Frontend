@@ -36,6 +36,7 @@ import HRDirectorPortal from './HRDirectorPortal';
 import DPAPortal from './DPAPortal';
 import CrewingManagerPortalDashboard from './CrewingManagerPortalDashboard';
 import CrewSuperintendentPortal from './crewingSuperintendent/CrewSuperintendentPortal';
+import CrewingOfficerPortal from './crewingOfficer/CrewingOfficerPortal';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
@@ -1007,6 +1008,10 @@ const ClientDashboard = () => {
     currentRole === 'crew superintendent' ||
     currentRole.includes('crew superintendent') ||
     currentRole.includes('crew supt');
+  const isCrewingOfficerRole =
+    currentRole === 'crewing officer' ||
+    currentRole.includes('crewing officer') ||
+    currentRole.includes('crew officer');
 
   if (isCrewSuperintendentRole) {
     return <CrewSuperintendentPortal />;
@@ -1030,6 +1035,10 @@ const ClientDashboard = () => {
 
   if (isCrewingManagerRole) {
     return <CrewingManagerPortalDashboard />;
+  }
+
+  if (isCrewingOfficerRole) {
+    return <CrewingOfficerPortal />;
   }
 
   return <ClientDashboardContent />;

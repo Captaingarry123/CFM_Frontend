@@ -15,6 +15,9 @@ import {
 import './HRDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
+import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
+import { getPortalCrewProfile, mapStatusClass } from '../components/portal/portalCrewProfiles';
 
 /** Demo pending leave queue â€” pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -195,6 +198,8 @@ const HRDirectorPortal = () => {
   };
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [openTopbarMenu, setOpenTopbarMenu] = useState(null);
+  const [selectedCrewId, setSelectedCrewId] = useState('');
+  const [selectedCrewRow, setSelectedCrewRow] = useState(null);
 
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -402,7 +407,18 @@ const HRDirectorPortal = () => {
   };
 
   const nav = (screen) => {
+    if (screen === 'crew-profile') {
+      setSelectedCrewId('');
+      setSelectedCrewRow(null);
+    }
     setActiveScreen(screen);
+    window.scrollTo(0, 0);
+  };
+
+  const openCrewProfileDetail = (crewId, row) => {
+    setSelectedCrewId(crewId);
+    setSelectedCrewRow(row || CREW_ALL_CREW_DEMO.find((item) => item.crewId === crewId) || null);
+    setActiveScreen('crew-profile-detail');
     window.scrollTo(0, 0);
   };
 
@@ -531,6 +547,8 @@ const HRDirectorPortal = () => {
     'dashboard': { icon: 'fa-gauge-high', title: 'Dashboard' },
     'profile': { icon: 'fa-user-circle', title: 'My Profile' },
     'crew-db': { icon: 'fa-users', title: 'Crew Database' },
+    'crew-profile': { icon: 'fa-id-card', title: 'Crew Profile' },
+    'crew-profile-detail': { icon: 'fa-id-card', title: 'Crew Profile Details' },
     'recruitment': { icon: 'fa-user-plus', title: 'Recruitment' },
     'onboarding': { icon: 'fa-clipboard-check', title: 'Onboarding' },
     'contracts': { icon: 'fa-file-signature', title: 'Contracts' },
@@ -588,6 +606,41 @@ const HRDirectorPortal = () => {
       showTo: Math.min(start + CREW_ALL_PAGE_SIZE, total),
     };
   }, [crewDbAllPage]);
+
+  const crewDirectoryRows = useMemo(
+    () =>
+      CREW_ALL_CREW_DEMO.map((row) => ({
+        id: row.crewId,
+        name: row.name,
+        rank: row.rank,
+        nationality: row.nat,
+        vessel: row.vessel,
+        status: row.status,
+        statusClass: mapStatusClass(row.status),
+        contractEnd: row.contractEnd,
+        initials: row.initials,
+        initBg: row.initBg,
+      })),
+    []
+  );
+
+  const crewProfileStats = useMemo(
+    () => ({
+      total: HR_METRICS.activeCrew,
+      onBoard: 1892,
+      onLeave: 156,
+      inPool: 214,
+    }),
+    []
+  );
+
+  const pageHeaderTitle = useMemo(() => {
+    if (activeScreen === 'crew-profile-detail' && selectedCrewId) {
+      const crew = getPortalCrewProfile(selectedCrewId, selectedCrewRow);
+      return { icon: 'fa-id-card', title: `Crew Profile — ${crew.displayName}` };
+    }
+    return screenTitles[activeScreen] || screenTitles.dashboard;
+  }, [activeScreen, selectedCrewId, selectedCrewRow]);
 
   const leaveMonthCells = useMemo(
     () => buildMonthGridCells(leaveCalYM.y, leaveCalYM.m),
@@ -1115,7 +1168,7 @@ const HRDirectorPortal = () => {
                       <span className={`b b-${row.certs?.tone || 'gray'}`}>{row.certs?.label || 'â€”'}</span>
                     </td>
                     <td><span className="b b-green">{row.status}</span></td>
-                    <td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td>
+                    <td><div className="ca"><button type="button" className="tbtn" title="View" onClick={() => openCrewProfileDetail(row.crewId, row)}><i className="fa-solid fa-eye"></i></button></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -1181,6 +1234,29 @@ const HRDirectorPortal = () => {
       </div>
 
     </div>
+  );
+
+  const renderCrewProfile = () => (
+    <PortalCrewProfileDirectory
+      screenId="crew-profile"
+      title="Crew Profile"
+      subtitle={`Complete crew directory — ${fmtHr(HR_METRICS.activeCrew)} active seafarers`}
+      stats={crewProfileStats}
+      rows={crewDirectoryRows}
+      detailScreenId="crew-profile-detail"
+      onViewProfile={openCrewProfileDetail}
+    />
+  );
+
+  const renderCrewProfileDetail = () => (
+    <PortalCrewProfileDetail
+      crewId={selectedCrewId}
+      profileRow={selectedCrewRow}
+      backScreenId="crew-profile"
+      screenId="crew-profile-detail"
+      tabStorageKey="hr-portal-tab-state"
+      onNavigate={nav}
+    />
   );
 
   const REC_TAB_IDS = ['Active Requisitions', 'Candidate Pool', 'Interview Schedule', 'Offers & Hires'];
@@ -3183,6 +3259,8 @@ const HRDirectorPortal = () => {
     switch (activeScreen) {
       case 'dashboard': return renderDashboard();
       case 'crew-db': return renderCrewDB();
+      case 'crew-profile': return renderCrewProfile();
+      case 'crew-profile-detail': return renderCrewProfileDetail();
       case 'recruitment': return renderRecruitment();
       case 'onboarding': return renderOnboarding();
       case 'contracts': return renderContracts();
@@ -3227,6 +3305,7 @@ const HRDirectorPortal = () => {
           <div className="sbl">Overview</div>
           <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')}><i className="fa-solid fa-gauge-high"></i> <span>Dashboard</span> <span className="nb bl">Live</span></div>
           <div className={`ni ${activeScreen === 'crew-db' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span> <span className="nb bl">{fmtHr(HR_METRICS.activeCrew)}</span></div>
+          <div className={`ni ${activeScreen === 'crew-profile' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-profile')}><i className="fa-solid fa-id-card"></i> <span>Crew Profile</span></div>
 
           <div className="sbl">Talent Acquisition</div>
           <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment</span> <span className="nb">{HR_METRICS.openRequisitions}</span></div>
@@ -3281,8 +3360,8 @@ const HRDirectorPortal = () => {
       <div id="main">
         <header id="topbar">
           <div id="pg-title">
-            <i className={`fa-solid ${screenTitles[activeScreen]?.icon} ic`}></i>
-            <span>{screenTitles[activeScreen]?.title}</span>
+            <i className={`fa-solid ${pageHeaderTitle?.icon} ic`}></i>
+            <span>{pageHeaderTitle?.title}</span>
           </div>
           <div className="topbar-search">
             <i className="fa-solid fa-search"></i>
