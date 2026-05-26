@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import '../components/PortalSidebar.css';
 
 .md-portal-wrapper { text-align: left; }
 
@@ -79,8 +80,6 @@
 .md-portal-wrapper.dark-theme .sb-logo span { color: var(--gold); }
 .md-portal-wrapper.dark-theme .sb-logo-text .sb-app-name { color: #fff; }
 .md-portal-wrapper.dark-theme .li { background: transparent; box-shadow: none; }
-.md-portal-wrapper.dark-theme .sb-toggle-btn { background: var(--bg-hover); border-color: var(--border); color: var(--text2); }
-
 .md-portal-wrapper.dark-theme .ni { border-left: 3px solid transparent; }
 .md-portal-wrapper.dark-theme .ni:hover { background: var(--bg-hover); color: var(--text); border-left-color: var(--gold); }
 .md-portal-wrapper.dark-theme .ni.active { background: var(--bg-hover); color: var(--gold); border-left-color: var(--gold); }
@@ -260,14 +259,19 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  overflow-y: auto;
+  overflow: visible;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: var(--shadow-sm);
   z-index: 100;
+  position: relative;
 }
-.md-portal-wrapper #sb.collapsed { width: 74px; }
-.md-portal-wrapper #sb::-webkit-scrollbar { width: 4px; }
-.md-portal-wrapper #sb::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.md-portal-wrapper #sb.collapsed { width: 64px; min-width: 64px; }
+.md-portal-wrapper .sb-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 
 .md-portal-wrapper .sb-logo {
   padding: 16px 20px;
@@ -308,28 +312,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.md-portal-wrapper .sb-toggle-btn {
-  margin-left: auto;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--card2);
-  color: var(--text2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.md-portal-wrapper .sb-toggle-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: #eff6ff;
-}
 .md-portal-wrapper #sb.collapsed .sb-logo { padding: 16px 0; justify-content: center; height: var(--th); }
 .md-portal-wrapper #sb.collapsed .li { width: 34px; height: 34px; }
-.md-portal-wrapper #sb.collapsed .sb-toggle-btn { position: absolute; right: 10px; top: 20px; width: 24px; height: 24px; box-shadow: var(--shadow-sm); }
 
 .md-portal-wrapper .sbl {
   font-size: 10px;
@@ -422,30 +406,10 @@
 .md-portal-wrapper .user-ava-img { width: 100%; height: 100%; object-fit: cover; }
 .md-portal-wrapper .user-info .un { font-size: 13px; font-weight: 600; color: var(--text); }
 .md-portal-wrapper .user-info .ur { font-size: 11px; color: var(--text2); margin-top: 2px; }
-.md-portal-wrapper .user-logout-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  background: #fff;
-  border: 1px solid var(--border);
-  color: var(--text2);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-.md-portal-wrapper .user-logout-btn:hover {
-  background: #fee2e2;
-  border-color: #fca5a5;
-  color: var(--danger);
-}
 .md-portal-wrapper #sb.collapsed .user-block { padding: 12px 6px; flex-direction: row; justify-content: center; gap: 4px; }
 .md-portal-wrapper #sb.collapsed .user-ava { width: 30px; height: 30px; font-size: 11px; }
-.md-portal-wrapper #sb.collapsed .user-logout-btn { width: 28px; height: 28px; }
-.md-portal-wrapper #sb.collapsed .user-logout-btn svg { width: 13px; height: 13px; }
-.md-portal-wrapper #sb.collapsed .user-logout-btn { margin-left: 0; }
+.md-portal-wrapper #sb.collapsed .portal-logout-btn { width: 28px; height: 28px; margin-left: 0; }
+.md-portal-wrapper #sb.collapsed .portal-logout-btn svg { width: 13px; height: 13px; }
 
 /* MAIN */
 .md-portal-wrapper #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-primary); }
@@ -1483,6 +1447,21 @@
 
 .md-portal-wrapper.light-theme .topbar-dropdown-menu {
   background: #ffffff;
+}
+
+.md-portal-wrapper.light-theme #md-fleet-vessels .ca .tbtn.brand {
+  min-width: 38px;
+  justify-content: center;
+  background: rgba(26, 143, 227, 0.14);
+  border-color: rgba(26, 143, 227, 0.42);
+  color: #0b63ad;
+}
+
+.md-portal-wrapper.light-theme #md-fleet-vessels .ca .tbtn.brand:hover,
+.md-portal-wrapper.light-theme #md-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
+  background: rgba(26, 143, 227, 0.22);
+  border-color: rgba(26, 143, 227, 0.62);
+  color: #084f8b;
 }
 
 .md-portal-wrapper.light-theme .tw {

@@ -1,0 +1,73 @@
+/* DPA-style floating sidebar toggle + hidden sidebar scrollbars (all client portals) */
+
+.portal-shell #sb {
+  position: relative;
+  overflow: visible;
+}
+
+.portal-shell #sb .sb-toggle {
+  position: absolute;
+  right: -12px;
+  top: 74px;
+  width: 24px;
+  height: 24px;
+  background: var(--navy2, #112236);
+  border: 1px solid var(--border, #1e3a58);
+  border-radius: 50%;
+  color: var(--text2, #98afc7);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: all 0.25s ease;
+  padding: 0;
+}
+
+.portal-shell.light-mode #sb .sb-toggle,
+.portal-shell.cm-theme-light #sb .sb-toggle,
+.portal-shell.supt-theme-light #sb .sb-toggle,
+.portal-shell.light-theme #sb .sb-toggle,
+.portal-shell[data-theme='light'] #sb .sb-toggle {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.portal-shell #sb .sb-toggle:hover {
+  color: var(--brand, var(--accent, #303f9f));
+  border-color: var(--brand, var(--accent, #303f9f));
+  transform: scale(1.1);
+}
+
+.portal-shell #sb .sb-toggle i {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.portal-shell #sb .sb-toggle svg {
+  width: 10px;
+  height: 10px;
+}
+
+.portal-shell #sb,
+.portal-shell .sb-content,
+.portal-shell .sb-nav {
+  scrollbar-width: none;
+}
+
+.portal-shell #sb::-webkit-scrollbar,
+.portal-shell .sb-content::-webkit-scrollbar,
+.portal-shell .sb-nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.portal-shell #sb::-webkit-scrollbar-track,
+.portal-shell #sb::-webkit-scrollbar-thumb,
+.portal-shell .sb-content::-webkit-scrollbar-track,
+.portal-shell .sb-content::-webkit-scrollbar-thumb,
+.portal-shell .sb-nav::-webkit-scrollbar-track,
+.portal-shell .sb-nav::-webkit-scrollbar-thumb {
+  background: transparent;
+}

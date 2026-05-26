@@ -80,10 +80,12 @@ const extractCrewProfileFromRow = (row) => {
 
 const PROFILE_VIEW_TABS = [
   { key: 'certificates', label: 'Certificates' },
+  { key: 'service', label: 'Sea Service' },
   { key: 'contracts', label: 'Contracts' },
   { key: 'training', label: 'Training' },
   { key: 'medical', label: 'Medical' },
   { key: 'appraisals', label: 'Appraisals' },
+  { key: 'docs', label: 'Documents' },
   { key: 'notes', label: 'Notes' },
 ];
 
@@ -97,6 +99,15 @@ const PROFILE_VIEW_TABLES = {
       ['Medical', 'MED-88231', '01-Jun-27', '<span class="b b-green">Valid</span>', 'Anna Kim'],
     ],
   },
+  service: {
+    title: 'Sea Service (View)',
+    columns: ['Vessel', 'Type', 'Rank', 'From', 'To', 'Duration', 'Flag', 'Remarks'],
+    rows: [
+      ['MV Pacific Star', 'Bulk', 'Master', '01-Jan-26', 'Present', '4m', 'Panama', 'Current assignment'],
+      ['MV Nordic Wave', 'LNG', 'Master', '01-Jul-25', '31-Dec-25', '6m', 'Bahamas', 'Good performance'],
+      ['MV Dragon Bulk', 'Bulk', 'C/O', '01-Jan-25', '30-Jun-25', '6m', 'Liberia', 'Promoted to Master'],
+    ],
+  },
   contracts: {
     title: 'Contracts (View)',
     columns: ['Contract ID', 'Vessel', 'Duration', 'Start', 'End', 'Wage', 'Type', 'Status'],
@@ -107,26 +118,35 @@ const PROFILE_VIEW_TABLES = {
   },
   training: {
     title: 'Training (View)',
-    columns: ['Course', 'Institute', 'Completed', 'Valid Till', 'Status'],
+    columns: ['Course', 'Provider', 'Date', 'Duration', 'Result', 'Certificate', 'Expiry'],
     rows: [
-      ['Bridge Resource Mgmt', 'MAAP', '12-Jan-26', '12-Jan-31', '<span class="b b-green">Valid</span>'],
-      ['Advanced Fire Fighting', 'MSTC Manila', '08-Nov-25', '08-Nov-30', '<span class="b b-green">Valid</span>'],
+      ['ECDIS Generic', 'MSTC Manila', '15-Jun-24', '5 days', '<span class="b b-green">Pass</span>', 'EC-4421', '15-Jun-29'],
+      ['BRM/BTM', 'STC Rotterdam', '10-Mar-24', '3 days', '<span class="b b-green">Pass</span>', 'BRM-882', '10-Mar-29'],
     ],
   },
   medical: {
     title: 'Medical (View)',
-    columns: ['Exam', 'Date', 'Result', 'Valid Till', 'Doctor'],
+    columns: ['Type', 'Provider', 'Date', 'Expiry', 'Result', 'Certificate', 'Status'],
     rows: [
-      ['Pre-Join Medical', '01-Jun-26', '<span class="b b-green">Fit</span>', '01-Jun-27', 'Dr. Ann Reyes'],
-      ['Eye Test', '15-Feb-26', '<span class="b b-green">Pass</span>', '15-Feb-28', 'Dr. Ken Lim'],
+      ['PEME', 'Manila Medical Center', '01-Dec-25', '01-Dec-27', '<span class="b b-green">Fit</span>', 'MED-88231', '<span class="b b-green">Valid</span>'],
+      ['Drug &amp; Alcohol', 'Manila Medical Center', '01-Dec-25', '01-Jun-26', '<span class="b b-green">Negative</span>', 'DA-4412', '<span class="b b-green">Valid</span>'],
     ],
   },
   appraisals: {
     title: 'Appraisals (View)',
-    columns: ['Period', 'Vessel', 'Appraiser', 'Technical', 'Leadership', 'Safety', 'Overall'],
+    columns: ['Period', 'Vessel', 'Appraiser', 'Technical', 'Leadership', 'Safety', 'Overall', 'Recommendation'],
     rows: [
-      ['Jul-Dec 25', 'MV Nordic Wave', 'Fleet Dir', '9.0', '8.8', '9.2', '<span class="b b-green">9.0/10</span>'],
-      ['Jan-Jun 25', 'MV Dragon Bulk', 'Fleet Dir', '8.5', '8.2', '8.8', '<span class="b b-green">8.5/10</span>'],
+      ['Jul-Dec 25', 'MV Nordic Wave', 'Fleet Dir', '9.0', '8.8', '9.2', '<span class="b b-green">9.0/10</span>', '<span class="b b-green">Re-employ</span>'],
+      ['Jan-Jun 25', 'MV Dragon Bulk', 'Fleet Dir', '8.5', '8.2', '8.8', '<span class="b b-green">8.5/10</span>', '<span class="b b-green">Promote</span>'],
+    ],
+  },
+  docs: {
+    title: 'Documents (View)',
+    columns: ['Document', 'Number', 'Issue Date', 'Expiry', 'Verified By', 'Status'],
+    rows: [
+      ['Passport', 'GB-9928374', '01-Jan-23', '01-Jan-33', 'Rita Lopez', '<span class="b b-green">Valid</span>'],
+      ['CDC', 'CDC-847291', '15-Mar-20', '—', 'Rita Lopez', '<span class="b b-green">Valid</span>'],
+      ['Yellow Fever', 'YF-22918', '01-Jun-22', 'Life', 'Rita Lopez', '<span class="b b-green">Valid</span>'],
     ],
   },
   notes: {
@@ -141,12 +161,18 @@ const PROFILE_VIEW_TABLES = {
 
 export const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) => {
   const crew = crewProfile || {
-    crewId: 'CR-1001',
-    name: 'John Smith',
+    crewId: 'CRW-0001',
+    name: 'Capt. John Smith',
     rank: 'Master',
     vessel: 'MV Pacific Star',
     nationality: 'British',
-    age: '43',
+    dateOfBirth: '15-Mar-1978',
+    cdcNo: 'CDC-847291',
+    passport: 'GB-9928374',
+    phone: '+44 7700 900123',
+    email: 'j.smith@email.com',
+    nok: 'Jane Smith (Wife)',
+    bloodGroup: 'O+',
     status: 'On Board',
     statusClass: 'b-green',
     initials: 'JS',
@@ -157,7 +183,6 @@ export const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) =
       fontSize: 28,
       margin: '0 auto 10px',
     },
-    performance: '4.8/5',
   };
 
   const activeConfig = PROFILE_VIEW_TABLES[activeTab] || PROFILE_VIEW_TABLES.certificates;
@@ -166,7 +191,7 @@ export const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) =
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <div style={{ flex: '0 0 280px', maxWidth: 280, width: '100%' }}>
         <div className="card" style={{ padding: 12 }}>
-          <div style={{ textAlign: 'center', paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+          <div style={{ textAlign: 'center', paddingBottom: 8 }}>
             <div
               className="staff-ava"
               style={crew.avatarStyle || { width: 72, height: 72, fontSize: 24, margin: '0 auto 8px' }}
@@ -174,25 +199,31 @@ export const CrewProfileDetailView = ({ crewProfile, activeTab, onTabChange }) =
               {crew.initials}
             </div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{crew.name}</div>
-            <div style={{ fontSize: 11, color: 'var(--brand-light)', marginTop: 2 }}>{crew.rank}</div>
+            <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>{crew.rank} — {crew.crewId}</div>
             <div style={{ marginTop: 6 }}>
               <span className={`b ${crew.statusClass || 'b-green'}`}>{crew.status}</span>
+              <span className="b b-blue" style={{ marginLeft: 4 }}>{crew.vessel}</span>
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--text2)', marginTop: 6 }}>{crew.vessel}</div>
+            <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text2)' }}>Managed by: Anna Kim (Crewing Officer)</div>
           </div>
 
-          <div style={{ fontSize: 10.5, color: 'var(--text2)', lineHeight: 1.7, paddingTop: 9 }}>
+          <hr className="section-divider" />
+          <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 2 }}>
             <div><strong style={{ color: 'var(--text)' }}>Nationality:</strong> {crew.nationality}</div>
-            <div><strong style={{ color: 'var(--text)' }}>Age:</strong> {crew.age}</div>
-            <div><strong style={{ color: 'var(--text)' }}>Crew ID:</strong> {crew.crewId}</div>
-            <div><strong style={{ color: 'var(--text)' }}>Performance:</strong> {crew.performance || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Date of Birth:</strong> {crew.dateOfBirth || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>CDC No:</strong> {crew.cdcNo || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Passport:</strong> {crew.passport || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Phone:</strong> {crew.phone || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Email:</strong> {crew.email || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>NOK:</strong> {crew.nok || '—'}</div>
+            <div><strong style={{ color: 'var(--text)' }}>Blood Group:</strong> {crew.bloodGroup || '—'}</div>
           </div>
-
-          <div style={{ marginTop: 12 }}>
-            <button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'center', minHeight: 34 }}>
+          <hr className="section-divider" />
+          <div>
+            <button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'center' }}>
               <i className="fa-solid fa-print" /> Print Profile
             </button>
-            <button type="button" className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6, minHeight: 34 }}>
+            <button type="button" className="tbtn gold" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}>
               <i className="fa-solid fa-flag" /> Flag for Review
             </button>
           </div>

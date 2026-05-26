@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import '../../components/PortalSidebar.css';
 
 *{margin:0;padding:0;box-sizing:border-box}
 
@@ -53,17 +54,16 @@
   display:flex;
   flex-direction:column;
   flex-shrink:0;
-  overflow:hidden;
+  overflow:visible;
   box-shadow:4px 0 24px rgba(0,0,0,.18);
   z-index:10;
   position:relative;
   transition:width .2s var(--supt-ease),opacity .2s var(--supt-ease),border-color .2s var(--supt-ease);
 }
 .crewing-supt-portal #sb.collapsed{
-  width:76px;
+  width:64px;
+  min-width:64px;
 }
-.crewing-supt-portal #sb::-webkit-scrollbar{width:4px}
-.crewing-supt-portal #sb::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 .crewing-supt-portal .sb-logo{
   padding:18px 20px 14px;
   display:flex;
@@ -73,53 +73,12 @@
   position:relative;
   min-height:var(--th);
 }
-.crewing-supt-portal .sb-toggle-btn{
-  margin-left:auto;
-  width:26px;
-  height:26px;
-  border-radius:6px;
-  border:1px solid var(--border);
-  background:var(--navy3);
-  color:var(--text2);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  cursor:pointer;
-  flex-shrink:0;
-  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
-}
-.crewing-supt-portal .sb-toggle-btn:hover{
-  background:var(--brand);
-  color:#fff;
-  border-color:var(--brand);
-  transform:scale(1.04);
-}
 .crewing-supt-portal #sb.collapsed .sb-logo{
   padding:12px 10px;
   justify-content:center;
 }
-.crewing-supt-portal #sb.collapsed .sb-logo .li{
-  display:none;
-}
 .crewing-supt-portal #sb.collapsed .sb-logo .lt{
   display:none;
-}
-.crewing-supt-portal #sb.collapsed .sb-toggle-btn{
-  position:absolute;
-  left:50%;
-  top:10px;
-  width:24px;
-  height:24px;
-  border-radius:50%;
-  background:var(--navy2);
-  box-shadow:0 2px 8px rgba(0,0,0,.45);
-  margin-left:0;
-  transform:translateX(-50%);
-}
-.crewing-supt-portal #sb.collapsed .sb-toggle-btn:hover{
-  background:var(--brand);
-  color:#fff;
-  border-color:var(--brand);
 }
 .crewing-supt-portal #sb.collapsed .sbl{
   display:none;
@@ -210,8 +169,8 @@
   background:rgba(13,27,42,.55);
 }
 .user-block .user-info{flex:1;min-width:0}
-.sb-logout{margin-left:auto;flex-shrink:0;width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--navy);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .12s}
-.sb-logout:hover{border-color:var(--danger);color:var(--danger);background:rgba(232,69,69,.12)}
+.crewing-supt-portal #sb.collapsed .portal-logout-btn{width:28px;height:28px;margin-left:0}
+.crewing-supt-portal #sb.collapsed .portal-logout-btn svg{width:13px;height:13px}
 .user-profile-trigger{background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit;border-radius:8px;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .user-profile-trigger:hover .user-ava{box-shadow:0 0 0 2px var(--brand-light)}
 .user-profile-trigger:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}
@@ -1205,17 +1164,6 @@ body.supt-form-modal-open,
   overflow-y: auto;
   overflow-x: hidden;
   padding-bottom: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-.crewing-supt-portal .sb-nav::-webkit-scrollbar {
-  width: 4px;
-}
-
-.crewing-supt-portal .sb-nav::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
 }
 
 .crewing-supt-portal .sbl {

@@ -1,3 +1,5 @@
+@import '../components/PortalSidebar.css';
+
 .dpa-portal-root {
   margin: 0;
   padding: 0;
@@ -687,35 +689,6 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.55) rgba(15, 23, 42, 0.35);
-}
-
-/* Sidebar: hide scrollbars (no bottom/side bar), keep scrolling enabled */
-.sb-content {
-  scrollbar-width: none; /* Firefox */
-}
-
-.sb-content::-webkit-scrollbar {
-  width: 0;   /* Chromium */
-  height: 0;  /* prevent bottom scrollbar */
-}
-
-.sb-content::-webkit-scrollbar-track,
-.sb-content::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-
-.dpa-portal-root[data-theme='light'] .sb-content {
-  scrollbar-color: rgba(148, 163, 184, 0.75) transparent;
-}
-
-.dpa-portal-root[data-theme='light'] .sb-content::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.75);
-}
-
-.dpa-portal-root[data-theme='light'] .sb-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.85);
 }
 
 /* MINIMIZED SIDEBAR (DPA) — mirror HR minimized behavior */
@@ -773,7 +746,7 @@
 }
 
 .dpa-portal-root--sidebar-collapsed #sb .user-info,
-.dpa-portal-root--sidebar-collapsed #sb .user-block .tbtn:not(.logout-btn) {
+.dpa-portal-root--sidebar-collapsed #sb .user-block .tbtn:not(.portal-logout-btn) {
   display: none;
 }
 
@@ -782,8 +755,15 @@
   flex: 0 0 auto;
 }
 
-.dpa-portal-root--sidebar-collapsed #sb .user-block .logout-btn {
+.dpa-portal-root--sidebar-collapsed #sb .portal-logout-btn {
+  width: 28px;
+  height: 28px;
   margin-left: 0;
+}
+
+.dpa-portal-root--sidebar-collapsed #sb .portal-logout-btn svg {
+  width: 13px;
+  height: 13px;
 }
 
 .sb-logo {
@@ -958,13 +938,6 @@
   justify-content: center;
 }
 
-.dpa-portal-root--sidebar-collapsed #sb .logout-btn {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  justify-content: center;
-}
-
 .ni:hover {
   background: var(--navy3);
   color: var(--text);
@@ -1062,20 +1035,6 @@
   text-align: left;
   flex: 1;
   min-width: 0;
-}
-
-.dpa-portal-root .user-block .logout-btn {
-  margin-left: auto;
-  padding: 5px 10px;
-  flex-shrink: 0;
-  min-width: 34px;
-  justify-content: center;
-}
-
-.dpa-portal-root .user-block .logout-btn:hover {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
 }
 
 .user-ava {

@@ -1,0 +1,26 @@
+.portal-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: #fff;
+  border: 1px solid var(--border, #dce3eb);
+  color: var(--text2, #64748b);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+  margin-left: auto;
+}
+
+.portal-logout-btn:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: var(--danger, #e84545);
+}
+
+.portal-logout-btn svg {
+  flex-shrink: 0;
+}

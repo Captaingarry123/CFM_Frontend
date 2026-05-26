@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import {
@@ -14,8 +14,9 @@ import {
 } from 'lucide-react';
 import './HRDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
+import PortalLogoutButton from '../components/PortalLogoutButton';
 
-/** Demo pending leave queue — pagination on Leave Management screen. */
+/** Demo pending leave queue â€” pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
   { id: 'PL-002', name: 'Andrei Kovalev', rank: '2nd Engineer', vessel: 'MT Global Horizon', type: 'Compassionate', dur: '14 days', from: 'May 05', ava: 'AK' },
@@ -46,10 +47,10 @@ const PENDING_LEAVE_REQUESTS_DEMO = [
 /** Leave / rotation markers on the overview calendar (YYYY-MM-DD). */
 const LEAVE_CALENDAR_EVENTS = [
   { date: '2026-04-28', label: 'HR Review Window', variant: 'purple' },
-  { date: '2026-05-01', label: 'Li Wei — Shore Leave', variant: 'brand' },
+  { date: '2026-05-01', label: 'Li Wei â€” Shore Leave', variant: 'brand' },
   { date: '2026-05-05', label: 'Kovalev Starts', variant: 'blue' },
   { date: '2026-05-12', label: 'Patel Returns', variant: 'purple' },
-  { date: '2026-05-18', label: 'Crew Change — Singapore', variant: 'gold' },
+  { date: '2026-05-18', label: 'Crew Change â€” Singapore', variant: 'gold' },
   { date: '2026-06-03', label: 'Rotation Window A', variant: 'blue' },
   { date: '2026-06-15', label: 'Fleet Standby Drill', variant: 'brand' },
   { date: '2026-07-01', label: 'Peak Leave Blackout Start', variant: 'gold' },
@@ -73,7 +74,7 @@ const PLANNING_CALENDAR_EVENTS = [
   { date: '2026-05-05', label: 'Okonkwo sign-off (Pacific Star)', variant: 'danger' },
   { date: '2026-05-10', label: 'Patel sign-off (Sea Venture)', variant: 'danger' },
   { date: '2026-05-10', label: 'Kumar sign-on (Sea Venture)', variant: 'success' },
-  { date: '2026-05-15', label: 'Major Crew Change — MV Crystal Bay', variant: 'brand' },
+  { date: '2026-05-15', label: 'Major Crew Change â€” MV Crystal Bay', variant: 'brand' },
   { date: '2026-05-22', label: 'Reliever Window MT Global Horizon', variant: 'blue' },
 ];
 
@@ -89,7 +90,7 @@ const PLAN_EVENTS_BY_DATE = (() => {
 const LEAVE_CARDS_PAGE_SIZE = 6;
 const CREW_ALL_PAGE_SIZE = 5;
 
-/** All Crew tab — paginated table (replace with API). */
+/** All Crew tab â€” paginated table (replace with API). */
 const CREW_ALL_CREW_DEMO = [
   { crewId: 'CDX-2847', initials: 'JS', initBg: 'var(--brand)', name: 'John Santos', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractEnd: 'Jul 15, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
   { crewId: 'CDX-2846', initials: 'MC', initBg: '#f59e0b', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
@@ -133,7 +134,6 @@ const HR_METRICS = {
   complianceOpenFindings: 5,
   grievancesOpen: 3,
   approvalsPending: 7,
-  escalationsActive: 4,
   certExpiring60d: 47,
   certCritical30d: 8,
   vesselsBelowMin: 3,
@@ -159,7 +159,6 @@ const HRDirectorPortal = () => {
     tr: 'Certificate Tracker',
     perf: 'Pending Reviews',
     app: `Pending (${HR_METRICS.approvalsPending})`,
-    esc: `Active (${HR_METRICS.escalationsActive})`,
     set: 'General',
     leaveUi: 'pending',
     plan: 'Manning Board',
@@ -274,7 +273,7 @@ const HRDirectorPortal = () => {
 
       const triggerIcon = document.createElement('span');
       triggerIcon.className = 'portal-select-trigger-icon';
-      triggerIcon.textContent = '▾';
+      triggerIcon.textContent = 'â–¾';
 
       trigger.appendChild(triggerLabel);
       trigger.appendChild(triggerIcon);
@@ -544,10 +543,9 @@ const HRDirectorPortal = () => {
     'grievances': { icon: 'fa-gavel', title: 'Grievances' },
     'medical': { icon: 'fa-heart-pulse', title: 'Medical & Welfare' },
     'analytics': { icon: 'fa-chart-pie', title: 'Workforce Analytics' },
-    'reports': { icon: 'fa-file-chart-line', title: 'Reports Center' },
+    'reports': { icon: 'fa-file-lines', title: 'Reports Center' },
     'budget': { icon: 'fa-sack-dollar', title: 'HR Budget' },
     'approvals': { icon: 'fa-stamp', title: 'Approvals Center' },
-    'escalation': { icon: 'fa-arrow-up-right-from-square', title: 'Escalation Hub' },
     'documents': { icon: 'fa-folder-open', title: 'Documents' },
     'settings': { icon: 'fa-gear', title: 'Settings' },
     'vessels': { icon: 'fa-ship', title: 'Fleet Vessels' }
@@ -913,7 +911,7 @@ const HRDirectorPortal = () => {
   const renderDashboard = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>HR Director Dashboard</h2><div className="sub">Maritime Crew Management Overview — April 2026</div></div>
+        <div><h2>HR Director Dashboard</h2><div className="sub">Maritime Crew Management Overview â€” April 2026</div></div>
         <div className="sh-actions">
           <button className="tbtn pri" onClick={openAddCrewModal}><i className="fa-solid fa-plus"></i> Add Crew</button>
           <button className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
@@ -924,15 +922,6 @@ const HRDirectorPortal = () => {
         <div className="ai-label"><i className="fa-solid fa-robot"></i> CrewDex AI Insight</div>
         <p>{fmtHr(HR_METRICS.certExpiring60d)} crew certificates expiring within 60 days require immediate attention. {HR_METRICS.vesselsBelowMin} vessels are below minimum manning levels. Recruitment pipeline has {HR_METRICS.openRequisitions} active requisitions with average time-to-fill at 28 days. Recommend prioritizing STCW refresher training batch for Q2.</p>
       </div>
-
-      <button type="button" className="esc-banner" onClick={() => nav('escalation')} title="Open Escalation Hub">
-        <div className="ei"><i className="fa-solid fa-triangle-exclamation"></i></div>
-        <div className="esc-banner-text">
-          <div className="et">{HR_METRICS.escalationsActive} Escalations Pending — 2 from Fleet Director, 2 from MD Portal</div>
-          <div className="es">Budget override request $145K, Manning exemption MV Oceanic Pride, Policy update approval, Union negotiation directive</div>
-        </div>
-        <i className="fa-solid fa-chevron-right esc-banner-chevron" aria-hidden />
-      </button>
 
       <div className="kpi-row">
         <div className="kpi"><div className="kl">Total Active Crew</div><div className="kv" style={{ color: 'var(--brand)' }}>{fmtHr(HR_METRICS.activeCrew)}</div><div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-up"></i> +34 this month</div></div>
@@ -1019,19 +1008,19 @@ const HRDirectorPortal = () => {
           <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" type="button" onClick={() => nav('approvals')}>View All ({HR_METRICS.approvalsPending})</button></div>
           <button type="button" className="tl-item" onClick={() => nav('payroll')} title="Review in Payroll">
             <div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-dollar-sign"></i></div>
-            <div className="tl-body"><div className="tt">Overtime Budget Override — MV Oceanic Pride</div><div className="tm">$28,500 | Submitted by Fleet Director | 2 hours ago</div></div>
+            <div className="tl-body"><div className="tt">Overtime Budget Override â€” MV Oceanic Pride</div><div className="tm">$28,500 | Submitted by Fleet Director | 2 hours ago</div></div>
           </button>
           <button type="button" className="tl-item" onClick={() => nav('recruitment')} title="Open Recruitment">
             <div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-user-plus"></i></div>
-            <div className="tl-body"><div className="tt">Recruitment Requisition — Chief Engineer</div><div className="tm">MT Pacific Star | Priority: High | 6 hours ago</div></div>
+            <div className="tl-body"><div className="tt">Recruitment Requisition â€” Chief Engineer</div><div className="tm">MT Pacific Star | Priority: High | 6 hours ago</div></div>
           </button>
           <button type="button" className="tl-item" onClick={() => nav('leave')} title="Open Leave Management">
             <div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-plane"></i></div>
-            <div className="tl-body"><div className="tt">Annual Leave — Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div>
+            <div className="tl-body"><div className="tt">Annual Leave â€” Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div>
           </button>
           <button type="button" className="tl-item" onClick={() => nav('training')} title="Open Training and Certs">
             <div className="tl-dot" style={{ borderColor: '#f59e0b', color: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-graduation-cap"></i></div>
-            <div className="tl-body"><div className="tt">Training Budget — STCW Refresher Batch (12 crew)</div><div className="tm">$18,200 | Manila Training Center | 1 day ago</div></div>
+            <div className="tl-body"><div className="tt">Training Budget â€” STCW Refresher Batch (12 crew)</div><div className="tm">$18,200 | Manila Training Center | 1 day ago</div></div>
           </button>
         </div>
       </div>
@@ -1042,11 +1031,11 @@ const HRDirectorPortal = () => {
           <div className="donut-wrap">
             <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 35%, #f59e0b 35% 55%, var(--gold) 55% 72%, #0fc4b5 72% 85%, var(--purple) 85% 100%)' }}><div className="donut-center">{fmtHr(HR_METRICS.activeCrew)}</div></div>
             <div className="donut-legend">
-              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Deck — 997 (35%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Engine — 569 (20%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Catering — 484 (17%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Officers — 370 (13%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Other — 427 (15%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Deck â€” 997 (35%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Engine â€” 569 (20%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Catering â€” 484 (17%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Officers â€” 370 (13%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Other â€” 427 (15%)</div>
             </div>
           </div>
         </div>
@@ -1071,7 +1060,6 @@ const HRDirectorPortal = () => {
             <button className="tbtn green" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-recruitment')}><i className="fa-solid fa-briefcase"></i> Create Requisition</button>
             <button className="tbtn blue" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-training')}><i className="fa-solid fa-graduation-cap"></i> Schedule Training</button>
             <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center' }} onClick={openLeaveQueue}><i className="fa-solid fa-calendar-check"></i> Review Leave Requests</button>
-            <button className="tbtn indigo" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD / Fleet Dir</button>
             <button className="tbtn danger" style={{ width: '100%', justifyContent: 'center' }} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> Compliance Dashboard</button>
           </div>
         </div>
@@ -1082,7 +1070,7 @@ const HRDirectorPortal = () => {
   const renderCrewDB = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>Crew Database</h2><div className="sub">Complete maritime workforce directory — {fmtHr(HR_METRICS.activeCrew)} active seafarers</div></div>
+        <div><h2>Crew Database</h2><div className="sub">Complete maritime workforce directory â€” {fmtHr(HR_METRICS.activeCrew)} active seafarers</div></div>
         <div className="sh-actions">
           <button className="tbtn pri" onClick={openAddCrewModal}><i className="fa-solid fa-plus"></i> Add Crew</button>
           <button className="tbtn green"><i className="fa-solid fa-file-export"></i> Export CSV</button>
@@ -1124,7 +1112,7 @@ const HRDirectorPortal = () => {
                     <td>{row.nat}</td>
                     <td>{row.contractEnd}</td>
                     <td>
-                      <span className={`b b-${row.certs?.tone || 'gray'}`}>{row.certs?.label || '—'}</span>
+                      <span className={`b b-${row.certs?.tone || 'gray'}`}>{row.certs?.label || 'â€”'}</span>
                     </td>
                     <td><span className="b b-green">{row.status}</span></td>
                     <td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td>
@@ -1171,7 +1159,7 @@ const HRDirectorPortal = () => {
         {(activeTabs.crew === 'All Crew' || !activeTabs.crew) ? (
           <div className="hr-pagination hr-pagination--crew">
             <span className="hr-pagination-meta">
-              Showing {crewAllPaginated.showFrom}–{crewAllPaginated.showTo} of {crewAllPaginated.total} · All Crew
+              Showing {crewAllPaginated.showFrom}â€“{crewAllPaginated.showTo} of {crewAllPaginated.total} Â· All Crew
             </span>
             <div className="hr-pagination-btns">
               <button type="button" className="tbtn" disabled={crewAllPaginated.safePage <= 1} onClick={() => setCrewDbAllPage((p) => Math.max(1, p - 1))}>
@@ -1310,7 +1298,7 @@ const HRDirectorPortal = () => {
       </div>
 
       <div className="card" style={{ marginBottom: '14px' }}>
-        <div className="ch"><h3>Active Onboarding — Pedro Martinez (AB Seaman → MV Oceanic Pride)</h3></div>
+        <div className="ch"><h3>Active Onboarding â€” Pedro Martinez (AB Seaman â†’ MV Oceanic Pride)</h3></div>
         <div className="stepper">
           <div className="step done"><div className="sn"><i className="fa-solid fa-check"></i></div> Application</div>
           <div className="step done"><div className="sn"><i className="fa-solid fa-check"></i></div> Documents</div>
@@ -1352,7 +1340,7 @@ const HRDirectorPortal = () => {
             <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
           </div>
         </div>
-        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days — review and initiate renewal process.</CollapsibleNotice>
+        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days â€” review and initiate renewal process.</CollapsibleNotice>
         <div className="kpi-row">
           <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>2,104</div></div>
           <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.contractsAttention}</div></div>
@@ -1382,7 +1370,7 @@ const HRDirectorPortal = () => {
 
         {conTab === 'Expiring Soon' && (
           <div className="card">
-            <div className="ch"><h3>Expiring Soon (≤60 days)</h3></div>
+            <div className="ch"><h3>Expiring Soon (â‰¤60 days)</h3></div>
             <div className="tw">
               <table>
                 <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Days Left</th><th>MLC</th><th>Actions</th></tr></thead>
@@ -1398,7 +1386,7 @@ const HRDirectorPortal = () => {
 
         {conTab === 'Pending Renewal' && (
           <div className="card">
-            <div className="ch"><h3>Pending Renewal</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Renewal initiated — awaiting sign-off or crew reply</span></div>
+            <div className="ch"><h3>Pending Renewal</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Renewal initiated â€” awaiting sign-off or crew reply</span></div>
             <div className="tw">
               <table>
                 <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Vessel</th><th>Current End</th><th>Proposed End</th><th>Stage</th><th>Owner</th><th>Actions</th></tr></thead>
@@ -1414,7 +1402,7 @@ const HRDirectorPortal = () => {
 
         {conTab === 'Terminated' && (
           <div className="card">
-            <div className="ch"><h3>Terminated Contracts</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Historical — last 12 months (demo)</span></div>
+            <div className="ch"><h3>Terminated Contracts</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Historical â€” last 12 months (demo)</span></div>
             <div className="tw">
               <table>
                 <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Ended</th><th>Reason</th><th>Settlement</th><th>Actions</th></tr></thead>
@@ -1484,16 +1472,16 @@ const HRDirectorPortal = () => {
         )}
         {payTab === 'Overtime Report' && (
           <div className="card">
-            <div className="ch"><h3>Overtime Report — April 2026</h3></div>
+            <div className="ch"><h3>Overtime Report â€” April 2026</h3></div>
             <div className="tw">
               <table>
                 <thead><tr><th>Vessel</th><th>Rank / Role</th><th>Crew</th><th>OT Hours</th><th>Rate</th><th>Amount</th><th>Status</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>Deck</td><td>Multiple</td><td>412</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$28,500</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>Engine</td><td>Multiple</td><td>356</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$31,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>Mixed</td><td>Multiple</td><td>241</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$18,000</td><td><span className="b b-gold">Review</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>Engine</td><td>Multiple</td><td>398</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$35,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>Deck</td><td>Multiple</td><td>289</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$22,000</td><td><span className="b b-green">Posted</span></td></tr>
+                  <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>Deck</td><td>Multiple</td><td>412</td><td>1.25Ã—</td><td style={{ fontWeight: 700 }}>$28,500</td><td><span className="b b-green">Posted</span></td></tr>
+                  <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>Engine</td><td>Multiple</td><td>356</td><td>1.25Ã—</td><td style={{ fontWeight: 700 }}>$31,000</td><td><span className="b b-green">Posted</span></td></tr>
+                  <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>Mixed</td><td>Multiple</td><td>241</td><td>1.25Ã—</td><td style={{ fontWeight: 700 }}>$18,000</td><td><span className="b b-gold">Review</span></td></tr>
+                  <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>Engine</td><td>Multiple</td><td>398</td><td>1.25Ã—</td><td style={{ fontWeight: 700 }}>$35,000</td><td><span className="b b-green">Posted</span></td></tr>
+                  <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>Deck</td><td>Multiple</td><td>289</td><td>1.25Ã—</td><td style={{ fontWeight: 700 }}>$22,000</td><td><span className="b b-green">Posted</span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -1549,17 +1537,17 @@ const HRDirectorPortal = () => {
               <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Vessel Manning Board</h3></div>
               <div className="row" style={{ marginBottom: 0 }}>
                 <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--danger)' }}>
-                  <div className="cn">MV Oceanic Pride</div><div className="cr">Bulk Carrier — Pacific Route</div>
+                  <div className="cn">MV Oceanic Pride</div><div className="cr">Bulk Carrier â€” Pacific Route</div>
                   <div className="cm"><span>Required: <strong>24</strong></span><span>Onboard: <strong style={{ color: 'var(--danger)' }}>22</strong></span><span>Gap: <strong style={{ color: 'var(--danger)' }}>-2</strong></span></div>
                   <div className="pb" style={{ marginTop: '8px' }}><div className="pf r" style={{ width: '92%' }}></div></div>
                 </div>
                 <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="cn">MT Pacific Star</div><div className="cr">Tanker — Asia-Europe</div>
+                  <div className="cn">MT Pacific Star</div><div className="cr">Tanker â€” Asia-Europe</div>
                   <div className="cm"><span>Required: <strong>28</strong></span><span>Onboard: <strong>28</strong></span><span>Gap: <strong style={{ color: 'var(--success)' }}>0</strong></span></div>
                   <div className="pb" style={{ marginTop: '8px' }}><div className="pf g" style={{ width: '100%' }}></div></div>
                 </div>
                 <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="cn">MV Crystal Bay</div><div className="cr">Container — Trans-Pacific</div>
+                  <div className="cn">MV Crystal Bay</div><div className="cr">Container â€” Trans-Pacific</div>
                   <div className="cm"><span>Required: <strong>22</strong></span><span>Onboard: <strong>22</strong></span><span>Gap: <strong style={{ color: 'var(--success)' }}>0</strong></span></div>
                   <div className="pb" style={{ marginTop: '8px' }}><div className="pf g" style={{ width: '100%' }}></div></div>
                 </div>
@@ -1727,7 +1715,7 @@ const HRDirectorPortal = () => {
                       <td>{req.vessel}</td>
                       <td>{req.type}</td>
                       <td>{req.dur}</td>
-                      <td>{req.from} — 2026</td>
+                      <td>{req.from} â€” 2026</td>
                       <td>
                         <div className="ca" style={{ flexWrap: 'wrap' }}>
                           <button type="button" className="tbtn success">Approve</button>
@@ -1744,7 +1732,7 @@ const HRDirectorPortal = () => {
 
           <div className="hr-pagination hr-pagination--leave">
             <span className="hr-pagination-meta">
-              Showing {leavePaginated.showFrom}–{leavePaginated.showTo} of {leavePaginated.total}
+              Showing {leavePaginated.showFrom}â€“{leavePaginated.showTo} of {leavePaginated.total}
             </span>
             <div className="hr-pagination-btns">
               <button
@@ -1932,7 +1920,7 @@ const HRDirectorPortal = () => {
       </div>
 
       <CollapsibleNotice className="al al-d" style={{ marginBottom: '14px' }}>
-        <i className="fa-solid fa-fire"></i> <strong>8 critical certificates</strong> expiring within 30 days — immediate STCW refresher required.
+        <i className="fa-solid fa-fire"></i> <strong>8 critical certificates</strong> expiring within 30 days â€” immediate STCW refresher required.
       </CollapsibleNotice>
 
       <div className="kpi-row">
@@ -2064,7 +2052,7 @@ const HRDirectorPortal = () => {
           <div className="tp active">
             <div className="card">
               <div className="ch">
-                <h3><i className="fa-solid fa-calendar-alt" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Training Calendar — May 2026</h3>
+                <h3><i className="fa-solid fa-calendar-alt" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Training Calendar â€” May 2026</h3>
               </div>
               <div className="sched-grid">
                 <div className="sh-cell">Time</div>
@@ -2136,80 +2124,80 @@ const HRDirectorPortal = () => {
                   <tbody>
                     <tr>
                       <td style={{ fontWeight: 600 }}>Basic Safety (VI/1)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>Adv Firefighting (VI/3)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>Medical First Aid (VI/4)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>GMDSS (IV/2)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>SSO (VI/5)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                       <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>ECDIS</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
+                      <td><span className="b b-gray">â€”</span></td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 600 }}>Tanker Fam (V/1)</td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
-                      <td><span className="b b-green">✓ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
+                      <td><span className="b b-green">âœ“ Req</span></td>
                     </tr>
                   </tbody>
                 </table>
@@ -2364,8 +2352,8 @@ const HRDirectorPortal = () => {
                       <td>Chief Engineer</td>
                       <td>MV Crystal Bay</td>
                       <td>Q2 2026</td>
-                      <td>—</td>
-                      <td>—</td>
+                      <td>â€”</td>
+                      <td>â€”</td>
                       <td><span className="b b-gold">Pending</span></td>
                       <td>
                         <button className="tbtn pri" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-performance')}>
@@ -2378,8 +2366,8 @@ const HRDirectorPortal = () => {
                       <td>Captain</td>
                       <td>Available</td>
                       <td>Q2 2026</td>
-                      <td>—</td>
-                      <td>—</td>
+                      <td>â€”</td>
+                      <td>â€”</td>
                       <td><span className="b b-gold">Pending</span></td>
                       <td>
                         <button className="tbtn pri" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-performance')}>
@@ -2392,8 +2380,8 @@ const HRDirectorPortal = () => {
                       <td>Oiler</td>
                       <td>MT Pacific Star</td>
                       <td>Q2 2026</td>
-                      <td>—</td>
-                      <td>—</td>
+                      <td>â€”</td>
+                      <td>â€”</td>
                       <td><span className="b b-gold">Pending</span></td>
                       <td>
                         <button className="tbtn pri" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-performance')}>
@@ -2412,7 +2400,7 @@ const HRDirectorPortal = () => {
           <div className="tp active">
             <div className="card">
               <div className="ch">
-                <h3><i className="fa-solid fa-check-circle" style={{ color: 'var(--success)', marginRight: '6px' }}></i> Completed Appraisals — Q1 & Q2 2026</h3>
+                <h3><i className="fa-solid fa-check-circle" style={{ color: 'var(--success)', marginRight: '6px' }}></i> Completed Appraisals â€” Q1 & Q2 2026</h3>
               </div>
               <div className="tw">
                 <table>
@@ -2475,7 +2463,7 @@ const HRDirectorPortal = () => {
           <div className="tp active">
             <div className="card">
               <div className="ch">
-                <h3><i className="fa-solid fa-arrow-up" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Promotion-Eligible Crew — 28 candidates</h3>
+                <h3><i className="fa-solid fa-arrow-up" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Promotion-Eligible Crew â€” 28 candidates</h3>
               </div>
               <div className="tw">
                 <table>
@@ -2610,7 +2598,7 @@ const HRDirectorPortal = () => {
         <div><h2>Compliance & Audit</h2><div className="sub">STCW, MLC, ISM Code, ISPS compliance tracking</div></div>
         <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-audit')}><i className="fa-solid fa-plus"></i> New Audit</button><button className="tbtn green"><i className="fa-solid fa-file-pdf"></i> Compliance Report</button></div>
       </div>
-      <CollapsibleNotice className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-shield-halved"></i> Next PSC inspection: <strong>MV Oceanic Pride — May 15, 2026</strong>.</CollapsibleNotice>
+      <CollapsibleNotice className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-shield-halved"></i> Next PSC inspection: <strong>MV Oceanic Pride â€” May 15, 2026</strong>.</CollapsibleNotice>
       <div className="kpi-row">
         <div className="kpi"><div className="kl">Overall Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>97.3%</div><div className="pb"><div className="pf g" style={{ width: '97.3%' }}></div></div></div>
         <div className="kpi"><div className="kl">Open Findings</div><div className="kv" style={{ color: 'var(--gold)' }}>{HR_METRICS.complianceOpenFindings}</div></div>
@@ -2634,9 +2622,9 @@ const HRDirectorPortal = () => {
         </div>
         <div className="c2 card">
           <div className="ch"><h3>Open Audit Findings</h3></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-exclamation"></i></div><div className="tl-body"><div className="tt">MLC Rest Hour Non-Compliance — MV Sea Venture</div><div className="tm">#AUD-2026-018 | Due: May 10 | Severity: High</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-file"></i></div><div className="tl-body"><div className="tt">Incomplete Crew Records — MT Global Horizon</div><div className="tm">#AUD-2026-016 | Due: May 20 | Severity: Medium</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="tl-body"><div className="tt">Overdue STCW Refresher — 3 crew members</div><div className="tm">#AUD-2026-014 | Due: May 30 | Severity: Medium</div></div></div>
+          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-exclamation"></i></div><div className="tl-body"><div className="tt">MLC Rest Hour Non-Compliance â€” MV Sea Venture</div><div className="tm">#AUD-2026-018 | Due: May 10 | Severity: High</div></div></div>
+          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-file"></i></div><div className="tl-body"><div className="tt">Incomplete Crew Records â€” MT Global Horizon</div><div className="tm">#AUD-2026-016 | Due: May 20 | Severity: Medium</div></div></div>
+          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="tl-body"><div className="tt">Overdue STCW Refresher â€” 3 crew members</div><div className="tm">#AUD-2026-014 | Due: May 30 | Severity: Medium</div></div></div>
         </div>
       </div>
     </div>
@@ -2709,7 +2697,7 @@ const HRDirectorPortal = () => {
       <div className="sh">
         <div>
           <h2>Workforce Intelligence Center</h2>
-          <div className="sub">Strategic workforce analysis and performance trends — April 2026</div>
+          <div className="sub">Strategic workforce analysis and performance trends â€” April 2026</div>
         </div>
         <div className="sh-actions">
           <button className="tbtn green"><i className="fa-solid fa-file-excel"></i> Export Raw Data</button>
@@ -2756,11 +2744,11 @@ const HRDirectorPortal = () => {
               </div>
             </div>
             <div className="donut-legend">
-              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino — 1,082 (38%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Indian — 569 (20%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Ukrainian — 399 (14%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Chinese — 341 (12%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Others — 456 (16%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino â€” 1,082 (38%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Indian â€” 569 (20%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Ukrainian â€” 399 (14%)</div>
+              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Chinese â€” 341 (12%)</div>
+              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Others â€” 456 (16%)</div>
             </div>
           </div>
         </div>
@@ -2886,7 +2874,7 @@ const HRDirectorPortal = () => {
     const pendingTabLabel = `Pending (${HR_METRICS.approvalsPending})`;
     const appTab = activeTabs.app || pendingTabLabel;
     const approvalSub =
-      appTab === pendingTabLabel ? 'Pending HR approvals — review and action requests'
+      appTab === pendingTabLabel ? 'Pending HR approvals â€” review and action requests'
         : appTab === 'Approved' ? 'Approved decisions with approver and timestamp'
           : appTab === 'Rejected' ? 'Rejected requests with reason and reviewer'
             : appTab === 'Escalated to MD' ? 'Items sent to Managing Director for policy or high-value decisions'
@@ -2908,10 +2896,10 @@ const HRDirectorPortal = () => {
               <table>
                 <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Time</th><th>Actions</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-087</td><td><span className="b b-gold">Budget</span></td><td>Overtime Override — MV Oceanic</td><td>Fleet Dir</td><td>$28,500</td><td><span className="b b-red">High</span></td><td>2h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-086</td><td><span className="b b-blue">Recruitment</span></td><td>Req — Chief Eng, Pacific Star</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-red">Critical</span></td><td>6h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-085</td><td><span className="b b-teal">Leave</span></td><td>Annual Leave 28d — Rodriguez</td><td>Rodriguez</td><td>—</td><td><span className="b b-blue">Medium</span></td><td>1d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-084</td><td><span className="b b-gold">Budget</span></td><td>Port call allowance — MV Crystal Bay</td><td>Masters Union Rep</td><td>$4,200</td><td><span className="b b-gold">Medium</span></td><td>2d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-087</td><td><span className="b b-gold">Budget</span></td><td>Overtime Override â€” MV Oceanic</td><td>Fleet Dir</td><td>$28,500</td><td><span className="b b-red">High</span></td><td>2h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-086</td><td><span className="b b-blue">Recruitment</span></td><td>Req â€” Chief Eng, Pacific Star</td><td>Crewing Mgr</td><td>â€”</td><td><span className="b b-red">Critical</span></td><td>6h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-085</td><td><span className="b b-teal">Leave</span></td><td>Annual Leave 28d â€” Rodriguez</td><td>Rodriguez</td><td>â€”</td><td><span className="b b-blue">Medium</span></td><td>1d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-084</td><td><span className="b b-gold">Budget</span></td><td>Port call allowance â€” MV Crystal Bay</td><td>Masters Union Rep</td><td>$4,200</td><td><span className="b b-gold">Medium</span></td><td>2d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
                 </tbody>
               </table>
             )}
@@ -2919,10 +2907,10 @@ const HRDirectorPortal = () => {
               <table>
                 <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Approved By</th><th>Approved</th><th>Actions</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-082</td><td><span className="b b-teal">Training</span></td><td>STCW Refresher batch — Manila Center</td><td>Training Mgr</td><td>$18,200</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 26, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-078</td><td><span className="b b-blue">Recruitment</span></td><td>AB pool expansion (x6) — Pacific route</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-gold">Normal</span></td><td>You (HR Dir)</td><td>Apr 24, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-071</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare Wi-Fi upgrade — fleet-wide</td><td>Fleet Dir</td><td>$62,000</td><td><span className="b b-red">High</span></td><td>MD Office</td><td>Apr 18, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-065</td><td><span className="b b-teal">Leave</span></td><td>Compassionate leave — Santos (AB)</td><td>John Santos</td><td>—</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 12, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-082</td><td><span className="b b-teal">Training</span></td><td>STCW Refresher batch â€” Manila Center</td><td>Training Mgr</td><td>$18,200</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 26, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-078</td><td><span className="b b-blue">Recruitment</span></td><td>AB pool expansion (x6) â€” Pacific route</td><td>Crewing Mgr</td><td>â€”</td><td><span className="b b-gold">Normal</span></td><td>You (HR Dir)</td><td>Apr 24, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-071</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare Wi-Fi upgrade â€” fleet-wide</td><td>Fleet Dir</td><td>$62,000</td><td><span className="b b-red">High</span></td><td>MD Office</td><td>Apr 18, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-065</td><td><span className="b b-teal">Leave</span></td><td>Compassionate leave â€” Santos (AB)</td><td>John Santos</td><td>â€”</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 12, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
                 </tbody>
               </table>
             )}
@@ -2930,10 +2918,10 @@ const HRDirectorPortal = () => {
               <table>
                 <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Rejected By</th><th>Reason</th><th>Rejected</th><th>Actions</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-081</td><td><span className="b b-gold">Budget</span></td><td>Discretionary bonus pool — Q1 repeat</td><td>Fleet Dir</td><td>$210,000</td><td><span className="b b-red">High</span></td><td>You (HR Dir)</td><td>Outside FY26 envelope; resubmit with CFO sign-off</td><td>Apr 27, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-076</td><td><span className="b b-purple">Medical</span></td><td>Premium clinic upgrade — elective</td><td>P&amp;I Coord</td><td>$9,800</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Policy covers standard tier only</td><td>Apr 22, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-069</td><td><span className="b b-blue">Recruitment</span></td><td>Rapid hire — no STCW proof on file</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-red">Critical</span></td><td>You (HR Dir)</td><td>Certs validation failed — hold until verified</td><td>Apr 15, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-058</td><td><span className="b b-teal">Leave</span></td><td>Open-ended shore leave extension</td><td>Wei Zhang</td><td>—</td><td><span className="b b-gold">Low</span></td><td>You (HR Dir)</td><td>Replacement not secured — revise dates</td><td>Apr 08, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-081</td><td><span className="b b-gold">Budget</span></td><td>Discretionary bonus pool â€” Q1 repeat</td><td>Fleet Dir</td><td>$210,000</td><td><span className="b b-red">High</span></td><td>You (HR Dir)</td><td>Outside FY26 envelope; resubmit with CFO sign-off</td><td>Apr 27, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-076</td><td><span className="b b-purple">Medical</span></td><td>Premium clinic upgrade â€” elective</td><td>P&amp;I Coord</td><td>$9,800</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Policy covers standard tier only</td><td>Apr 22, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-069</td><td><span className="b b-blue">Recruitment</span></td><td>Rapid hire â€” no STCW proof on file</td><td>Crewing Mgr</td><td>â€”</td><td><span className="b b-red">Critical</span></td><td>You (HR Dir)</td><td>Certs validation failed â€” hold until verified</td><td>Apr 15, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-058</td><td><span className="b b-teal">Leave</span></td><td>Open-ended shore leave extension</td><td>Wei Zhang</td><td>â€”</td><td><span className="b b-gold">Low</span></td><td>You (HR Dir)</td><td>Replacement not secured â€” revise dates</td><td>Apr 08, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
                 </tbody>
               </table>
             )}
@@ -2941,10 +2929,10 @@ const HRDirectorPortal = () => {
               <table>
                 <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Escalated</th><th>MD Status</th><th>Actions</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-088</td><td><span className="b b-gold">Budget</span></td><td>Fleet-wide wage increment pilot (5%)</td><td>HR Dir → MD</td><td>$1.2M est.</td><td><span className="b b-red">Critical</span></td><td>Apr 27, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button type="button" className="tbtn gold" title="Open in MD Portal"><i className="fa-solid fa-arrow-up-right-from-square"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-074</td><td><span className="b b-gold">Policy</span></td><td>Union CBA deviation — overtime caps</td><td>Fleet Dir → MD</td><td>—</td><td><span className="b b-red">High</span></td><td>Apr 20, 2026</td><td><span className="b b-blue">Under review</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-063</td><td><span className="b b-gold">Budget</span></td><td>Newbuilding crew pre-mobilization budget</td><td>CFO Office → MD</td><td>$340,000</td><td><span className="b b-red">High</span></td><td>Apr 09, 2026</td><td><span className="b b-green">MD approved</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-055</td><td><span className="b b-purple">Legal</span></td><td>Cross-border tax restructuring — crew pay</td><td>Legal Counsel → MD</td><td>—</td><td><span className="b b-red">Critical</span></td><td>Mar 28, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-088</td><td><span className="b b-gold">Budget</span></td><td>Fleet-wide wage increment pilot (5%)</td><td>HR Dir â†’ MD</td><td>$1.2M est.</td><td><span className="b b-red">Critical</span></td><td>Apr 27, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button type="button" className="tbtn gold" title="Open in MD Portal"><i className="fa-solid fa-arrow-up-right-from-square"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-074</td><td><span className="b b-gold">Policy</span></td><td>Union CBA deviation â€” overtime caps</td><td>Fleet Dir â†’ MD</td><td>â€”</td><td><span className="b b-red">High</span></td><td>Apr 20, 2026</td><td><span className="b b-blue">Under review</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-063</td><td><span className="b b-gold">Budget</span></td><td>Newbuilding crew pre-mobilization budget</td><td>CFO Office â†’ MD</td><td>$340,000</td><td><span className="b b-red">High</span></td><td>Apr 09, 2026</td><td><span className="b b-green">MD approved</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-055</td><td><span className="b b-purple">Legal</span></td><td>Cross-border tax restructuring â€” crew pay</td><td>Legal Counsel â†’ MD</td><td>â€”</td><td><span className="b b-red">Critical</span></td><td>Mar 28, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
                 </tbody>
               </table>
             )}
@@ -2953,197 +2941,6 @@ const HRDirectorPortal = () => {
       </div>
     );
   };
-
-  const renderEscalation = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div>
-          <h2>Inter-Portal Escalation Hub</h2>
-          <div className="sub">HR ↔ Fleet Director ↔ MD Director cross-portal escalations</div>
-        </div>
-        <div className="sh-actions">
-          <button className="tbtn pri" onClick={() => openModal('m-escalate')}>
-            <i className="fa-solid fa-arrow-up-right-from-square"></i> New Escalation
-          </button>
-        </div>
-      </div>
-
-      <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}>
-        <i className="fa-solid fa-link"></i>
-        <span>This hub manages all cross-portal communications. Items here are visible in connected MD and Fleet Director Portals.</span>
-      </CollapsibleNotice>
-
-      <div className="row" style={{ marginBottom: '14px' }}>
-        <div className="c3 portal-link" onClick={() => nav('escalation')}>
-          <div className="pl-icon" style={{ background: 'rgba(244,185,66,.12)', color: 'var(--gold)' }}>
-            <i className="fa-solid fa-crown"></i>
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>MD Director</div>
-            <div style={{ fontSize: '10px', color: 'var(--text2)' }}>2 sent | 1 pending</div>
-          </div>
-          <span className="b b-green" style={{ marginLeft: 'auto' }}>
-            <i className="fa-solid fa-circle" style={{ fontSize: '6px', marginRight: '4px' }}></i> Connected
-          </span>
-        </div>
-
-        <div className="c3 portal-link" onClick={() => nav('escalation')}>
-          <div className="pl-icon" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}>
-            <i className="fa-solid fa-ship"></i>
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>Fleet Director</div>
-            <div style={{ fontSize: '10px', color: 'var(--text2)' }}>2 received | 1 escalated</div>
-          </div>
-          <span className="b b-green" style={{ marginLeft: 'auto' }}>
-            <i className="fa-solid fa-circle" style={{ fontSize: '6px', marginRight: '4px' }}></i> Connected
-          </span>
-        </div>
-
-        <div className="c3 portal-link" onClick={() => nav('escalation')}>
-          <div className="pl-icon" style={{ background: 'var(--brand-glow)', color: 'var(--brand)' }}>
-            <i className="fa-solid fa-users-gear"></i>
-          </div>
-          <div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)' }}>HR Director (You)</div>
-            <div style={{ fontSize: '10px', color: 'var(--text2)' }}>4 active | 2 awaiting</div>
-          </div>
-          <span className="b b-brand" style={{ marginLeft: 'auto' }}>
-            <i className="fa-solid fa-circle" style={{ fontSize: '6px', marginRight: '4px' }}></i> Active
-          </span>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: '14px' }}>
-        <div className="ch">
-          <h3><i className="fa-solid fa-sitemap" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Authority Hierarchy</h3>
-        </div>
-        <div className="hierarchy-flow">
-          <div className="h-node" style={{ background: 'rgba(244,185,66,.15)', border: '1px solid rgba(244,185,66,.3)', color: 'var(--gold)' }}>
-            MD Director<small>Policy / Budget {'>'}$50K / Strategic</small>
-          </div>
-          <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i> <i className="fa-solid fa-arrow-up"></i></div>
-          <div className="h-node" style={{ background: 'var(--brand-glow)', border: '1px solid rgba(46,125,50,.3)', color: 'var(--brand)' }}>
-            HR Director (You)<small>Budget ≤$50K / Crew / Compliance</small>
-          </div>
-          <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i> <i className="fa-solid fa-arrow-up"></i></div>
-          <div className="h-row">
-            <div className="h-node" style={{ background: 'rgba(245,158,11,.12)', border: '1px solid rgba(245,158,11,.3)', color: '#f59e0b' }}>
-              Fleet Director<small>Vessel ops / Manning</small>
-            </div>
-            <div className="h-node" style={{ background: 'rgba(142,68,173,.12)', border: '1px solid rgba(142,68,173,.3)', color: 'var(--purple)' }}>
-              Crewing Manager<small>Day-to-day crew</small>
-            </div>
-            <div className="h-node" style={{ background: 'rgba(15,196,181,.12)', border: '1px solid rgba(15,196,181,.3)', color: '#0fc4b5' }}>
-              Training Manager<small>Certs / scheduling</small>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="tw">
-          <table>
-            <thead>
-              <tr>
-                <th>Esc ID</th>
-                <th>Direction</th>
-                <th>Subject</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Amount</th>
-                <th>Priority</th>
-                <th>Age</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style={{ fontWeight: 600, color: 'var(--gold)' }}>ESC-HR→MD-001</td>
-                <td><span className="b b-gold"><i className="fa-solid fa-arrow-up"></i> To MD</span></td>
-                <td>Training Budget $145K</td>
-                <td>HR Dir</td>
-                <td>MD Dir</td>
-                <td>$145K</td>
-                <td><span className="b b-red">Critical</span></td>
-                <td>2d</td>
-                <td><span className="b b-gold">Awaiting</span></td>
-                <td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
-              </tr>
-              <tr>
-                <td style={{ fontWeight: 600, color: 'var(--gold)' }}>ESC-HR→MD-002</td>
-                <td><span className="b b-gold"><i className="fa-solid fa-arrow-up"></i> To MD</span></td>
-                <td>CBA Renewal Terms</td>
-                <td>HR Dir</td>
-                <td>MD Dir</td>
-                <td>—</td>
-                <td><span className="b b-gold">High</span></td>
-                <td>5d</td>
-                <td><span className="b b-gold">Awaiting</span></td>
-                <td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
-              </tr>
-              <tr>
-                <td style={{ fontWeight: 600, color: '#f59e0b' }}>ESC-FD→HR-003</td>
-                <td><span className="b b-blue"><i className="fa-solid fa-arrow-down"></i> From FD</span></td>
-                <td>Manning Exemption — Oceanic Pride</td>
-                <td>Fleet Dir</td>
-                <td>HR Dir</td>
-                <td>—</td>
-                <td><span className="b b-red">Critical</span></td>
-                <td>1d</td>
-                <td><span className="b b-brand">Review</span></td>
-                <td>
-                  <div className="ca">
-                    <button className="tbtn success" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-check"></i></button>
-                    <button className="tbtn danger" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-times"></i></button>
-                    <button className="tbtn gold" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up"></i> →MD</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td style={{ fontWeight: 600, color: '#f59e0b' }}>ESC-FD→HR-004</td>
-                <td><span className="b b-blue"><i className="fa-solid fa-arrow-down"></i> From FD</span></td>
-                <td>Emergency Crew Change — Pacific Star</td>
-                <td>Fleet Dir</td>
-                <td>HR Dir</td>
-                <td>$8.2K</td>
-                <td><span className="b b-gold">High</span></td>
-                <td>4h</td>
-                <td><span className="b b-brand">Review</span></td>
-                <td>
-                  <div className="ca">
-                    <button className="tbtn success" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-check"></i></button>
-                    <button className="tbtn danger" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-times"></i></button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: '14px' }}>
-        <div className="ch">
-          <h3><i className="fa-solid fa-crown" style={{ color: 'var(--gold)', marginRight: '6px' }}></i> MD Responses</h3>
-        </div>
-        <div className="tl-item">
-          <div className="tl-dot" style={{ borderColor: 'var(--success)', color: 'var(--success)', background: 'rgba(46,204,113,.1)' }}><i className="fa-solid fa-check"></i></div>
-          <div className="tl-body">
-            <div className="tt">APPROVED — Fleet Expansion Recruitment ($320K)</div>
-            <div className="tm">MD-2026-045 | Phased Q3-Q4 | 3d ago</div>
-          </div>
-        </div>
-        <div className="tl-item">
-          <div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-times"></i></div>
-          <div className="tl-body">
-            <div className="tt">REJECTED — HR System Upgrade ($85K)</div>
-            <div className="tm">MD-2026-042 | Defer to FY2027 | 1w ago</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 
   const renderDocuments = () => (
     <div className="screen active">
@@ -3359,8 +3156,8 @@ const HRDirectorPortal = () => {
                 <div className="ch"><h3>API Configuration</h3></div>
                 <div className="fg">
                   <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.crewdex.com/v1" /></div>
-                  <div className="fgroup"><label>API Key</label><input className="fc" type="password" defaultValue="••••••••••••••••" /></div>
-                  <div className="fgroup"><label>Webhook Secret</label><input className="fc" type="password" defaultValue="••••••••••••" /></div>
+                  <div className="fgroup"><label>API Key</label><input className="fc" type="password" defaultValue="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" /></div>
+                  <div className="fgroup"><label>Webhook Secret</label><input className="fc" type="password" defaultValue="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" /></div>
                   <div className="fgroup">
                     <label>Rate Limit</label>
                     <select className="fc">
@@ -3401,7 +3198,6 @@ const HRDirectorPortal = () => {
       case 'reports': return renderReports();
       case 'budget': return renderBudget();
       case 'approvals': return renderApprovals();
-      case 'escalation': return renderEscalation();
       case 'documents': return renderDocuments();
       case 'settings': return renderSettings();
       case 'vessels': return renderVessels();
@@ -3410,7 +3206,7 @@ const HRDirectorPortal = () => {
   };
 
   return (
-    <div className={`hr-portal-wrapper ${isSidebarMinimized ? 'minimized' : ''} ${theme}-mode`}>
+    <div className={`hr-portal-wrapper portal-shell ${isSidebarMinimized ? 'minimized' : ''} ${theme}-mode`}>
       <nav id="sb">
         <button className="sb-toggle" onClick={toggleSidebar} title={isSidebarMinimized ? "Expand Sidebar" : "Collapse Sidebar"}>
           <i className={`fa-solid ${isSidebarMinimized ? 'fa-chevron-right' : 'fa-chevron-left'}`}></i>
@@ -3453,12 +3249,11 @@ const HRDirectorPortal = () => {
 
           <div className="sbl">Analytics & Reports</div>
           <div className={`ni ${activeScreen === 'analytics' ? 'active' : ''}`} onClick={() => nav('analytics')}><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
-          <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')}><i className="fa-solid fa-file-chart-line"></i> <span>Reports Center</span></div>
+          <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')}><i className="fa-solid fa-file-lines"></i> <span>Reports Center</span></div>
           <div className={`ni ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')}><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
 
           <div className="sbl">Administration</div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">{HR_METRICS.approvalsPending}</span></div>
-          <div className={`ni ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')}><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span> <span className="nb">{HR_METRICS.escalationsActive}</span></div>
           <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
         </div>
@@ -3479,9 +3274,7 @@ const HRDirectorPortal = () => {
               </div>
             )}
           </button>
-          <button className="tbtn danger logout-btn" style={{ marginLeft: 'auto', padding: '5px' }} onClick={handleLogout} title="Logout">
-            <i className="fa-solid fa-power-off"></i>
-          </button>
+          <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
 
@@ -3502,9 +3295,6 @@ const HRDirectorPortal = () => {
           </div>
           <button className="tbtn pri" onClick={() => openModal('m-quick-actions')} style={{ fontWeight: 600 }}>
             <i className="fa-solid fa-bolt"></i> Quick Actions
-          </button>
-          <button className="tbtn gold" onClick={() => nav('escalation')}>
-            <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>{HR_METRICS.escalationsActive}</span>
           </button>
           <button className="tbtn green" type="button" disabled style={{ opacity: 0.65, cursor: 'not-allowed' }}>
             <i className="fa-solid fa-stamp"></i> Pending Approvals <span className="nb" style={{ marginLeft: '4px' }}>{HR_METRICS.approvalsPending}</span>
@@ -3640,10 +3430,6 @@ const HRDirectorPortal = () => {
                   <div className="profile-stat-tile">
                     <div className="st-val">2.8k</div>
                     <div className="st-lbl"><i className="fa-solid fa-users"></i> Total Crew Managed</div>
-                  </div>
-                  <div className="profile-stat-tile">
-                    <div className="st-val">4</div>
-                    <div className="st-lbl"><i className="fa-solid fa-triangle-exclamation"></i> Active Escalations</div>
                   </div>
                 </div>
 
@@ -4016,7 +3802,7 @@ const HRDirectorPortal = () => {
             <div className="mhdr"><h3><i className="fa-solid fa-chart-line" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Performance Appraisal</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody">
               <div className="fg">
-                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select</option><option>Alexei Petrov — Chief Engineer</option><option>Ricardo Diaz — Captain</option></select></div>
+                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select</option><option>Alexei Petrov â€” Chief Engineer</option><option>Ricardo Diaz â€” Captain</option></select></div>
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>Q2 2026</option><option>Q1 2026</option></select></div>
                 <div className="fgroup"><label>Reviewer *</label><select className="fc"><option value="">Select</option><option>Master</option><option>Chief Officer</option><option>Chief Engineer</option><option>HR Director</option></select></div>
                 <div className="fgroup"><label>Vessel</label><select className="fc"><option>MV Crystal Bay</option><option>MV Oceanic Pride</option></select></div>
@@ -4024,7 +3810,7 @@ const HRDirectorPortal = () => {
               <div style={{ marginTop: '18px' }}>
                 <h4 style={{ fontSize: '12px', fontWeight: 700, marginBottom: '10px', color: 'var(--brand)' }}>Ratings (1-5)</h4>
                 <div className="fg">
-                  <div className="fgroup"><label>Technical</label><select className="fc"><option>5 — Exceptional</option><option selected>4 — Above Avg</option><option>3 — Satisfactory</option><option>2 — Below Avg</option><option>1 — Unsatisfactory</option></select></div>
+                  <div className="fgroup"><label>Technical</label><select className="fc"><option>5 â€” Exceptional</option><option selected>4 â€” Above Avg</option><option>3 â€” Satisfactory</option><option>2 â€” Below Avg</option><option>1 â€” Unsatisfactory</option></select></div>
                   <div className="fgroup"><label>Safety</label><select className="fc"><option>5</option><option selected>4</option><option>3</option><option>2</option><option>1</option></select></div>
                   <div className="fgroup"><label>Teamwork</label><select className="fc"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select></div>
                   <div className="fgroup"><label>Leadership</label><select className="fc"><option>N/A</option><option>5</option><option selected>4</option><option>3</option><option>2</option><option>1</option></select></div>
@@ -4035,101 +3821,6 @@ const HRDirectorPortal = () => {
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Comments</label><textarea className="fc" placeholder="Notes, development plan..."></textarea></div>
             </div>
             <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Draft</button><button className="tbtn pri"><i className="fa-solid fa-check"></i> Submit Appraisal</button></div>
-          </div>
-        )}
-        {activeModal === 'm-escalate' && (
-          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '920px' }}>
-            <div className="mhdr">
-              <h3><i className="fa-solid fa-arrow-up-right-from-square" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Escalate to MD / Fleet Director</h3>
-              <button className="tbtn" onClick={closeModal} title="Close">
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
-            <div className="mbody">
-              <div className="fg">
-                <div className="fgroup">
-                  <label>Escalate To *</label>
-                  <select className="fc" defaultValue="">
-                    <option value="" disabled>Select</option>
-                    <option>MD Director</option>
-                    <option>Fleet Director</option>
-                    <option>Both</option>
-                  </select>
-                </div>
-                <div className="fgroup">
-                  <label>Type *</label>
-                  <select className="fc" defaultValue="">
-                    <option value="" disabled>Select</option>
-                    <option>Budget &gt;$50K</option>
-                    <option>Policy Decision</option>
-                    <option>Manning Exemption</option>
-                    <option>Union/CBA</option>
-                    <option>Dismissal</option>
-                    <option>Compliance Critical</option>
-                    <option>Emergency Crew Change</option>
-                    <option>Strategic HR</option>
-                  </select>
-                </div>
-                <div className="fgroup">
-                  <label>Priority *</label>
-                  <select className="fc" defaultValue="Critical">
-                    <option>Normal</option>
-                    <option>High</option>
-                    <option>Critical</option>
-                    <option>Emergency</option>
-                  </select>
-                </div>
-
-                <div className="fgroup">
-                  <label>Related ID</label>
-                  <input className="fc" placeholder="HR-2026-087" />
-                </div>
-                <div className="fgroup">
-                  <label>Amount ($)</label>
-                  <input className="fc" type="number" placeholder="145000" />
-                </div>
-                <div className="fgroup">
-                  <label>Vessel (if applicable)</label>
-                  <select className="fc" defaultValue="N/A">
-                    <option>N/A</option>
-                    <option>MV Oceanic Pride</option>
-                    <option>MT Pacific Star</option>
-                    <option>MV Crystal Bay</option>
-                    <option>MT Global Horizon</option>
-                    <option>MV Sea Venture</option>
-                  </select>
-                </div>
-
-                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
-                  <label>Subject *</label>
-                  <input className="fc" placeholder="Brief escalation subject line" />
-                </div>
-
-                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
-                  <label>Justification & Details *</label>
-                  <textarea className="fc" placeholder="Explain why this requires escalation, background context, recommended action..." />
-                </div>
-
-                <div className="fgroup" style={{ gridColumn: '1/-1' }}>
-                  <label>Attachments</label>
-                  <input className="fc" type="file" multiple />
-                </div>
-              </div>
-
-              <CollapsibleNotice className="al al-w" style={{ marginTop: '14px' }}>
-                <i className="fa-solid fa-triangle-exclamation"></i>
-                <div style={{ lineHeight: 1.4 }}>
-                  <strong>This escalation will be visible</strong> in the MD Director Portal and/or Fleet Director Portal immediately upon submission.
-                  <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text2)' }}>
-                    Approval ID format: <strong style={{ color: 'var(--gold)' }}>ESC-HR→MD-XXX</strong> or <strong style={{ color: 'var(--gold)' }}>ESC-HR→FD-XXX</strong>
-                  </div>
-                </div>
-              </CollapsibleNotice>
-            </div>
-            <div className="mfoot">
-              <button className="tbtn" onClick={closeModal}>Cancel</button>
-              <button className="tbtn pri"><i className="fa-solid fa-paper-plane"></i> Submit Escalation</button>
-            </div>
           </div>
         )}
         {activeModal === 'm-leave-queue' && (
@@ -4224,9 +3915,9 @@ const HRDirectorPortal = () => {
                 </div>
                 <div className="fgroup">
                   <label>Replacement</label>
-                  <select className="fc" defaultValue="Yes — Capt. Fernandez">
-                    <option>Yes — Capt. Fernandez</option>
-                    <option>No — Searching</option>
+                  <select className="fc" defaultValue="Yes â€” Capt. Fernandez">
+                    <option>Yes â€” Capt. Fernandez</option>
+                    <option>No â€” Searching</option>
                     <option>Not Required</option>
                   </select>
                 </div>
@@ -4259,7 +3950,7 @@ const HRDirectorPortal = () => {
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Description *</label><textarea className="fc" placeholder="Detailed description..." style={{ minHeight: '120px' }}></textarea></div>
               <div className="fgroup" style={{ marginTop: '10px' }}><label>Evidence</label><input className="fc" type="file" multiple /></div>
-              <CollapsibleNotice className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-shield-halved"></i> Handled per <strong>MLC 2006 Reg 5.1.5</strong> — Onboard Complaint Procedures.</CollapsibleNotice>
+              <CollapsibleNotice className="al al-i" style={{ marginTop: '14px' }}><i className="fa-solid fa-shield-halved"></i> Handled per <strong>MLC 2006 Reg 5.1.5</strong> â€” Onboard Complaint Procedures.</CollapsibleNotice>
             </div>
             <div className="mfoot"><button className="tbtn" onClick={closeModal}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-gavel"></i> File Case</button></div>
           </div>
@@ -4307,7 +3998,7 @@ const HRDirectorPortal = () => {
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>Q2 2026</option><option>Q3 2026</option><option>Q4 2026</option><option>FY 2027</option></select></div>
                 <div className="fgroup"><label>Priority *</label><select className="fc"><option>Normal</option><option selected>High</option><option>Critical</option></select></div>
                 <div className="fgroup"><label>Vessel (if applicable)</label><select className="fc"><option>All Fleet</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
-                <div className="fgroup"><label>Approval Required From</label><select className="fc"><option>HR Director (≤$50K)</option><option>MD Director (&gt;$50K)</option></select></div>
+                <div className="fgroup"><label>Approval Required From</label><select className="fc"><option>HR Director (â‰¤$50K)</option><option>MD Director (&gt;$50K)</option></select></div>
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Justification *</label><textarea className="fc" placeholder="Explain why this budget is needed, expected ROI, alternatives considered..." style={{ minHeight: '100px' }}></textarea></div>
               <div className="fgroup" style={{ marginTop: '10px' }}><label>Supporting Documents</label><input className="fc" type="file" multiple accept=".pdf,.xlsx,.docx" /></div>
@@ -4347,7 +4038,7 @@ const HRDirectorPortal = () => {
               <div style={{ marginTop: '18px' }}>
                 <div className="file-upload" role="button" tabIndex={0} onClick={(e) => { const inp = e.currentTarget.querySelector('input[type=file]'); if (inp) inp.click(); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const inp = e.currentTarget.querySelector('input[type=file]'); if (inp) inp.click(); } }}>
                   <i className="fa-solid fa-cloud-arrow-up"></i>
-                  <p>Click to upload or drag & drop<br /><strong>PDF, DOCX, JPG</strong> — Max 10MB</p>
+                  <p>Click to upload or drag & drop<br /><strong>PDF, DOCX, JPG</strong> â€” Max 10MB</p>
                   <input type="file" accept=".pdf,.docx,.jpg,.png" style={{ display: 'none' }} aria-hidden />
                 </div>
               </div>
@@ -4362,16 +4053,16 @@ const HRDirectorPortal = () => {
             <div className="mbody">
               <CollapsibleNotice className="al al-i"><i className="fa-solid fa-info-circle"></i> Crew assignments are prepared by Crewing Officers and approved by HR Director. This form creates the assignment for approval.</CollapsibleNotice>
               <div className="fg" style={{ marginTop: '14px' }}>
-                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select from available pool</option><option>CDX-2844 Ricardo Diaz — Captain</option><option>CDX-2840 Pedro Martinez — AB Seaman</option><option>CDX-2836 Anil Kumar — Bosun</option></select></div>
+                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select from available pool</option><option>CDX-2844 Ricardo Diaz â€” Captain</option><option>CDX-2840 Pedro Martinez â€” AB Seaman</option><option>CDX-2836 Anil Kumar â€” Bosun</option></select></div>
                 <div className="fgroup"><label>Assign to Vessel *</label><select className="fc"><option value="">Select vessel</option><option>MV Oceanic Pride (Gap: -2)</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon (Gap: -1)</option><option>MV Sea Venture (Gap: -1)</option></select></div>
                 <div className="fgroup"><label>Rank / Position *</label><select className="fc"><option value="">Select</option><option>Captain</option><option>Chief Officer</option><option>Chief Engineer</option><option>AB Seaman</option><option>Bosun</option><option>Oiler</option></select></div>
                 <div className="fgroup"><label>Assignment Type *</label><select className="fc"><option>New Assignment</option><option>Rotation / Replacement</option><option>Emergency</option><option>Transfer</option></select></div>
-                <div className="fgroup"><label>Replacing Crew</label><select className="fc"><option value="">N/A (new position)</option><option>Carlos Reyes — AB Seaman</option><option>David Okonkwo — Oiler</option><option>Rajiv Patel — Bosun</option></select></div>
+                <div className="fgroup"><label>Replacing Crew</label><select className="fc"><option value="">N/A (new position)</option><option>Carlos Reyes â€” AB Seaman</option><option>David Okonkwo â€” Oiler</option><option>Rajiv Patel â€” Bosun</option></select></div>
                 <div className="fgroup"><label>Embarkation Date *</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>Embarkation Port *</label><select className="fc"><option>Manila</option><option>Mumbai</option><option>Singapore</option><option>Shanghai</option><option>Odessa</option></select></div>
                 <div className="fgroup"><label>Contract Duration</label><select className="fc"><option>6m</option><option selected>9m</option><option>12m</option></select></div>
                 <div className="fgroup"><label>Assigned By</label><select className="fc"><option>Crewing Officer</option><option>Crewing Superintendent</option><option>Crewing Manager</option><option>HR Director</option></select></div>
-                <div className="fgroup"><label>Travel Required</label><select className="fc"><option selected>Yes — Arrange flights</option><option>No — Local port</option></select></div>
+                <div className="fgroup"><label>Travel Required</label><select className="fc"><option selected>Yes â€” Arrange flights</option><option>No â€” Local port</option></select></div>
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Notes</label><textarea className="fc" placeholder="Special arrangements, travel requirements, handover notes..."></textarea></div>
             </div>
@@ -4388,12 +4079,12 @@ const HRDirectorPortal = () => {
                 <div className="fgroup"><label>Crew / Vessel Name</label><input className="fc" placeholder="Name or vessel (if specific)" /></div>
                 <div className="fgroup"><label>Document Date</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>Expiry Date (if any)</label><input className="fc" type="date" /></div>
-                <div className="fgroup"><label>Confidentiality</label><select className="fc"><option>Standard</option><option>Confidential</option><option>Restricted — HR Director Only</option></select></div>
+                <div className="fgroup"><label>Confidentiality</label><select className="fc"><option>Standard</option><option>Confidential</option><option>Restricted â€” HR Director Only</option></select></div>
               </div>
               <div style={{ marginTop: '18px' }}>
                 <div className="file-upload" role="button" tabIndex={0} onClick={(e) => { const inp = e.currentTarget.querySelector('input[type=file]'); if (inp) inp.click(); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const inp = e.currentTarget.querySelector('input[type=file]'); if (inp) inp.click(); } }}>
                   <i className="fa-solid fa-cloud-arrow-up"></i>
-                  <p>Click to upload or drag & drop<br /><strong>PDF, DOCX, XLSX, JPG, PNG</strong> — Max 25MB</p>
+                  <p>Click to upload or drag & drop<br /><strong>PDF, DOCX, XLSX, JPG, PNG</strong> â€” Max 25MB</p>
                   <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.png" multiple style={{ display: 'none' }} aria-hidden />
                 </div>
               </div>
@@ -4441,10 +4132,6 @@ const HRDirectorPortal = () => {
                   <i className="fa-solid fa-calendar-check" style={{ fontSize: '18px' }}></i>
                   <span>Review Leave</span>
                 </button>
-                <button className="tbtn indigo" style={{ height: '80px', flexDirection: 'column', gap: '8px', justifyContent: 'center' }} onClick={() => { closeModal(); openModal('m-escalate'); }}>
-                  <i className="fa-solid fa-arrow-up-right-from-square" style={{ fontSize: '18px' }}></i>
-                  <span>Escalate Hub</span>
-                </button>
                 <button className="tbtn danger" style={{ height: '80px', flexDirection: 'column', gap: '8px', justifyContent: 'center' }} onClick={() => { closeModal(); nav('compliance'); }}>
                   <i className="fa-solid fa-shield-halved" style={{ fontSize: '18px' }}></i>
                   <span>Compliance</span>
@@ -4457,7 +4144,7 @@ const HRDirectorPortal = () => {
           </div>
         )}
         {/* Generic Fallback Modal */}
-        {activeModal && !['notifications', 'm-quick-actions', 'm-add-crew', 'm-add-crew-doc', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-escalate', 'm-leave-queue', 'm-leave-review', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-upload-contract', 'm-new-assign', 'm-upload-doc', 'm-audit'].includes(activeModal) && (
+        {activeModal && !['notifications', 'm-quick-actions', 'm-add-crew', 'm-add-crew-doc', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-leave-queue', 'm-leave-review', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-upload-contract', 'm-new-assign', 'm-upload-doc', 'm-audit'].includes(activeModal) && (
           <div className="modal show" onClick={e => e.stopPropagation()}>
             <div className="mhdr"><h3>Modal: {activeModal}</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody"><p>This module is ready for backend integration.</p></div>

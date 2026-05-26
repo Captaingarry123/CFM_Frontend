@@ -1,6 +1,7 @@
 /* Crewing Manager Portal - Dashboard Stylesheet */
 
 @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import '../components/PortalSidebar.css';
 
 .cm-portal-dom-root {
   width: 100%;
@@ -65,7 +66,8 @@
 }
 
 .cm-portal-dom-root #sb.collapsed {
-  width: 70px;
+  width: 64px;
+  min-width: 64px;
 }
 
 .cm-portal-dom-root .sb-content {
@@ -73,16 +75,6 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-.cm-portal-dom-root .sb-content::-webkit-scrollbar {
-  width: 3px;
-}
-
-.cm-portal-dom-root .sb-content::-webkit-scrollbar-thumb {
-  background: var(--border);
 }
 
 .cm-portal-dom-root .sb-profile {
@@ -127,76 +119,20 @@
   outline-offset: 2px;
 }
 
-.cm-portal-dom-root .user-logout-btn {
+.cm-portal-dom-root #sb.collapsed .portal-logout-btn {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--navy3);
-  color: var(--text2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-  flex-shrink: 0;
-  padding: 0;
-  font-size: 12px;
+  margin-left: 0;
 }
 
-.cm-portal-dom-root .user-logout-btn:hover {
-  background: var(--danger);
-  color: #fff;
-  border-color: var(--danger);
-}
-
-.cm-portal-dom-root .sb-toggle-btn {
-  margin-left: auto;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--navy3);
-  color: var(--text2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.cm-portal-dom-root .sb-toggle-btn:hover {
-  background: var(--brand);
-  color: #fff;
-  border-color: var(--brand);
-  transform: scale(1.04);
-}
-
-.cm-portal-dom-root .sb-toggle-btn i {
-  font-size: 10px;
+.cm-portal-dom-root #sb.collapsed .portal-logout-btn svg {
+  width: 13px;
+  height: 13px;
 }
 
 .cm-portal-dom-root #sb.collapsed .sb-logo {
   padding: 16px 0 12px;
   justify-content: center;
-}
-
-.cm-portal-dom-root #sb.collapsed .sb-toggle-btn {
-  position: absolute;
-  right: -12px;
-  top: 14px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--navy2);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-  margin-left: 0;
-}
-
-.cm-portal-dom-root #sb.collapsed .sb-toggle-btn:hover {
-  background: var(--brand);
-  color: #fff;
 }
 
 .cm-portal-dom-root #sb.collapsed .sb-profile {
@@ -224,10 +160,15 @@
   font-size: 11px;
 }
 
-.cm-portal-dom-root #sb.collapsed .user-logout-btn {
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
+.cm-portal-dom-root #sb.collapsed .portal-logout-btn {
+  width: 28px;
+  height: 28px;
+  margin-left: 0;
+}
+
+.cm-portal-dom-root #sb.collapsed .portal-logout-btn svg {
+  width: 13px;
+  height: 13px;
 }
 
 .cm-portal-dom-root #sb.collapsed .sbl {
@@ -2094,10 +2035,6 @@
 
 .cm-portal-dom-root.cm-theme-light .user-profile-trigger:hover {
   background: rgba(48, 63, 159, 0.08);
-}
-
-.cm-portal-dom-root.cm-theme-light #sb.collapsed .sb-toggle-btn {
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 
 .cm-portal-dom-root.cm-theme-light .tbtn:hover:not(.pri):not(.emergency):not(.purple) {

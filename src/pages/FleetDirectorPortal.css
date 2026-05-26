@@ -1,4 +1,5 @@
 /* CrewDex — Fleet Director Portal CSS — Exact UI */
+@import '../components/PortalSidebar.css';
 
 .fd-portal-wrapper {
   --navy: #0d1b2a;
@@ -64,14 +65,13 @@
   position: relative;
   z-index: 10000;
 }
-.fd-portal-wrapper #sb.collapsed { width: 70px; }
+.fd-portal-wrapper #sb.collapsed { width: 64px; min-width: 64px; }
 .fd-portal-wrapper .sb-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
 }
-.fd-portal-wrapper .sb-content::-webkit-scrollbar { width: 3px; }
-.fd-portal-wrapper .sb-content::-webkit-scrollbar-thumb { background: var(--border); }
 
 .fd-portal-wrapper .sb-logo { padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); height: var(--th); position: relative; }
 .fd-portal-wrapper .sb-logo .li { width: 34px; height: 34px; background: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; transition: all 0.3s ease; }
@@ -79,47 +79,7 @@
 .fd-portal-wrapper .sb-logo .lt span { color: var(--brand); }
 .fd-portal-wrapper .sb-logo .lt small { display: block; font-size: 10px; color: var(--text2); font-weight: 500; letter-spacing: .5px; }
 
-.fd-portal-wrapper .sb-toggle-btn {
-  margin-left: auto;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--navy3);
-  color: var(--text2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  z-index: 10;
-}
-.fd-portal-wrapper .sb-toggle-btn:hover {
-  background: var(--brand);
-  color: #fff;
-  border-color: var(--brand);
-}
-.fd-portal-wrapper .sb-toggle-btn i { font-size: 10px; }
-
 .fd-portal-wrapper #sb.collapsed .sb-logo { padding: 16px 0; justify-content: center; }
-.fd-portal-wrapper #sb.collapsed .sb-toggle-btn { 
-  position: absolute; 
-  right: -12px; 
-  top: 17px; 
-  width: 24px; 
-  height: 24px; 
-  border-radius: 50%;
-  background: var(--navy2);
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-  color: var(--brand);
-}
-.fd-portal-wrapper #sb.collapsed .sb-toggle-btn:hover { 
-  background: var(--brand); 
-  color: #fff;
-  border-color: var(--brand);
-}
-.fd-portal-wrapper #sb.collapsed .sb-toggle-btn i { font-size: 9px; }
 
 .fd-portal-wrapper .sbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text2); letter-spacing: 1px; padding: 14px 18px 4px; }
 .fd-portal-wrapper .ni { display: flex; align-items: center; gap: 9px; padding: 9px 18px; cursor: pointer; font-size: 12.5px; color: var(--text2); border-left: 3px solid transparent; transition: all .12s; white-space: nowrap; }
@@ -156,28 +116,10 @@
 .fd-portal-wrapper .user-info .un { font-size: 12px; font-weight: 600; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-portal-wrapper .user-info .ur { font-size: 10px; color: var(--brand); white-space: nowrap; }
 
-.fd-portal-wrapper .user-logout-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--navy3);
-  color: var(--text2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.fd-portal-wrapper .user-logout-btn:hover {
-  background: var(--danger);
-  color: #fff;
-  border-color: var(--danger);
-}
-
 .fd-portal-wrapper #sb.collapsed .user-block { padding: 14px 0; justify-content: center; flex-direction: column; height: auto; gap: 12px; }
 .fd-portal-wrapper #sb.collapsed .user-profile-trigger { justify-content: center; width: 100%; }
-.fd-portal-wrapper #sb.collapsed .user-logout-btn { width: 34px; height: 34px; }
+.fd-portal-wrapper #sb.collapsed .portal-logout-btn { width: 28px; height: 28px; margin-left: 0; }
+.fd-portal-wrapper #sb.collapsed .portal-logout-btn svg { width: 13px; height: 13px; }
 
 /* MAIN */
 .fd-portal-wrapper #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -379,6 +321,21 @@
 .fd-portal-wrapper.light-mode .tw table thead th,
 .fd-portal-wrapper.light-mode .card table thead th {
   color: #0f172a !important;
+}
+
+.fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand {
+  min-width: 38px;
+  justify-content: center;
+  background: rgba(26, 143, 227, 0.14);
+  border-color: rgba(26, 143, 227, 0.42);
+  color: #0b63ad;
+}
+
+.fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand:hover,
+.fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
+  background: rgba(26, 143, 227, 0.22);
+  border-color: rgba(26, 143, 227, 0.62);
+  color: #084f8b;
 }
 
 .fd-portal-wrapper:not(.light-mode) .ch h3 { color: #ffffff; }

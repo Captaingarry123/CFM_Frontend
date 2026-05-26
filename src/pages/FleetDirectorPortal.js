@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
 import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
+import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
+import PortalLogoutButton from '../components/PortalLogoutButton';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -38,14 +40,15 @@ const FleetDirectorPortal = () => {
   const [locationNames, setLocationNames] = useState({});
   const [vesselMapLoading, setVesselMapLoading] = useState(false);
   const [vesselPage, setVesselPage] = useState(1);
-  const [openTopbarMenu, setOpenTopbarMenu] = useState(null);
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
 
   const worldMapRef = useRef(null);
   const worldTileLayerRef = useRef(null);
   const worldOverlayLayerRef = useRef(null);
   const worldMarkersRef = useRef([]);
   const worldMapHasFitRef = useRef(false);
-  const topbarDropdownRef = useRef(null);
   const locationNamesRef = useRef({});
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -362,17 +365,6 @@ const FleetDirectorPortal = () => {
     };
   }, [activeScreen]);
 
-  useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (topbarDropdownRef.current && !topbarDropdownRef.current.contains(event.target)) {
-        setOpenTopbarMenu(null);
-      }
-    };
-
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
-
   const predefinedBanners = [
     { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
     { id: 2, name: 'Deep Sea Horizon', url: 'https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=1600&q=80' },
@@ -526,6 +518,23 @@ const FleetDirectorPortal = () => {
       name: vessel?.vesselName || vessel?.name || `Vessel #${index + 1}`
     }));
   }, [user?.assignedVessels, processedFleetMapData]);
+  const fetchVesselStats = useCallback(async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/client/crewing/fleet-vessels-stats');
+      setVesselStats(res.data?.vessels || []);
+    } catch {
+      showToast('Failed to load fleet vessels stats', 'error');
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 'dashboard' || activeScreen === 'fleet-vessels') {
+      fetchVesselStats();
+    }
+  }, [activeScreen, fetchVesselStats]);
 
   const handleLogout = () => {
     logout();
@@ -548,22 +557,6 @@ const FleetDirectorPortal = () => {
     const marker = worldMarkersRef.current.find((item) => item.options.title === vessel.vesselName || item.options.title === vessel.name);
     if (marker) marker.openPopup();
   };
-  const handleFleetVesselSelect = (vessel) => {
-    nav('worldmap');
-    setOpenTopbarMenu(null);
-
-    const liveVessel = processedFleetMapData.find((item) =>
-      String(item.vesselId || '') === String(vessel.id || '') ||
-      String(item.vesselName || item.name || '').trim().toLowerCase() === String(vessel.name || '').trim().toLowerCase()
-    );
-
-    if (liveVessel) {
-      window.setTimeout(() => {
-        focusOnVessel(liveVessel);
-      }, 300);
-    }
-  };
-
   const applyWorldMapLayers = (map) => {
     if (!map || !window.L) return;
 
@@ -718,9 +711,20 @@ const FleetDirectorPortal = () => {
   }, []);
 
   return (
-    <div className={`fd-portal-wrapper ${isLightMode ? 'light-mode' : ''}`}>
+    <div className={`fd-portal-wrapper portal-shell ${isLightMode ? 'light-mode' : ''}`}>
       {/* ═══════ SIDEBAR — Fleet Director View ═══════ */}
       <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''}>
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!sidebarCollapsed}
+        >
+          <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
+        </button>
+
         <div className="sb-logo">
           <div className="li">
             <img
@@ -732,13 +736,6 @@ const FleetDirectorPortal = () => {
           {!sidebarCollapsed && (
             <div className="lt">Crew<span>Dex</span><small>Fleet Director Portal</small></div>
           )}
-          <button
-            className="sb-toggle-btn"
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}></i>
-          </button>
         </div>
 
         <div className="sb-content">
@@ -857,9 +854,7 @@ const FleetDirectorPortal = () => {
               </div>
             )}
           </button>
-          <button type="button" className="portal-logout-btn" onClick={handleLogout} title="Logout" aria-label="Logout">
-            <i className="fa-solid fa-power-off" aria-hidden />
-          </button>
+          <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
 
@@ -871,40 +866,17 @@ const FleetDirectorPortal = () => {
             <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
           <div className="sb2" style={{ maxWidth: '260px', flex: '0 0 260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessels, crew, approvals..." /></div>
-          <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
+          <div className="topbar-menu-wrap">
             <button
-              className={`tbtn fleet-vessels-btn ${openTopbarMenu === 'fleet-vessels' ? 'active' : ''}`}
-              onClick={() => setOpenTopbarMenu((prev) => (prev === 'fleet-vessels' ? null : 'fleet-vessels'))}
+              className={`tbtn fleet-vessels-btn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`}
+              onClick={() => {
+                nav('fleet-vessels');
+              }}
             >
               <i className="fa-solid fa-ship"></i>
               Fleet Vessels
-              <span className="fleet-vessels-count">{fleetVesselsList.length}</span>
+              <span className="fleet-vessels-count">{vesselStats.length || fleetVesselsList.length}</span>
             </button>
-            {openTopbarMenu === 'fleet-vessels' && (
-              <div className="topbar-dropdown-menu fleet-vessels-menu">
-                <div className="fleet-vessels-menu-head">
-                  <span>Managed Vessels</span>
-                  <button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
-                    View Map
-                  </button>
-                </div>
-                <div className="fleet-vessels-menu-body">
-                  {fleetVesselsList.length > 0 ? fleetVesselsList.map((vessel) => (
-                    <button
-                      type="button"
-                      key={vessel.id}
-                      className="topbar-dropdown-item"
-                      onClick={() => handleFleetVesselSelect(vessel)}
-                    >
-                      <i className="fa-solid fa-ship" style={{ color: 'var(--brand)' }}></i>
-                      <span>{vessel.name}</span>
-                    </button>
-                  )) : (
-                    <div className="fleet-vessels-empty">No vessels found</div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
           <button className="tbtn blue" onClick={() => openModal('escalations')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD <span style={{ background: 'var(--gold)', color: '#000', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '4px', fontWeight: 700 }}>2</span></button>
           <button className="tbtn" onClick={() => openModal('notifications')}><i className="fa-solid fa-bell"></i> <span style={{ background: 'var(--danger)', color: '#fff', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '2px', fontWeight: 700 }}>11</span></button>
@@ -1045,6 +1017,20 @@ const FleetDirectorPortal = () => {
               <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(26,143,227,.15)', borderColor: 'var(--accent)', color: 'var(--accent)' }}><i className="fa-solid fa-rotate"></i></div><div className="tl-body"><div className="tt">Rotation plan updated for Bulk Carrier fleet — Q2 2026</div><div className="tm">1 day ago · 18 vessels · 126 crew changes planned</div></div></div>
               <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(244,185,66,.15)', borderColor: 'var(--gold)', color: 'var(--gold)' }}><i className="fa-solid fa-wrench"></i></div><div className="tl-body"><div className="tt">MV Aurora Borealis entered dry dock — crew redeployment scheduled</div><div className="tm">2 days ago · 22 crew to reassign · ETA 30 days</div></div></div>
             </div>
+          </div>
+
+          <div className={`screen ${activeScreen === 'fleet-vessels' ? 'active' : ''}`} id="sc-fleet-vessels">
+            <CmFleetVesselsDatabaseScreen
+              activeTabs={activeTabs}
+              setActiveTabs={setActiveTabs}
+              vesselStats={vesselStats}
+              vesselStatsLoading={vesselStatsLoading}
+              fetchVesselStats={fetchVesselStats}
+              expandedVesselId={expandedFleetVesselId}
+              setExpandedVesselId={setExpandedFleetVesselId}
+              screenRootId="fleet-director-fleet-vessels"
+              wrapClassName="fd-fleet-vessels"
+            />
           </div>
 
           {/* SCREEN 2: VESSEL OVERVIEW */}

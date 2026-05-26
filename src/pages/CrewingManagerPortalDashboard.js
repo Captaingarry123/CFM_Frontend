@@ -6,6 +6,7 @@ import { api } from '../utils/api';
 import './CrewingManagerPortalDashboard.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import { renderAiScreen } from './CrewingManagerAIScreens';
+import PortalLogoutButton from '../components/PortalLogoutButton';
 
 export const CM_TABLE_PAGE_SIZE = 5;
 export const CmPagerContext = createContext('');
@@ -216,20 +217,16 @@ const portalStyles = `
 :root{--navy:#0d1b2a;--navy2:#112236;--navy3:#162d47;--accent:#303F9F;--accent2:#3949AB;--gold:#f4b942;--danger:#e84545;--success:#2ecc71;--warn:#f39c12;--purple:#8e44ad;--text:#e2eaf4;--text2:#98afc7;--border:#1e3a58;--card:#13253d;--card2:#182f4a;--sw:260px;--th:58px;--brand:#303F9F;--brand-light:#3949AB;--brand-glow:rgba(48,63,159,.15);--brand-dark:#1A237E}
 .cm-portal-app{font-family:'Segoe UI',system-ui,sans-serif;background:var(--navy);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:13px}
 .sb-logo{padding:16px 18px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);position:relative}
-.sb-toggle-btn{margin-left:auto;width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--navy3);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease;flex-shrink:0}
-.sb-toggle-btn:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
-.sb-toggle-btn i{font-size:10px}
 .sb-profile{display:flex;align-items:center;gap:10px;padding:14px 18px;margin-top:auto;border-top:1px solid var(--border);flex-shrink:0;transition:padding .25s ease}
 .sb-profile-ident{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .user-profile-trigger{background:none;border:none;padding:8px 10px;margin:-8px -10px;cursor:pointer;text-align:left;font:inherit;color:inherit;border-radius:8px;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .user-profile-trigger:hover{background:rgba(22,45,71,.55)}
 .user-profile-trigger:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}
-.user-logout-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--navy3);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s ease;flex-shrink:0;padding:0;font-size:12px}
-.user-logout-btn:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
 #sb.collapsed .sb-profile{flex-direction:column;gap:12px}
 #sb.collapsed .sb-profile-ident{justify-content:center;width:100%}
 #sb.collapsed .user-profile-trigger{margin:0;padding:4px;justify-content:center;width:100%}
-#sb.collapsed .user-logout-btn{width:34px;height:34px;font-size:14px}
+#sb.collapsed .portal-logout-btn{width:28px;height:28px;margin-left:0}
+#sb.collapsed .portal-logout-btn svg{width:13px;height:13px}
 .sb-content{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
 .sb-content::-webkit-scrollbar{width:3px}
 .sb-content::-webkit-scrollbar-thumb{background:var(--border)}
@@ -924,11 +921,22 @@ const CrewingManagerPortalDashboard = () => {
   };
 
   return (
-    <div className={`cm-portal-dom-root${colorMode === 'light' ? ' cm-theme-light' : ''}`}>
+    <div className={`cm-portal-dom-root portal-shell${colorMode === 'light' ? ' cm-theme-light' : ''}`}>
       <style>{portalStyles}</style>
       <div className="cm-portal-app">
         <CmPagerContext.Provider value={cmPagerResetKey}>
           <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''} aria-label="Crewing Manager navigation">
+            <button
+              type="button"
+              className="sb-toggle"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!sidebarCollapsed}
+            >
+              <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
+            </button>
+
             <div className="sb-logo">
               <div className="li">
                 <img src="/DarkML.jpeg" alt="CrewDex" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }} />
@@ -939,16 +947,6 @@ const CrewingManagerPortalDashboard = () => {
                   <small>Crewing Manager Portal</small>
                 </div>
               )}
-              <button
-                type="button"
-                className="sb-toggle-btn"
-                onClick={() => setSidebarCollapsed((c) => !c)}
-                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-expanded={!sidebarCollapsed}
-              >
-                <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
-              </button>
             </div>
 
             <div className="sb-content">
@@ -1003,9 +1001,7 @@ const CrewingManagerPortalDashboard = () => {
                   </div>
                 )}
               </button>
-              <button type="button" className="user-logout-btn" onClick={handleLogout} title="Logout">
-                <i className="fa-solid fa-right-from-bracket" />
-              </button>
+              <PortalLogoutButton onClick={handleLogout} />
             </div>
           </nav>
 
@@ -1317,7 +1313,6 @@ const CrewingManagerPortalDashboard = () => {
                     fetchVesselStats={fetchVesselStats}
                     expandedVesselId={expandedVesselId}
                     setExpandedVesselId={setExpandedVesselId}
-                    setActiveScreen={setActiveScreen}
                   />
                 )}
 

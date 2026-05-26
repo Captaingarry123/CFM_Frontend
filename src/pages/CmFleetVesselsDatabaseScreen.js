@@ -16,9 +16,6 @@ export function CmFleetVesselsDatabaseScreen({
   fetchVesselStats,
   expandedVesselId,
   setExpandedVesselId,
-  setActiveScreen,
-  plannerNavTarget = 's-gantt',
-  plannerButtonTitle = 'Gantt planner',
   screenRootId = 's-fleet-vessels',
   wrapClassName = '',
 }) {
@@ -126,7 +123,7 @@ export function CmFleetVesselsDatabaseScreen({
           </span>
         </td>
         <td>
-          <div className="ca">
+          <div className="ca" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
             <button
               type="button"
               className={`tbtn brand${expandedVesselId === v._id ? ' fleet-vessel-action-active' : ''}`}
@@ -134,9 +131,6 @@ export function CmFleetVesselsDatabaseScreen({
               title="View detailed crew list"
             >
               <i className={`fa-solid ${expandedVesselId === v._id ? 'fa-chevron-up' : 'fa-users-viewfinder'}`} aria-hidden />
-            </button>
-            <button type="button" className="tbtn pri" onClick={() => setActiveScreen(plannerNavTarget)} title={plannerButtonTitle}>
-              <i className="fa-solid fa-calendar-days" />
             </button>
           </div>
         </td>

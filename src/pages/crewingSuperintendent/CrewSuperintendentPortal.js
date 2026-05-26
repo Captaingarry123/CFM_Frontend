@@ -9,6 +9,7 @@ import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
+import PortalLogoutButton from '../../components/PortalLogoutButton';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -210,9 +211,23 @@ const CrewSuperintendentPortal = () => {
 
   return (
     <div
-      className={`crewing-supt-portal${colorMode === 'light' ? ' supt-theme-light' : ''}`}
+      className={`crewing-supt-portal portal-shell${colorMode === 'light' ? ' supt-theme-light' : ''}`}
     >
       <aside id="sb" className={isSidebarCollapsed ? 'collapsed' : ''}>
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={toggleSidebar}
+          title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!isSidebarCollapsed}
+        >
+          <i
+            className={`fa-solid ${isSidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}
+            aria-hidden="true"
+          />
+        </button>
+
         <div className="sb-logo">
           <div className="li">
             <img
@@ -225,19 +240,6 @@ const CrewSuperintendentPortal = () => {
             <small>Crewing Superintendent Portal</small>
             <span className="sb-portal-tag">Fleet Command</span>
           </div>
-          <button
-            type="button"
-            className="sb-toggle-btn"
-            onClick={toggleSidebar}
-            title={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
-            aria-label={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
-            aria-expanded={!isSidebarCollapsed}
-          >
-            <i
-              className={`fa-solid ${isSidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}
-              aria-hidden="true"
-            />
-          </button>
         </div>
 
         <div className="sb-nav">
@@ -292,15 +294,7 @@ const CrewSuperintendentPortal = () => {
               <div className="ur">{decodeHtml(userRole)}</div>
             </div>
           </button>
-          <button
-            type="button"
-            className="sb-logout"
-            onClick={handleLogout}
-            title="Logout"
-            aria-label="Logout"
-          >
-            <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
-          </button>
+          <PortalLogoutButton onClick={handleLogout} />
         </div>
       </aside>
 
@@ -374,9 +368,6 @@ const CrewSuperintendentPortal = () => {
                 fetchVesselStats={fetchVesselStats}
                 expandedVesselId={expandedVesselId}
                 setExpandedVesselId={setExpandedVesselId}
-                setActiveScreen={setActiveScreen}
-                plannerNavTarget="s-gantt"
-                plannerButtonTitle="Open Gantt planner"
                 screenRootId={FLEET_VESSELS_SCREEN_ID}
               />
             ) : activeScreen === 's-worldmap' ? (

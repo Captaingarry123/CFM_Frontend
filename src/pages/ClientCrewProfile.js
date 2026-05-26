@@ -29,16 +29,14 @@ import {
 } from 'lucide-react';
 
 const tabs = [
-  'Personal Info',
   'Certificates',
   'Sea Service',
+  'Contracts',
   'Training',
   'Medical',
-  'Payroll',
-  'Welfare AI',
-  'Next of Kin',
+  'Appraisals',
   'Documents',
-  'Travel History'
+  'Notes'
 ];
 
 function formatDateLikeCard(value) {
@@ -220,7 +218,7 @@ const ClientCrewProfile = () => {
   const { user, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const { Sidebar = ClientSidebar } = usePortal();
-  const [activeTab, setActiveTab] = useState('Personal Info');
+  const [activeTab, setActiveTab] = useState('Certificates');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddCertificateModalOpen, setIsAddCertificateModalOpen] = useState(false);
   const [isAddTrainingModalOpen, setIsAddTrainingModalOpen] = useState(false);
@@ -1780,6 +1778,49 @@ const ClientCrewProfile = () => {
     ]));
   }, [liveCrew]);
   const payrollRowsLive = useMemo(() => [], []);
+  const contractsRowsLive = useMemo(() => {
+    const contractId = liveAssignment?._id || liveCrew?.contractId || liveCrew?.contractNumber || '—';
+    const vessel = assignmentView?.vessel || liveCrew?.vesselName || '—';
+    const startDate = assignmentView?.signOn || formatShortDate(liveCrew?.signOnDate) || '—';
+    const endDate = assignmentView?.signOffDue || formatShortDate(liveCrew?.contractEndDate) || '—';
+    const duration = assignmentView?.contractDuration || liveCrew?.contractDuration || '—';
+    const wage = assignmentView?.wageRate || liveCrew?.wage || '—';
+    const status = assignmentView?.statusLabel || 'Active';
+
+    const hasContractData = [contractId, vessel, startDate, endDate, duration, wage].some((v) => v && v !== '—');
+    if (!hasContractData) return [];
+    return [[contractId, vessel, duration, startDate, endDate, wage, 'SEA', status]];
+  }, [assignmentView, liveAssignment, liveCrew]);
+  const appraisalRowsLive = useMemo(() => {
+    const records = Array.isArray(liveCrew?.appraisals)
+      ? liveCrew.appraisals
+      : Array.isArray(liveCrew?.performanceAppraisals)
+        ? liveCrew.performanceAppraisals
+        : [];
+    return records.map((r, idx) => ([
+      r.period || r.appraisalPeriod || `Appraisal ${idx + 1}`,
+      r.vessel || r.vesselName || assignmentView?.vessel || '—',
+      r.appraiser || r.reviewedBy || r.by || '—',
+      r.technical ?? r.technicalScore ?? '—',
+      r.leadership ?? r.leadershipScore ?? '—',
+      r.safety ?? r.safetyScore ?? '—',
+      r.overall ?? r.overallScore ?? '—',
+      r.recommendation || r.result || '—'
+    ]));
+  }, [assignmentView?.vessel, liveCrew]);
+  const notesRowsLive = useMemo(() => {
+    const source = Array.isArray(liveCrew?.notes)
+      ? liveCrew.notes
+      : Array.isArray(liveCrew?.crewNotes)
+        ? liveCrew.crewNotes
+        : [];
+    return source.map((n, idx) => ({
+      key: n?._id || `note-${idx}`,
+      text: typeof n === 'string' ? n : (n?.text || n?.note || n?.remarks || '—'),
+      createdBy: (typeof n === 'object' ? (n?.createdBy || n?.author || n?.addedBy) : '') || 'System',
+      createdAt: typeof n === 'object' ? formatShortDate(n?.createdAt || n?.date || n?.updatedAt) : '—'
+    }));
+  }, [liveCrew]);
   const crewDocumentsRowsLive = useMemo(() => {
     const crewDocId = activeCrewId || liveCrew?._id || manualCrew?.id || manualCrew?._id || null;
     const manualRows = Array.isArray(manualCrew?.aiScanDocuments)
@@ -2771,6 +2812,113 @@ const ClientCrewProfile = () => {
     </section>
   );
 
+  const renderContractsView = () => {
+    const contractsMeta = getPagedRows(contractsRowsLive, payrollPage, payrollPageSize);
+    return (
+      <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+        <h2 className="mb-3 text-sm md:text-base font-semibold text-slate-100">Contracts (View)</h2>
+        <div className="overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+          <table className="min-w-full text-xs">
+            <thead className="bg-[#102f52] text-slate-300">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold">CONTRACT ID</th>
+                <th className="px-3 py-2 text-left font-semibold">VESSEL</th>
+                <th className="px-3 py-2 text-left font-semibold">DURATION</th>
+                <th className="px-3 py-2 text-left font-semibold">START</th>
+                <th className="px-3 py-2 text-left font-semibold">END</th>
+                <th className="px-3 py-2 text-left font-semibold">WAGE</th>
+                <th className="px-3 py-2 text-left font-semibold">TYPE</th>
+                <th className="px-3 py-2 text-left font-semibold">STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liveLoading ? (
+                <tr>
+                  <td colSpan={8} className="px-3 py-6 text-slate-300">Loading contracts…</td>
+                </tr>
+              ) : contractsMeta.total > 0 ? (
+                contractsMeta.rows.map((row, idx) => (
+                  <tr key={`${row[0] || 'contract'}-${idx}`} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                    {row.slice(0, 8).map((col, colIdx) => (
+                      <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">{col}</td>
+                    ))}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={8} className="px-3 py-6 text-slate-300">No contracts found.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  };
+
+  const renderAppraisalsView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <h2 className="mb-3 text-sm md:text-base font-semibold text-slate-100">Appraisals (View)</h2>
+      <div className="overflow-x-auto rounded-lg border border-[#1a385f] bg-[#0a213b]">
+        <table className="min-w-full text-xs">
+          <thead className="bg-[#102f52] text-slate-300">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">PERIOD</th>
+              <th className="px-3 py-2 text-left font-semibold">VESSEL</th>
+              <th className="px-3 py-2 text-left font-semibold">APPRAISER</th>
+              <th className="px-3 py-2 text-left font-semibold">TECHNICAL</th>
+              <th className="px-3 py-2 text-left font-semibold">LEADERSHIP</th>
+              <th className="px-3 py-2 text-left font-semibold">SAFETY</th>
+              <th className="px-3 py-2 text-left font-semibold">OVERALL</th>
+              <th className="px-3 py-2 text-left font-semibold">RECOMMENDATION</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liveLoading ? (
+              <tr>
+                <td colSpan={8} className="px-3 py-6 text-slate-300">Loading appraisals…</td>
+              </tr>
+            ) : appraisalRowsLive.length > 0 ? (
+              appraisalRowsLive.map((row, idx) => (
+                <tr key={`${row[0] || 'appraisal'}-${idx}`} className={`${idx % 2 === 1 ? 'bg-[#113153]' : 'bg-transparent'} border-b border-[#153357]`}>
+                  {row.slice(0, 8).map((col, colIdx) => (
+                    <td key={`${idx}-${colIdx}`} className="px-3 py-2 text-slate-200">{col}</td>
+                  ))}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={8} className="px-3 py-6 text-slate-300">No appraisals found.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+
+  const renderNotesView = () => (
+    <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
+      <h2 className="mb-3 text-sm md:text-base font-semibold text-slate-100">Notes (View)</h2>
+      <div className="overflow-hidden rounded-lg border border-[#1a385f] bg-[#0a213b]">
+        {liveLoading ? (
+          <div className="px-4 py-6 text-sm text-slate-300">Loading notes…</div>
+        ) : notesRowsLive.length > 0 ? (
+          notesRowsLive.map((note, idx) => (
+            <div key={note.key} className={`border-b border-[#153357] px-4 py-3 ${idx % 2 === 1 ? 'bg-[#113153]' : ''}`}>
+              <p className="text-xs leading-relaxed text-slate-100">{note.text || '—'}</p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                {note.createdBy || 'System'}{note.createdAt && note.createdAt !== '—' ? ` · ${note.createdAt}` : ''}
+              </p>
+            </div>
+          ))
+        ) : (
+          <div className="px-4 py-6 text-sm text-slate-300">No notes found.</div>
+        )}
+      </div>
+    </section>
+  );
+
   const renderNextOfKinView = () => (
     <section className="rounded-2xl border border-[#1b3557] bg-[#0c2644] p-3 md:p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -3568,14 +3716,17 @@ const ClientCrewProfile = () => {
 
         {activeTab === 'Certificates' && renderCertificatesView()}
         {activeTab === 'Sea Service' && renderSeaServiceView()}
+        {activeTab === 'Contracts' && renderContractsView()}
         {activeTab === 'Training' && renderTrainingView()}
         {activeTab === 'Medical' && renderMedicalView()}
+        {activeTab === 'Appraisals' && renderAppraisalsView()}
         {activeTab === 'Payroll' && renderPayrollView()}
         {activeTab === 'Welfare AI' && renderWelfareAiView()}
         {activeTab === 'Next of Kin' && renderNextOfKinView()}
         {activeTab === 'Documents' && renderDocumentsView()}
+        {activeTab === 'Notes' && renderNotesView()}
         {activeTab === 'Travel History' && renderTravelHistoryView()}
-        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Payroll' && activeTab !== 'Welfare AI' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Travel History' && renderPersonalInfoView()}
+        {activeTab !== 'Certificates' && activeTab !== 'Sea Service' && activeTab !== 'Contracts' && activeTab !== 'Training' && activeTab !== 'Medical' && activeTab !== 'Appraisals' && activeTab !== 'Payroll' && activeTab !== 'Welfare AI' && activeTab !== 'Next of Kin' && activeTab !== 'Documents' && activeTab !== 'Notes' && activeTab !== 'Travel History' && renderPersonalInfoView()}
       </div>
 
       <div ref={printSheetRef} className="print-sheet">

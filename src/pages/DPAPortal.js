@@ -6,6 +6,7 @@ import { api } from '../utils/api';
 import './DPAPortal.css';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './DPAPortalModals';
+import PortalLogoutButton from '../components/PortalLogoutButton';
 import { Menu } from 'lucide-react';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -675,7 +676,7 @@ const DPAPortal = () => {
 
   return (
     <div
-      className={`dpa-portal-root${sidebarOpen ? '' : ' dpa-portal-root--sidebar-collapsed'}`}
+      className={`dpa-portal-root portal-shell${sidebarOpen ? '' : ' dpa-portal-root--sidebar-collapsed'}`}
       data-theme={theme}
     >
       {/* Font Awesome for the icons as requested */}
@@ -969,9 +970,7 @@ const DPAPortal = () => {
               <div className="ur">Designated Person Ashore</div>
             </div>
           </button>
-          <button type="button" className="tbtn danger logout-btn" onClick={handleLogout} title="Logout">
-            <i className="fa-solid fa-power-off"></i>
-          </button>
+          <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
 
@@ -1274,9 +1273,6 @@ const DPAPortal = () => {
               fetchVesselStats={fetchVesselStats}
               expandedVesselId={expandedVesselId}
               setExpandedVesselId={setExpandedVesselId}
-              setActiveScreen={(id) => nav(id)}
-              plannerNavTarget="drills"
-              plannerButtonTitle="Drill management"
               screenRootId="dpa-fleet-vessels"
               wrapClassName="dpa-fleet-vessels"
             />

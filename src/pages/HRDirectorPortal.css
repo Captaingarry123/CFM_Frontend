@@ -1,4 +1,5 @@
 /* HR Director Portal - Scoped CSS */
+@import '../components/PortalSidebar.css';
 
 .hr-portal-wrapper {
   --navy: #0a1118;
@@ -337,39 +338,9 @@
 
 .hr-portal-wrapper .sb-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.55) rgba(15, 23, 42, 0.35);
-}
-
-/* Sidebar scrollbar — dark theme (WebKit / Chromium) */
-.hr-portal-wrapper .sb-content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.hr-portal-wrapper .sb-content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 100px;
-  margin: 6px 0;
-}
-
-.hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.45);
-  border-radius: 100px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(33, 163, 102, 0.55);
-  border-radius: 100px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.hr-portal-wrapper .sb-content::-webkit-scrollbar-thumb:active {
-  background: rgba(33, 163, 102, 0.7);
 }
 
 .hr-portal-wrapper .sb-logo {
@@ -557,7 +528,7 @@
 
 /* MINIMIZED SIDEBAR */
 .hr-portal-wrapper.minimized {
-  --sw: 68px;
+  --sw: 64px;
 }
 
 .hr-portal-wrapper.minimized .sb-logo {
@@ -605,16 +576,19 @@
 }
 
 .hr-portal-wrapper.minimized .user-info,
-.hr-portal-wrapper.minimized .user-block .tbtn:not(.logout-btn) {
+.hr-portal-wrapper.minimized .user-block .tbtn:not(.portal-logout-btn) {
   display: none;
 }
 
-.hr-portal-wrapper.minimized .user-block .logout-btn {
+.hr-portal-wrapper.minimized .user-block .portal-logout-btn {
   margin-left: 0 !important;
-  padding: 6px !important;
-  width: 32px;
-  height: 32px;
-  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+
+.hr-portal-wrapper.minimized .user-block .portal-logout-btn svg {
+  width: 13px;
+  height: 13px;
 }
 
 .hr-portal-wrapper.minimized .user-ava {
@@ -667,21 +641,21 @@
 
 .hr-portal-wrapper .topbar-menu-wrap { position: relative; }
 .hr-portal-wrapper .fleet-vessels-btn {
-  background: var(--navy3);
-  color: var(--brand);
+  background: var(--card2);
+  color: #3949ab;
   border-color: var(--border);
 }
 .hr-portal-wrapper.light-mode .fleet-vessels-btn {
-  background: #f8fafc;
+  background: var(--card2);
 }
 .hr-portal-wrapper .fleet-vessels-btn:hover,
 .hr-portal-wrapper .fleet-vessels-btn.active {
-  border-color: var(--brand);
-  color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  border-color: #303f9f;
+  color: #3949ab;
+  box-shadow: 0 0 0 3px rgba(48, 63, 159, 0.22);
 }
 .hr-portal-wrapper .fleet-vessels-count {
-  background: var(--brand);
+  background: #303f9f;
   color: #fff;
   font-size: 10px;
   padding: 2px 6px;

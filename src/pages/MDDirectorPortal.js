@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { api } from "../utils/api";
@@ -35,7 +35,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  LogOut,
   Search,
   AlertTriangle,
   Bell,
@@ -64,6 +63,8 @@ import {
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
+import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
+import PortalLogoutButton from "../components/PortalLogoutButton";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -83,6 +84,7 @@ const SCREEN_TITLES = {
   'audit-log': 'Audit Log',
   settings: 'Settings',
   profile: 'Profile',
+  'fleet-vessels': 'Fleet Vessels Database',
 };
 
 const MDDirectorPortal = () => {
@@ -315,6 +317,9 @@ const MDDirectorPortal = () => {
   }, [user?.profileBannerUrl]);
   const [opexPeriod, setOpexPeriod] = useState('12m');
   const [fleetVesselsList, setFleetVesselsList] = useState([]);
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
   const [vesselPage, setVesselPage] = useState(1);
   const vesselsPerPage = 3;
 
@@ -482,6 +487,17 @@ const MDDirectorPortal = () => {
   const mapDryDockCount = processedFleetMapData.filter((item) => item.status === "Dry Dock").length;
   const sidebarFleetCount = processedFleetMapData.length || fleetVesselsList.length;
   const sidebarFinancialValue = latestOpex ? `$${latestOpex.value.toFixed(1)}M` : '$0.0M';
+  const fetchVesselStats = useCallback(async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/client/crewing/fleet-vessels-stats');
+      setVesselStats(res.data?.vessels || []);
+    } catch {
+      toast.error('Failed to load fleet vessels stats.');
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  }, []);
 
   const nav = (screen) => setActiveScreen(screen);
 
@@ -531,6 +547,12 @@ const MDDirectorPortal = () => {
       // Ignore storage failures and keep in-memory tab state working.
     }
   }, [activeTabs]);
+
+  useEffect(() => {
+    if (activeScreen === 'dashboard' || activeScreen === 'fleet-vessels') {
+      fetchVesselStats();
+    }
+  }, [activeScreen, fetchVesselStats]);
 
   const getSortableValue = (rawValue) => {
     const text = String(rawValue || '').replace(/\s+/g, ' ').trim();
@@ -955,11 +977,22 @@ const MDDirectorPortal = () => {
   });
 
   return (
-    <div className={`md-portal-wrapper ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
+    <div className={`md-portal-wrapper portal-shell ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
 
 
       {/*  ═══════ SIDEBAR — MD Director View ═══════  */}
       <nav id="sb" className={sidebarCollapsed ? "collapsed" : ""}>
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={() => setSidebarCollapsed((prev) => !prev)}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!sidebarCollapsed}
+        >
+          {sidebarCollapsed ? <ChevronRight size={10} strokeWidth={2.2} /> : <ChevronLeft size={10} strokeWidth={2.2} />}
+        </button>
+
         <div className="sb-logo">
           <div className="li">
             <img
@@ -975,17 +1008,9 @@ const MDDirectorPortal = () => {
               <div className="sb-user-name">MD Director Portal</div>
             </div>
           )}
-          <button
-            type="button"
-            className="sb-toggle-btn"
-            onClick={() => setSidebarCollapsed((prev) => !prev)}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {sidebarCollapsed ? <ChevronRight size={16} strokeWidth={2.2} /> : <ChevronLeft size={16} strokeWidth={2.2} />}
-          </button>
         </div>
 
+        <div className="sb-content">
         {!sidebarCollapsed && <div className="sbl">My Portal</div>}
         <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
         <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span>{!sidebarCollapsed && <span className="nb g">{sidebarFinancialValue}</span>}</div>
@@ -1011,6 +1036,7 @@ const MDDirectorPortal = () => {
         {!sidebarCollapsed && <div className="sbl">Admin</div>}
         <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>
         <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>
+        </div>
 
         <div className="user-block">
           <button className="user-profile-trigger" type="button" onClick={() => nav('profile')} title="Open profile">
@@ -1022,9 +1048,7 @@ const MDDirectorPortal = () => {
               <div className="ur"><Crown size={10} strokeWidth={2.2} /> {displayRole}</div>
             </div>}
           </button>
-          <button className="user-logout-btn" onClick={handleLogout} title="Logout">
-            <LogOut size={15} strokeWidth={2.2} />
-          </button>
+          <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
 
@@ -1037,27 +1061,9 @@ const MDDirectorPortal = () => {
             <input placeholder="Search fleet, crew, approvals..." />
           </div>
           <div className="topbar-menu-wrap">
-            <button className={`tbtn ${openTopbarMenu === 'fleet-vessels' ? 'active' : ''}`} style={{ background: 'var(--bg-hover)', color: 'var(--accent)', border: '1px solid var(--border)' }} onClick={() => setOpenTopbarMenu((prev) => (prev === 'fleet-vessels' ? null : 'fleet-vessels'))}>
-              <Ship size={13} strokeWidth={2.2} /> Fleet Vessels <span style={{ background: "var(--accent)", color: "#fff", fontSize: "10px", padding: "2px 6px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700" }}>{fleetVesselsList.length}</span>
+            <button className={`tbtn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`} style={{ background: 'var(--bg-hover)', color: 'var(--accent)', border: '1px solid var(--border)' }} onClick={() => { nav('fleet-vessels'); setOpenTopbarMenu(null); }}>
+              <Ship size={13} strokeWidth={2.2} /> Fleet Vessels <span style={{ background: "var(--accent)", color: "#fff", fontSize: "10px", padding: "2px 6px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700" }}>{vesselStats.length || fleetVesselsList.length}</span>
             </button>
-            {openTopbarMenu === 'fleet-vessels' && (
-              <div className="topbar-dropdown-menu" style={{ right: 'auto', left: 0, minWidth: '240px', maxHeight: '360px', overflowY: 'auto', padding: '0' }}>
-                <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--card2)', fontWeight: '600', fontSize: '12px', color: 'var(--text)', borderTopLeftRadius: '12px', borderTopRightRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  Managed Vessels
-                  <button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>View Map</button>
-                </div>
-                <div style={{ padding: '8px' }}>
-                  {fleetVesselsList.length > 0 ? fleetVesselsList.map((v, i) => (
-                    <button type="button" key={i} className="topbar-dropdown-item" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px' }} onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
-                      <Ship size={13} strokeWidth={2.2} style={{ color: 'var(--accent)' }} />
-                      {v.name || v.vesselName || `Vessel #${i + 1}`}
-                    </button>
-                  )) : (
-                    <div style={{ padding: '16px', fontSize: '13px', color: 'var(--text2)', textAlign: 'center' }}>No vessels found</div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
           <button className="tbtn gold" onClick={() => openModal('escalations')}><AlertTriangle size={13} strokeWidth={2.2} /> Escalations <span style={{ background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700" }}>{escalationsList.length}</span></button>
           <button className="tbtn" onClick={() => openModal('notifications')}><Bell size={13} strokeWidth={2.2} /> <span style={{ background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "2px", fontWeight: "700" }}>{notificationsList.length}</span></button>
@@ -1293,6 +1299,20 @@ const MDDirectorPortal = () => {
               <div className="tl-item"><div className="tl-dot" style={{ background: "rgba(46,204,113,.15)", borderColor: "var(--success)", color: "var(--success)" }}><Check size={12} strokeWidth={2.2} /></div><div className="tl-body"><div className="tt">You approved: Crew Recruitment Drive — 15 Officers ($68,000)</div><div className="tm">Approved · 2 days ago · Execution started by HR Director</div></div></div>
               <div className="tl-item"><div className="tl-dot" style={{ background: "rgba(26,143,227,.15)", borderColor: "var(--accent)", color: "var(--accent)" }}><BarChart3 size={12} strokeWidth={2.2} /></div><div className="tl-body"><div className="tt">Q1 2026 Board Report — Finalized</div><div className="tm">Generated by system · 3 days ago · Ready for download</div></div></div>
             </div>
+          </div>
+
+          <div className={`screen ${isScreenActive('fleet-vessels') ? 'active' : ''}`} id="sc-fleet-vessels">
+            <CmFleetVesselsDatabaseScreen
+              activeTabs={activeTabs}
+              setActiveTabs={setActiveTabs}
+              vesselStats={vesselStats}
+              vesselStatsLoading={vesselStatsLoading}
+              fetchVesselStats={fetchVesselStats}
+              expandedVesselId={expandedFleetVesselId}
+              setExpandedVesselId={setExpandedFleetVesselId}
+              screenRootId="md-fleet-vessels"
+              wrapClassName="md-fleet-vessels"
+            />
           </div>
 
           {/*  ═══════════════════════════════════════════════════

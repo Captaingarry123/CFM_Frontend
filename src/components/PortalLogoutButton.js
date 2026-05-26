@@ -1,0 +1,18 @@
+import React from 'react';
+import { LogOut } from 'lucide-react';
+import './PortalLogoutButton.css';
+
+const PortalLogoutButton = ({ onClick, className = '', ...rest }) => (
+  <button
+    type="button"
+    className={['portal-logout-btn', className].filter(Boolean).join(' ')}
+    onClick={onClick}
+    title="Logout"
+    aria-label="Logout"
+    {...rest}
+  >
+    <LogOut size={15} strokeWidth={2.2} aria-hidden />
+  </button>
+);
+
+export default PortalLogoutButton;
