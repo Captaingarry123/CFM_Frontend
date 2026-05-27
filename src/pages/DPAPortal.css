@@ -702,11 +702,6 @@
   display: none;
 }
 
-.dpa-portal-root--sidebar-collapsed #sb .sb-logo {
-  padding: 16px 0;
-  justify-content: center;
-}
-
 .dpa-portal-root--sidebar-collapsed #sb .sb-logo--rail-only {
   justify-content: center;
 }
@@ -767,20 +762,11 @@
 }
 
 .sb-logo {
-  padding: 16px 18px 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   border-bottom: 1px solid var(--border);
-  justify-content: space-between;
 }
 
 .sb-logo-inner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   min-width: 0;
-  flex: 1;
 }
 
 /* Same control as staff ClientSidebar header — Menu icon, subtle hover */
@@ -809,18 +795,10 @@
 }
 
 .sb-logo .li {
-  width: 38px;
-  height: 38px;
-  background: transparent;
   border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-weight: 900;
   font-size: 17px;
   color: #fff;
-  flex-shrink: 0;
-  overflow: hidden;
 }
 
 .sb-logo .li.sb-logo-mark {
@@ -2649,14 +2627,14 @@ textarea.fc {
   flex-wrap: wrap;
 }
 
-.kpi-row {
+.dpa-portal-root .kpi-row {
   display: flex;
   gap: 14px;
   margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
-.kpi {
+.dpa-portal-root .kpi {
   flex: 1;
   min-width: 150px;
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.03) 0%, transparent 45%), var(--card);
@@ -2667,11 +2645,11 @@ textarea.fc {
   transition: border-color 0.2s var(--dpa-ease), box-shadow 0.2s var(--dpa-ease);
 }
 
-.kpi:hover {
+.dpa-portal-root .kpi:hover {
   border-color: rgba(255, 111, 26, 0.22);
 }
 
-.kpi .kl {
+.dpa-portal-root .kpi .kl {
   font-size: 10px;
   color: var(--text2);
   text-transform: uppercase;
@@ -2679,14 +2657,14 @@ textarea.fc {
   font-weight: 600;
 }
 
-.kpi .kv {
+.dpa-portal-root .kpi .kv {
   font-size: 26px;
   font-weight: 800;
   color: #fff;
   margin: 2px 0;
 }
 
-.kpi .kd {
+.dpa-portal-root .kpi .kd {
   font-size: 10.5px;
 }
 

@@ -71,3 +71,70 @@
 .portal-shell .sb-nav::-webkit-scrollbar-thumb {
   background: transparent;
 }
+
+/* Sidebar logo + title — consistent spacing across all client portals */
+.portal-shell .sb-logo {
+  padding: 12px 14px 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.portal-shell .sb-logo-inner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.portal-shell .sb-logo .li {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.portal-shell .sb-logo .li img,
+.portal-shell .sb-logo .sb-logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.portal-shell .sb-logo-text,
+.portal-shell .sb-logo .lt {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.portal-shell .sb-logo-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.portal-shell #sb.collapsed .sb-logo,
+.portal-shell.minimized .sb-logo,
+.portal-shell.dpa-portal-root--sidebar-collapsed #sb .sb-logo {
+  padding: 16px 0;
+  justify-content: center;
+}
+
+.portal-shell #sb.collapsed .sb-logo .li,
+.portal-shell.minimized .sb-logo .li,
+.portal-shell.dpa-portal-root--sidebar-collapsed #sb .sb-logo .li {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}

@@ -65,17 +65,9 @@
   min-width:64px;
 }
 .crewing-supt-portal .sb-logo{
-  padding:18px 20px 14px;
-  display:flex;
-  align-items:center;
-  gap:12px;
   border-bottom:1px solid var(--border);
   position:relative;
   min-height:var(--th);
-}
-.crewing-supt-portal #sb.collapsed .sb-logo{
-  padding:12px 10px;
-  justify-content:center;
 }
 .crewing-supt-portal #sb.collapsed .sb-logo .lt{
   display:none;
@@ -112,7 +104,7 @@
 .crewing-supt-portal #sb.collapsed .user-profile-trigger{
   display:none;
 }
-.sb-logo .li{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;background:transparent}
+.crewing-supt-portal .sb-logo .li{border-radius:10px}
 .sb-logo .lt{font-size:16px;font-weight:800;color:#fff}
 .sb-logo .lt span{color:var(--brand-light)}
 .sb-logo .lt small{display:block;font-size:10px;color:var(--text2);font-weight:500;letter-spacing:.5px}
@@ -1136,13 +1128,6 @@ body.supt-form-modal-open,
   background: linear-gradient(135deg, rgba(0, 105, 92, 0.14), transparent 60%);
 }
 
-.crewing-supt-portal .sb-logo .li img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: inherit;
-}
-
 .crewing-supt-portal .sb-portal-tag {
   display: inline-flex;
   align-items: center;
@@ -1610,7 +1595,6 @@ body.supt-form-modal-open,
   background: transparent;
   border-bottom: 1px solid #173555;
   min-height: 56px;
-  padding: 14px 16px 12px;
 }
 
 .crewing-supt-portal .sb-logo .lt {

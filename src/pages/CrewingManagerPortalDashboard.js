@@ -219,7 +219,7 @@ const portalStyles = `
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--navy:#0d1b2a;--navy2:#112236;--navy3:#162d47;--accent:#303F9F;--accent2:#3949AB;--gold:#f4b942;--danger:#e84545;--success:#2ecc71;--warn:#f39c12;--purple:#8e44ad;--text:#e2eaf4;--text2:#98afc7;--border:#1e3a58;--card:#13253d;--card2:#182f4a;--sw:260px;--th:58px;--brand:#303F9F;--brand-light:#3949AB;--brand-glow:rgba(48,63,159,.15);--brand-dark:#1A237E}
 .cm-portal-app{font-family:'Segoe UI',system-ui,sans-serif;background:var(--navy);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:13px}
-.sb-logo{padding:16px 18px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);position:relative}
+.sb-logo{border-bottom:1px solid var(--border);position:relative}
 .sb-profile{display:flex;align-items:center;gap:10px;padding:14px 18px;margin-top:auto;border-top:1px solid var(--border);flex-shrink:0;transition:padding .25s ease}
 .sb-profile-ident{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .user-profile-trigger{background:none;border:none;padding:8px 10px;margin:-8px -10px;cursor:pointer;text-align:left;font:inherit;color:inherit;border-radius:8px;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
@@ -233,7 +233,7 @@ const portalStyles = `
 .sb-content{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
 .sb-content::-webkit-scrollbar{width:3px}
 .sb-content::-webkit-scrollbar-thumb{background:var(--border)}
-.sb-logo .li{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;background:transparent}
+.sb-logo .li{border-radius:10px}
 .ni-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
 .sb-logo .lt{font-size:16px;font-weight:800;color:#fff}.sb-logo .lt span{color:var(--brand-light)}
 .sb-logo .lt small{display:block;font-size:10px;color:var(--text2);font-weight:500;letter-spacing:.5px}

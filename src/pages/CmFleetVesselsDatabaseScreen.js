@@ -272,7 +272,7 @@ export function CmFleetVesselsDatabaseScreen({
       <div className="kpi-row">
         <div className="kpi">
           <div className="kl">Active Fleet</div>
-          <div className="kv" style={{ color: 'var(--brand-light)' }}>
+          <div className="kv" style={{ color: 'var(--brand-light, var(--accent, #2563eb))' }}>
             {activeVessels.length}
           </div>
           <div className="kd" style={{ color: 'var(--success)' }}>
@@ -288,7 +288,9 @@ export function CmFleetVesselsDatabaseScreen({
         </div>
         <div className="kpi">
           <div className="kl">Managers</div>
-          <div className="kv">{Object.keys(groupedByManager).length}</div>
+          <div className="kv" style={{ color: 'var(--purple, #7c3aed)' }}>
+            {Object.keys(groupedByManager).length}
+          </div>
           <div className="kd">Crewing supervisors</div>
         </div>
         <div className="kpi">

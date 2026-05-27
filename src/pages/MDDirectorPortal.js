@@ -8,12 +8,7 @@ import {
   PieChart as RechartsPieChart,
   Pie,
   Cell,
-  Tooltip as RechartsTooltip,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid
+  Tooltip as RechartsTooltip
 } from "recharts";
 import {
   Gauge,
@@ -315,7 +310,6 @@ const MDDirectorPortal = () => {
   useEffect(() => {
     setProfileBannerUrl(user?.profileBannerUrl || '');
   }, [user?.profileBannerUrl]);
-  const [opexPeriod, setOpexPeriod] = useState('12m');
   const [fleetVesselsList, setFleetVesselsList] = useState([]);
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
@@ -404,9 +398,7 @@ const MDDirectorPortal = () => {
     { month: "Apr", value: 4.21, color: "var(--gold)" }
   ];
 
-  const monthlyOpexData = opexPeriod === '6m' ? allOpexData.slice(-6) : opexPeriod === '12m' ? allOpexData.slice(-12) : allOpexData;
-  const monthlyOpexMin = Math.min(...monthlyOpexData.map((item) => item.value));
-  const monthlyOpexRange = Math.max(...monthlyOpexData.map((item) => item.value)) - monthlyOpexMin || 1;
+  const monthlyOpexData = allOpexData.slice(-12);
 
   const crewDepartmentData = [
     { label: "Deck Officers", count: 449, color: "var(--accent)" },
@@ -417,17 +409,12 @@ const MDDirectorPortal = () => {
   ];
 
   const totalCrew = crewDepartmentData.reduce((sum, item) => sum + item.count, 0);
-  const maxOpex = Math.max(...monthlyOpexData.map((item) => item.value));
-  const minOpex = Math.min(...monthlyOpexData.map((item) => item.value));
   const avgOpex = monthlyOpexData.reduce((sum, item) => sum + item.value, 0) / monthlyOpexData.length;
   const latestOpex = monthlyOpexData[monthlyOpexData.length - 1];
   const previousOpex = monthlyOpexData[monthlyOpexData.length - 2];
   const opexChangePct = previousOpex
     ? (((latestOpex.value - previousOpex.value) / previousOpex.value) * 100)
     : 0;
-  const opexTrendText = opexChangePct <= 0 ? "down" : "up";
-  const peakOpexMonth = monthlyOpexData.find((item) => item.value === maxOpex)?.month || "";
-  const leanestOpexMonth = monthlyOpexData.find((item) => item.value === minOpex)?.month || "";
   const largestDepartment = [...crewDepartmentData].sort((a, b) => b.count - a.count)[0];
   const officersCount = crewDepartmentData
     .filter((item) => item.label.includes("Officers"))
@@ -1173,43 +1160,8 @@ const MDDirectorPortal = () => {
             <CollapsibleNotice className="al al-w"><DollarSign size={14} strokeWidth={2.2} /> <strong>BUDGET ESCALATION:</strong> Q2 training budget increase request +$45,000 for STCW amendments compliance. Submitted by Crewing Manager → HR Director approved → Awaiting MD. <button className="tbtn gold" style={{ marginLeft: "auto" }} onClick={() => openModal('approve-budget')}>Review</button></CollapsibleNotice>
 
             {/*  Main Content  */}
-            <div className="dashboard-chart-row">
-              {/*  Fleet Performance Chart  */}
-              <div className="card opex-chart-card">
-                <div className="ch">
-                  <h3><BarChart3 size={14} strokeWidth={2.2} style={{ color: "var(--accent)", marginRight: "5px" }} /> Monthly Crew OPEX ($M)</h3>
-                  <select className="fsel" value={opexPeriod} onChange={(e) => setOpexPeriod(e.target.value)}>
-                    <option value="12m">Last 12 Months</option>
-                    <option value="6m">Last 6 Months</option>
-                    <option value="all">All Year</option>
-                  </select>
-                </div>
-                <div className="chart-container" style={{ flex: 1, width: "100%", marginTop: "16px", minHeight: "260px" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={monthlyOpexData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} dy={10} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} tickFormatter={(value) => `$${value}`} domain={['dataMin - 0.1', 'dataMax + 0.1']} />
-                      <RechartsTooltip
-                        formatter={(value) => [`$${value}M`, "OPEX"]}
-                        contentStyle={{
-                          background: theme === 'dark' ? "var(--card2)" : "#ffffff",
-                          border: theme === 'dark' ? "1px solid var(--border)" : "1px solid #e2e8f0",
-                          borderRadius: "10px",
-                          color: theme === 'dark' ? "var(--text)" : "#0f172a",
-                          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)"
-                        }}
-                        itemStyle={{ color: theme === 'dark' ? "var(--text)" : "#0f172a", fontWeight: "600" }}
-                        labelStyle={{ color: theme === 'dark' ? "var(--text2)" : "#475569", marginBottom: "4px" }}
-                      />
-                      <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={3} dot={{ r: 4, fill: "var(--accent)", strokeWidth: 2, stroke: theme === 'dark' ? "var(--card)" : "#fff" }} activeDot={{ r: 6, strokeWidth: 0, fill: "var(--accent)" }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/*  Crew Distribution Donut  */}
-              <div className="card crew-department-card">
+            <div className="row">
+              <div className="card crew-department-card" style={{ flex: "1 1 100%", width: "100%" }}>
                 <div className="ch"><h3><Users size={14} strokeWidth={2.2} style={{ color: "var(--accent2)", marginRight: "5px" }} /> Crew by Department</h3></div>
                 <div className="donut-wrap">
                   <div className="donut-chart">
@@ -1547,7 +1499,6 @@ const MDDirectorPortal = () => {
               <button className={`tb ${isTabActive('dr-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 1)}>Fleet Director</button>
               <button className={`tb ${isTabActive('dr-tabs', 2) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 2)}>HR Director</button>
               <button className={`tb ${isTabActive('dr-tabs', 3) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 3)}>DPA</button>
-              <button className={`tb ${isTabActive('dr-tabs', 4) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 4)}>Hierarchy View</button>
             </div>
             <div className="tab-panels" id="dr-tabs">
               <div className={`tp ${isTabActive('dr-tabs', 0) ? 'active' : ''}`}>
@@ -1621,28 +1572,6 @@ const MDDirectorPortal = () => {
                       <tr><td>D&A Test Positive Rate</td><td>0%</td><td>0%</td><td><span className="b b-green">Clean</span></td></tr>
                       <tr><td>Emergency Drills Compliance</td><td>100%</td><td>97%</td><td><span className="b b-gold">2 Overdue</span></td></tr>
                     </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${isTabActive('dr-tabs', 4) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Full Organization Hierarchy</h3></div>
-                  <div className="hierarchy-flow">
-                    <div className="h-node" style={{ background: "linear-gradient(135deg,var(--gold),#d4a030)", color: "#000" }}><i className="fa-solid fa-crown"></i> Managing Director (You)<small>Strategic Approvals &gt;$50K · Policy · Board</small></div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-row">
-                      <div className="h-node" style={{ background: "rgba(26,143,227,.2)", border: "1px solid var(--accent)", color: "var(--text)" }}><i className="fa-solid fa-compass"></i> Fleet Director<small>James Henderson · {fleetVesselsList.length || 47} vessels</small></div>
-                      <div className="h-node" style={{ background: "rgba(15,196,181,.2)", border: "1px solid var(--accent2)", color: "var(--text)" }}><i className="fa-solid fa-user-tie"></i> HR Director<small>Maria Santos · {totalCrew.toLocaleString()} crew</small></div>
-                      <div className="h-node" style={{ background: "rgba(232,69,69,.2)", border: "1px solid var(--danger)", color: "var(--text)" }}><i className="fa-solid fa-shield-halved"></i> DPA<small>Capt. Richard Osei · Safety</small></div>
-                    </div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-node" style={{ background: "rgba(26,143,227,.1)", border: "1px solid var(--border)", color: "var(--text)" }}><i className="fa-solid fa-users-gear"></i> Crewing Manager<small>Reports to HR Dir + Fleet Dir</small></div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-node" style={{ background: "rgba(46,204,113,.1)", border: "1px solid var(--border)", color: "var(--text)" }}><i className="fa-solid fa-user-check"></i> Crewing Superintendent(s)<small>Vessel group oversight</small></div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-row">
-                      <div className="h-node" style={{ background: "rgba(152,175,199,.08)", border: "1px solid var(--border)", color: "var(--text2)", fontSize: "11px" }}>Crewing Officer(s)</div>
-                      <div className="h-node" style={{ background: "rgba(152,175,199,.05)", border: "1px solid var(--border)", color: "var(--text2)", fontSize: "11px" }}>Crewing Assistant(s)</div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>

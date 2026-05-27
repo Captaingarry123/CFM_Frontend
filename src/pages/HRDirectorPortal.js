@@ -872,7 +872,7 @@ const HRDirectorPortal = () => {
           </div>
           <div className="kpi">
             <div className="kl">Managers</div>
-            <div className="kv">{Object.keys(groupedByManager).length}</div>
+            <div className="kv" style={{ color: 'var(--purple, #7c3aed)' }}>{Object.keys(groupedByManager).length}</div>
             <div className="kd">Fleet supervisors</div>
           </div>
           <div className="kpi">
