@@ -60,6 +60,7 @@ import "./MDDirectorPortal.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
 import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
 import PortalLogoutButton from "../components/PortalLogoutButton";
+import PortalSidebarLogo from "../components/PortalSidebarLogo";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -419,13 +420,7 @@ const MDDirectorPortal = () => {
   const officersCount = crewDepartmentData
     .filter((item) => item.label.includes("Officers"))
     .reduce((sum, item) => sum + item.count, 0);
-  const ratingsCount = crewDepartmentData
-    .filter((item) => item.label.includes("Ratings"))
-    .reduce((sum, item) => sum + item.count, 0);
-  const supportCount = totalCrew - officersCount - ratingsCount;
   const officersShare = totalCrew ? Math.round((officersCount / totalCrew) * 100) : 0;
-  const ratingsShare = totalCrew ? Math.round((ratingsCount / totalCrew) * 100) : 0;
-  const supportShare = totalCrew ? Math.round((supportCount / totalCrew) * 100) : 0;
   const costPerCrewK = totalCrew ? (latestOpex.value * 1000) / totalCrew : 0;
   const fleetMapData = [];
   const liveMapUpdatedAt = new Date().toLocaleString("en-GB", {
@@ -980,22 +975,11 @@ const MDDirectorPortal = () => {
           {sidebarCollapsed ? <ChevronRight size={10} strokeWidth={2.2} /> : <ChevronLeft size={10} strokeWidth={2.2} />}
         </button>
 
-        <div className="sb-logo">
-          <div className="li">
-            <img
-              src={theme === 'dark' ? '/DarkML.jpeg' : '/images/Logo.png'}
-              alt="CrewDex Logo"
-              className="sb-logo-image"
-              style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
-            />
-          </div>
-          {!sidebarCollapsed && (
-            <div className="sb-logo-text">
-              <div className="sb-app-name">Crew<span>Dex</span></div>
-              <div className="sb-user-name">MD Director Portal</div>
-            </div>
-          )}
-        </div>
+        <PortalSidebarLogo
+          isLightMode={theme === 'light'}
+          portalTitle="MD Director Portal"
+          collapsed={sidebarCollapsed}
+        />
 
         <div className="sb-content">
         {!sidebarCollapsed && <div className="sbl">My Portal</div>}
@@ -1155,10 +1139,6 @@ const MDDirectorPortal = () => {
               <div className="sc c4" onClick={() => nav('approvals')} style={{ cursor: 'pointer' }} title="Open Approvals Center"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><ClipboardCheck size={17} strokeWidth={2.2} /></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{ color: "var(--gold)" }}>{pendingApprovals.length}</div><div className="ss">{pendingApprovals.filter(a => a.priority === 'critical').length} escalated · {pendingApprovals.filter(a => a.type === 'Budget').length} budget · {pendingApprovals.filter(a => a.type === 'Policy').length} policy</div></div>
             </div>
 
-            {/*  Escalation Alerts  */}
-            <CollapsibleNotice className="al al-d"><Gavel size={14} strokeWidth={2.2} /> <strong>LEGAL ESCALATION:</strong> MLC complaint from crew on MV Pacific Dawn — HR Director recommends resolution at $12,000. Requires MD sign-off. <button className="tbtn danger" style={{ marginLeft: "auto" }} onClick={() => openModal('approve-legal')}>Review & Decide</button></CollapsibleNotice>
-            <CollapsibleNotice className="al al-w"><DollarSign size={14} strokeWidth={2.2} /> <strong>BUDGET ESCALATION:</strong> Q2 training budget increase request +$45,000 for STCW amendments compliance. Submitted by Crewing Manager → HR Director approved → Awaiting MD. <button className="tbtn gold" style={{ marginLeft: "auto" }} onClick={() => openModal('approve-budget')}>Review</button></CollapsibleNotice>
-
             {/*  Main Content  */}
             <div className="row">
               <div className="card crew-department-card" style={{ flex: "1 1 100%", width: "100%" }}>
@@ -1166,15 +1146,15 @@ const MDDirectorPortal = () => {
                 <div className="donut-wrap">
                   <div className="donut-chart">
                     <ResponsiveContainer width="100%" height="100%">
-                      <RechartsPieChart>
+                      <RechartsPieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                         <Pie
                           data={crewDepartmentData}
                           dataKey="count"
                           nameKey="label"
                           cx="50%"
                           cy="50%"
-                          innerRadius={55}
-                          outerRadius={80}
+                          innerRadius={54}
+                          outerRadius={76}
                           paddingAngle={2}
                           stroke={theme === 'dark' ? "var(--card)" : "#ffffff"}
                           strokeWidth={3}
@@ -1209,15 +1189,6 @@ const MDDirectorPortal = () => {
                       </div>
                     ))}
                   </div>
-                </div>
-                <div className="ai-panel" style={{ marginTop: "12px" }}>
-                  <div className="ai-label"><Users size={12} strokeWidth={2.2} /> CREW MIX ANALYSIS</div>
-                  <p>
-                    The largest department is <strong>{largestDepartment?.label}</strong> with <strong>{largestDepartment?.count}</strong> crew, contributing <strong>{Math.round(((largestDepartment?.count || 0) / totalCrew) * 100)}%</strong> of total manpower.
-                  </p>
-                  <p style={{ marginTop: "8px" }}>
-                    Overall crew mix is <strong>{officersShare}% officers</strong>, <strong>{ratingsShare}% ratings</strong>, and <strong>{supportShare}% catering/support</strong>. This supports the current OPEX run-rate of <strong>${costPerCrewK.toFixed(1)}K per crew member</strong> for {latestOpex.month}.
-                  </p>
                 </div>
               </div>
             </div>

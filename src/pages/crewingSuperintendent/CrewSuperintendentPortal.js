@@ -12,6 +12,7 @@ import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesse
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
+import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -235,19 +236,11 @@ const CrewSuperintendentPortal = () => {
           />
         </button>
 
-        <div className="sb-logo">
-          <div className="li">
-            <img
-              src={colorMode === 'light' ? '/images/Logo.png' : '/DarkML.jpeg'}
-              alt="CrewDex"
-            />
-          </div>
-          <div className="lt">
-            Crew<span>Dex</span>
-            <small>Crewing Superintendent Portal</small>
-            <span className="sb-portal-tag">Fleet Command</span>
-          </div>
-        </div>
+        <PortalSidebarLogo
+          isLightMode={colorMode === 'light'}
+          portalTitle="Crewing Superintendent Portal"
+          collapsed={isSidebarCollapsed}
+        />
 
         <div className="sb-nav">
         {portalNav.sections?.map((section) => (

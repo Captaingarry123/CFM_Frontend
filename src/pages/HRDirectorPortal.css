@@ -1862,8 +1862,9 @@
 }
 
 .hr-portal-wrapper .hr-modal-overlay.notif-overlay {
-  background: rgba(9, 18, 32, 0.55);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Notifications modal polish (same HR premium modal feel) */
@@ -1901,8 +1902,15 @@
 }
 
 .hr-portal-wrapper.light-mode .hr-modal-overlay.notif-overlay {
-  background: rgba(15, 23, 42, 0.18);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hr-portal-wrapper.dark-mode .hr-modal-overlay.notif-overlay {
+  background: rgba(9, 18, 32, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .hr-portal-wrapper .modal {

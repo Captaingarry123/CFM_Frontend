@@ -15,9 +15,9 @@ import {
 import './HRDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
-import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
-import { getPortalCrewProfile, mapStatusClass } from '../components/portal/portalCrewProfiles';
+import { getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
 
 /** Demo pending leave queue â€” pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -91,21 +91,110 @@ const PLAN_EVENTS_BY_DATE = (() => {
 })();
 
 const LEAVE_CARDS_PAGE_SIZE = 6;
-const CREW_ALL_PAGE_SIZE = 5;
+const CREW_DB_PAGE_SIZE = 7;
+
+function paginateList(items, page, pageSize) {
+  const total = items.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), pages);
+  const start = (safePage - 1) * pageSize;
+  return {
+    slice: items.slice(start, start + pageSize),
+    safePage,
+    pages,
+    total,
+    showFrom: total === 0 ? 0 : start + 1,
+    showTo: Math.min(start + pageSize, total),
+  };
+}
 
 /** All Crew tab â€” paginated table (replace with API). */
 const CREW_ALL_CREW_DEMO = [
-  { crewId: 'CDX-2847', initials: 'JS', initBg: 'var(--brand)', name: 'John Santos', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractEnd: 'Jul 15, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2846', initials: 'MC', initBg: '#f59e0b', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
-  { crewId: 'CDX-2845', initials: 'AP', initBg: 'var(--gold)', name: 'Alexei Petrov', rank: 'Chief Engineer', dept: 'Engine', vessel: 'MV Crystal Bay', nat: 'Ukrainian', contractEnd: 'Sep 10, 2026', certs: { label: '1 Critical', tone: 'red' }, status: 'On Board' },
-  { crewId: 'CDX-2844', initials: 'WZ', initBg: '#0fc4b5', name: 'Wei Zhang', rank: '3rd Engineer', dept: 'Engine', vessel: 'MV Sea Venture', nat: 'Chinese', contractEnd: 'Nov 02, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2843', initials: 'RP', initBg: 'var(--purple)', name: 'Rajiv Patel', rank: 'Bosun', dept: 'Deck', vessel: 'MV Sea Venture', nat: 'Indian', contractEnd: 'Jan 08, 2027', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
-  { crewId: 'CDX-2842', initials: 'AK', initBg: '#e67e22', name: 'Andrei Kovalev', rank: '2nd Engineer', dept: 'Engine', vessel: 'MT Global Horizon', nat: 'Russian', contractEnd: 'Mar 14, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2841', initials: 'DO', initBg: '#f59e0b', name: 'David Okonkwo', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Nigerian', contractEnd: 'Oct 01, 2026', certs: { label: 'Expiring', tone: 'gold' }, status: 'On Board' },
-  { crewId: 'CDX-2840', initials: 'NH', initBg: 'var(--accent)', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Vietnamese', contractEnd: 'Dec 20, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2839', initials: 'CR', initBg: '#95a5a6', name: 'Carlos Reyes', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractEnd: 'Feb 28, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2838', initials: 'HA', initBg: '#e74c3c', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', vessel: 'MV Crystal Bay', nat: 'Egyptian', contractEnd: 'Jul 30, 2026', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
+  { crewId: 'CDX-2847', initials: 'JS', initBg: 'var(--brand)', name: 'John Santos', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractStart: 'Jul 15, 2025', contractEnd: 'Jul 15, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
+  { crewId: 'CDX-2846', initials: 'MC', initBg: '#f59e0b', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractStart: 'Aug 22, 2025', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
+  { crewId: 'CDX-2845', initials: 'AP', initBg: 'var(--gold)', name: 'Alexei Petrov', rank: 'Chief Engineer', dept: 'Engine', vessel: 'MV Crystal Bay', nat: 'Ukrainian', contractStart: 'Sep 10, 2025', contractEnd: 'Sep 10, 2026', certs: { label: '1 Critical', tone: 'red' }, status: 'On Board' },
+  { crewId: 'CDX-2844', initials: 'WZ', initBg: '#0fc4b5', name: 'Wei Zhang', rank: '3rd Engineer', dept: 'Engine', vessel: 'MV Sea Venture', nat: 'Chinese', contractStart: 'Nov 02, 2025', contractEnd: 'Nov 02, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
+  { crewId: 'CDX-2843', initials: 'RP', initBg: 'var(--purple)', name: 'Rajiv Patel', rank: 'Bosun', dept: 'Deck', vessel: 'MV Sea Venture', nat: 'Indian', contractStart: 'Jan 08, 2026', contractEnd: 'Jan 08, 2027', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
+  { crewId: 'CDX-2842', initials: 'AK', initBg: '#e67e22', name: 'Andrei Kovalev', rank: '2nd Engineer', dept: 'Engine', vessel: 'MT Global Horizon', nat: 'Russian', contractStart: 'Mar 14, 2026', contractEnd: 'Mar 14, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
+  { crewId: 'CDX-2841', initials: 'DO', initBg: '#f59e0b', name: 'David Okonkwo', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Nigerian', contractStart: 'Oct 01, 2025', contractEnd: 'Oct 01, 2026', certs: { label: 'Expiring', tone: 'gold' }, status: 'On Board' },
+  { crewId: 'CDX-2840', initials: 'NH', initBg: 'var(--accent)', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Vietnamese', contractStart: 'Dec 20, 2025', contractEnd: 'Dec 20, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
+  { crewId: 'CDX-2839', initials: 'CR', initBg: '#95a5a6', name: 'Carlos Reyes', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractStart: 'Feb 28, 2026', contractEnd: 'Feb 28, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
+  { crewId: 'CDX-2838', initials: 'HA', initBg: '#e74c3c', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', vessel: 'MV Crystal Bay', nat: 'Egyptian', contractStart: 'Jul 30, 2025', contractEnd: 'Jul 30, 2026', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
 ];
+
+const CREW_TRAINING_DEMO = [
+  { crewId: 'CDX-2843', name: 'Wei Zhang', rank: '2nd Engineer', course: 'COC Renewal', center: 'Shanghai Maritime Univ', startDate: 'Apr 15', endDate: 'May 10', progress: 72, status: 'In Training', statusTone: 'gold' },
+  { crewId: 'CDX-2910', name: 'Wei Zhang', rank: '3rd Engineer', course: 'ECDIS Type Specific', center: 'Manila Center', startDate: 'Apr 25', endDate: 'Apr 30', progress: 65, status: 'In Progress', statusTone: 'gold' },
+  { crewId: 'CDX-2912', name: 'Siti Rahman', rank: '2nd Officer', course: 'Bridge Resource Mgmt', center: 'Singapore STC', startDate: 'May 01', endDate: 'May 14', progress: 40, status: 'In Training', statusTone: 'gold' },
+  { crewId: 'CDX-2915', name: 'Viktor Menshov', rank: 'Electrician', course: 'High Voltage Safety', center: 'Odessa Maritime', startDate: 'Apr 28', endDate: 'May 05', progress: 85, status: 'In Training', statusTone: 'gold' },
+  { crewId: 'CDX-2918', name: 'Anil Sharma', rank: 'AB Seaman', course: 'STCW Refresher', center: 'Mumbai Training Hub', startDate: 'May 03', endDate: 'May 17', progress: 18, status: 'In Training', statusTone: 'gold' },
+  { crewId: 'CDX-2920', name: 'Olga Petrenko', rank: 'Chief Cook', course: 'Food Safety Level 2', center: 'Odessa Maritime', startDate: 'May 06', endDate: 'May 20', progress: 10, status: 'In Training', statusTone: 'gold' },
+];
+
+const CREW_DB_TAB_COUNTS = {
+  'All Crew': 2847,
+  'On Board': 2104,
+  'On Leave': 398,
+  Available: 215,
+  Training: 130,
+};
+
+const CREW_DB_TABS = ['All Crew', 'On Board', 'On Leave', 'Available', 'Training'];
+
+const CREW_AVAILABLE_DEMO = [
+  { crewId: 'CDX-2844', name: 'Ricardo Diaz', rank: 'Captain', dept: 'Officers', lastVessel: 'MV Sea Venture', availableSince: 'Apr 01', seaService: '18y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2898', name: 'Pedro Martinez', rank: 'AB Seaman', dept: 'Deck', lastVessel: 'MT Global Horizon', availableSince: 'Apr 20', seaService: '3y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2895', name: 'Anil Kumar', rank: 'Bosun', dept: 'Deck', lastVessel: 'MV Oceanic Pride', availableSince: 'Mar 28', seaService: '12y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2891', name: 'Rajesh Kumar', rank: 'Oiler', dept: 'Engine', lastVessel: 'MV Pride', availableSince: 'Apr 12', seaService: '6y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2887', name: 'Yuki Tanaka', rank: '2nd Officer', dept: 'Officers', lastVessel: 'MT Horizon', availableSince: 'Apr 25', seaService: '9y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2883', name: 'Chen Wei', rank: '3rd Engineer', dept: 'Engine', lastVessel: 'MT Pacific Star', availableSince: 'May 02', seaService: '5y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2879', name: 'Sergei Volkov', rank: 'Chief Officer', dept: 'Officers', lastVessel: 'MT Global Horizon', availableSince: 'Apr 08', seaService: '14y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2875', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', lastVessel: 'MV Crystal Bay', availableSince: 'Apr 15', seaService: '7y', certs: { label: 'Valid', tone: 'green' } },
+  { crewId: 'CDX-2871', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', lastVessel: 'MT Pacific Star', availableSince: 'May 05', seaService: '4y', certs: { label: 'Valid', tone: 'green' } },
+];
+
+const CREW_ON_LEAVE_DEMO = [
+  { crewId: 'CDX-2846', name: 'Maria Chen', rank: '3rd Officer', lastVessel: 'MT Pacific Star', leaveStart: 'Mar 20, 2026', expectedReturn: 'May 15, 2026', leaveType: 'Annual Leave', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2835', name: 'Rajiv Patel', rank: 'Bosun', lastVessel: 'MV Sea Venture', leaveStart: 'May 01, 2026', expectedReturn: 'Jun 10, 2026', leaveType: 'Vacation', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2832', name: 'Carlos Reyes', rank: 'AB Seaman', lastVessel: 'MV Oceanic Pride', leaveStart: 'Apr 18, 2026', expectedReturn: 'Jun 05, 2026', leaveType: 'Medical Leave', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2828', name: 'Tom Williams', rank: 'Master', lastVessel: 'MV Sea Venture', leaveStart: 'Apr 10, 2026', expectedReturn: 'May 28, 2026', leaveType: 'Annual Leave', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2824', name: 'Priya Sharma', rank: '2nd Engineer', lastVessel: 'MT Pacific Star', leaveStart: 'Mar 05, 2026', expectedReturn: 'Apr 22, 2026', leaveType: 'Compassionate', leaveTypeTone: 'gray' },
+  { crewId: 'CDX-2820', name: 'Bruno Costa', rank: 'Chief Cook', lastVessel: 'MV Crystal Bay', leaveStart: 'May 08, 2026', expectedReturn: 'Jun 20, 2026', leaveType: 'Vacation', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2816', name: 'Fatima Noor', rank: 'Purser', lastVessel: 'MT Global Horizon', leaveStart: 'Apr 02, 2026', expectedReturn: 'May 18, 2026', leaveType: 'Shore Leave', leaveTypeTone: 'gold' },
+  { crewId: 'CDX-2812', name: 'Henrik Nilsen', rank: 'Electrician', lastVessel: 'MV Oceanic Pride', leaveStart: 'Feb 25, 2026', expectedReturn: 'Apr 30, 2026', leaveType: 'Medical Leave', leaveTypeTone: 'gold' },
+];
+
+const CREW_ON_BOARD_DEMO = CREW_ALL_CREW_DEMO.map((row, idx) => {
+  const joinedDates = ['Jan 15, 2026', 'Feb 22, 2026', 'Feb 05, 2026', 'Nov 02, 2025', 'Jan 08, 2026', 'Mar 14, 2026', 'Oct 01, 2025', 'Dec 20, 2025', 'Feb 28, 2026', 'Jul 30, 2025'];
+  const daysOnBoardList = [102, 64, 48, 175, 88, 42, 128, 95, 55, 110];
+  return {
+    crewId: row.crewId,
+    name: row.name,
+    rank: row.rank,
+    vessel: row.vessel,
+    dept: row.dept,
+    joinedDate: joinedDates[idx] || row.contractStart,
+    contractEnd: row.contractEnd,
+    daysOnBoard: daysOnBoardList[idx] ?? 90,
+    certs: row.certs,
+  };
+});
+
+const CREW_DB_DATA_BY_TAB = {
+  'All Crew': CREW_ALL_CREW_DEMO,
+  'On Board': CREW_ON_BOARD_DEMO,
+  'On Leave': CREW_ON_LEAVE_DEMO,
+  Available: CREW_AVAILABLE_DEMO,
+  Training: CREW_TRAINING_DEMO,
+};
+
+function getDaysUntilReturn(expectedReturn) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const returnDate = new Date(expectedReturn);
+  returnDate.setHours(0, 0, 0, 0);
+  return Math.ceil((returnDate - today) / (1000 * 60 * 60 * 24));
+}
 
 const MONTH_LABELS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -150,24 +239,116 @@ const HR_TOPBAR_VESSELS = [
 ];
 const fmtHr = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String(n));
 
+const HR_SESSION_STORAGE_KEY = 'hr-portal-navigation';
+
+const HR_ALLOWED_SCREENS = new Set([
+  'dashboard',
+  'profile',
+  'crew-db',
+  'crew-profile-detail',
+  'recruitment',
+  'onboarding',
+  'contracts',
+  'payroll',
+  'crew-planning',
+  'leave',
+  'training',
+  'performance',
+  'compliance',
+  'grievances',
+  'medical',
+  'analytics',
+  'reports',
+  'budget',
+  'approvals',
+  'documents',
+  'settings',
+  'vessels',
+]);
+
+const HR_DEFAULT_ACTIVE_TABS = {
+  crew: 'All Crew',
+  rec: 'Active Requisitions',
+  con: 'Active',
+  pay: 'Payroll Summary',
+  tr: 'Certificate Tracker',
+  perf: 'Pending Reviews',
+  app: `Pending (${HR_METRICS.approvalsPending})`,
+  set: 'General',
+  leaveUi: 'pending',
+  plan: 'Manning Board',
+  vessels: 'All Fleet',
+};
+
+function loadHrNavigationSession() {
+  try {
+    const raw = sessionStorage.getItem(HR_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function saveHrNavigationSession(payload) {
+  try {
+    sessionStorage.setItem(HR_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearHrNavigationSession() {
+  try {
+    sessionStorage.removeItem(HR_SESSION_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function resolveInitialActiveScreen() {
+  const saved = loadHrNavigationSession();
+  const screen = saved?.activeScreen;
+  if (screen && HR_ALLOWED_SCREENS.has(screen)) {
+    if (screen === 'crew-profile-detail' && !saved?.selectedCrewId) {
+      return 'crew-db';
+    }
+    return screen;
+  }
+  if (screen === 'crew-profile') return 'crew-db';
+  return 'dashboard';
+}
+
+function resolveInitialActiveTabs() {
+  const saved = loadHrNavigationSession();
+  if (saved?.activeTabs && typeof saved.activeTabs === 'object') {
+    return { ...HR_DEFAULT_ACTIVE_TABS, ...saved.activeTabs };
+  }
+  return HR_DEFAULT_ACTIVE_TABS;
+}
+
+function resolveInitialSidebarMinimized() {
+  const saved = loadHrNavigationSession();
+  return Boolean(saved?.isSidebarMinimized);
+}
+
+function resolveInitialSelectedCrew() {
+  const saved = loadHrNavigationSession();
+  const crewId = saved?.selectedCrewId || '';
+  let row = saved?.selectedCrewRow || null;
+  if (crewId && !row) {
+    row = CREW_ALL_CREW_DEMO.find((item) => item.crewId === crewId) || null;
+  }
+  return { crewId, row };
+}
+
 const HRDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
-  const [activeScreen, setActiveScreen] = useState('dashboard');
+  const initialSelectedCrew = resolveInitialSelectedCrew();
+  const [activeScreen, setActiveScreen] = useState(resolveInitialActiveScreen);
   const [activeModal, setActiveModal] = useState(null);
-  const [activeTabs, setActiveTabs] = useState({
-    crew: 'All Crew',
-    rec: 'Active Requisitions',
-    con: 'Active',
-    pay: 'Payroll Summary',
-    tr: 'Certificate Tracker',
-    perf: 'Pending Reviews',
-    app: `Pending (${HR_METRICS.approvalsPending})`,
-    set: 'General',
-    leaveUi: 'pending',
-    plan: 'Manning Board',
-    vessels: 'All Fleet'
-  });
-  const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
+  const [activeTabs, setActiveTabs] = useState(resolveInitialActiveTabs);
+  const [isSidebarMinimized, setIsSidebarMinimized] = useState(resolveInitialSidebarMinimized);
 
   // Profile States
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
@@ -180,7 +361,13 @@ const HRDirectorPortal = () => {
   const [leaveCalMode, setLeaveCalMode] = useState('month');
   const [planCalYM, setPlanCalYM] = useState({ y: 2026, m: 4 });
   const [planCalMode, setPlanCalMode] = useState('month');
-  const [crewDbAllPage, setCrewDbAllPage] = useState(1);
+  const [crewDbTabPages, setCrewDbTabPages] = useState({
+    'All Crew': 1,
+    'On Board': 1,
+    'On Leave': 1,
+    Available: 1,
+    Training: 1,
+  });
   const [theme, setTheme] = useState(localStorage.getItem('hr-portal-theme') || 'dark');
   const [crewAddStep, setCrewAddStep] = useState(1);
   const [crewDocuments, setCrewDocuments] = useState([]);
@@ -198,8 +385,8 @@ const HRDirectorPortal = () => {
   };
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [openTopbarMenu, setOpenTopbarMenu] = useState(null);
-  const [selectedCrewId, setSelectedCrewId] = useState('');
-  const [selectedCrewRow, setSelectedCrewRow] = useState(null);
+  const [selectedCrewId, setSelectedCrewId] = useState(initialSelectedCrew.crewId);
+  const [selectedCrewRow, setSelectedCrewRow] = useState(initialSelectedCrew.row);
 
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -228,6 +415,16 @@ const HRDirectorPortal = () => {
       fetchVesselStats();
     }
   }, [activeScreen]);
+
+  useEffect(() => {
+    saveHrNavigationSession({
+      activeScreen,
+      activeTabs,
+      isSidebarMinimized,
+      selectedCrewId: activeScreen === 'crew-profile-detail' ? selectedCrewId : '',
+      selectedCrewRow: activeScreen === 'crew-profile-detail' ? selectedCrewRow : null,
+    });
+  }, [activeScreen, activeTabs, isSidebarMinimized, selectedCrewId, selectedCrewRow]);
 
   const displayName = user?.staffName || user?.fullName || 'HR Director';
   const displayInitials = displayName.split(' ').map(n => n[0]).join('').toUpperCase();
@@ -278,7 +475,7 @@ const HRDirectorPortal = () => {
 
       const triggerIcon = document.createElement('span');
       triggerIcon.className = 'portal-select-trigger-icon';
-      triggerIcon.textContent = 'â–¾';
+      triggerIcon.textContent = '\u25BE';
 
       trigger.appendChild(triggerLabel);
       trigger.appendChild(triggerIcon);
@@ -403,14 +600,11 @@ const HRDirectorPortal = () => {
   ];
 
   const handleLogout = () => {
+    clearHrNavigationSession();
     logout();
   };
 
   const nav = (screen) => {
-    if (screen === 'crew-profile') {
-      setSelectedCrewId('');
-      setSelectedCrewRow(null);
-    }
     setActiveScreen(screen);
     window.scrollTo(0, 0);
   };
@@ -547,7 +741,6 @@ const HRDirectorPortal = () => {
     'dashboard': { icon: 'fa-gauge-high', title: 'Dashboard' },
     'profile': { icon: 'fa-user-circle', title: 'My Profile' },
     'crew-db': { icon: 'fa-users', title: 'Crew Database' },
-    'crew-profile': { icon: 'fa-id-card', title: 'Crew Profile' },
     'crew-profile-detail': { icon: 'fa-id-card', title: 'Crew Profile Details' },
     'recruitment': { icon: 'fa-user-plus', title: 'Recruitment' },
     'onboarding': { icon: 'fa-clipboard-check', title: 'Onboarding' },
@@ -592,47 +785,18 @@ const HRDirectorPortal = () => {
     };
   }, [leavePendingPage]);
 
-  const crewAllPaginated = useMemo(() => {
-    const total = CREW_ALL_CREW_DEMO.length;
-    const pages = Math.max(1, Math.ceil(total / CREW_ALL_PAGE_SIZE));
-    const safePage = Math.min(crewDbAllPage, pages);
-    const start = (safePage - 1) * CREW_ALL_PAGE_SIZE;
-    return {
-      slice: CREW_ALL_CREW_DEMO.slice(start, start + CREW_ALL_PAGE_SIZE),
-      safePage,
-      pages,
-      total,
-      showFrom: total === 0 ? 0 : start + 1,
-      showTo: Math.min(start + CREW_ALL_PAGE_SIZE, total),
-    };
-  }, [crewDbAllPage]);
+  const activeCrewDbTab = !activeTabs.crew || activeTabs.crew === 'All Crew' ? 'All Crew' : activeTabs.crew;
 
-  const crewDirectoryRows = useMemo(
-    () =>
-      CREW_ALL_CREW_DEMO.map((row) => ({
-        id: row.crewId,
-        name: row.name,
-        rank: row.rank,
-        nationality: row.nat,
-        vessel: row.vessel,
-        status: row.status,
-        statusClass: mapStatusClass(row.status),
-        contractEnd: row.contractEnd,
-        initials: row.initials,
-        initBg: row.initBg,
-      })),
-    []
-  );
+  const crewDbPaginationByTab = useMemo(() => (
+    CREW_DB_TABS.reduce((acc, tab) => {
+      acc[tab] = paginateList(CREW_DB_DATA_BY_TAB[tab], crewDbTabPages[tab] || 1, CREW_DB_PAGE_SIZE);
+      return acc;
+    }, {})
+  ), [crewDbTabPages]);
 
-  const crewProfileStats = useMemo(
-    () => ({
-      total: HR_METRICS.activeCrew,
-      onBoard: 1892,
-      onLeave: 156,
-      inPool: 214,
-    }),
-    []
-  );
+  const setCrewDbTabPage = (tab, page) => {
+    setCrewDbTabPages((prev) => ({ ...prev, [tab]: page }));
+  };
 
   const pageHeaderTitle = useMemo(() => {
     if (activeScreen === 'crew-profile-detail' && selectedCrewId) {
@@ -1120,6 +1284,30 @@ const HRDirectorPortal = () => {
     </div>
   );
 
+  const renderCrewDbPagination = (tab, labelSuffix) => {
+    const pagination = crewDbPaginationByTab[tab];
+    if (!pagination) return null;
+
+    return (
+      <div className="hr-pagination hr-pagination--crew">
+        <span className="hr-pagination-meta">
+          Showing {pagination.showFrom}–{pagination.showTo} of {fmtHr(pagination.total)} · {labelSuffix || tab}
+        </span>
+        <div className="hr-pagination-btns">
+          <button type="button" className="tbtn" disabled={pagination.safePage <= 1} onClick={() => setCrewDbTabPage(tab, Math.max(1, pagination.safePage - 1))}>
+            <i className="fa-solid fa-chevron-left"></i> Prev
+          </button>
+          {Array.from({ length: pagination.pages }, (_, i) => i + 1).map((p) => (
+            <button key={p} type="button" className={`tbtn ${p === pagination.safePage ? 'pri' : ''}`} onClick={() => setCrewDbTabPage(tab, p)}>{p}</button>
+          ))}
+          <button type="button" className="tbtn" disabled={pagination.safePage >= pagination.pages} onClick={() => setCrewDbTabPage(tab, Math.min(pagination.pages, pagination.safePage + 1))}>
+            Next <i className="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderCrewDB = () => (
     <div className="screen active">
       <div className="sh">
@@ -1132,25 +1320,46 @@ const HRDirectorPortal = () => {
       </div>
 
       <div className="fbar">
-        <div className="sb2"><i className="fa-solid fa-search"></i><input placeholder="Search by name, rank, CDC number, vessel..." /></div>
+        <div className="sb2"><i className="fa-solid fa-search"></i><input placeholder="Search by name, rank, CDC, vessel..." /></div>
         <select className="fsel"><option>All Departments</option><option>Deck</option><option>Engine</option><option>Catering</option><option>Officers</option></select>
         <select className="fsel"><option>All Ranks</option><option>Captain/Master</option><option>Chief Officer</option><option>Chief Engineer</option><option>2nd Officer</option><option>3rd Officer</option><option>AB Seaman</option><option>Oiler</option><option>Cook</option></select>
         <select className="fsel"><option>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select>
+        <select className="fsel"><option>All Nationalities</option><option>Filipino</option><option>Indian</option><option>Chinese</option><option>Ukrainian</option><option>Russian</option><option>Indonesian</option><option>Japanese</option></select>
       </div>
 
       <div className="tabs">
-        {['All Crew', 'On Board', 'On Leave', 'Available', 'Training'].map(tab => (
-          <button key={tab} className={`tb ${activeTabs.crew === tab ? 'active' : ''}`} onClick={() => switchTab('crew', tab)}>{tab}</button>
+        {CREW_DB_TABS.map((tab) => (
+          <button key={tab} type="button" className={`tb ${activeTabs.crew === tab ? 'active' : ''}`} onClick={() => switchTab('crew', tab)}>
+            {tab} ({fmtHr(CREW_DB_TAB_COUNTS[tab])})
+          </button>
         ))}
       </div>
 
       <div className="card">
+        {activeTabs.crew === 'Available' && (
+          <div className="ch">
+            <h3>Available for Assignment</h3>
+            <span style={{ fontSize: '11px', color: 'var(--text2)' }}>{fmtHr(CREW_DB_TAB_COUNTS.Available)} crew in pool</span>
+          </div>
+        )}
+        {activeTabs.crew === 'On Leave' && (
+          <div className="ch">
+            <h3>Crew on Leave</h3>
+            <span style={{ fontSize: '11px', color: 'var(--text2)' }}>{fmtHr(CREW_DB_TAB_COUNTS['On Leave'])} active leave records</span>
+          </div>
+        )}
+        {activeTabs.crew === 'On Board' && (
+          <div className="ch">
+            <h3>On Board Crew</h3>
+            <span style={{ fontSize: '11px', color: 'var(--text2)' }}>{fmtHr(CREW_DB_TAB_COUNTS['On Board'])} seafarers currently at sea</span>
+          </div>
+        )}
         <div className="tw">
           {(activeTabs.crew === 'All Crew' || !activeTabs.crew) && (
             <table>
-              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Department</th><th>Vessel</th><th>Nationality</th><th>Contract End</th><th>Certs</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Department</th><th>Vessel</th><th>Nationality</th><th>Start Date</th><th>End Date</th><th>Certs</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                {crewAllPaginated.slice.map((row) => (
+                {crewDbPaginationByTab['All Crew'].slice.map((row) => (
                   <tr key={row.crewId}>
                     <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.crewId}</td>
                     <td>
@@ -1163,6 +1372,7 @@ const HRDirectorPortal = () => {
                     <td>{row.dept}</td>
                     <td>{row.vessel}</td>
                     <td>{row.nat}</td>
+                    <td>{row.contractStart}</td>
                     <td>{row.contractEnd}</td>
                     <td>
                       <span className={`b b-${row.certs?.tone || 'gray'}`}>{row.certs?.label || 'â€”'}</span>
@@ -1176,96 +1386,146 @@ const HRDirectorPortal = () => {
           )}
           {activeTabs.crew === 'On Board' && (
             <table>
-              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Vessel</th><th>Embark Date</th><th>Months on Board</th><th>Contract End</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Name</th><th>Rank</th><th>Vessel</th><th>Dept</th><th>Joined Date</th><th>Contract End</th><th>Days on Board</th><th>Certs</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2847</td><td>John Santos</td><td>AB Seaman</td><td>MV Oceanic Pride</td><td>Jan 12, 2026</td><td>3.5m</td><td>Oct 12, 2026</td><td><button className="tbtn">Details</button></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2845</td><td>Alexei Petrov</td><td>Chief Engineer</td><td>MV Crystal Bay</td><td>Feb 05, 2026</td><td>2.7m</td><td>Feb 05, 2027</td><td><button className="tbtn">Details</button></td></tr>
+                {crewDbPaginationByTab['On Board'].slice.map((row) => (
+                  <tr key={row.crewId}>
+                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.crewId}</td>
+                    <td>{row.name}</td>
+                    <td>{row.rank}</td>
+                    <td>{row.vessel}</td>
+                    <td>{row.dept}</td>
+                    <td>{row.joinedDate}</td>
+                    <td>{row.contractEnd}</td>
+                    <td>{row.daysOnBoard}</td>
+                    <td><span className={`b b-${row.certs?.tone || 'gray'}`}>{row.certs?.label || '—'}</span></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
           {activeTabs.crew === 'On Leave' && (
             <table>
-              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Last Vessel</th><th>Leave Start</th><th>Expected Return</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Last Vessel</th><th>Start Date</th><th>Return Date</th><th>Leave Type</th><th>Days Left</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2846</td><td>Maria Chen</td><td>3rd Officer</td><td>MT Pacific Star</td><td>Mar 20, 2026</td><td>May 15, 2026</td><td><span className="b b-blue">Vacation</span></td><td><button className="tbtn">Details</button></td></tr>
+                {crewDbPaginationByTab['On Leave'].slice.map((row) => {
+                  const daysLeft = getDaysUntilReturn(row.expectedReturn);
+                  const daysLeftStyle = daysLeft < 0
+                    ? { color: 'var(--danger)', fontWeight: 700 }
+                    : daysLeft <= 7
+                      ? { color: 'var(--gold)', fontWeight: 700 }
+                      : { fontWeight: 600 };
+                  return (
+                    <tr key={row.crewId}>
+                      <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.crewId}</td>
+                      <td>{row.name}</td>
+                      <td>{row.rank}</td>
+                      <td>{row.lastVessel}</td>
+                      <td>{row.leaveStart}</td>
+                      <td>{row.expectedReturn}</td>
+                      <td><span className={`b b-${row.leaveTypeTone}`}>{row.leaveType}</span></td>
+                      <td style={daysLeftStyle}>{daysLeft < 0 ? `${Math.abs(daysLeft)} overdue` : daysLeft}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
           {activeTabs.crew === 'Available' && (
             <table>
-              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Nationality</th><th>Readiness</th><th>Last Vessel</th><th>Cert Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Name</th><th>Rank</th><th>Dept</th><th>Last Vessel</th><th>Available Since</th><th>Sea Service</th><th>Certs</th><th>Actions</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2901</td><td>Rajesh Kumar</td><td>Oiler</td><td>Indian</td><td><span className="b b-green">Immediate</span></td><td>MV Pride</td><td><span className="b b-green">Valid</span></td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-new-assign')}>Assign</button></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2905</td><td>Yuki Tanaka</td><td>2nd Officer</td><td>Japanese</td><td><span className="b b-gold">14 Days</span></td><td>MT Horizon</td><td><span className="b b-green">Valid</span></td><td><button type="button" className="tbtn pri" onClick={() => openModal('m-new-assign')}>Assign</button></td></tr>
+                {crewDbPaginationByTab.Available.slice.map((row) => (
+                  <tr key={row.crewId}>
+                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.crewId}</td>
+                    <td>{row.name}</td>
+                    <td>{row.rank}</td>
+                    <td>{row.dept}</td>
+                    <td>{row.lastVessel}</td>
+                    <td>{row.availableSince}</td>
+                    <td>{row.seaService}</td>
+                    <td><span className={`b b-${row.certs.tone}`}>{row.certs.label}</span></td>
+                    <td><button type="button" className="tbtn pri" onClick={() => openModal('m-new-assign')}>Assign</button></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
           {activeTabs.crew === 'Training' && (
             <table>
-              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Course Name</th><th>Center</th><th>Dates</th><th>Status</th><th>Progress</th></tr></thead>
+              <thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Course</th><th>Training Center</th><th>Start</th><th>End</th><th>Progress</th><th>Status</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>CDX-2910</td><td>Wei Zhang</td><td>3rd Engineer</td><td>ECDIS Type Specific</td><td>Manila Center</td><td>Apr 25 - Apr 30</td><td><span className="b b-gold">In Progress</span></td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '65%' }}></div></div></td></tr>
+                {crewDbPaginationByTab.Training.slice.map((row) => (
+                  <tr key={`${row.crewId}-${row.course}`}>
+                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.crewId}</td>
+                    <td>{row.name}</td>
+                    <td>{row.rank}</td>
+                    <td>{row.course}</td>
+                    <td>{row.center}</td>
+                    <td>{row.startDate}</td>
+                    <td>{row.endDate}</td>
+                    <td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: `${row.progress}%` }}></div></div></td>
+                    <td><span className={`b b-${row.statusTone}`}>{row.status}</span></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
         </div>
-        {(activeTabs.crew === 'All Crew' || !activeTabs.crew) ? (
-          <div className="hr-pagination hr-pagination--crew">
-            <span className="hr-pagination-meta">
-              Showing {crewAllPaginated.showFrom}â€“{crewAllPaginated.showTo} of {crewAllPaginated.total} Â· All Crew
-            </span>
-            <div className="hr-pagination-btns">
-              <button type="button" className="tbtn" disabled={crewAllPaginated.safePage <= 1} onClick={() => setCrewDbAllPage((p) => Math.max(1, p - 1))}>
-                <i className="fa-solid fa-chevron-left"></i> Prev
-              </button>
-              {Array.from({ length: crewAllPaginated.pages }, (_, i) => i + 1).map((p) => (
-                <button key={p} type="button" className={`tbtn ${p === crewAllPaginated.safePage ? 'pri' : ''}`} onClick={() => setCrewDbAllPage(p)}>{p}</button>
-              ))}
-              <button type="button" className="tbtn" disabled={crewAllPaginated.safePage >= crewAllPaginated.pages} onClick={() => setCrewDbAllPage((p) => Math.min(crewAllPaginated.pages, p + 1))}>
-                Next <i className="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div style={{ paddingTop: '14px', borderTop: '1px solid var(--border)', marginTop: '14px', fontSize: '11px', color: 'var(--text2)' }}>
-            Showing records for {activeTabs.crew}
-          </div>
+        {renderCrewDbPagination(
+          activeCrewDbTab,
+          activeCrewDbTab === 'Available' ? 'Available for Assignment' : activeCrewDbTab
         )}
       </div>
 
     </div>
   );
 
-  const renderCrewProfile = () => (
-    <PortalCrewProfileDirectory
-      screenId="crew-profile"
-      title="Crew Profile"
-      subtitle={`Complete crew directory — ${fmtHr(HR_METRICS.activeCrew)} active seafarers`}
-      stats={crewProfileStats}
-      rows={crewDirectoryRows}
-      detailScreenId="crew-profile-detail"
-      onViewProfile={openCrewProfileDetail}
-    />
-  );
-
   const renderCrewProfileDetail = () => (
     <PortalCrewProfileDetail
       crewId={selectedCrewId}
       profileRow={selectedCrewRow}
-      backScreenId="crew-profile"
+      backScreenId="crew-db"
       screenId="crew-profile-detail"
       tabStorageKey="hr-portal-tab-state"
       onNavigate={nav}
     />
   );
 
-  const REC_TAB_IDS = ['Active Requisitions', 'Candidate Pool', 'Interview Schedule', 'Offers & Hires'];
-  const CON_TAB_IDS = ['Active', 'Expiring Soon', 'Pending Renewal', 'Terminated'];
+  const renderContracts = () => (
+      <div className="screen active">
+        <div className="sh">
+          <div><h2>Contract Management</h2><div className="sub">Seafarer employment agreements, renewals, and MLC compliance</div></div>
+          <div className="sh-actions">
+            <button type="button" className="tbtn pri" onClick={() => openModal('m-contract')}><i className="fa-solid fa-plus"></i> New Contract</button>
+            <button type="button" className="tbtn blue" onClick={() => openModal('m-upload-contract')}><i className="fa-solid fa-upload"></i> Upload Contract</button>
+            <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
+          </div>
+        </div>
+        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days â€” review and initiate renewal process.</CollapsibleNotice>
+        <div className="kpi-row">
+          <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>2,104</div></div>
+          <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.contractsAttention}</div></div>
+          <div className="kpi"><div className="kl">Pending Renewal</div><div className="kv" style={{ color: 'var(--gold)' }}>15</div></div>
+          <div className="kpi"><div className="kl">Avg Duration</div><div className="kv">9.2m</div></div>
+        </div>
 
-  const renderRecruitment = () => {
-    const recTab = REC_TAB_IDS.includes(activeTabs.rec) ? activeTabs.rec : 'Active Requisitions';
+        <div className="card">
+          <div className="tw">
+            <table>
+              <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Start</th><th>End</th><th>MLC Compliant</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1042</td><td>John Santos</td><td>AB Seaman</td><td>MV Oceanic Pride</td><td>Fixed Term</td><td>Jan 15</td><td>Jul 15</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1038</td><td>Maria Chen</td><td>3rd Officer</td><td>MT Pacific Star</td><td>Fixed Term</td><td>Feb 22</td><td>Aug 22</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0987</td><td>Rajiv Patel</td><td>Bosun</td><td>MV Sea Venture</td><td>Fixed Term</td><td>Nov 05</td><td>May 05</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-red">Expiring</span></td><td><div className="contract-actions-stack contract-actions-stack--expiring"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew contract-act-renew--pill" title="Renew now"><i className="fa-solid fa-arrows-rotate"></i> Renew</button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+  );
 
-    return (
+  const renderRecruitment = () => (
       <div className="screen active">
         <div className="sh">
           <div><h2>Recruitment Management</h2><div className="sub">Active requisitions, candidate pipeline, and hiring workflow</div></div>
@@ -1283,81 +1543,22 @@ const HRDirectorPortal = () => {
           <div className="kpi"><div className="kl">Monthly Hires</div><div className="kv" style={{ color: 'var(--brand)' }}>5</div></div>
         </div>
 
-        <div className="tabs">
-          {REC_TAB_IDS.map((tab) => (
-            <button key={tab} type="button" className={`tb ${recTab === tab ? 'active' : ''}`} onClick={() => switchTab('rec', tab)}>{tab}</button>
-          ))}
+        <div className="card">
+          <div className="tw">
+            <table>
+              <thead><tr><th>Req ID</th><th>Position</th><th>Vessel</th><th>Priority</th><th>Candidates</th><th>Stage</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-042</td><td>Chief Engineer</td><td>MT Pacific Star</td><td><span className="b b-red">Critical</span></td><td>8</td><td>Interview</td><td>Apr 10</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-041</td><td>AB Seaman (x3)</td><td>MV Oceanic Pride</td><td><span className="b b-gold">High</span></td><td>15</td><td>Screening</td><td>Apr 08</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-040</td><td>2nd Officer</td><td>MV Sea Venture</td><td><span className="b b-blue">Medium</span></td><td>6</td><td>Offer Stage</td><td>Apr 02</td><td><span className="b b-gold">Pending Approval</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-039</td><td>Chief Cook</td><td>MT Global Horizon</td><td><span className="b b-gray">Normal</span></td><td>4</td><td>Sourcing</td><td>Mar 28</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
+                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-038</td><td>Electrician</td><td>MV Crystal Bay</td><td><span className="b b-blue">Medium</span></td><td>3</td><td>Interview</td><td>Mar 25</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-
-        {recTab === 'Active Requisitions' && (
-          <div className="card">
-            <div className="tw">
-              <table>
-                <thead><tr><th>Req ID</th><th>Position</th><th>Vessel</th><th>Priority</th><th>Candidates</th><th>Stage</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-042</td><td>Chief Engineer</td><td>MT Pacific Star</td><td><span className="b b-red">Critical</span></td><td>8</td><td>Interview</td><td>Apr 10</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-041</td><td>AB Seaman (x3)</td><td>MV Oceanic Pride</td><td><span className="b b-gold">High</span></td><td>15</td><td>Screening</td><td>Apr 08</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-040</td><td>2nd Officer</td><td>MV Sea Venture</td><td><span className="b b-blue">Medium</span></td><td>6</td><td>Offer Stage</td><td>Apr 02</td><td><span className="b b-gold">Pending Approval</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-039</td><td>Chief Cook</td><td>MT Global Horizon</td><td><span className="b b-gray">Normal</span></td><td>4</td><td>Sourcing</td><td>Mar 28</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-038</td><td>Electrician</td><td>MV Crystal Bay</td><td><span className="b b-blue">Medium</span></td><td>3</td><td>Interview</td><td>Mar 25</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {recTab === 'Candidate Pool' && (
-          <div className="card">
-            <div className="ch"><h3>Candidate Pool</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Screened applicants ready for interview or assignment</span></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Candidate</th><th>Rank</th><th>Target Vessel</th><th>Stage</th><th>Score</th><th>Nationality</th><th>Updated</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>James Okoro</td><td>Chief Engineer</td><td>MT Pacific Star</td><td><span className="b b-green">Ready</span></td><td style={{ fontWeight: 700, color: 'var(--brand)' }}>8.4</td><td>Nigerian</td><td>Apr 28</td><td><div className="ca"><button type="button" className="tbtn pri">Schedule</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Siti Rahman</td><td>2nd Officer</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Interview</span></td><td>7.9</td><td>Indonesian</td><td>Apr 27</td><td><div className="ca"><button type="button" className="tbtn">Profile</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Viktor Menshov</td><td>Electrician</td><td>MV Crystal Bay</td><td><span className="b b-blue">Screening</span></td><td>7.2</td><td>Russian</td><td>Apr 26</td><td><div className="ca"><button type="button" className="tbtn">Profile</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Anil Sharma</td><td>AB Seaman</td><td>MV Sea Venture</td><td><span className="b b-green">Ready</span></td><td>8.1</td><td>Indian</td><td>Apr 25</td><td><div className="ca"><button type="button" className="tbtn pri">Schedule</button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {recTab === 'Interview Schedule' && (
-          <div className="card">
-            <div className="ch"><h3>Interview Schedule</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Upcoming panels &amp; video slots</span></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Date</th><th>Time</th><th>Candidate</th><th>Role</th><th>Vessel</th><th>Format</th><th>Panel</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>Apr 30, 2026</td><td>10:00</td><td>James Okoro</td><td>Chief Engineer</td><td>MT Pacific Star</td><td>Video</td><td>HR + CE</td><td><span className="b b-green">Confirmed</span></td></tr>
-                  <tr><td>May 02, 2026</td><td>14:30</td><td>Siti Rahman</td><td>2nd Officer</td><td>MV Oceanic Pride</td><td>On-site</td><td>HR + Master</td><td><span className="b b-gold">Pending</span></td></tr>
-                  <tr><td>May 03, 2026</td><td>09:00</td><td>Viktor Menshov</td><td>Electrician</td><td>MV Crystal Bay</td><td>Video</td><td>HR only</td><td><span className="b b-green">Confirmed</span></td></tr>
-                  <tr><td>May 05, 2026</td><td>11:15</td><td>Anil Sharma</td><td>AB Seaman</td><td>MV Sea Venture</td><td>Video</td><td>HR + Bosun</td><td><span className="b b-blue">Tentative</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {recTab === 'Offers & Hires' && (
-          <div className="card">
-            <div className="ch"><h3>Offers &amp; Hires</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Outstanding offers and recent joiners</span></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Candidate</th><th>Position</th><th>Vessel</th><th>Offer Date</th><th>Start</th><th>Package</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>Marcus Webb</td><td>3rd Engineer</td><td>MT Global Horizon</td><td>Apr 22</td><td>May 15</td><td>$4,200/mo</td><td><span className="b b-gold">Offer Sent</span></td><td><div className="ca"><button type="button" className="tbtn">Follow up</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Chen Wei</td><td>Oiler</td><td>MT Pacific Star</td><td>Apr 18</td><td>May 01</td><td>$1,850/mo</td><td><span className="b b-green">Accepted</span></td><td><div className="ca"><button type="button" className="tbtn">Onboarding</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Olga Petrenko</td><td>Chief Cook</td><td>MV Oceanic Pride</td><td>Apr 12</td><td>Apr 28</td><td>$2,400/mo</td><td><span className="b b-green">Joined</span></td><td><div className="ca"><button type="button" className="tbtn">Contract</button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
-    );
-  };
+  );
 
   const renderOnboarding = () => (
     <div className="screen active">
@@ -1402,98 +1603,6 @@ const HRDirectorPortal = () => {
       </div>
     </div>
   );
-
-  const renderContracts = () => {
-    const conTab = CON_TAB_IDS.includes(activeTabs.con) ? activeTabs.con : 'Active';
-
-    return (
-      <div className="screen active">
-        <div className="sh">
-          <div><h2>Contract Management</h2><div className="sub">Seafarer employment agreements, renewals, and MLC compliance</div></div>
-          <div className="sh-actions">
-            <button type="button" className="tbtn pri" onClick={() => openModal('m-contract')}><i className="fa-solid fa-plus"></i> New Contract</button>
-            <button type="button" className="tbtn blue" onClick={() => openModal('m-upload-contract')}><i className="fa-solid fa-upload"></i> Upload Contract</button>
-            <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
-          </div>
-        </div>
-        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days â€” review and initiate renewal process.</CollapsibleNotice>
-        <div className="kpi-row">
-          <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>2,104</div></div>
-          <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.contractsAttention}</div></div>
-          <div className="kpi"><div className="kl">Pending Renewal</div><div className="kv" style={{ color: 'var(--gold)' }}>15</div></div>
-          <div className="kpi"><div className="kl">Avg Duration</div><div className="kv">9.2m</div></div>
-        </div>
-        <div className="tabs">
-          {CON_TAB_IDS.map((tab) => (
-            <button key={tab} type="button" className={`tb ${conTab === tab ? 'active' : ''}`} onClick={() => switchTab('con', tab)}>{tab}</button>
-          ))}
-        </div>
-
-        {conTab === 'Active' && (
-          <div className="card">
-            <div className="tw">
-              <table>
-                <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Start</th><th>End</th><th>MLC Compliant</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1042</td><td>John Santos</td><td>AB Seaman</td><td>MV Oceanic Pride</td><td>Fixed Term</td><td>Jan 15</td><td>Jul 15</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1038</td><td>Maria Chen</td><td>3rd Officer</td><td>MT Pacific Star</td><td>Fixed Term</td><td>Feb 22</td><td>Aug 22</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0987</td><td>Rajiv Patel</td><td>Bosun</td><td>MV Sea Venture</td><td>Fixed Term</td><td>Nov 05</td><td>May 05</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-red">Expiring</span></td><td><div className="contract-actions-stack contract-actions-stack--expiring"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew contract-act-renew--pill" title="Renew now"><i className="fa-solid fa-arrows-rotate"></i> Renew</button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {conTab === 'Expiring Soon' && (
-          <div className="card">
-            <div className="ch"><h3>Expiring Soon (â‰¤60 days)</h3></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Days Left</th><th>MLC</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0987</td><td>Rajiv Patel</td><td>Bosun</td><td>MV Sea Venture</td><td>May 05, 2026</td><td style={{ color: 'var(--danger)', fontWeight: 700 }}>6</td><td><span className="b b-green">Yes</span></td><td><div className="ca"><button type="button" className="tbtn pri">Renew</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0912</td><td>David Okonkwo</td><td>Oiler</td><td>MT Pacific Star</td><td>Jun 12, 2026</td><td style={{ color: 'var(--gold)', fontWeight: 700 }}>44</td><td><span className="b b-green">Yes</span></td><td><div className="ca"><button type="button" className="tbtn">Plan</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0888</td><td>Hassan Ahmed</td><td>Cook</td><td>MV Crystal Bay</td><td>Jun 22, 2026</td><td style={{ color: 'var(--gold)', fontWeight: 700 }}>54</td><td><span className="b b-gold">Review</span></td><td><div className="ca"><button type="button" className="tbtn">Plan</button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {conTab === 'Pending Renewal' && (
-          <div className="card">
-            <div className="ch"><h3>Pending Renewal</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Renewal initiated â€” awaiting sign-off or crew reply</span></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Vessel</th><th>Current End</th><th>Proposed End</th><th>Stage</th><th>Owner</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2024-0601</td><td>Alexei Petrov</td><td>MV Crystal Bay</td><td>Sep 10, 2026</td><td>Sep 10, 2027</td><td><span className="b b-gold">Crew review</span></td><td>HR</td><td><div className="ca"><button type="button" className="tbtn">Nudge</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2024-0588</td><td>Wei Zhang</td><td>MV Sea Venture</td><td>Nov 02, 2026</td><td>Nov 02, 2027</td><td><span className="b b-blue">Legal check</span></td><td>Legal</td><td><div className="ca"><button type="button" className="tbtn">View</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0104</td><td>Carlos Reyes</td><td>MV Oceanic Pride</td><td>Feb 28, 2027</td><td>Feb 28, 2028</td><td><span className="b b-green">MD sign-off</span></td><td>HR</td><td><div className="ca"><button type="button" className="tbtn pri">Approve</button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {conTab === 'Terminated' && (
-          <div className="card">
-            <div className="ch"><h3>Terminated Contracts</h3><span style={{ fontSize: '11px', color: 'var(--text2)' }}>Historical â€” last 12 months (demo)</span></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Ended</th><th>Reason</th><th>Settlement</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2023-0441</td><td>Pavel Ivanov</td><td>2nd Engineer</td><td>MT Global Horizon</td><td>Mar 14, 2026</td><td>Resignation</td><td><span className="b b-green">Closed</span></td><td><div className="ca"><button type="button" className="tbtn">PDF</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2022-0199</td><td>Sergey Kozlov</td><td>AB</td><td>MV Oceanic Pride</td><td>Feb 02, 2026</td><td>End of contract</td><td><span className="b b-green">Closed</span></td><td><div className="ca"><button type="button" className="tbtn">PDF</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2023-0518</td><td>Lee Min Ho</td><td>Messman</td><td>MV Sea Venture</td><td>Jan 18, 2026</td><td>Medical</td><td><span className="b b-gold">Partial</span></td><td><div className="ca"><button type="button" className="tbtn">View</button></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
 
   const renderPayroll = () => {
     const payrollTabs = ['Payroll Summary', 'Overtime Report'];
@@ -3259,7 +3368,6 @@ const HRDirectorPortal = () => {
     switch (activeScreen) {
       case 'dashboard': return renderDashboard();
       case 'crew-db': return renderCrewDB();
-      case 'crew-profile': return renderCrewProfile();
       case 'crew-profile-detail': return renderCrewProfileDetail();
       case 'recruitment': return renderRecruitment();
       case 'onboarding': return renderOnboarding();
@@ -3290,22 +3398,16 @@ const HRDirectorPortal = () => {
           <i className={`fa-solid ${isSidebarMinimized ? 'fa-chevron-right' : 'fa-chevron-left'}`}></i>
         </button>
 
-        <div className="sb-logo">
-          <div className="li">
-            <img
-              src={theme === 'dark' ? '/DarkML.jpeg' : '/images/Logo.png'}
-              alt="CrewDex Logo"
-              style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
-            />
-          </div>
-          {!isSidebarMinimized && <div className="lt">Crew<span>Dex</span><small>HR Director Portal</small></div>}
-        </div>
+        <PortalSidebarLogo
+          isLightMode={theme === 'light'}
+          portalTitle="HR Director Portal"
+          collapsed={isSidebarMinimized}
+        />
 
         <div className="sb-content">
           <div className="sbl">Overview</div>
           <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')}><i className="fa-solid fa-gauge-high"></i> <span>Dashboard</span> <span className="nb bl">Live</span></div>
-          <div className={`ni ${activeScreen === 'crew-db' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span> <span className="nb bl">{fmtHr(HR_METRICS.activeCrew)}</span></div>
-          <div className={`ni ${activeScreen === 'crew-profile' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-profile')}><i className="fa-solid fa-id-card"></i> <span>Crew Profile</span></div>
+          <div className={`ni ${activeScreen === 'crew-db' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span> <span className="nb bl">{fmtHr(HR_METRICS.activeCrew)}</span></div>
 
           <div className="sbl">Talent Acquisition</div>
           <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment</span> <span className="nb">{HR_METRICS.openRequisitions}</span></div>
@@ -3553,7 +3655,7 @@ const HRDirectorPortal = () => {
       </div>
 
       {/* ========== MODALS ========== */}
-      <div className={`hr-modal-overlay ${activeModal ? 'open' : ''} ${activeModal === 'm-add-crew-doc' ? 'crew-doc-overlay' : ''}`} onClick={closeModal}>
+      <div className={`hr-modal-overlay ${activeModal ? 'open' : ''} ${activeModal === 'm-add-crew-doc' ? 'crew-doc-overlay' : ''} ${activeModal === 'notifications' ? 'notif-overlay' : ''}`} onClick={closeModal}>
         {activeModal === 'm-add-crew' && (
           <div className="modal show" onClick={e => e.stopPropagation()}>
             <div className="mhdr"><h3><i className="fa-solid fa-user-plus" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Add New Crew Member</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
@@ -4036,34 +4138,32 @@ const HRDirectorPortal = () => {
         )}
         {/*  Notification Modal (MD Director Style)  */}
         {activeModal === 'notifications' && (
-          <div className="hr-modal-overlay open notif-overlay" onClick={closeModal}>
-            <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-              <div className="mhdr">
-                <h3><Bell size={18} strokeWidth={2.2} style={{ marginRight: '8px', color: 'var(--brand)' }} /> Notifications</h3>
-                <button className="modal-close-btn" onClick={closeModal} aria-label="Close modal">
-                  <X size={16} strokeWidth={2.4} />
-                </button>
-              </div>
-              <div className="mbody">
-                <div className="tl">
-                  {notificationsList.map((n, i) => (
-                    <div className="tl-item" key={i}>
-                      <div className="tl-dot" style={{ background: n.bg, borderColor: n.color, color: n.color }}>
-                        {n.icon}
-                      </div>
-                      <div className="tl-body">
-                        <div className="tt">{n.title}</div>
-                        <div className="tm">{n.desc}</div>
-                        <div className="tm" style={{ marginTop: '4px', opacity: 0.6 }}>{n.time}</div>
-                      </div>
+          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <div className="mhdr">
+              <h3><Bell size={18} strokeWidth={2.2} style={{ marginRight: '8px', color: 'var(--brand)' }} /> Notifications</h3>
+              <button className="modal-close-btn" onClick={closeModal} aria-label="Close modal">
+                <X size={16} strokeWidth={2.4} />
+              </button>
+            </div>
+            <div className="mbody">
+              <div className="tl">
+                {notificationsList.map((n, i) => (
+                  <div className="tl-item" key={i}>
+                    <div className="tl-dot" style={{ background: n.bg, borderColor: n.color, color: n.color }}>
+                      {n.icon}
                     </div>
-                  ))}
-                </div>
+                    <div className="tl-body">
+                      <div className="tt">{n.title}</div>
+                      <div className="tm">{n.desc}</div>
+                      <div className="tm" style={{ marginTop: '4px', opacity: 0.6 }}>{n.time}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="mfoot">
-                <button className="tbtn" onClick={closeModal}>Mark all as read</button>
-                <button className="tbtn pri" onClick={closeModal}>Close</button>
-              </div>
+            </div>
+            <div className="mfoot">
+              <button className="tbtn" onClick={closeModal}>Mark all as read</button>
+              <button className="tbtn pri" onClick={closeModal}>Close</button>
             </div>
           </div>
         )}

@@ -6,14 +6,18 @@ import portalScreensStructured from './portalScreensStructured.json';
 import portalModals from './portalModals.json';
 import CrewingOfficerPortalScreen from './CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
+import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile } from './coCrewProfiles';
 import './CrewingOfficerPortal.css';
+import './CrewingOfficerPortal.light.css';
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
+import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 import { enhanceCoModalSelects } from './coModalSelects';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
+const THEME_STORAGE_KEY = 'co-portal-theme';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -31,14 +35,23 @@ const getUserInitials = (name) => {
 const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
 
 const OVERVIEW_SECTION = 'Overview';
-const EXTRA_CLICKABLE_NAV_IDS = ['s-crewprofile'];
+const CREW_DATABASE_SECTION = 'Crew Database';
 const INTERNAL_SCREEN_IDS = new Set(['s-crewprofile-detail']);
 
+const getSectionNavIds = (category, fallback = []) =>
+  (portalNav.sections || [])
+    .find((section) => section.category === category)
+    ?.items?.map((item) => item.id) || fallback;
+
 const CLICKABLE_NAV_IDS = new Set([
-  ...((portalNav.sections || [])
-    .find((section) => section.category === OVERVIEW_SECTION)
-    ?.items?.map((item) => item.id) || ['s-dash', 's-notifications', 's-mytasks']),
-  ...EXTRA_CLICKABLE_NAV_IDS,
+  ...getSectionNavIds(OVERVIEW_SECTION, ['s-dash', 's-notifications', 's-mytasks']),
+  ...getSectionNavIds(CREW_DATABASE_SECTION, [
+    's-crewdb',
+    's-crewprofile',
+    's-vessellist',
+    's-onboard',
+    's-vacation',
+  ]),
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
@@ -64,11 +77,19 @@ const CrewingOfficerPortal = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeModal, setActiveModal] = useState('');
+  const [showProfile, setShowProfile] = useState(false);
   const [selectedCrewId, setSelectedCrewId] = useState(() => {
     try {
       return localStorage.getItem(SELECTED_CREW_STORAGE_KEY) || '';
     } catch {
       return '';
+    }
+  });
+  const [colorMode, setColorMode] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
+    } catch {
+      return 'dark';
     }
   });
 
@@ -78,6 +99,7 @@ const CrewingOfficerPortal = () => {
   const profileImageUrl = user?.profileImageUrl || user?.photoUrl || '';
 
   const screenTitle = useMemo(() => {
+    if (showProfile) return 'My Profile';
     if (activeScreen === 's-crewprofile-detail' && selectedCrewId) {
       const crew = getCoCrewProfile(selectedCrewId);
       return `Crew Profile — ${crew.displayName}`;
@@ -87,12 +109,13 @@ const CrewingOfficerPortal = () => {
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
-  }, [activeScreen, selectedCrewId]);
+  }, [activeScreen, selectedCrewId, showProfile]);
 
   const activeIcon = useMemo(() => {
+    if (showProfile) return 'fa-solid fa-user';
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item?.icon || 'fa-solid fa-gauge-high';
-  }, [activeScreen]);
+  }, [activeScreen, showProfile]);
 
   const screenStructure =
     activeScreen === 's-crewprofile-detail'
@@ -129,8 +152,16 @@ const CrewingOfficerPortal = () => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
   };
 
+  const openProfile = () => {
+    setShowProfile(true);
+    setActiveModal('');
+    setIsMobileSidebarOpen(false);
+    scrollContentTop();
+  };
+
   const handleNavigate = (screenId, crewId = '') => {
     if (!isScreenAccessible(screenId)) return;
+    setShowProfile(false);
     if (crewId) setSelectedCrewId(crewId);
     if (screenId === 's-crewprofile') setSelectedCrewId('');
     setActiveScreen(screenId);
@@ -218,7 +249,7 @@ const CrewingOfficerPortal = () => {
 
   return (
     <div
-      className={`crewing-co-portal portal-shell${isMobileSidebarOpen ? ' sidebar-open' : ''}${hasScreenHeader ? ' co-screen-header-active' : ''}`}
+      className={`crewing-co-portal portal-shell${colorMode === 'light' ? ' co-theme-light' : ''}${isMobileSidebarOpen ? ' sidebar-open' : ''}${hasScreenHeader ? ' co-screen-header-active' : ''}`}
     >
       {isMobileSidebarOpen ? (
         <button
@@ -244,15 +275,11 @@ const CrewingOfficerPortal = () => {
           />
         </button>
 
-        <div className="sb-logo">
-          <div className="li">
-            <img src="/DarkML.jpeg" alt="CrewDex" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '10px' }} />
-          </div>
-          <div className="lt">
-            Crew<span>Dex</span>
-            <small>Crewing Officer</small>
-          </div>
-        </div>
+        <PortalSidebarLogo
+          isLightMode={colorMode === 'light'}
+          portalTitle="Crewing Officer Portal"
+          collapsed={isSidebarCollapsed}
+        />
 
         <div className="sb-nav">
           {portalNav.sections?.map((section) => (
@@ -267,7 +294,7 @@ const CrewingOfficerPortal = () => {
                 <button
                   key={item.id}
                   type="button"
-                  className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
+                  className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && !navLocked && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
                   onClick={() => {
                     if (!navLocked) handleNavigate(item.id);
                   }}
@@ -290,17 +317,24 @@ const CrewingOfficerPortal = () => {
         </div>
 
         <div className="user-block">
-          <div className="user-ava">
-            {profileImageUrl ? (
-              <img src={profileImageUrl} alt={displayName} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-            ) : (
-              userInitials
-            )}
-          </div>
-          <div className="user-info">
-            <div className="un">{displayName}</div>
-            <div className="ur">{decodeHtml(userRole)}</div>
-          </div>
+          <button
+            type="button"
+            className="user-profile-trigger"
+            onClick={openProfile}
+            title="Open profile"
+          >
+            <div className="user-ava">
+              {profileImageUrl ? (
+                <img src={profileImageUrl} alt={displayName} />
+              ) : (
+                userInitials
+              )}
+            </div>
+            <div className="user-info">
+              <div className="un">{displayName}</div>
+              <div className="ur">{decodeHtml(userRole)}</div>
+            </div>
+          </button>
           <PortalLogoutButton onClick={handleLogout} />
         </div>
       </aside>
@@ -347,6 +381,19 @@ const CrewingOfficerPortal = () => {
             <i className="fa-solid fa-bell" aria-hidden="true" />
             <span className="tbtn-label">14</span>
           </button>
+          <button
+            type="button"
+            className="tbtn co-theme-toggle-btn"
+            disabled
+            aria-disabled="true"
+            title="Theme toggle"
+            aria-label="Theme toggle (disabled)"
+          >
+            <i
+              className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <div
@@ -354,7 +401,9 @@ const CrewingOfficerPortal = () => {
           ref={contentRef}
           className={hasScreenHeader ? 'co-content-has-screen-header' : ''}
         >
-          {activeScreen === 's-crewprofile-detail' ? (
+          {showProfile ? (
+            <CrewingOfficerProfileView />
+          ) : activeScreen === 's-crewprofile-detail' ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId}
               onNavigate={handleNavigate}

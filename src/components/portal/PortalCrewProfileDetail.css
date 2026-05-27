@@ -21,27 +21,23 @@
 .portal-crew-profile-directory .sh h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
 }
 
-.portal-crew-profile-detail .sh h2 i,
-.portal-crew-profile-directory .sh h2 i {
-  font-size: 17px;
-}
-
-.portal-crew-profile-detail .sh .sub,
-.portal-crew-profile-directory .sh .sub {
-  font-size: 11px;
-  color: var(--text2);
-  margin-top: 3px;
-}
-
 .portal-crew-profile-detail .co-profile-detail-header {
   align-items: flex-start;
+}
+
+.portal-crew-profile-detail .co-profile-detail-header-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
 }
 
 .portal-crew-profile-detail .co-profile-detail-title-wrap {
@@ -54,17 +50,33 @@
 
 .portal-crew-profile-detail .co-profile-back-btn {
   flex-shrink: 0;
-  padding: 9px 16px;
+  padding: 10px 18px;
   font-size: 13px;
   font-weight: 600;
-  border-color: rgba(152, 175, 199, 0.35);
-  color: #fff;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  gap: 8px;
 }
 
 .portal-crew-profile-detail .co-profile-back-btn:hover {
   border-color: var(--brand);
-  color: var(--brand-light);
-  background: rgba(46, 125, 50, 0.1);
+  color: var(--brand);
+  background: var(--brand-glow, rgba(46, 125, 50, 0.1));
+}
+
+.portal-crew-profile-detail .sh h2 i,
+.portal-crew-profile-directory .sh h2 i {
+  font-size: 17px;
+}
+
+.portal-crew-profile-detail .sh .sub,
+.portal-crew-profile-directory .sh .sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 3px;
 }
 
 .portal-crew-profile-detail .sh-actions .tbtn {

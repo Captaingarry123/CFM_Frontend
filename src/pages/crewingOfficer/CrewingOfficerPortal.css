@@ -28,6 +28,330 @@
 .user-block{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
 .user-ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand-dark));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
 .user-info .un{font-size:12px;font-weight:600;color:#fff}.user-info .ur{font-size:10px;color:var(--brand-light)}
+.crewing-co-portal .user-profile-trigger{background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit;border-radius:8px;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.crewing-co-portal .user-profile-trigger:hover .user-ava{box-shadow:0 0 0 2px var(--brand-light)}
+.crewing-co-portal .user-profile-trigger:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}
+.crewing-co-portal .user-profile-trigger .user-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.crewing-co-portal #sb.collapsed .user-profile-trigger{justify-content:center;padding:0}
+.crewing-co-portal .tbtn.purple{background:rgba(142,68,173,.15);border-color:rgba(142,68,173,.4);color:#c084fc}
+/* My Profile */
+.crewing-co-portal .profile-card {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.crewing-co-portal .profile-banner {
+  height: 160px;
+  background: linear-gradient(to right, var(--navy2), var(--brand));
+  position: relative;
+  transition: all 0.3s ease;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.crewing-co-portal .banner-actions {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.crewing-co-portal .banner-edit-btn {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.crewing-co-portal .banner-edit-btn:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.crewing-co-portal .banner-picker-popover {
+  position: absolute;
+  top: 55px;
+  right: 15px;
+  width: 320px;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  padding: 15px;
+}
+
+.crewing-co-portal .picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+}
+
+.crewing-co-portal .picker-header button {
+  background: none;
+  border: none;
+  color: var(--text2);
+  cursor: pointer;
+}
+
+.crewing-co-portal .picker-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.crewing-co-portal .picker-item {
+  cursor: pointer;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.crewing-co-portal .picker-item:hover {
+  border-color: var(--brand);
+}
+
+.crewing-co-portal .picker-item img {
+  width: 100%;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--navy3);
+}
+
+.crewing-co-portal .picker-item-label {
+  font-size: 9px;
+  padding: 4px;
+  text-align: center;
+  background: var(--navy3);
+  color: var(--text2);
+}
+
+.crewing-co-portal .profile-hero {
+  padding: 0 30px 30px;
+  margin-top: -50px;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.crewing-co-portal .profile-avatar-container {
+  position: relative;
+  cursor: pointer;
+}
+
+.crewing-co-portal .profile-avatar-button {
+  width: 120px;
+  height: 120px;
+  border-radius: 20px;
+  background: var(--navy2);
+  border: 4px solid var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.crewing-co-portal .profile-img-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crewing-co-portal .avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.crewing-co-portal .profile-avatar-container:hover .avatar-overlay {
+  opacity: 1;
+}
+
+.crewing-co-portal .profile-avatar-fallback {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+.crewing-co-portal .profile-summary {
+  flex: 1;
+  padding-bottom: 5px;
+}
+
+.crewing-co-portal .profile-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.crewing-co-portal .profile-summary-head h3 {
+  font-size: 24px;
+  margin: 0;
+  color: #fff;
+}
+
+.crewing-co-portal .profile-role-tag {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--brand-light);
+  background: var(--brand-glow);
+  border: 1px solid rgba(57, 73, 171, 0.45);
+  letter-spacing: 0.2px;
+}
+
+.crewing-co-portal .profile-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.crewing-co-portal .profile-status-chip.active {
+  background: rgba(46, 204, 113, 0.1);
+  color: var(--success);
+}
+
+.crewing-co-portal .profile-status-chip.inactive {
+  background: rgba(152, 175, 199, 0.12);
+  color: var(--text2);
+}
+
+.crewing-co-portal .profile-action-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.crewing-co-portal .profile-stats-row {
+  display: flex;
+  gap: 20px;
+  padding: 20px 30px;
+  background: var(--card2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.crewing-co-portal .profile-stat-tile {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crewing-co-portal .profile-stat-tile .st-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+.crewing-co-portal .profile-stat-tile .st-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.crewing-co-portal .profile-stat-tile .st-lbl i {
+  color: var(--brand);
+  font-size: 12px;
+}
+
+.crewing-co-portal .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  padding: 30px;
+}
+
+.crewing-co-portal .profile-info-card {
+  background: var(--card2);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  transition: all 0.2s ease;
+}
+
+.crewing-co-portal .profile-info-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.crewing-co-portal .profile-info-card i {
+  font-size: 18px;
+  color: var(--brand);
+  width: 24px;
+  text-align: center;
+}
+
+.crewing-co-portal .profile-info-card span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text2);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.crewing-co-portal .profile-info-card strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+  word-break: break-word;
+}
+
+
+
 #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 #topbar{height:var(--th);background:var(--navy2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
 #pg-title{font-size:15px;font-weight:700;color:#fff;flex:1;display:flex;align-items:center;gap:8px}
@@ -173,6 +497,55 @@ tbody td{padding:10px 12px;vertical-align:middle}
 .fi input:focus,.fi select:focus,.fi textarea:focus{outline:none;border-color:var(--brand)}
 .fi select{cursor:pointer}
 .fi textarea{resize:vertical;min-height:60px}
+
+.crewing-co-portal .co-oil-major-field{min-width:0}
+.crewing-co-portal .co-oil-major-options{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:12px;
+  row-gap:0;
+  padding:6px 8px;
+  background:var(--navy3);
+  border:1px solid var(--border);
+  border-radius:7px;
+}
+.crewing-co-portal .co-oil-major-field label.co-oil-major-option{
+  display:flex !important;
+  align-items:center;
+  gap:6px;
+  margin:0 !important;
+  padding:4px 0;
+  text-transform:none;
+  font-size:12px;
+  font-weight:500;
+  color:var(--text);
+  letter-spacing:0;
+  line-height:1.2;
+  cursor:pointer;
+  user-select:none;
+}
+.crewing-co-portal .co-oil-major-field label.co-oil-major-option input[type="checkbox"]{
+  width:14px !important;
+  height:14px !important;
+  min-width:14px;
+  padding:0 !important;
+  margin:0;
+  flex-shrink:0;
+  background:transparent;
+  border:none;
+  border-radius:3px;
+  accent-color:var(--brand);
+  cursor:pointer;
+}
+.crewing-co-portal .co-oil-major-field label.co-oil-major-option span{
+  flex:1;
+  min-width:0;
+}
+.crewing-co-portal .co-oil-major-field label.co-oil-major-option:hover span{color:var(--brand-light)}
+.crewing-co-portal .co-oil-major-field label.co-oil-major-option:has(input:checked) span{
+  color:var(--brand-light);
+  font-weight:600;
+}
 .crewing-co-portal .info-bar{
   background:rgba(46,125,50,.1);border:1px solid rgba(46,125,50,.28);border-left:3px solid var(--brand);
   border-radius:12px;padding:12px 16px;font-size:12px;line-height:1.5;color:var(--text2);
@@ -257,9 +630,9 @@ tbody td{padding:10px 12px;vertical-align:middle}
 .crewing-co-portal #sb .sb-nav::-webkit-scrollbar-thumb{background:var(--border)}
 .crewing-co-portal button.ni{border:none;background:transparent;width:100%;text-align:left;font:inherit}
 .crewing-co-portal .ni.ni-locked{
-  pointer-events:none;cursor:default;opacity:.72
+  pointer-events:none;cursor:not-allowed;opacity:.55
 }
-.crewing-co-portal .ni.ni-locked:hover{background:transparent;color:inherit}
+.crewing-co-portal .ni.ni-locked:hover{background:transparent;color:var(--text2);border-left-color:transparent}
 .crewing-co-portal #sb.collapsed{width:64px;min-width:64px}
 .crewing-co-portal #sb.collapsed .sb-logo .lt,
 .crewing-co-portal #sb.collapsed .sbl,
@@ -362,6 +735,13 @@ tbody td{padding:10px 12px;vertical-align:middle}
   background:rgba(17,34,54,.94);border:1px solid var(--border);
   box-shadow:var(--co-shadow-md);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)
 }
+.crewing-co-portal .co-theme-toggle-btn{
+  min-width:34px;justify-content:center;padding:6px 10px
+}
+.crewing-co-portal .co-theme-toggle-btn:disabled{
+  cursor:default;pointer-events:none;opacity:1
+}
+.crewing-co-portal .co-theme-toggle-btn i{font-size:13px}
 .crewing-co-portal #content.co-content-has-screen-header{padding-top:16px}
 .crewing-co-portal #pg-title{min-width:0;padding-right:420px}
 .crewing-co-portal.co-screen-header-active #pg-title{display:none}
@@ -399,6 +779,7 @@ tbody td{padding:10px 12px;vertical-align:middle}
   .crewing-co-portal .co-profile-layout .row{flex-wrap:wrap}
   .crewing-co-portal .co-profile-layout .col.c2:last-child{flex:0 0 100%;max-width:none}
   .crewing-co-portal .fi,.crewing-co-portal .form-row .fi{min-width:0;flex:1 1 100%}
+  .crewing-co-portal .co-oil-major-options{grid-template-columns:1fr}
   .crewing-co-portal .fg{grid-template-columns:1fr}
   .crewing-co-portal .gantt-label{width:100px;font-size:10px}
   .crewing-co-portal .hierarchy-card{align-items:flex-start}

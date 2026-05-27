@@ -1113,7 +1113,12 @@
 .md-portal-wrapper .sh .sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
 
 /* CHART BARS */
-.md-portal-wrapper .crew-department-card { display: flex; flex-direction: column; min-height: 360px; height: 100%; }
+.md-portal-wrapper .crew-department-card {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  overflow: visible;
+}
 .md-portal-wrapper .chart-bars { display: flex; align-items: flex-end; gap: 10px; height: 260px; padding: 10px 0 0; overflow-x: auto; overflow-y: hidden; }
 .md-portal-wrapper .bar-col { flex: 1; min-width: 56px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
 .md-portal-wrapper .bar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; }
@@ -1130,13 +1135,103 @@
 .md-portal-wrapper .bar-val { font-size: 11px; font-weight: 700; color: var(--text); }
 
 /* DONUT */
-.md-portal-wrapper .donut-wrap { display: flex; align-items: center; gap: 32px; padding: 24px 12px; }
-.md-portal-wrapper .donut-chart { width: 180px; height: 180px; position: relative; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.06)); }
-.md-portal-wrapper .donut-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: var(--text); pointer-events: none; letter-spacing: -1px; }
-.md-portal-wrapper .donut-legend { display: flex; flex-direction: column; gap: 12px; flex: 1; }
-.md-portal-wrapper .donut-legend .dl { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text); font-weight: 600; padding: 8px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #f1f5f9; transition: all 0.2s ease; cursor: default; }
-.md-portal-wrapper .donut-legend .dl:hover { background: #fff; border-color: #e2e8f0; box-shadow: var(--shadow-sm); transform: translateX(4px); }
-.md-portal-wrapper .dl .dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+.md-portal-wrapper .donut-wrap {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  padding: 8px 0 12px;
+  min-height: 220px;
+}
+
+.md-portal-wrapper .donut-chart {
+  width: 220px;
+  height: 220px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.md-portal-wrapper .donut-chart .recharts-responsive-container {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.md-portal-wrapper .donut-chart .recharts-wrapper,
+.md-portal-wrapper .donut-chart .recharts-surface {
+  overflow: visible !important;
+}
+
+.md-portal-wrapper .donut-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+  pointer-events: none;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.md-portal-wrapper .donut-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  align-content: center;
+}
+
+.md-portal-wrapper .donut-legend .dl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  transition: all 0.2s ease;
+  cursor: default;
+}
+
+.md-portal-wrapper .donut-legend .dl:hover {
+  background: #fff;
+  border-color: #e2e8f0;
+  box-shadow: var(--shadow-sm);
+  transform: translateX(4px);
+}
+
+.md-portal-wrapper .dl .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .md-portal-wrapper .donut-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 20px;
+    padding-bottom: 12px;
+    min-height: 0;
+  }
+
+  .md-portal-wrapper .donut-legend {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+}
 
 /* WORLD MAP */
 .md-portal-wrapper .world-map-card { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.9fr); gap: 20px; padding: 20px; }

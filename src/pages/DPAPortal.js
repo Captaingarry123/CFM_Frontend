@@ -7,6 +7,7 @@ import './DPAPortal.css';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import { Menu } from 'lucide-react';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -695,14 +696,12 @@ const DPAPortal = () => {
           <i className={`fa-solid ${sidebarOpen ? 'fa-chevron-left' : 'fa-chevron-right'}`}></i>
         </button>
 
-        <div className={`sb-logo${sidebarOpen ? '' : ' sb-logo--rail-only'}`}>
-          <div className="sb-logo-inner">
-            <div className="li sb-logo-mark">
-              <img src={theme === 'dark' ? '/DarkML.jpeg' : '/images/Logo.png'} alt="CrewDex" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }} />
-            </div>
-            <div className="lt">Crew<span>Dex</span><small>DPA Portal</small></div>
-          </div>
-        </div>
+        <PortalSidebarLogo
+          isLightMode={theme === 'light'}
+          portalTitle="DPA Portal"
+          collapsed={!sidebarOpen}
+          className={sidebarOpen ? '' : 'sb-logo--rail-only'}
+        />
         <div className="sb-content">
           <div className="sbl">Core</div>
           <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-chart-line"></i> Dashboard</div>

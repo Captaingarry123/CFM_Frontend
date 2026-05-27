@@ -710,6 +710,11 @@
   display: none;
 }
 
+/* Legacy — logo text hidden via PortalSidebar.css; keep mark visible when rail collapsed */
+.dpa-portal-root--sidebar-collapsed #sb .sb-logo .li {
+  display: flex;
+}
+
 .dpa-portal-root--sidebar-collapsed #sb .ni,
 .dpa-portal-root--sidebar-collapsed #sb button.ni-nav {
   justify-content: center;

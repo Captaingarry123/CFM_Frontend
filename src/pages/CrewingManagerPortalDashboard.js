@@ -7,6 +7,7 @@ import './CrewingManagerPortalDashboard.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import { renderAiScreen } from './CrewingManagerAIScreens';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
 import { CM_CREW_DIRECTORY_ROWS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
@@ -961,17 +962,11 @@ const CrewingManagerPortalDashboard = () => {
               <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
             </button>
 
-            <div className="sb-logo">
-              <div className="li">
-                <img src="/DarkML.jpeg" alt="CrewDex" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }} />
-              </div>
-              {!sidebarCollapsed && (
-                <div className="lt">
-                  Crew<span>Dex</span>
-                  <small>Crewing Manager Portal</small>
-                </div>
-              )}
-            </div>
+            <PortalSidebarLogo
+              isLightMode={colorMode === 'light'}
+              portalTitle="Crewing Manager Portal"
+              collapsed={sidebarCollapsed}
+            />
 
             <div className="sb-content">
               {menu.map((section) => (

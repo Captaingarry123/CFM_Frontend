@@ -28,6 +28,7 @@
 .portal-shell.light-mode #sb .sb-toggle,
 .portal-shell.cm-theme-light #sb .sb-toggle,
 .portal-shell.supt-theme-light #sb .sb-toggle,
+.portal-shell.co-theme-light #sb .sb-toggle,
 .portal-shell.light-theme #sb .sb-toggle,
 .portal-shell[data-theme='light'] #sb .sb-toggle {
   background: #ffffff;
@@ -122,6 +123,46 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.portal-shell .sb-app-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text, #e2eaf4);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.portal-shell .sb-app-name span {
+  color: var(--brand-light, var(--accent, #66bb6a));
+}
+
+.portal-shell .sb-user-name {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text2, #98afc7);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-shell.dark-theme .sb-logo-text .sb-app-name,
+.portal-shell.dark-mode .sb-logo-text .sb-app-name,
+.portal-shell[data-theme='dark'] .sb-logo-text .sb-app-name {
+  color: #fff;
+}
+
+.portal-shell.dark-theme .sb-app-name span,
+.portal-shell.dark-mode .sb-app-name span,
+.portal-shell[data-theme='dark'] .sb-app-name span {
+  color: var(--gold, #f4b942);
+}
+
+.portal-shell #sb.collapsed .sb-logo-text,
+.portal-shell.minimized .sb-logo-text,
+.portal-shell.dpa-portal-root--sidebar-collapsed #sb .sb-logo-text {
+  display: none;
 }
 
 .portal-shell #sb.collapsed .sb-logo,

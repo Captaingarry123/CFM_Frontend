@@ -197,13 +197,14 @@ const PortalCrewProfileDetail = ({
       <div className="card co-screen-card">
         <div className="co-screen-header">
           <div className="sh co-profile-detail-header">
-            <div className="co-profile-detail-title-wrap">
+            <div className="co-profile-detail-header-content">
               <button
                 type="button"
                 className="tbtn co-profile-back-btn"
                 data-nav-screen={backScreenId}
               >
-                <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back
+                <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+                Back
               </button>
               <h2>
                 <i className="fa-solid fa-user" style={{ color: 'var(--brand)' }} aria-hidden="true" />

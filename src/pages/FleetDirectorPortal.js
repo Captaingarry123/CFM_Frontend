@@ -6,6 +6,7 @@ import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import PortalSidebarLogo from '../components/PortalSidebarLogo';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -725,18 +726,11 @@ const FleetDirectorPortal = () => {
           <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
         </button>
 
-        <div className="sb-logo">
-          <div className="li">
-            <img
-              src={isLightMode ? '/images/Logo.png' : '/DarkML.jpeg'}
-              alt="CrewDex Logo"
-              style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
-            />
-          </div>
-          {!sidebarCollapsed && (
-            <div className="lt">Crew<span>Dex</span><small>Fleet Director Portal</small></div>
-          )}
-        </div>
+        <PortalSidebarLogo
+          isLightMode={isLightMode}
+          portalTitle="Fleet Director Portal"
+          collapsed={sidebarCollapsed}
+        />
 
         <div className="sb-content">
           {!sidebarCollapsed && <div className="sbl">My Portal</div>}
@@ -878,12 +872,20 @@ const FleetDirectorPortal = () => {
               <span className="fleet-vessels-count">{vesselStats.length || fleetVesselsList.length}</span>
             </button>
           </div>
-          <button className="tbtn blue" onClick={() => openModal('escalations')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD <span style={{ background: 'var(--gold)', color: '#000', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '4px', fontWeight: 700 }}>2</span></button>
-          <button className="tbtn" onClick={() => openModal('notifications')}><i className="fa-solid fa-bell"></i> <span style={{ background: 'var(--danger)', color: '#fff', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '2px', fontWeight: 700 }}>11</span></button>
-          <button className="tbtn" onClick={() => setIsLightMode(!isLightMode)} title="Toggle Theme">
-            <i className={`fa-solid ${isLightMode ? 'fa-moon' : 'fa-sun'}`}></i>
-          </button>
-          <select className="fsel" style={{ fontSize: '11px' }} defaultValue="Q2 2026"><option>Q2 2026</option><option>Q1 2026</option><option>Q4 2025</option></select>
+          <div className="fd-topbar-actions">
+            <button className="tbtn blue" onClick={() => openModal('escalations')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD <span style={{ background: 'var(--gold)', color: '#000', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '4px', fontWeight: 700 }}>2</span></button>
+            <button className="tbtn" onClick={() => openModal('notifications')}><i className="fa-solid fa-bell"></i> <span style={{ background: 'var(--danger)', color: '#fff', fontSize: '9px', padding: '1px 5px', borderRadius: '8px', marginLeft: '2px', fontWeight: 700 }}>11</span></button>
+            <select className="fsel" style={{ fontSize: '11px' }} defaultValue="Q2 2026"><option>Q2 2026</option><option>Q1 2026</option><option>Q4 2025</option></select>
+            <button
+              type="button"
+              className="tbtn fd-theme-toggle-btn"
+              onClick={() => setIsLightMode(!isLightMode)}
+              title={isLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
+              aria-label={isLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              <i className={`fa-solid ${isLightMode ? 'fa-moon' : 'fa-sun'}`} aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
         <div id="content">
