@@ -1,4 +1,4 @@
-/* Crewing Superintendent â€” light theme (aligned with Crewing Manager portal) */
+﻿/* Crewing Superintendent — light theme (aligned with Crewing Manager portal) */
 .crewing-co-portal.co-theme-light {
   --cm-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --cm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -77,6 +77,26 @@
   border-color: rgba(0, 105, 92, 0.28);
   box-shadow: var(--cm-shadow-soft), 0 0 0 1px rgba(0, 105, 92, 0.06);
   transform: translateY(-1px);
+}
+
+/* Screen-header cards are visual wrappers only - the parent screen card
+ * already provides the background. Keep them transparent so the heading
+ * doesn't appear inside a tinted strip in light mode. */
+.crewing-co-portal.co-theme-light .co-screen-header .card,
+.crewing-co-portal.co-theme-light .co-screen-header > .card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+}
+.crewing-co-portal.co-theme-light .co-screen-header .card:hover,
+.crewing-co-portal.co-theme-light .co-screen-header > .card:hover {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transform: none;
 }
 
 .crewing-co-portal.co-theme-light .sc {
@@ -278,7 +298,7 @@
   background: var(--card2) !important;
 }
 
-/* Inline pill badges in table cells â€” use dark text on tinted fills in light mode */
+/* Inline pill badges in table cells — use dark text on tinted fills in light mode */
 .crewing-co-portal.co-theme-light table tbody td span[style*='background'] {
   color: #0d1b2a !important;
 }
@@ -338,7 +358,7 @@
   color: var(--text);
 }
 
-/* Light theme: custom dropdown â€” HR Director pattern */
+/* Light theme: custom dropdown — HR Director pattern */
 .crewing-co-portal.co-theme-light .portal-select-trigger,
 .crewing-co-portal.co-theme-light .cm-portal-select-trigger {
   background: #ffffff;

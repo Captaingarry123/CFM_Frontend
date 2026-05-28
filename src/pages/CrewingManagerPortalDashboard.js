@@ -1243,23 +1243,6 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-dash' && (
                   <>
                     <CollapsibleNotice className="info-bar"><i className="fa-solid fa-crown" /> <strong>Crewing Manager — Strategic Lead.</strong> Manage department budgets, crew matrices, manning agency relationships, and approve/escalate operational decisions. Monitor all junior staff activities.</CollapsibleNotice>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-                      <span className="b b-gold"><i className="fa-solid fa-crown" /> MD Director</span>
-                      <span className="b b-blue"><i className="fa-solid fa-ship" /> Fleet Director</span>
-                      <span className="b b-green"><i className="fa-solid fa-users" /> HR Director</span>
-                      <span className="b b-orange"><i className="fa-solid fa-shield-halved" /> DPA</span>
-                      <span className="b b-red"><i className="fa-solid fa-fire-extinguisher" /> Safety</span>
-                      <span className="b b-purple"><i className="fa-solid fa-clipboard-check" /> QHSE</span>
-                      <span className="b b-teal"><i className="fa-solid fa-gear" /> Technical</span>
-                      <span className="b b-gray"><i className="fa-solid fa-anchor" /> Vessels</span>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                      <span className="b b-brand"><i className="fa-solid fa-arrow-down" /> Crewing Superintendent</span>
-                      <span className="b b-brand"><i className="fa-solid fa-arrow-down" /> Sr Crewing Officer</span>
-                      <span className="b b-brand"><i className="fa-solid fa-arrow-down" /> Crewing Officer</span>
-                      <span className="b b-brand"><i className="fa-solid fa-arrow-down" /> Crewing Coordinator</span>
-                      <span className="b b-brand"><i className="fa-solid fa-arrow-down" /> Document Controller</span>
-                    </div>
 
                     <div className="row" style={{ marginTop: 14 }}>
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Total Crew Pool</div><div className="sv">2,847</div><div className="ss">+42 this month</div></div></div>

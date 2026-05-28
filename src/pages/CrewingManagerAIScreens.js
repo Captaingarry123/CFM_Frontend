@@ -1,7 +1,7 @@
 import React from 'react';
 import { CmTableWrap } from './CrewingManagerPortalDashboard';
 
-const CustomSelect = ({ options, value, placeholder = 'â€” Select â€”' }) => {
+const CustomSelect = ({ options, value, placeholder = '— Select —' }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [selected, setSelected] = React.useState(value);
 
@@ -51,7 +51,7 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
   if (activeScreen === 's-ai-match') {
     return (
       <div className="screen active" id="s-ai-match">
-        <div className="info-bar"><i className="fa-solid fa-brain" /> AI-powered crew matching â€” find optimal candidates based on qualifications, experience, and vessel requirements. Strategic tool for Crewing Manager recruitment decisions.</div>
+        <div className="info-bar"><i className="fa-solid fa-brain" /> AI-powered crew matching — find optimal candidates based on qualifications, experience, and vessel requirements. Strategic tool for Crewing Manager recruitment decisions.</div>
         
         {renderToggleButton()}
 
@@ -132,9 +132,9 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
 
         <div className="card">
           <div className="ch"><h3>Results</h3><div className="ca"><span className="ai-tag ai-tag-pulsate"><i className="fa-solid fa-robot" /> 28 Risks</span></div></div>
-          <div style={{ marginBottom: 10 }}><span style={{ fontSize: 11, color: 'var(--text2)' }}>High Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '30%', background: 'var(--danger)' }} /></div><span style={{ fontSize: 10, color: 'var(--danger)' }}>8 â€” likely to expire before renewal</span></div>
-          <div style={{ marginBottom: 10 }}><span style={{ fontSize: 11, color: 'var(--text2)' }}>Medium Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '45%', background: 'var(--warn)' }} /></div><span style={{ fontSize: 10, color: 'var(--warn)' }}>12 â€” tight timeline</span></div>
-          <div><span style={{ fontSize: 11, color: 'var(--text2)' }}>Low Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '20%', background: 'var(--success)' }} /></div><span style={{ fontSize: 10, color: 'var(--success)' }}>8 â€” manageable</span></div>
+          <div style={{ marginBottom: 10 }}><span style={{ fontSize: 11, color: 'var(--text2)' }}>High Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '30%', background: 'var(--danger)' }} /></div><span style={{ fontSize: 10, color: 'var(--danger)' }}>8 — likely to expire before renewal</span></div>
+          <div style={{ marginBottom: 10 }}><span style={{ fontSize: 11, color: 'var(--text2)' }}>Medium Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '45%', background: 'var(--warn)' }} /></div><span style={{ fontSize: 10, color: 'var(--warn)' }}>12 — tight timeline</span></div>
+          <div><span style={{ fontSize: 11, color: 'var(--text2)' }}>Low Risk</span><div className="progress-bar"><div className="progress-fill" style={{ width: '20%', background: 'var(--success)' }} /></div><span style={{ fontSize: 10, color: 'var(--success)' }}>8 — manageable</span></div>
           <hr className="section-divider" />
           <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Risk</th><th>Budget Impact</th><th>Action</th></tr></thead><tbody>
             <tr><td>Ahmed Khan</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">High</span></td><td>$1,200</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="Immediate enrollment"><i className="fa-solid fa-rotate" /> Enroll</button></td></tr>
@@ -379,7 +379,7 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
             </div>
           </div>
           <div className="tw" style={{ marginTop: 20 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Route</th><th>Airline</th><th>Cost</th><th>Saving</th><th>Action</th></tr></thead><tbody>
-            <tr><td>Michael Brown</td><td>LHRâ†’ISTâ†’SIN</td><td>Turkish</td><td>$1,280</td><td><span style={{ color: '#2ecc71' }}>$570</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
+            <tr><td>Michael Brown</td><td>LHR→IST→SIN</td><td>Turkish</td><td>$1,280</td><td><span style={{ color: '#2ecc71' }}>$570</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
           </tbody></table></CmTableWrap></div>
         </div>
       </div>

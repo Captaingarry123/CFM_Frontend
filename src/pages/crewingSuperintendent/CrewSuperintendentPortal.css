@@ -300,10 +300,10 @@
 }
 
 .crewing-supt-portal .profile-hero {
-  padding: 0 30px 30px;
-  margin-top: -50px;
+  padding: 20px 30px 24px;
+  margin-top: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 24px;
   border-bottom: 1px solid var(--border);
 }
@@ -311,6 +311,8 @@
 .crewing-supt-portal .profile-avatar-container {
   position: relative;
   cursor: pointer;
+  margin-top: -70px;
+  flex-shrink: 0;
 }
 
 .crewing-supt-portal .profile-avatar-button {

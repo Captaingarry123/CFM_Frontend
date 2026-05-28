@@ -161,14 +161,14 @@ export const enhanceCoModalSelects = (root, options = {}) => {
         document.body.appendChild(menu);
       }
 
-      // Inherit theme classes from the portal so styling matches.
-      const portalShell = wrapper.closest('.crewing-co-portal') || root.closest?.('.crewing-co-portal');
-      menu.classList.toggle(
-        'co-theme-light',
-        Boolean(portalShell?.classList.contains('co-theme-light'))
-      );
+      // Inherit theme: detect any ancestor that carries the light-theme marker
+      // (portal shell when inline, or the modal overlay when wrapper lives
+      // inside a createPortal'd modal that isn't a DOM child of the portal).
+      const themedAncestor =
+        wrapper.closest('.co-theme-light') || root.closest?.('.co-theme-light');
+      menu.classList.toggle('co-theme-light', Boolean(themedAncestor));
       const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
-      menu.classList.toggle('co-modal-overlay', inModal);
+      menu.classList.toggle('co-menu-from-modal', inModal);
 
       menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
