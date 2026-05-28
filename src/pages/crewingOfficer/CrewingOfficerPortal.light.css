@@ -44,8 +44,10 @@
 }
 
 .crewing-co-portal.co-theme-light #pg-title .ic {
-  background: var(--brand-glow);
-  border-color: rgba(0, 105, 92, 0.25);
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
   color: var(--brand);
 }
 
