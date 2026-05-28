@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../utils/api';
 import portalNav from './portalNav.json';
 import portalScreensStructured from './portalScreensStructured.json';
 import portalModals from './portalModals.json';
@@ -8,6 +9,8 @@ import CrewingOfficerPortalScreen from './CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile, CO_CREW_PROFILES } from './coCrewProfiles';
+import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import './CrewingOfficerPortal.css';
 import './CrewingOfficerPortal.light.css';
 import '../../components/PortalSidebar.css';
@@ -19,6 +22,7 @@ import { enhanceTables } from './coTableEnhance';
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
 const THEME_STORAGE_KEY = 'co-portal-theme';
+const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -37,7 +41,7 @@ const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.i
 
 const OVERVIEW_SECTION = 'Overview';
 const CREW_DATABASE_SECTION = 'Crew Database';
-const INTERNAL_SCREEN_IDS = new Set(['s-crewprofile-detail']);
+const INTERNAL_SCREEN_IDS = new Set(['s-crewprofile-detail', FLEET_VESSELS_SCREEN_ID]);
 
 const getSectionNavIds = (category, fallback = []) =>
   (portalNav.sections || [])
@@ -53,6 +57,11 @@ const CLICKABLE_NAV_IDS = new Set([
     's-onboard',
     's-vacation',
   ]),
+  's-signonoff',
+  's-crewchange',
+  's-contracts',
+  's-rotation',
+  's-manning',
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
@@ -93,6 +102,25 @@ const CrewingOfficerPortal = () => {
       return 'dark';
     }
   });
+  const [vesselStats, setVesselStats] = useState([]);
+  const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [expandedVesselId, setExpandedVesselId] = useState(null);
+  const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
+
+  const fetchVesselStats = useCallback(async () => {
+    try {
+      setVesselStatsLoading(true);
+      const res = await api.get('/client/crewing/fleet-vessels-stats');
+      setVesselStats(res.data?.vessels || []);
+    } catch {
+      setVesselStats([]);
+    } finally {
+      setVesselStatsLoading(false);
+    }
+  }, []);
+
+  const topbarVesselsCount =
+    vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Officer';
   const userInitials = getUserInitials(displayName);
@@ -105,6 +133,7 @@ const CrewingOfficerPortal = () => {
       const crew = getCoCrewProfile(selectedCrewId);
       return `Crew Profile — ${crew.displayName}`;
     }
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
     if (portalNav.titles?.[activeScreen]) {
       return decodeHtml(portalNav.titles[activeScreen]);
     }
@@ -114,12 +143,13 @@ const CrewingOfficerPortal = () => {
 
   const activeIcon = useMemo(() => {
     if (showProfile) return 'fa-solid fa-user';
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'fa-solid fa-ship';
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item?.icon || 'fa-solid fa-gauge-high';
   }, [activeScreen, showProfile]);
 
   const screenStructure =
-    activeScreen === 's-crewprofile-detail'
+    activeScreen === 's-crewprofile-detail' || activeScreen === FLEET_VESSELS_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -150,8 +180,9 @@ const CrewingOfficerPortal = () => {
       's-vacation': vacationCount,
       's-manningpool': poolCount,
       's-mytasks': activeTasks,
+      [FLEET_VESSELS_SCREEN_ID]: topbarVesselsCount,
     };
-  }, []);
+  }, [topbarVesselsCount]);
 
   const formatBadge = (value) => {
     if (value == null) return null;
@@ -167,6 +198,14 @@ const CrewingOfficerPortal = () => {
       setActiveScreen('s-dash');
     }
   }, [activeScreen]);
+
+  useEffect(() => {
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID) {
+      fetchVesselStats();
+    } else {
+      setExpandedVesselId(null);
+    }
+  }, [activeScreen, fetchVesselStats]);
 
   useEffect(() => {
     try {
@@ -441,6 +480,16 @@ const CrewingOfficerPortal = () => {
         </div>
 
         <div className="co-topbar-actions co-topbar-actions-fixed">
+          <button
+            type="button"
+            className={`tbtn fleet-vessels-btn${!showProfile && activeScreen === FLEET_VESSELS_SCREEN_ID ? ' active' : ''}`}
+            onClick={() => handleNavigate(FLEET_VESSELS_SCREEN_ID)}
+            title="Fleet Vessels Database"
+          >
+            <i className="fa-solid fa-ship" aria-hidden="true" />
+            <span className="tbtn-label">Vessels</span>
+            <span className="fleet-vessels-count">{topbarVesselsCount}</span>
+          </button>
           <button type="button" className="tbtn" onClick={() => handleOpenModal('modal-quickadd')} title="Quick Add">
             <i className="fa-solid fa-plus" aria-hidden="true" />
             <span className="tbtn-label">Quick Add</span>
@@ -499,6 +548,24 @@ const CrewingOfficerPortal = () => {
               crewId={selectedCrewId}
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
+            />
+          ) : activeScreen === FLEET_VESSELS_SCREEN_ID ? (
+            <CmFleetVesselsDatabaseScreen
+              activeTabs={activeTabs}
+              setActiveTabs={setActiveTabs}
+              vesselStats={vesselStats}
+              vesselStatsLoading={vesselStatsLoading}
+              fetchVesselStats={fetchVesselStats}
+              expandedVesselId={expandedVesselId}
+              setExpandedVesselId={setExpandedVesselId}
+              screenRootId={FLEET_VESSELS_SCREEN_ID}
+              extraTabs={[
+                {
+                  key: 'crew-action-request',
+                  label: 'Crew Action Request',
+                  render: () => <CoCrewActionRequestForm />,
+                },
+              ]}
             />
           ) : (
             <CrewingOfficerPortalScreen

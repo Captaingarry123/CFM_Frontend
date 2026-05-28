@@ -2645,41 +2645,6 @@ const DPAPortal = () => {
                 <div><h2>Inter-Portal Escalation Hub</h2><div className="sub">DPA ↔ Safety Portal ↔ QHSE Portal ↔ Technical Dept ↔ MD/HR/Fleet Director</div></div>
                 <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square"></i> New Escalation</button></div>
               </div>
-              <div className="row" style={{ marginBottom: '18px' }}>
-                <div className="c3 portal-link" onClick={() => nav('escalation')} role="presentation"><div className="pl-icon" style={{ background: 'rgba(232,69,69,.15)', color: 'var(--danger)' }}><i className="fa-solid fa-hard-hat"></i></div><div><div className="pl-name">Safety Portal</div><div className="pl-sub">Incidents, near-misses, observations</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-                <div className="c3 portal-link"><div className="pl-icon" style={{ background: 'rgba(142,68,173,.15)', color: 'var(--purple)' }}><i className="fa-solid fa-clipboard-list"></i></div><div><div className="pl-name">QHSE Portal</div><div className="pl-sub">Quality audits, NCRs, management reviews</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-                <div className="c3 portal-link"><div className="pl-icon" style={{ background: 'rgba(26,143,227,.15)', color: '#1a8fe3' }}><i className="fa-solid fa-gears"></i></div><div><div className="pl-name">Technical Dept Portal</div><div className="pl-sub">PMS, class surveys, dry dock, equipment</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-              </div>
-              <div className="row" style={{ marginBottom: '18px' }}>
-                <div className="c3 portal-link"><div className="pl-icon" style={{ background: 'rgba(244,185,66,.15)', color: 'var(--gold)' }}><i className="fa-solid fa-crown"></i></div><div><div className="pl-name">MD Director Portal</div><div className="pl-sub">Strategic safety decisions, policy, budget &gt;$50K</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-                <div className="c3 portal-link"><div className="pl-icon" style={{ background: 'rgba(46,125,50,.15)', color: '#2E7D32' }}><i className="fa-solid fa-users"></i></div><div><div className="pl-name">HR Director Portal</div><div className="pl-sub">Crew competency, training requests, medical fitness</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-                <div className="c3 portal-link"><div className="pl-icon" style={{ background: 'rgba(26,143,227,.15)', color: '#1a8fe3' }}><i className="fa-solid fa-ship"></i></div><div><div className="pl-name">Fleet Director Portal</div><div className="pl-sub">Vessel operations, manning, voyage planning</div></div><div className="pl-status" style={{ color: 'var(--success)' }}><i className="fa-solid fa-link"></i> Connected</div></div>
-              </div>
-              <div className="card" style={{ marginBottom: '18px' }}>
-                <div className="ch"><h3><i className="fa-solid fa-diagram-project" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> DPA Authority Hierarchy</h3></div>
-                <div className="hierarchy-flow">
-                  <div className="h-row"><div className="h-node" style={{ borderColor: 'var(--gold)' }}><div className="hn" style={{ color: 'var(--gold)' }}>MD Director</div><div className="hr">L6 — Unlimited</div></div></div>
-                  <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="h-row"><div className="h-node" style={{ borderColor: 'var(--brand)' }}><div className="hn" style={{ color: 'var(--brand)' }}>DPA (Designated Person Ashore)</div><div className="hr">L5 — ≤$50,000</div></div></div>
-                  <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="h-row">
-                    <div className="h-node"><div className="hn">Safety Manager</div><div className="hr">L4 — ≤$15,000</div></div>
-                    <div className="h-node"><div className="hn">QHSE Manager</div><div className="hr">L4 — ≤$15,000</div></div>
-                  </div>
-                  <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="h-row">
-                    <div className="h-node"><div className="hn">Safety Superintendent</div><div className="hr">L3 — ≤$5,000</div></div>
-                    <div className="h-node"><div className="hn">Technical Superintendent</div><div className="hr">L3 — ≤$5,000</div></div>
-                  </div>
-                  <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="h-row">
-                    <div className="h-node"><div className="hn">Safety Officer</div><div className="hr">L2 — ≤$1,000</div></div>
-                    <div className="h-node"><div className="hn">Vessel Master</div><div className="hr">L2 — Safety authority</div></div>
-                  </div>
-                  <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="h-row"><div className="h-node"><div className="hn">Safety Assistant</div><div className="hr">L1 — View only</div></div></div>
-                </div>
-              </div>
               <table>
                 <thead><tr><th><div className="th-content"><span>ESC ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Direction</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>From</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>To</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Subject</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Priority</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                 <tbody>

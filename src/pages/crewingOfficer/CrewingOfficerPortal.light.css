@@ -477,14 +477,29 @@
   color: var(--text);
 }
 
-.crewing-co-portal.co-theme-light #topbar .fleet-vessels-btn {
+.crewing-co-portal.co-theme-light #topbar .fleet-vessels-btn,
+.crewing-co-portal.co-theme-light .fleet-vessels-btn {
   background: #f1f5f9;
-  color: #303f9f;
+  color: var(--brand);
   border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+.crewing-co-portal.co-theme-light .fleet-vessels-btn:hover,
+.crewing-co-portal.co-theme-light .fleet-vessels-btn.active {
+  border-color: var(--brand);
+  color: var(--brand);
+  box-shadow: none;
+}
+
+.crewing-co-portal.co-theme-light .fleet-vessels-count {
+  background: var(--brand);
+  color: #fff;
 }
 
 .crewing-co-portal.co-theme-light .kpi {
   background: #fff;
+  border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 
@@ -492,9 +507,31 @@
   color: #0f172a;
 }
 
-.crewing-co-portal.co-theme-light .fleet-vessel-action-active {
-  background: rgba(48, 63, 159, 0.2);
+.crewing-co-portal.co-theme-light .kpi .kl,
+.crewing-co-portal.co-theme-light .kpi .kd {
+  color: rgba(15, 23, 42, 0.6);
+}
+
+.crewing-co-portal.co-theme-light .progress-bar {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.crewing-co-portal.co-theme-light .tbtn.brand {
+  background: rgba(46, 125, 50, 0.1);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--brand);
+}
+
+.crewing-co-portal.co-theme-light .tbtn.brand:hover {
+  background: rgba(46, 125, 50, 0.18);
+  border-color: rgba(46, 125, 50, 0.55);
+  color: var(--brand-dark);
+}
+
+.crewing-co-portal.co-theme-light .fleet-vessel-action-active {
+  background: rgba(46, 125, 50, 0.22);
+  border-color: rgba(46, 125, 50, 0.55);
+  color: var(--brand-dark);
 }
 
 .crewing-co-portal.co-theme-light .sh h2 {

@@ -830,6 +830,120 @@ tbody td{padding:10px 12px;vertical-align:middle}
   cursor:default;pointer-events:none;opacity:1
 }
 .crewing-co-portal .co-theme-toggle-btn i{font-size:13px}
+.crewing-co-portal .fleet-vessels-btn{background:var(--card2);color:var(--brand-light);border-color:var(--border);box-shadow:none}
+.crewing-co-portal .fleet-vessels-btn:hover,
+.crewing-co-portal .fleet-vessels-btn.active{border-color:var(--brand);color:var(--brand-light);box-shadow:none}
+.crewing-co-portal .fleet-vessels-count{background:var(--brand);color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;font-weight:700;line-height:1}
+
+/* ===== Fleet Vessels Database — KPI cards, progress bars, vessel screen ===== */
+.crewing-co-portal .kpi-row{
+  display:flex;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.crewing-co-portal .kpi{
+  flex:1;
+  min-width:150px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:16px 20px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
+}
+.crewing-co-portal .kpi::after{
+  content:'';
+  position:absolute;
+  top:0;
+  right:0;
+  width:70px;
+  height:70px;
+  background:var(--brand-glow);
+  border-radius:0 0 0 100%;
+  opacity:.35;
+  pointer-events:none;
+}
+.crewing-co-portal .kpi .kl{
+  font-size:10px;
+  color:var(--text2);
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  font-weight:600;
+  margin-bottom:4px;
+}
+.crewing-co-portal .kpi .kv{
+  font-size:24px;
+  font-weight:800;
+  color:#fff;
+}
+.crewing-co-portal .kpi .kd{
+  font-size:10px;
+  margin-top:3px;
+  color:var(--text2);
+}
+
+.crewing-co-portal .progress-bar{
+  height:6px;
+  background:var(--navy);
+  border-radius:3px;
+  overflow:hidden;
+  margin-top:6px;
+}
+.crewing-co-portal .progress-fill{
+  height:100%;
+  border-radius:3px;
+  transition:width .3s ease;
+}
+
+.crewing-co-portal .vessel-list-container{width:100%}
+.crewing-co-portal .table-group-divider td{border-bottom:1px solid var(--border)}
+
+.crewing-co-portal .tbtn.brand{
+  background:var(--brand-glow);
+  border-color:rgba(46,125,50,.5);
+  color:var(--brand-light);
+}
+.crewing-co-portal .tbtn.brand:hover{
+  background:rgba(46,125,50,.22);
+  border-color:rgba(102,187,106,.55);
+  color:#fff;
+}
+.crewing-co-portal .fleet-vessel-action-active{
+  background:rgba(46,125,50,.55);
+  border-color:rgba(238,255,240,.5);
+  color:#fff;
+}
+
+/* ===== Crew Action Request form (Fleet Vessels Database tab) ===== */
+.crewing-co-portal .co-car-card{padding:18px 20px}
+.crewing-co-portal .co-car-form{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.crewing-co-portal .co-car-form .fi.co-car-full{flex:1 1 100%;min-width:100%}
+.crewing-co-portal .co-car-form textarea{min-height:96px}
+.crewing-co-portal .co-car-file-list{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-top:6px;
+}
+.crewing-co-portal .co-car-file-list .b{font-weight:500}
+.crewing-co-portal .co-car-actions{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-top:6px;
+}
+.crewing-co-portal .co-car-submit{padding:9px 18px;font-weight:700;font-size:12px}
+.crewing-co-portal .co-car-success{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--success);
+}
+
 .crewing-co-portal #content.co-content-has-screen-header{padding-top:16px}
 .crewing-co-portal #pg-title{min-width:0;padding-right:420px}
 .crewing-co-portal #pg-title .pg-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

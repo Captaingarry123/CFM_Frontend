@@ -18,8 +18,12 @@ export function CmFleetVesselsDatabaseScreen({
   setExpandedVesselId,
   screenRootId = 's-fleet-vessels',
   wrapClassName = '',
+  extraTabs = [],
 }) {
   const vesselTab = activeTabs.fleetVessels || 'All Fleet';
+  const activeExtraTab = Array.isArray(extraTabs)
+    ? extraTabs.find((tab) => tab && tab.label === vesselTab)
+    : null;
 
   const fallbackVessels = CM_TOPBAR_VESSELS.map((v, idx) => {
     const onBoardCount = v.isLive ? 20 + (idx % 5) : 0;
@@ -303,7 +307,10 @@ export function CmFleetVesselsDatabaseScreen({
       </div>
 
       <div className="tabs">
-        {['All Fleet', 'Operational Status', 'Management View'].map((tab) => (
+        {[
+          ...['All Fleet', 'Operational Status', 'Management View'],
+          ...(Array.isArray(extraTabs) ? extraTabs.map((t) => t && t.label).filter(Boolean) : []),
+        ].map((tab) => (
           <button
             key={tab}
             type="button"
@@ -315,7 +322,11 @@ export function CmFleetVesselsDatabaseScreen({
         ))}
       </div>
 
-      {vesselStatsLoading ? (
+      {activeExtraTab ? (
+        <div className="vessel-list-container">
+          {typeof activeExtraTab.render === 'function' ? activeExtraTab.render() : null}
+        </div>
+      ) : vesselStatsLoading ? (
         <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
           <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '32px', color: 'var(--brand-light)' }} />
           <h3 style={{ marginTop: '16px' }}>Loading fleet data...</h3>
