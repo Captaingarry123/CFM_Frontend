@@ -7,13 +7,14 @@ import portalModals from './portalModals.json';
 import CrewingOfficerPortalScreen from './CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
-import { getCoCrewProfile } from './coCrewProfiles';
+import { getCoCrewProfile, CO_CREW_PROFILES } from './coCrewProfiles';
 import './CrewingOfficerPortal.css';
 import './CrewingOfficerPortal.light.css';
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 import { enhanceCoModalSelects } from './coModalSelects';
+import { enhanceTables } from './coTableEnhance';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
@@ -125,6 +126,42 @@ const CrewingOfficerPortal = () => {
   const hasScreenHeader =
     activeScreen === 's-crewprofile-detail' || Boolean(screenStructure?.header);
 
+  const liveBadges = useMemo(() => {
+    const profiles = Object.values(CO_CREW_PROFILES || {});
+    const total = profiles.length;
+    const onboardCount = profiles.filter((p) => /on\s*board/i.test(p.status || '')).length;
+    const vacationCount = profiles.filter((p) => /vacation/i.test(p.status || '')).length;
+    const poolCount = profiles.filter((p) => /pool|available/i.test(p.status || '')).length;
+
+    const countTaskRows = (panelId) => {
+      const myt = portalScreensStructured['s-mytasks'];
+      const panel = myt?.panels?.find((pn) => pn.id === panelId);
+      if (!panel?.html) return 0;
+      const tbodyMatch = panel.html.match(/<tbody[\s\S]*?<\/tbody>/i);
+      const scope = tbodyMatch ? tbodyMatch[0] : panel.html;
+      return (scope.match(/<tr\b/g) || []).length;
+    };
+
+    const activeTasks = countTaskRows('myt-0');
+
+    return {
+      's-crewdb': total,
+      's-onboard': onboardCount,
+      's-vacation': vacationCount,
+      's-manningpool': poolCount,
+      's-mytasks': activeTasks,
+    };
+  }, []);
+
+  const formatBadge = (value) => {
+    if (value == null) return null;
+    if (typeof value === 'number') {
+      if (value <= 0) return null;
+      return value > 99 ? '99+' : String(value);
+    }
+    return value;
+  };
+
   useEffect(() => {
     if (!isScreenAccessible(activeScreen)) {
       setActiveScreen('s-dash');
@@ -227,6 +264,46 @@ const CrewingOfficerPortal = () => {
     };
   }, [activeModal]);
 
+  useEffect(() => {
+    let cleanup = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      const root = contentRef.current;
+      if (root) cleanup = enhanceCoModalSelects(root);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanup();
+    };
+  }, [activeScreen, selectedCrewId, showProfile]);
+
+  useEffect(() => {
+    let cleanup = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      const root = contentRef.current;
+      if (root) cleanup = enhanceTables(root);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanup();
+    };
+  }, [activeScreen, selectedCrewId, showProfile]);
+
+  useEffect(() => {
+    if (!activeModal) return undefined;
+
+    let cleanup = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      const overlay = document.getElementById(activeModal);
+      const panel = overlay?.querySelector('.co-modal-panel');
+      if (panel) cleanup = enhanceTables(panel);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanup();
+    };
+  }, [activeModal]);
+
   const handleModalPanelClick = (event) => {
     if (event.target.closest('.co-modal-close, .co-modal-cancel')) {
       event.preventDefault();
@@ -290,6 +367,11 @@ const CrewingOfficerPortal = () => {
               />
               {section.items.map((item) => {
                 const navLocked = !isNavClickable(item.id);
+                const liveValue = Object.prototype.hasOwnProperty.call(liveBadges, item.id)
+                  ? liveBadges[item.id]
+                  : undefined;
+                const rawBadge = liveValue !== undefined ? liveValue : item.badge;
+                const badgeText = formatBadge(rawBadge);
                 return (
                 <button
                   key={item.id}
@@ -306,8 +388,8 @@ const CrewingOfficerPortal = () => {
                     <i className={item.icon} />
                   </span>
                   <span className="ni-label">{getNavLabel(item)}</span>
-                  {item.badge ? (
-                    <span className={`nb ${item.badgeClass || ''}`.trim()}>{item.badge}</span>
+                  {badgeText ? (
+                    <span className={`nb ${item.badgeClass || ''}`.trim()}>{badgeText}</span>
                   ) : null}
                 </button>
               );
@@ -384,10 +466,19 @@ const CrewingOfficerPortal = () => {
           <button
             type="button"
             className="tbtn co-theme-toggle-btn"
-            disabled
-            aria-disabled="true"
-            title="Theme toggle"
-            aria-label="Theme toggle (disabled)"
+            onClick={() =>
+              setColorMode((prev) => {
+                const next = prev === 'dark' ? 'light' : 'dark';
+                try {
+                  localStorage.setItem(THEME_STORAGE_KEY, next);
+                } catch {
+                  // ignore
+                }
+                return next;
+              })
+            }
+            title={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             <i
               className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`}
@@ -423,7 +514,7 @@ const CrewingOfficerPortal = () => {
       {activeModal && portalModals[activeModal]
         ? createPortal(
             <div
-              className="co-modal-overlay open"
+              className={`co-modal-overlay open${colorMode === 'light' ? ' co-theme-light' : ''}`}
               id={activeModal}
               role="dialog"
               aria-modal="true"

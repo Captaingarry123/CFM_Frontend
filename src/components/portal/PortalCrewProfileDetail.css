@@ -61,10 +61,32 @@
   gap: 8px;
 }
 
+.portal-crew-profile-detail .co-profile-back-btn i {
+  color: inherit;
+  font-size: 12px;
+}
+
 .portal-crew-profile-detail .co-profile-back-btn:hover {
   border-color: var(--brand);
   color: var(--brand);
   background: var(--brand-glow, rgba(46, 125, 50, 0.1));
+}
+
+/* Light-theme overrides: make the Back button clearly visible against the
+ * white card background. */
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .co-profile-back-btn,
+.co-theme-light .portal-crew-profile-detail .co-profile-back-btn {
+  background: #ffffff;
+  border: 1px solid #d8e1ec;
+  color: #0f2540;
+  box-shadow: 0 1px 2px rgba(15, 37, 64, 0.06);
+}
+
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .co-profile-back-btn:hover,
+.co-theme-light .portal-crew-profile-detail .co-profile-back-btn:hover {
+  background: rgba(0, 105, 92, 0.08);
+  border-color: #00695c;
+  color: #00695c;
 }
 
 .portal-crew-profile-detail .sh h2 i,
@@ -151,13 +173,13 @@
 .portal-crew-profile-detail .co-profile-field {
   padding: 12px 0;
   vertical-align: top;
-  color: #fff;
+  color: var(--text);
   font-size: 14px;
   line-height: 1.45;
 }
 
 .portal-crew-profile-detail .co-profile-value {
-  color: #fff;
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -207,16 +229,20 @@
   font-size: 20px;
   margin-bottom: 8px;
   font-weight: 700;
+  color: var(--text);
 }
 
 .portal-crew-profile-detail .co-profile-summary .co-profile-role {
   font-size: 15px;
   line-height: 1.4;
+  color: var(--brand-light);
+  font-weight: 600;
 }
 
 .portal-crew-profile-detail .co-profile-summary .co-profile-updated {
   font-size: 13px;
   margin-top: 12px;
+  color: var(--text2);
 }
 
 .portal-crew-profile-detail .co-profile-summary .co-profile-actions {
@@ -228,7 +254,7 @@
 }
 
 .portal-crew-profile-detail .co-profile-details-table tr {
-  border-bottom: 1px solid rgba(30, 58, 88, 0.35);
+  border-bottom: 1px solid var(--border);
 }
 
 .portal-crew-profile-detail .co-profile-details-table tr:last-child {
@@ -262,7 +288,7 @@
 .portal-crew-profile-directory .sc .sv {
   font-size: 24px;
   font-weight: 800;
-  color: #fff;
+  color: var(--text);
 }
 
 .portal-crew-profile-directory .sc .ss {

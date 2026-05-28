@@ -166,15 +166,9 @@ const PortalCrewProfileDetail = ({
       </div>
       <div className="card co-profile-summary">
         <div className="co-profile-ava">{crew.initials}</div>
-        <h3 className="co-profile-name" style={{ color: '#fff' }}>
-          {crew.displayName}
-        </h3>
-        <p className="co-profile-role" style={{ color: 'var(--brand-light)' }}>
-          {roleLine}
-        </p>
-        <p className="co-profile-updated" style={{ color: 'var(--text2)' }}>
-          Last Updated: {crew.lastUpdated}
-        </p>
+        <h3 className="co-profile-name">{crew.displayName}</h3>
+        <p className="co-profile-role">{roleLine}</p>
+        <p className="co-profile-updated">Last Updated: {crew.lastUpdated}</p>
         {!viewOnly && (
           <div className="co-profile-actions">
             <button type="button" className="tbtn pri">

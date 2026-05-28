@@ -8,17 +8,37 @@ const getCompactMenuHeight = (menu) => {
   return Math.min(contentHeight, MAX_VISIBLE_ITEMS * ITEM_HEIGHT + MENU_PADDING);
 };
 
-const positionMenu = (wrapper) => {
-  const modalBody = wrapper.closest('.co-modal-body');
-  const menu = wrapper.querySelector('.co-custom-select-menu');
-  const trigger = wrapper.querySelector('.co-custom-select-trigger');
-  if (!modalBody || !menu || !trigger) return;
+const SCROLL_BOUNDARY_SELECTORS = ['.co-modal-body', '.co-screen-body', '#content'];
 
-  const bodyRect = modalBody.getBoundingClientRect();
+const findScrollBoundary = (wrapper) => {
+  for (const sel of SCROLL_BOUNDARY_SELECTORS) {
+    const el = wrapper.closest(sel);
+    if (el) return el;
+  }
+  return null;
+};
+
+const getMenu = (wrapper) =>
+  wrapper._coMenu || wrapper.querySelector('.co-custom-select-menu');
+
+const positionMenu = (wrapper) => {
+  const boundary = findScrollBoundary(wrapper);
+  const menu = getMenu(wrapper);
+  const trigger = wrapper.querySelector('.co-custom-select-trigger');
+  if (!menu || !trigger) return;
+
+  const boundaryRect = boundary
+    ? boundary.getBoundingClientRect()
+    : {
+        top: 0,
+        left: 0,
+        right: window.innerWidth,
+        bottom: window.innerHeight,
+      };
   const triggerRect = trigger.getBoundingClientRect();
   const compactHeight = getCompactMenuHeight(menu);
-  const spaceBelow = bodyRect.bottom - triggerRect.bottom - 6;
-  const spaceAbove = triggerRect.top - bodyRect.top - 6;
+  const spaceBelow = boundaryRect.bottom - triggerRect.bottom - 6;
+  const spaceAbove = triggerRect.top - boundaryRect.top - 6;
   const openUp = spaceBelow < compactHeight && spaceAbove > spaceBelow;
   const maxHeight = Math.min(compactHeight, Math.max(120, openUp ? spaceAbove : spaceBelow));
 
@@ -38,7 +58,7 @@ const positionMenu = (wrapper) => {
 };
 
 const resetMenuPosition = (wrapper) => {
-  const menu = wrapper.querySelector('.co-custom-select-menu');
+  const menu = getMenu(wrapper);
   if (!menu) return;
   menu.style.position = '';
   menu.style.left = '';
@@ -49,7 +69,7 @@ const resetMenuPosition = (wrapper) => {
 };
 
 const closeMenu = (wrapper) => {
-  const menu = wrapper.querySelector('.co-custom-select-menu');
+  const menu = getMenu(wrapper);
   const trigger = wrapper.querySelector('.co-custom-select-trigger');
   if (!menu || !trigger) return;
 
@@ -65,10 +85,14 @@ const closeAllMenus = (root, except) => {
   });
 };
 
-export const enhanceCoModalSelects = (root) => {
+export const enhanceCoModalSelects = (root, options = {}) => {
   if (!root) return () => {};
 
-  root.querySelectorAll('.co-modal-body select:not([data-co-enhanced])').forEach((select) => {
+  const ownedMenus = new Set();
+  const selector = options.selector || 'select:not([data-co-enhanced])';
+  root.querySelectorAll(selector).forEach((select) => {
+    if (select.dataset.coSkip === 'true') return;
+    if (select.multiple) return;
     select.dataset.coEnhanced = 'true';
     select.classList.add('co-custom-select-native');
     select.tabIndex = -1;
@@ -95,6 +119,9 @@ export const enhanceCoModalSelects = (root) => {
     menu.className = 'co-custom-select-menu';
     menu.setAttribute('role', 'listbox');
     menu.hidden = true;
+    menu._coWrapper = wrapper;
+    wrapper._coMenu = menu;
+    ownedMenus.add(menu);
 
     const syncValue = () => {
       const selected = select.options[select.selectedIndex];
@@ -127,6 +154,22 @@ export const enhanceCoModalSelects = (root) => {
         return;
       }
       closeAllMenus(root, wrapper);
+
+      // Move menu under document.body so transformed/overflow ancestors
+      // don't break position:fixed coordinates.
+      if (menu.parentElement !== document.body) {
+        document.body.appendChild(menu);
+      }
+
+      // Inherit theme classes from the portal so styling matches.
+      const portalShell = wrapper.closest('.crewing-co-portal') || root.closest?.('.crewing-co-portal');
+      menu.classList.toggle(
+        'co-theme-light',
+        Boolean(portalShell?.classList.contains('co-theme-light'))
+      );
+      const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
+      menu.classList.toggle('co-modal-overlay', inModal);
+
       menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       wrapper.classList.add('open');
@@ -134,7 +177,7 @@ export const enhanceCoModalSelects = (root) => {
     });
 
     select.parentNode.insertBefore(wrapper, select);
-    wrapper.append(select, trigger, menu);
+    wrapper.append(select, trigger);
     syncValue();
   });
 
@@ -145,15 +188,27 @@ export const enhanceCoModalSelects = (root) => {
 
   document.addEventListener('click', handleDocumentClick);
   window.addEventListener('resize', handleReposition);
-  root.querySelectorAll('.co-modal-body').forEach((body) => {
-    body.addEventListener('scroll', handleReposition, { passive: true });
+  window.addEventListener('scroll', handleReposition, { passive: true, capture: true });
+
+  const scrollHosts = new Set();
+  SCROLL_BOUNDARY_SELECTORS.forEach((sel) => {
+    root.querySelectorAll(sel).forEach((el) => scrollHosts.add(el));
+  });
+  scrollHosts.forEach((el) => {
+    el.addEventListener('scroll', handleReposition, { passive: true });
   });
 
   return () => {
     document.removeEventListener('click', handleDocumentClick);
     window.removeEventListener('resize', handleReposition);
-    root.querySelectorAll('.co-modal-body').forEach((body) => {
-      body.removeEventListener('scroll', handleReposition);
+    window.removeEventListener('scroll', handleReposition, { capture: true });
+    scrollHosts.forEach((el) => {
+      el.removeEventListener('scroll', handleReposition);
     });
+    // Remove menus we created so they don't pile up.
+    ownedMenus.forEach((menu) => {
+      if (menu.parentElement) menu.remove();
+    });
+    ownedMenus.clear();
   };
 };
