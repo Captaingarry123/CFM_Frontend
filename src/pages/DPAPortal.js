@@ -938,7 +938,7 @@ const DPAPortal = () => {
           role="button"
           tabIndex={0}
         >
-          <i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">4</span>
+          <i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">7</span>
         </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
           <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
@@ -1064,33 +1064,32 @@ const DPAPortal = () => {
                   : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
-          <button
-            type="button"
-            className="tbtn"
-            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
-            {sidebarOpen ? (theme === 'dark' ? 'Light' : 'Dark') : null}
-          </button>
-          <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
-            <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>3</span>
-          </button>
-          <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
-            <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>4</span>
-          </button>
-          <button
-            type="button"
-            className={`tbtn dpa-fleet-db-btn${activeScreen === 'fleet-vessels' ? ' dpa-fleet-db-btn--active' : ''}`}
-            onClick={() => nav('fleet-vessels')}
-            title="Fleet Vessels Database"
-          >
-            <i className="fa-solid fa-ship" aria-hidden="true"></i>
-            Vessels
-            <span className="dpa-fleet-db-btn__count">{vesselStats.length || topbarVessels.length}</span>
-          </button>
-          <div className="dpa-notif-wrap" ref={notifBellRef}>
+
+          <div className="dpa-topbar-left">
+            <div className="sb2 dpa-topbar-search">
+              <i className="fa-solid fa-search" aria-hidden="true"></i>
+              <input type="search" placeholder="Search fleet, safety, approvals..." aria-label="Search fleet, safety, approvals" />
+            </div>
+            <button
+              type="button"
+              className={`tbtn dpa-fleet-db-btn${activeScreen === 'fleet-vessels' ? ' dpa-fleet-db-btn--active' : ''}`}
+              onClick={() => nav('fleet-vessels')}
+              title="Fleet Vessels Database"
+            >
+              <i className="fa-solid fa-ship" aria-hidden="true"></i>
+              Vessels
+              <span className="dpa-fleet-db-btn__count">{vesselStats.length || topbarVessels.length}</span>
+            </button>
+          </div>
+
+          <div className="dpa-topbar-actions">
+            <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
+              <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>3</span>
+            </button>
+            <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
+              <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>7</span>
+            </button>
+            <div className="dpa-notif-wrap" ref={notifBellRef}>
             <button
               type="button"
               className={`tbtn dpa-notif-trigger${notifPanelOpen ? ' dpa-notif-trigger--open' : ''}`}
@@ -1155,7 +1154,18 @@ const DPAPortal = () => {
                 </div>
               </div>
             ) : null}
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="tbtn dpa-topbar-theme-toggle"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
+          </button>
         </header>
 
         <div id="content">
@@ -2564,74 +2574,72 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 28: APPROVALS CENTER ==================== */}
           {activeScreen === 'approvals' && (
             <div className="screen active">
-              <div className="sh"><div><h2>Approvals Center</h2><div className="sub">Review and approve safety-critical items requiring DPA authorization</div></div></div>
+              <div className="sh">
+                <div>
+                  <h2>Approvals</h2>
+                  <div className="sub">Items requiring DPA authorization — budget ≤$50K, NCRs, drills, training, safety equipment</div>
+                </div>
+                <div className="sh-actions"><span className="b b-blue">7 Pending</span></div>
+              </div>
               <div className="tabs">
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (4)</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (7)</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-done' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-done')}>Approved</button>
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-rej' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-rej')}>Rejected</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-esc' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-esc')}>Escalated to MD</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-hist' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-hist')}>History</button>
               </div>
               <div className="tab-panels" id="app-panels">
                 {activeTabs.approvals === 'tp-app-pend' && (
                   <div className="tp active" id="tp-app-pend">
-                    <table>
-                      <thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Requestor</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Amount</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
+                    <div className="fbar">
+                      <select className="fsel" defaultValue="All Types"><option>All Types</option><option>Budget (≤$50K)</option><option>NCR</option><option>Drill</option><option>Training</option><option>Safety Equipment</option><option>CAPA</option></select>
+                      <select className="fsel" defaultValue="All Priority"><option>All Priority</option><option>Critical</option><option>High</option><option>Normal</option></select>
+                      <select className="fsel" defaultValue="Submitted By"><option>Submitted By</option><option>Safety Manager</option><option>SSO</option><option>Safety Officer</option><option>HR Portal</option><option>Technical Manager</option><option>Master</option></select>
+                    </div>
+                    <div className="card"><div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                       <tbody>
-                        <tr><td>DPA-2026-034</td><td><span className="b b-brand">Budget</span></td><td>Emergency liferaft replacement — MV Crystal Bay</td><td>MV Crystal Bay</td><td>Safety Mgr.</td><td>$28,000</td><td>Apr 26</td><td><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-033</td><td><span className="b b-blue">Drill</span></td><td>Additional security drill (ISPS Level 2)</td><td>MT Pacific Star</td><td>SSO</td><td>—</td><td>Apr 25</td><td><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-032</td><td><span className="b b-gold">NCR</span></td><td>NCR closure verification — bridge checklist</td><td>MT Pacific Star</td><td>Safety Officer</td><td>—</td><td>Apr 24</td><td><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-031</td><td><span className="b b-purple">Training</span></td><td>Enclosed space rescue refresher — 8 crew</td><td>MV Oceanic Pride</td><td>HR Portal</td><td>$12,400</td><td>Apr 22</td><td><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                      </tbody>
-                    </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
+                        <tr><td>DPA-2026-040</td><td><span className="b b-gold">NCR</span></td><td>NCR closure verification — bridge checklist (MT Pacific Star)</td><td>—</td><td>Safety Officer</td><td>18 Apr</td><td><span className="b b-red">Overdue</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-039</td><td><span className="b b-brand">Budget</span></td><td>Emergency liferaft replacement — MV Crystal Bay</td><td>$28,000</td><td>Safety Mgr.</td><td>18 Apr</td><td><span className="b b-gold">Due Today</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-038</td><td><span className="b b-blue">Drill</span></td><td>Additional security drill (ISPS Level 2) — MT Pacific Star</td><td>—</td><td>SSO</td><td>17 Apr</td><td><span className="b b-green">2 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-037</td><td><span className="b b-teal">Safety Equipment</span></td><td>Fire detection panel upgrade — MV Oceanic Pride</td><td>$42,500</td><td>Tech Manager</td><td>16 Apr</td><td><span className="b b-green">3 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-safety-equip')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-safety-equip')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-036</td><td><span className="b b-purple">Training</span></td><td>Enclosed space rescue refresher — 8 crew (MV Oceanic Pride)</td><td>$12,400</td><td>HR Portal</td><td>15 Apr</td><td><span className="b b-green">4 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-035</td><td><span className="b b-brand">CAPA</span></td><td>CAPA-2026-021 closure — PPE compliance review</td><td>—</td><td>Safety Officer</td><td>14 Apr</td><td><span className="b b-green">5 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-capa')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-capa')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td>DPA-2026-034</td><td><span className="b b-blue">Drill</span></td><td>SOPEP drill review &amp; sign-off — MT Global Horizon</td><td>—</td><td>Master</td><td>13 Apr</td><td><span className="b b-green">6 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                      </tbody></table></div></div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-done' && (
                   <div className="tp active" id="tp-app-done">
-                    <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Approved Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>By</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                      <tbody>
-                        <tr><td>DPA-2026-030</td><td>Budget</td><td>Fire detection system upgrade — MT Global Horizon</td><td>Apr 18</td><td>DPA</td></tr>
-                        <tr><td>DPA-2026-028</td><td>CAPA</td><td>CAPA-2026-018 closure — PPE training</td><td>Apr 15</td><td>DPA</td></tr>
-                      </tbody></table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
+                    <div className="card"><div className="ch"><h3>Recently Approved by DPA</h3></div>
+                      <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
+                        <tbody>
+                          <tr><td>DPA-2026-033</td><td>Fire detection system upgrade — MT Global Horizon</td><td>$35,000</td><td>18 Apr</td><td>Technical Manager</td><td><span className="b b-green">Completed</span></td></tr>
+                          <tr><td>DPA-2026-032</td><td>CAPA-2026-018 closure — PPE training</td><td>—</td><td>15 Apr</td><td>Safety Officer</td><td><span className="b b-green">Completed</span></td></tr>
+                          <tr><td>DPA-2026-031</td><td>Q1 ISM internal audit plan — Bulk segment</td><td>—</td><td>12 Apr</td><td>Internal Audit Lead</td><td><span className="b b-blue">In Progress</span></td></tr>
+                        </tbody></table></div>
+                    </div>
                   </div>
                 )}
-                {activeTabs.approvals === 'tp-app-rej' && (
-                  <div className="tp active" id="tp-app-rej">
-                    <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Rejected Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Reason</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                      <tbody>
-                        <tr><td>DPA-2026-029</td><td>Budget</td><td>Premium navigation software upgrade</td><td>Apr 16</td><td>Deferred to Q3 — budget constraint</td></tr>
-                      </tbody></table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
+                {activeTabs.approvals === 'tp-app-esc' && (
+                  <div className="tp active" id="tp-app-esc">
+                    <div className="card"><div className="ch"><h3>Escalated to MD (Above $50K or Policy)</h3></div>
+                      <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
+                        <tbody>
+                          <tr><td>DPA→MD-014</td><td>Fleet-wide BWMS retrofit programme</td><td>$185,000</td><td>16 Apr</td><td>Budget &gt; $50K + Capex</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                          <tr><td>DPA→MD-013</td><td>Cyber security infrastructure upgrade</td><td>$96,000</td><td>14 Apr</td><td>Budget &gt; $50K</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                        </tbody></table></div>
+                    </div>
+                  </div>
+                )}
+                {activeTabs.approvals === 'tp-app-hist' && (
+                  <div className="tp active" id="tp-app-hist">
+                    <div className="card"><div className="ch"><h3>Approval History — April 2026</h3></div>
+                      <div className="row">
+                        <div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">31</div></div>
+                        <div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>26</div></div>
+                        <div className="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>4</div></div>
+                        <div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -2765,7 +2773,7 @@ const DPAPortal = () => {
                     <div className="st-lbl"><i className="fa-solid fa-circle-exclamation"></i> Open NCRs</div>
                   </div>
                   <div className="profile-stat-tile">
-                    <div className="st-val">4</div>
+                    <div className="st-val">7</div>
                     <div className="st-lbl"><i className="fa-solid fa-stamp"></i> Pending Approvals</div>
                   </div>
                   <div className="profile-stat-tile">

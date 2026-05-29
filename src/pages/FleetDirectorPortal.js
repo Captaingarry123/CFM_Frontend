@@ -1910,9 +1910,9 @@ const FleetDirectorPortal = () => {
             <div id="modal-crew-change" className="modal show">
               <div className="mhdr"><h3><i className="fa-solid fa-people-arrows" style={{ color: 'var(--brand)' }}></i> Plan / Edit Crew Change</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
               <div className="mbody">
-                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                <div className="card approval-chain-card">
+                  <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div className="approval-chain-row">
                     <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Superintendent — Submitted</span>
                     <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
                     <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>
@@ -1950,9 +1950,9 @@ const FleetDirectorPortal = () => {
               <div className="mhdr"><h3><i className="fa-solid fa-right-left" style={{ color: 'var(--accent2)' }}></i> Crew Transfer / Assignment Approval</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
               <div className="mbody">
                 <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>URGENT:</strong> MT Crimson Tide below company manning standard for 12 days</CollapsibleNotice>
-                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                <div className="card approval-chain-card">
+                  <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div className="approval-chain-row">
                     <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Crewing Manager — Identified Candidate</span>
                     <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
                     <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>
@@ -1992,9 +1992,9 @@ const FleetDirectorPortal = () => {
             <div id="modal-approve-budget" className="modal show">
               <div className="mhdr"><h3><i className="fa-solid fa-coins" style={{ color: 'var(--gold)' }}></i> Budget Approval (≤$10K)</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
               <div className="mbody">
-                <div className="card" style={{ marginBottom: '14px', padding: '12px 14px', background: 'var(--card2)' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text2)', letterSpacing: '.5px', marginBottom: '8px' }}><i className="fa-solid fa-route"></i> Approval Chain</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+                <div className="card approval-chain-card">
+                  <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                  <div className="approval-chain-row">
                     <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Originator — Submitted</span>
                     <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
                     <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> Fleet Director — Pending (You)</span>

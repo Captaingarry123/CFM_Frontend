@@ -744,10 +744,205 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
           </>
         )}
 
+        {activeModal === 'm-app-ncr' && (
+          <>
+            {hdr('fa-circle-exclamation', 'NCR Closure Approval')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Safety Officer — Submitted Closure Evidence</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-040" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>NCR ID</label><input className="fc" defaultValue="NCR-2026-049" readOnly /></div>
+                <div className="fgroup"><label>Source</label><select className="fc" defaultValue="Internal Audit"><option>Internal Audit</option><option>External Audit</option><option>PSC Inspection</option><option>Incident Investigation</option><option>QHSE Audit</option><option>Vessel Report</option></select></div>
+                <div className="fgroup"><label>Subject</label><input className="fc" defaultValue="NCR closure verification — bridge checklist" readOnly /></div>
+                <div className="fgroup"><label>Vessel</label><input className="fc" defaultValue="MT Pacific Star" readOnly /></div>
+                <div className="fgroup"><label>ISM Element</label><select className="fc" defaultValue="7 - Shipboard Operations"><option>1 - General</option><option>4 - DPA</option><option>5 - Master&apos;s Responsibility</option><option>7 - Shipboard Operations</option><option>9 - Reports & Analysis</option></select></div>
+                <div className="fgroup"><label>Severity</label><select className="fc" defaultValue="Minor NC"><option>Observation</option><option>Minor NC</option><option>Major NC</option></select></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="James Wilson — Safety Officer" readOnly /></div>
+                <div className="fgroup"><label>Root Cause Verified</label><select className="fc" defaultValue="Yes — documented"><option>Yes — documented</option><option>Partially</option><option>No — needs rework</option></select></div>
+                <div className="fgroup"><label>Corrective Action Verified</label><select className="fc" defaultValue="Yes — evidence reviewed"><option>Yes — evidence reviewed</option><option>Pending evidence</option><option>Inadequate</option></select></div>
+                <div className="fgroup"><label>Effectiveness Check</label><select className="fc" defaultValue="Scheduled — 30 days"><option>Scheduled — 30 days</option><option>Scheduled — 90 days</option><option>Not required</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Safety Manager"><option>Safety Manager</option><option>QHSE Manager</option><option>Master — MT Pacific Star</option><option>Internal Audit Lead</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>DPA Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter closure verification notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject Closure</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Closure</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-app-budget' && (
+          <>
+            {hdr('fa-coins', 'Budget Approval (\u2264$50K)')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Originator — Submitted</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-039" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="Critical"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>Subject</label><input className="fc" defaultValue="Emergency liferaft replacement — MV Crystal Bay" readOnly /></div>
+                <div className="fgroup"><label>Amount</label><input className="fc" defaultValue="$28,000" readOnly /></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="Jane Smith — Safety Manager" readOnly /></div>
+                <div className="fgroup"><label>Cost Center</label><select className="fc" defaultValue="Safety Equipment"><option>Safety Equipment</option><option>Training</option><option>Inspections</option><option>NCR / CAPA Closure</option><option>Audit Costs</option><option>Welfare</option></select></div>
+                <div className="fgroup"><label>Vessel</label><input className="fc" defaultValue="MV Crystal Bay" readOnly /></div>
+                <div className="fgroup"><label>Urgency</label><select className="fc" defaultValue="Emergency — vessel safety"><option>Emergency — vessel safety</option><option>Routine — scheduled</option><option>Planned — can wait</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Justification</label><textarea className="fc" rows="2" readOnly defaultValue="Existing liferaft hydrostatic release found defective during onboard inspection. SOLAS Ch. III non-compliance risk. Vendor: Survitec Singapore — delivery 5 days. PSC detention risk if not rectified prior to next port call."></textarea></div>
+                <div className="fgroup"><label>Approved Amount</label><input className="fc" type="text" defaultValue="$28,000" /></div>
+                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="J. Smith — Safety Manager"><option>J. Smith — Safety Manager</option><option>Technical Manager</option><option>Superintendent — Tanker</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Master — MV Crystal Bay"><option>Master — MV Crystal Bay</option><option>Technical Manager</option><option>QHSE Manager</option><option>Fleet Director</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD (&gt;$50K)</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-app-drill' && (
+          <>
+            {hdr('fa-clipboard-list', 'Drill / Exercise Approval')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> SSO / Master — Submitted</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gray">Vessel — Execute</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-038" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>Drill Type</label><select className="fc" defaultValue="Security (ISPS Level 2)"><option>Security (ISPS Level 2)</option><option>Abandon Ship</option><option>Fire</option><option>Enclosed Space Rescue</option><option>Oil Spill (SOPEP)</option><option>Combined Emergency</option></select></div>
+                <div className="fgroup"><label>Vessel</label><input className="fc" defaultValue="MT Pacific Star" readOnly /></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="SSO — MT Pacific Star" readOnly /></div>
+                <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="Regional security alert"><option>Regional security alert</option><option>Post-incident follow-up</option><option>Audit finding</option><option>Company campaign</option><option>SOLAS / ISPS compliance</option></select></div>
+                <div className="fgroup"><label>Regulation Reference</label><select className="fc" defaultValue="ISPS Code A/13"><option>ISPS Code A/13</option><option>SOLAS III/19.3</option><option>MARPOL / SOPEP</option><option>MSC.1/Circ.1401</option></select></div>
+                <div className="fgroup"><label>Scheduled Date</label><input className="fc" type="date" defaultValue="2026-04-30" /></div>
+                <div className="fgroup"><label>Duration</label><select className="fc" defaultValue="2 hours"><option>1 hour</option><option>2 hours</option><option>Half day</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Master — MT Pacific Star"><option>Master — MT Pacific Star</option><option>CSO (Company)</option><option>Safety Manager</option><option>Fleet Director</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Scenario / Special Instructions</label><textarea className="fc" rows="2" defaultValue="ISPS Level 2 — increased vigilance, restricted access drill at port approach. SSO to brief crew, log timings, photograph access controls."></textarea></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>DPA Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Drill</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-app-safety-equip' && (
+          <>
+            {hdr('fa-life-ring', 'Safety Equipment Approval')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Technical Manager — Submitted</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-037" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="High"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>Subject</label><input className="fc" defaultValue="Fire detection panel upgrade — MV Oceanic Pride" readOnly /></div>
+                <div className="fgroup"><label>Equipment</label><select className="fc" defaultValue="Fire Detection Panel"><option>Fire Detection Panel</option><option>Lifeboat / Liferaft</option><option>BA Sets</option><option>EPIRB / SART</option><option>Fixed CO2 / Foam System</option><option>GMDSS</option></select></div>
+                <div className="fgroup"><label>Vessel</label><input className="fc" defaultValue="MV Oceanic Pride" readOnly /></div>
+                <div className="fgroup"><label>Amount</label><input className="fc" defaultValue="$42,500" readOnly /></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="Tech Manager" readOnly /></div>
+                <div className="fgroup"><label>Vendor</label><select className="fc" defaultValue="Consilium Marine"><option>Consilium Marine</option><option>Survitec</option><option>Wärtsilä</option><option>Cobham SATCOM</option></select></div>
+                <div className="fgroup"><label>Compliance Ref</label><select className="fc" defaultValue="SOLAS Ch. II-2"><option>SOLAS Ch. II-2</option><option>SOLAS Ch. III</option><option>MED Approval</option><option>Class Notation</option></select></div>
+                <div className="fgroup"><label>Approved Amount</label><input className="fc" type="text" defaultValue="$42,500" /></div>
+                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="Technical Manager"><option>Technical Manager</option><option>Superintendent</option><option>Safety Manager</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Master — MV Oceanic Pride"><option>Master — MV Oceanic Pride</option><option>Class Surveyor</option><option>Fleet Director</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Justification</label><textarea className="fc" rows="2" readOnly defaultValue="Existing fire detection panel obsolete — spares no longer manufactured. Two false alarms in last 90 days. Replacement maintains SOLAS Ch. II-2 compliance and class notation."></textarea></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-arrow-up"></i> Escalate to MD (&gt;$50K)</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-app-training' && (
+          <>
+            {hdr('fa-graduation-cap', 'Training Approval')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> HR Portal — Submitted</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-036" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="Normal"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>Subject</label><input className="fc" defaultValue="Enclosed space rescue refresher — 8 crew" readOnly /></div>
+                <div className="fgroup"><label>Training Type</label><select className="fc" defaultValue="Enclosed Space Rescue"><option>Enclosed Space Rescue</option><option>Advanced Fire Fighting</option><option>STCW Refresher</option><option>BA Set Operation</option><option>Bridge Resource Mgmt</option><option>Tanker / Gas Specific</option></select></div>
+                <div className="fgroup"><label>Vessel / Group</label><input className="fc" defaultValue="MV Oceanic Pride" readOnly /></div>
+                <div className="fgroup"><label>Crew Count</label><input className="fc" defaultValue="8" readOnly /></div>
+                <div className="fgroup"><label>Amount</label><input className="fc" defaultValue="$12,400" readOnly /></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="HR Portal" readOnly /></div>
+                <div className="fgroup"><label>Provider</label><select className="fc" defaultValue="Maritime Training Centre — Singapore"><option>Maritime Training Centre — Singapore</option><option>STC Group — Rotterdam</option><option>Warsash Maritime School</option><option>In-house Trainer</option></select></div>
+                <div className="fgroup"><label>Compliance Ref</label><select className="fc" defaultValue="STCW A-VI/1"><option>STCW A-VI/1</option><option>SOLAS / Enclosed Space Entry</option><option>Company Policy</option><option>Flag State Requirement</option></select></div>
+                <div className="fgroup"><label>Approved Amount</label><input className="fc" type="text" defaultValue="$12,400" /></div>
+                <div className="fgroup"><label>Assign Execution To</label><select className="fc" defaultValue="HR Portal"><option>HR Portal</option><option>Crewing Manager</option><option>Safety Manager</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Master — MV Oceanic Pride"><option>Master — MV Oceanic Pride</option><option>Crewing Manager</option><option>Fleet Director</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Training</button></>)}
+          </>
+        )}
+
+        {activeModal === 'm-app-capa' && (
+          <>
+            {hdr('fa-rotate', 'CAPA Closure Approval')}
+            <div className="mbody">
+              <div className="card approval-chain-card">
+                <div className="approval-chain-label"><i className="fa-solid fa-route"></i> Approval Chain</div>
+                <div className="approval-chain-row">
+                  <span className="b b-green"><i className="fa-solid fa-check" style={{ fontSize: '8px' }}></i> Safety Officer — Submitted Closure</span>
+                  <i className="fa-solid fa-arrow-right" style={{ color: 'var(--text2)', fontSize: '9px' }}></i>
+                  <span className="b b-gold"><i className="fa-solid fa-clock" style={{ fontSize: '8px' }}></i> DPA — Pending (You)</span>
+                </div>
+              </div>
+              <div className="fg">
+                <div className="fgroup"><label>Approval ID</label><input className="fc" defaultValue="DPA-2026-035" readOnly /></div>
+                <div className="fgroup"><label>Priority</label><select className="fc" defaultValue="Normal"><option>Critical</option><option>High</option><option>Normal</option></select></div>
+                <div className="fgroup"><label>CAPA ID</label><input className="fc" defaultValue="CAPA-2026-021" readOnly /></div>
+                <div className="fgroup"><label>Subject</label><input className="fc" defaultValue="PPE compliance review" readOnly /></div>
+                <div className="fgroup"><label>Source</label><select className="fc" defaultValue="Internal Audit"><option>Internal Audit</option><option>External Audit</option><option>Incident Investigation</option><option>NCR Follow-up</option><option>QHSE Audit</option></select></div>
+                <div className="fgroup"><label>Submitted By</label><input className="fc" defaultValue="James Wilson — Safety Officer" readOnly /></div>
+                <div className="fgroup"><label>Effectiveness Verified</label><select className="fc" defaultValue="Yes — 30 day check passed"><option>Yes — 30 day check passed</option><option>Yes — 90 day check scheduled</option><option>No — re-open</option></select></div>
+                <div className="fgroup"><label>Re-occurrence Risk</label><select className="fc" defaultValue="Low"><option>Low</option><option>Medium</option><option>High</option></select></div>
+                <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="Safety Manager"><option>Safety Manager</option><option>QHSE Manager</option><option>Internal Audit Lead</option><option>Fleet Director</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Closure Evidence Summary</label><textarea className="fc" rows="2" readOnly defaultValue="Toolbox talks completed across all vessels. PPE register updated. Random spot checks (3 vessels) — 100% compliance. Closure photos and registers attached."></textarea></div>
+                <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>DPA Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter closure verification notes..."></textarea></div>
+              </div>
+            </div>
+            {foot(<><button type="button" className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button><button type="button" className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-times"></i> Reject Closure</button><button type="button" className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve Closure</button></>)}
+          </>
+        )}
+
         {![
           'm-incident', 'm-ncr', 'm-drill', 'm-audit', 'm-ext-audit', 'm-safety-obs', 'm-near-miss', 'm-risk',
           'm-investigate', 'm-capa', 'm-emergency', 'm-escalate', 'm-psc', 'm-report', 'm-budget', 'm-sms-doc',
           'm-upload-doc', 'm-inspection', 'm-equip', 'm-mgmt-review', 'm-vessel-notify',
+          'm-app-ncr', 'm-app-budget', 'm-app-drill', 'm-app-safety-equip', 'm-app-training', 'm-app-capa',
         ].includes(activeModal) && (
           <>
             {hdr('fa-circle-info', activeModal.replace('m-', '').replace(/-/g, ' '))}

@@ -150,8 +150,8 @@
 }
 
 .crewing-supt-portal .supt-map-style-btn:hover:not(.active) {
-  color: #ffffff;
-  background: var(--navy3);
+  color: #eef6ff;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .crewing-supt-portal .supt-map-top-chip {
@@ -374,4 +374,33 @@
   .crewing-supt-portal .supt-world-vessel-meta {
     grid-template-columns: 1fr;
   }
+}
+
+/* Light theme — inactive + hover labels must stay readable on the pill toggle */
+.crewing-supt-portal.supt-theme-light .supt-map-style-toggle {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn {
+  color: var(--text2);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn:hover:not(.active) {
+  color: var(--brand-dark);
+  background: rgba(0, 105, 92, 0.14);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-top-chip {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-shadow: none;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
 }

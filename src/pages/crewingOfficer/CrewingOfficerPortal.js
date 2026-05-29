@@ -60,12 +60,27 @@ const CLICKABLE_NAV_IDS = new Set([
     's-onboard',
     's-vacation',
   ]),
-  's-signonoff',
-  's-crewchange',
-  's-contracts',
-  's-rotation',
-  's-gantt',
-  's-manning',
+  ...getSectionNavIds('Crew Operations', [
+    's-signonoff',
+    's-crewchange',
+    's-contracts',
+    's-rotation',
+    's-gantt',
+    's-manning',
+    's-manningpool',
+    's-approvals',
+  ]),
+  ...getSectionNavIds('Recruitment & Selection', [
+    's-screening',
+    's-interviews',
+    's-talent',
+    's-premedical',
+  ]),
+  ...getSectionNavIds('Certification & Compliance', [
+    's-expiry',
+    's-stcw',
+    's-flagstate',
+  ]),
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);

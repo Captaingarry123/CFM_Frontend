@@ -1039,13 +1039,6 @@ const MDDirectorPortal = () => {
           <button className="tbtn gold" onClick={() => openModal('escalations')}><AlertTriangle size={13} strokeWidth={2.2} /> Escalations <span style={{ background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700" }}>{escalationsList.length}</span></button>
           <button className="tbtn" onClick={() => openModal('notifications')}><Bell size={13} strokeWidth={2.2} /> <span style={{ background: "var(--danger)", color: "#fff", fontSize: "9px", padding: "1px 5px", borderRadius: "8px", marginLeft: "2px", fontWeight: "700" }}>{notificationsList.length}</span></button>
 
-          <button
-            className="tbtn"
-            onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
-            title={theme === 'light' ? "Switch to Dark Mode" : "Switch to Light Mode"}
-          >
-            {theme === 'light' ? <Moon size={14} strokeWidth={2.2} /> : <Sun size={14} strokeWidth={2.2} />}
-          </button>
           <div className="topbar-dropdown-zone" ref={topbarDropdownRef}>
             <div className="topbar-menu-wrap">
               <button
@@ -1108,6 +1101,16 @@ const MDDirectorPortal = () => {
               )}
             </div>
           </div>
+
+          <button
+            type="button"
+            className="tbtn topbar-theme-toggle"
+            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          >
+            {theme === 'light' ? <Moon size={14} strokeWidth={2.2} /> : <Sun size={14} strokeWidth={2.2} />}
+          </button>
         </div>
 
         <div id="content">

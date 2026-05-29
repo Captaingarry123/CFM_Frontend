@@ -1035,34 +1035,44 @@ const CrewingManagerPortalDashboard = () => {
           <div id="main">
             <div id="topbar">
               <div id="pg-title"><i className={`fa-solid fa-${pageIcon} ic`} /> {pageTitle}</div>
-              <button
-                type="button"
-                className={`tbtn fleet-vessels-btn ${activeScreen === 's-fleet-vessels' ? 'active' : ''}`}
-                onClick={() => setActiveScreen('s-fleet-vessels')}
-                title="Fleet Vessels Database"
-              >
-                <i className="fa-solid fa-ship" />
-                Vessels
-                <span className="fleet-vessels-count">
-                  {vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length}
-                </span>
-              </button>
-              <button type="button" className="tbtn" onClick={() => setOpenModal('notifications')} title="Notifications">
-                <i className="fa-solid fa-bell" /> Notifications <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
-              </button>
-              <button
-                type="button"
-                className="tbtn"
-                onClick={toggleColorMode}
-                title={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                <i className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden />
-                {colorMode === 'dark' ? 'Light' : 'Dark'}
-              </button>
-              <button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Assistant</button>
-              <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">14</span></button>
-              <button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency</button>
+              <div className="cm-topbar-actions">
+                <div className="cm-topbar-search">
+                  <i className="fa-solid fa-search" aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Search fleet, crew, approvals..."
+                    aria-label="Search fleet, crew, approvals"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={`tbtn fleet-vessels-btn ${activeScreen === 's-fleet-vessels' ? 'active' : ''}`}
+                  onClick={() => setActiveScreen('s-fleet-vessels')}
+                  title="Fleet Vessels Database"
+                >
+                  <i className="fa-solid fa-ship" />
+                  Vessels
+                  <span className="fleet-vessels-count">
+                    {vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length}
+                  </span>
+                </button>
+                <button type="button" className="tbtn" onClick={() => setOpenModal('notifications')} title="Notifications">
+                  <i className="fa-solid fa-bell" /> Notifications <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
+                </button>
+                <button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Assistant</button>
+                <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">14</span></button>
+                <button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency</button>
+                <button
+                  type="button"
+                  className="tbtn cm-topbar-theme-toggle"
+                  onClick={toggleColorMode}
+                  title={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                >
+                  <i className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden />
+                  {colorMode === 'dark' ? 'Light' : 'Dark'}
+                </button>
+              </div>
             </div>
 
             <div id="content">

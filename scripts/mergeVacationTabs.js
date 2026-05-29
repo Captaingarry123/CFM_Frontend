@@ -13,6 +13,11 @@ if (!signon || !vacation) {
   process.exit(1);
 }
 
+if (signon.tabs.some((tab) => tab.label === 'Currently on Leave')) {
+  console.log('Vacation tabs already merged into s-signonoff — skipping.');
+  process.exit(0);
+}
+
 const baseIndex = signon.tabs.length;
 
 const vacationTabs = vacation.tabs.map((tab, i) => ({

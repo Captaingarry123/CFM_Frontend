@@ -349,9 +349,6 @@ const CrewSuperintendentPortal = () => {
               />
               <span className="tbtn-label">{colorMode === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            <button type="button" className="tbtn tbtn-icon" aria-label="Fullscreen">
-              <i className="fa-solid fa-expand" aria-hidden="true" />
-            </button>
           </div>
         </div>
 

@@ -441,7 +441,11 @@
 }
 .md-portal-wrapper #pg-title .crown { color: var(--accent); font-size: 20px; }
 
-.md-portal-wrapper .topbar-dropdown-zone { display: flex; align-items: center; gap: 12px; }
+.md-portal-wrapper .topbar-dropdown-zone { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.md-portal-wrapper .topbar-theme-toggle {
+  flex-shrink: 0;
+  margin-left: 12px;
+}
 .md-portal-wrapper .topbar-menu-wrap { position: relative; }
 .md-portal-wrapper .topbar-dropdown-trigger {
   min-height: 36px;

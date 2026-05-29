@@ -351,6 +351,7 @@
   font-weight: 700;
   color: #fff;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -359,6 +360,74 @@
 .cm-portal-dom-root #pg-title .ic {
   color: var(--brand-light);
   font-size: 16px;
+}
+
+.cm-portal-dom-root .cm-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.cm-portal-dom-root .cm-topbar-theme-toggle {
+  flex-shrink: 0;
+}
+
+.cm-portal-dom-root .cm-topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  flex: 0 1 280px;
+  min-width: 200px;
+  max-width: 320px;
+  transition: border-color 0.2s ease;
+}
+
+.cm-portal-dom-root .cm-topbar-search:focus-within {
+  border-color: rgba(57, 73, 171, 0.55);
+}
+
+.cm-portal-dom-root .cm-topbar-search i {
+  color: var(--text2);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.cm-portal-dom-root .cm-topbar-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cm-portal-dom-root .cm-topbar-search input::placeholder {
+  color: rgba(152, 175, 199, 0.55);
+}
+
+.cm-portal-dom-root.cm-theme-light .cm-topbar-search {
+  background: #fff;
+  border-color: #e2e8f0;
+}
+
+.cm-portal-dom-root.cm-theme-light .cm-topbar-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(48, 63, 159, 0.1);
+}
+
+.cm-portal-dom-root.cm-theme-light .cm-topbar-search input {
+  color: #0f172a;
+}
+
+.cm-portal-dom-root.cm-theme-light .cm-topbar-search input::placeholder {
+  color: #94a3b8;
 }
 
 .cm-portal-dom-root .tbtn {

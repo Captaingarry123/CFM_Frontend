@@ -56,6 +56,9 @@ const activateNestedTab = (tabBtn) => {
   return true;
 };
 
+/** Screens that use the same tab layout as the Crewing Superintendent portal (no co-screen-card wrapper). */
+const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
+
 const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal }) => {
   const panelRef = useRef(null);
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
@@ -147,6 +150,40 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   }
 
   const { tabs = [], panels = [] } = structure;
+  const useSuptLayout = SUPT_LAYOUT_SCREEN_IDS.has(screenId);
+
+  if (useSuptLayout) {
+    return (
+      <div className="screen active" id={screenId} ref={panelRef}>
+        {structure.header ? (
+          <div dangerouslySetInnerHTML={{ __html: structure.header }} />
+        ) : null}
+
+        <div className="tabs">
+          {tabs.map((tab) => (
+            <button
+              key={`${tab.group}-${tab.index}`}
+              type="button"
+              className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
+              onClick={() => setActiveTabIndex(tab.index)}
+            >
+              {decodeHtml(tab.label)}
+            </button>
+          ))}
+        </div>
+
+        {panels.map((panel) => (
+          <div
+            key={panel.id}
+            className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
+            data-tg={panel.group}
+            id={panel.id}
+            dangerouslySetInnerHTML={{ __html: panel.html }}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="screen active" id={screenId} ref={panelRef}>
