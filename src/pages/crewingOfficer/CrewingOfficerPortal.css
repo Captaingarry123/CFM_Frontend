@@ -898,6 +898,23 @@ tbody td{padding:10px 12px;vertical-align:middle}
 }
 
 .crewing-co-portal .vessel-list-container{width:100%}
+.crewing-co-portal .cm-fleet-vessel-back-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  margin-bottom:12px;
+  flex-shrink:0;padding:10px 18px;font-size:13px;font-weight:600;
+  background:var(--card2);border:1px solid var(--border);color:var(--text);
+  box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:8px
+}
+.crewing-co-portal .cm-fleet-vessel-back-btn i{color:inherit;font-size:12px}
+.crewing-co-portal .cm-fleet-vessel-back-btn:hover{
+  border-color:var(--brand);color:var(--brand-light);background:rgba(46,125,50,.12)
+}
+.crewing-co-portal .cm-fleet-vessel-detail-header h2{margin-top:4px}
+.crewing-co-portal .cm-fleet-vessel-crew-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:4px
+}
+.crewing-co-portal .cm-fleet-vessel-crew-card .ch{margin-bottom:12px}
+.crewing-co-portal .cm-fleet-vessel-crew-list{display:flex;flex-wrap:wrap;gap:8px;min-height:48px}
 .crewing-co-portal .table-group-divider td{border-bottom:1px solid var(--border)}
 
 .crewing-co-portal .tbtn.brand{
@@ -974,6 +991,8 @@ tbody td{padding:10px 12px;vertical-align:middle}
   .crewing-co-portal #sb.collapsed .user-info{display:block}
   .crewing-co-portal #sb.collapsed .ni{justify-content:flex-start;padding:9px 18px}
   .crewing-co-portal .co-profile-layout{flex-wrap:wrap}
+  .crewing-co-portal .cm-fleet-vessel-crew-grid{grid-template-columns:1fr}
+  .crewing-co-portal .cm-fleet-vessel-crew-grid{grid-template-columns:1fr}
   .crewing-co-portal .co-profile-details-grid{grid-template-columns:1fr;gap:0}
   .crewing-co-portal .co-profile-summary{flex:0 0 100%;max-width:none}
   .crewing-co-portal .co-profile-layout .row{flex-wrap:wrap}

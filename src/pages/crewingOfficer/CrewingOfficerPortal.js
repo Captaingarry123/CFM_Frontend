@@ -10,6 +10,7 @@ import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile, CO_CREW_PROFILES } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import './CrewingOfficerPortal.css';
 import './CrewingOfficerPortal.light.css';
@@ -20,9 +21,11 @@ import { enhanceCoModalSelects } from './coModalSelects';
 import { enhanceTables } from './coTableEnhance';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
+const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
 const THEME_STORAGE_KEY = 'co-portal-theme';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
+const GANTT_SCREEN_ID = 's-gantt';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -61,6 +64,7 @@ const CLICKABLE_NAV_IDS = new Set([
   's-crewchange',
   's-contracts',
   's-rotation',
+  's-gantt',
   's-manning',
 ]);
 
@@ -79,6 +83,17 @@ const CrewingOfficerPortal = () => {
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
       const savedScreen = localStorage.getItem(ACTIVE_SCREEN_STORAGE_KEY);
+      if (savedScreen === 's-vacation') {
+        try {
+          const raw = localStorage.getItem(TAB_STATE_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          parsed['s-signonoff'] = 4;
+          localStorage.setItem(TAB_STATE_STORAGE_KEY, JSON.stringify(parsed));
+        } catch {
+          // ignore
+        }
+        return 's-signonoff';
+      }
       return savedScreen && isScreenAccessible(savedScreen) ? savedScreen : 's-dash';
     } catch {
       return 's-dash';
@@ -105,7 +120,7 @@ const CrewingOfficerPortal = () => {
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
-  const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
+  const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet', gantt: 'vessel' });
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -129,6 +144,10 @@ const CrewingOfficerPortal = () => {
 
   const screenTitle = useMemo(() => {
     if (showProfile) return 'My Profile';
+    if (activeScreen === FLEET_VESSELS_SCREEN_ID && expandedVesselId) {
+      const vessel = vesselStats.find((v) => v._id === expandedVesselId);
+      if (vessel?.name) return `Vessel Crew — ${vessel.name}`;
+    }
     if (activeScreen === 's-crewprofile-detail' && selectedCrewId) {
       const crew = getCoCrewProfile(selectedCrewId);
       return `Crew Profile — ${crew.displayName}`;
@@ -139,7 +158,7 @@ const CrewingOfficerPortal = () => {
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
-  }, [activeScreen, selectedCrewId, showProfile]);
+  }, [activeScreen, selectedCrewId, showProfile, expandedVesselId, vesselStats]);
 
   const activeIcon = useMemo(() => {
     if (showProfile) return 'fa-solid fa-user';
@@ -149,7 +168,9 @@ const CrewingOfficerPortal = () => {
   }, [activeScreen, showProfile]);
 
   const screenStructure =
-    activeScreen === 's-crewprofile-detail' || activeScreen === FLEET_VESSELS_SCREEN_ID
+    activeScreen === 's-crewprofile-detail' ||
+    activeScreen === FLEET_VESSELS_SCREEN_ID ||
+    activeScreen === GANTT_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -192,6 +213,24 @@ const CrewingOfficerPortal = () => {
     }
     return value;
   };
+
+  const setScreenTabIndex = (screenId, tabIndex) => {
+    try {
+      const raw = localStorage.getItem(TAB_STATE_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      parsed[screenId] = tabIndex;
+      localStorage.setItem(TAB_STATE_STORAGE_KEY, JSON.stringify(parsed));
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (activeScreen === 's-vacation') {
+      setScreenTabIndex('s-signonoff', 4);
+      setActiveScreen('s-signonoff');
+    }
+  }, [activeScreen]);
 
   useEffect(() => {
     if (!isScreenAccessible(activeScreen)) {
@@ -236,6 +275,11 @@ const CrewingOfficerPortal = () => {
   };
 
   const handleNavigate = (screenId, crewId = '') => {
+    if (screenId === 's-vacation') {
+      setScreenTabIndex('s-signonoff', 4);
+      screenId = 's-signonoff';
+    }
+
     if (!isScreenAccessible(screenId)) return;
     setShowProfile(false);
     if (crewId) setSelectedCrewId(crewId);
@@ -566,6 +610,13 @@ const CrewingOfficerPortal = () => {
                   render: () => <CoCrewActionRequestForm />,
                 },
               ]}
+            />
+          ) : activeScreen === GANTT_SCREEN_ID ? (
+            <CmGanttPlannerScreen
+              activeTabs={activeTabs}
+              setActiveTabs={setActiveTabs}
+              screenRootId={GANTT_SCREEN_ID}
+              onOpenModal={handleOpenModal}
             />
           ) : (
             <CrewingOfficerPortalScreen

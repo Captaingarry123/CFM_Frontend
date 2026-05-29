@@ -534,6 +534,19 @@
   color: var(--brand-dark);
 }
 
+.crewing-co-portal.co-theme-light .cm-fleet-vessel-back-btn {
+  background: #ffffff;
+  border: 1px solid #c5d3e0;
+  color: #0f2540;
+  box-shadow: 0 1px 3px rgba(15, 37, 64, 0.1);
+}
+
+.crewing-co-portal.co-theme-light .cm-fleet-vessel-back-btn:hover {
+  background: rgba(0, 105, 92, 0.08);
+  border-color: #00695c;
+  color: #00695c;
+}
+
 .crewing-co-portal.co-theme-light .sh h2 {
   background: linear-gradient(90deg, var(--text) 0%, var(--brand) 100%);
   -webkit-background-clip: text;

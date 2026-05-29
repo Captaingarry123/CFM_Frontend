@@ -337,18 +337,46 @@
   color: #0f172a !important;
 }
 
-.fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand {
-  min-width: 38px;
+.fd-portal-wrapper #fleet-director-fleet-vessels thead th:last-child,
+.fd-portal-wrapper #fleet-director-fleet-vessels .cm-fleet-vessel-actions {
+  text-align: center;
+  width: 130px;
+}
+
+.fd-portal-wrapper #fleet-director-fleet-vessels .cm-fleet-vessel-actions-inner {
+  display: flex;
   justify-content: center;
-  background: rgba(26, 143, 227, 0.14);
+  align-items: center;
+}
+
+.fd-portal-wrapper #fleet-director-fleet-vessels .ca .tbtn.brand {
+  min-width: 96px;
+  justify-content: center;
+  padding: 7px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(26, 143, 227, 0.15);
   border-color: rgba(26, 143, 227, 0.42);
+  color: var(--brand);
+}
+
+.fd-portal-wrapper #fleet-director-fleet-vessels .ca .tbtn.brand:hover,
+.fd-portal-wrapper #fleet-director-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
+  background: rgba(26, 143, 227, 0.28);
+  border-color: rgba(26, 143, 227, 0.62);
+  color: #fff;
+}
+
+.fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand {
+  background: rgba(26, 143, 227, 0.12);
+  border-color: rgba(26, 143, 227, 0.38);
   color: #0b63ad;
 }
 
 .fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand:hover,
 .fd-portal-wrapper.light-mode #fleet-director-fleet-vessels .ca .tbtn.brand.fleet-vessel-action-active {
   background: rgba(26, 143, 227, 0.22);
-  border-color: rgba(26, 143, 227, 0.62);
+  border-color: rgba(26, 143, 227, 0.55);
   color: #084f8b;
 }
 

@@ -1,0 +1,64 @@
+.cm-fleet-vessel-actions {
+  white-space: nowrap;
+}
+
+.cm-fleet-vessel-actions-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cm-fleet-vessel-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  background: var(--card2, #ffffff);
+  border: 1px solid var(--border, #c5d3e0);
+  color: var(--text, #0f2540);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cm-fleet-vessel-back-btn i {
+  color: inherit;
+  font-size: 12px;
+}
+
+.cm-fleet-vessel-back-btn:hover {
+  border-color: var(--brand, #2e7d32);
+  color: var(--brand, #2e7d32);
+  background: var(--brand-glow, rgba(46, 125, 50, 0.1));
+}
+
+.cm-fleet-vessel-crew-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.cm-fleet-vessel-crew-card .ch {
+  margin-bottom: 12px;
+}
+
+.cm-fleet-vessel-crew-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+}
+
+@media (max-width: 900px) {
+  .cm-fleet-vessel-crew-grid {
+    grid-template-columns: 1fr;
+  }
+}

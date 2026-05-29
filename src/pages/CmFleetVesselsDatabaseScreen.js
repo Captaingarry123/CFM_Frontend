@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import './CmFleetVesselsDatabaseScreen.css';
 
 export const CM_TOPBAR_VESSELS = [
   { id: 'v1', name: 'MV Pacific Star', isLive: true },
@@ -55,9 +56,118 @@ export function CmFleetVesselsDatabaseScreen({
 
   const manningPct = (v) => Math.min(100, Math.round((v.stats.onBoardCount / 24) * 100));
 
+  useEffect(() => {
+    if (!expandedVesselId) return;
+    const content = document.getElementById('content');
+    if (content) content.scrollTop = 0;
+  }, [expandedVesselId]);
+
+  const renderCrewChip = (c) => (
+    <div
+      key={c._id}
+      className="b"
+      style={{
+        background: 'var(--navy)',
+        borderColor: 'var(--border)',
+        color: 'var(--text)',
+        fontWeight: 400,
+        fontSize: '10px',
+      }}
+    >
+      <span style={{ fontWeight: 600, marginRight: '4px' }}>{c.rank}:</span> {c.name}
+    </div>
+  );
+
+  const renderVesselCrewDetail = (v) => (
+    <>
+      <div className="sh cm-fleet-vessel-detail-header">
+        <div>
+          <button
+            type="button"
+            className="tbtn cm-fleet-vessel-back-btn"
+            onClick={() => setExpandedVesselId(null)}
+          >
+            <i className="fa-solid fa-arrow-left" aria-hidden /> Back to Fleet
+          </button>
+          <h2>{v.name}</h2>
+          <div className="sub">
+            IMO: {v.imo} · MMSI: {v.mmsi} · {v.vesselType} · {v.flagState}
+          </div>
+        </div>
+        <div className="sh-actions">
+          <span className={`b b-${v.status === 'Active' ? 'green' : 'gold'}`}>{v.status}</span>
+        </div>
+      </div>
+
+      <div className="kpi-row">
+        <div className="kpi">
+          <div className="kl">On Board</div>
+          <div className="kv" style={{ color: 'var(--success)' }}>
+            {v.stats.onBoardCount}
+          </div>
+          <div className="kd">Active crew assigned</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">On Leave</div>
+          <div className="kv" style={{ color: 'var(--gold)' }}>
+            {v.stats.onLeaveCount}
+          </div>
+          <div className="kd">Vacation / leave pool</div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Manning</div>
+          <div className="kv">{manningPct(v)}%</div>
+          <div className="kd">
+            {v.stats.onBoardCount} / 24 assigned
+          </div>
+        </div>
+        <div className="kpi">
+          <div className="kl">Manager</div>
+          <div className="kv" style={{ fontSize: '16px' }}>
+            {v.crewingManager || 'Unassigned'}
+          </div>
+          <div className="kd">{v.registeredOwner}</div>
+        </div>
+      </div>
+
+      <div className="cm-fleet-vessel-crew-grid">
+        <div className="card cm-fleet-vessel-crew-card">
+          <div className="ch">
+            <h3 style={{ color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fa-solid fa-anchor" aria-hidden /> Active On Board
+            </h3>
+            <span className="b b-green">{v.crewOnBoard.length} Crew</span>
+          </div>
+          <div className="cm-fleet-vessel-crew-list">
+            {v.crewOnBoard.length > 0 ? (
+              v.crewOnBoard.map(renderCrewChip)
+            ) : (
+              <span style={{ fontSize: '11px', color: 'var(--text2)' }}>No crew currently on board.</span>
+            )}
+          </div>
+        </div>
+
+        <div className="card cm-fleet-vessel-crew-card">
+          <div className="ch">
+            <h3 style={{ color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fa-solid fa-plane-departure" aria-hidden /> On Vacation / Leave
+            </h3>
+            <span className="b b-gold">{v.crewOnLeave.length} Crew</span>
+          </div>
+          <div className="cm-fleet-vessel-crew-list">
+            {v.crewOnLeave.length > 0 ? (
+              v.crewOnLeave.map(renderCrewChip)
+            ) : (
+              <span style={{ fontSize: '11px', color: 'var(--text2)' }}>No crew on leave.</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   const renderVesselRow = (v) => (
-    <React.Fragment key={v._id}>
-      <tr>
+    <tr key={v._id}>
         <td>
           <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: '14px' }}>{v.name}</div>
           <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '2px', display: 'flex', gap: '8px' }}>
@@ -126,93 +236,20 @@ export function CmFleetVesselsDatabaseScreen({
             {v.status}
           </span>
         </td>
-        <td>
-          <div className="ca" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+        <td className="cm-fleet-vessel-actions">
+          <div className="ca cm-fleet-vessel-actions-inner">
             <button
               type="button"
               className={`tbtn brand${expandedVesselId === v._id ? ' fleet-vessel-action-active' : ''}`}
-              onClick={() => setExpandedVesselId(expandedVesselId === v._id ? null : v._id)}
-              title="View detailed crew list"
+              onClick={() => setExpandedVesselId(v._id)}
+              title="View crew on board and on leave"
             >
-              <i className={`fa-solid ${expandedVesselId === v._id ? 'fa-chevron-up' : 'fa-users-viewfinder'}`} aria-hidden />
+              <i className="fa-solid fa-eye" aria-hidden />
+              View Crew
             </button>
           </div>
         </td>
       </tr>
-      {expandedVesselId === v._id && (
-        <tr style={{ background: 'var(--card2)' }}>
-          <td colSpan={8} style={{ padding: '15px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-              <div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    marginBottom: '8px',
-                    color: 'var(--success)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <i className="fa-solid fa-anchor" /> ACTIVE ON BOARD
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {v.crewOnBoard.map((c) => (
-                    <div
-                      key={c._id}
-                      className="b"
-                      style={{
-                        background: 'var(--navy)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text)',
-                        fontWeight: 400,
-                        fontSize: '10px',
-                      }}
-                    >
-                      <span style={{ fontWeight: 600, marginRight: '4px' }}>{c.rank}:</span> {c.name}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    marginBottom: '8px',
-                    color: 'var(--gold)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <i className="fa-solid fa-plane-departure" /> ON VACATION / LEAVE
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {v.crewOnLeave.map((c) => (
-                    <div
-                      key={c._id}
-                      className="b"
-                      style={{
-                        background: 'var(--navy)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text)',
-                        fontWeight: 400,
-                        fontSize: '10px',
-                      }}
-                    >
-                      <span style={{ fontWeight: 600, marginRight: '4px' }}>{c.rank}:</span> {c.name}
-                    </div>
-                  ))}
-                  {v.crewOnLeave.length === 0 && <span style={{ fontSize: '10px', color: 'var(--text2)' }}>No crew on leave.</span>}
-                </div>
-              </div>
-            </div>
-          </td>
-        </tr>
-      )}
-    </React.Fragment>
   );
 
   const renderVesselTable = (list, title = '') => (
@@ -255,6 +292,17 @@ export function CmFleetVesselsDatabaseScreen({
   }, {});
 
   const rootClass = ['screen', 'active', wrapClassName].filter(Boolean).join(' ');
+  const selectedVessel = expandedVesselId
+    ? effectiveVesselStats.find((v) => v._id === expandedVesselId)
+    : null;
+
+  if (selectedVessel) {
+    return (
+      <div className={`${rootClass} cm-fleet-vessel-detail-screen`} id={screenRootId}>
+        {renderVesselCrewDetail(selectedVessel)}
+      </div>
+    );
+  }
 
   return (
     <div className={rootClass} id={screenRootId}>
