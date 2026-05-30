@@ -89,6 +89,7 @@ const CLICKABLE_NAV_IDS = new Set([
     's-grievance',
     's-training',
   ]),
+  's-safety',
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
