@@ -81,6 +81,14 @@ const CLICKABLE_NAV_IDS = new Set([
     's-stcw',
     's-flagstate',
   ]),
+  ...getSectionNavIds('Crew HR & Welfare', [
+    's-payroll',
+    's-incidents',
+    's-appraisals',
+    's-complaints',
+    's-grievance',
+    's-training',
+  ]),
 ]);
 
 const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
