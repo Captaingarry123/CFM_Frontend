@@ -12,7 +12,6 @@ import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesse
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
-import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -76,7 +75,9 @@ const SCREEN_ICONS = {
   's-escalation': 'fa-solid fa-arrows-up-down',
   's-meetings': 'fa-solid fa-video',
   's-ai-crew': 'fa-solid fa-brain',
-  's-ai-docs': 'fa-solid fa-file-magnifying-glass',
+  's-ai-schedule': 'fa-solid fa-calendar-check',
+  's-ai-chat': 'fa-solid fa-comments',
+  's-ai-compliance': 'fa-solid fa-shield-halved',
   's-audit': 'fa-solid fa-list-check',
 };
 
@@ -236,11 +237,19 @@ const CrewSuperintendentPortal = () => {
           />
         </button>
 
-        <PortalSidebarLogo
-          isLightMode={colorMode === 'light'}
-          portalTitle="Crewing Superintendent Portal"
-          collapsed={isSidebarCollapsed}
-        />
+        <div className="sb-logo">
+          <div className="li">
+            <img
+              src={colorMode === 'light' ? '/images/Logo.png' : '/DarkML.jpeg'}
+              alt="CrewDex"
+            />
+          </div>
+          <div className="lt">
+            Crew<span>Dex</span>
+            <small>Crewing Superintendent Portal</small>
+            <span className="sb-portal-tag">Fleet Command</span>
+          </div>
+        </div>
 
         <div className="sb-nav">
         {portalNav.sections?.map((section) => (
@@ -348,6 +357,9 @@ const CrewSuperintendentPortal = () => {
                 aria-hidden="true"
               />
               <span className="tbtn-label">{colorMode === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+            <button type="button" className="tbtn tbtn-icon" aria-label="Fullscreen">
+              <i className="fa-solid fa-expand" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -15,7 +15,6 @@ import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
-const HomePage = lazy(() => import('./pages/HomePage'));
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
 const LandingAbout = lazy(() => import('./landing_page/pages/About'));
 const LandingFinance = lazy(() => import('./landing_page/pages/Finance'));
@@ -485,8 +484,6 @@ function App() {
               <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
               <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
               <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
-              <Route path="/home-old" element={<HomePage />} />
-              <Route path="/register" element={<HomePage />} />
               <Route path="/track-application" element={<TrackApplication />} />
               <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
               <Route

@@ -153,15 +153,6 @@ const Navbar = ({ transparent = false }) => {
                             Track Application
                         </button>
 
-                        <Link to="/register" className={`hidden lg:flex items-center text-center leading-tight
-  bg-gradient-to-r from-primary-600 to-primary-800 hover:from-primary-700 hover:to-primary-900
-  text-white text-[11px] font-black 
-  uppercase tracking-[0.15em]
-  px-5 py-2.5 rounded-xl
-  transition-all duration-300 transform hover:scale-105 shadow-lg shadow-primary-500/20 active:scale-95`}>
-                            Seafarers <br />Registration
-                        </Link>
-
                         <Link
                             to="/login"
                             className={`hidden lg:flex items-center justify-center bg-gradient-to-r from-primary-600 to-primary-800 text-white px-6 py-2.5 rounded-xl text-[13px] font-black uppercase tracking-wider hover:from-primary-700 hover:to-primary-900 transition-all shadow-lg shadow-primary-500/20 shrink-0 ${location.pathname === '/login' ? 'ring-2 ring-offset-2 ring-primary-400 ring-offset-white dark:ring-offset-background-dark' : ''}`}
@@ -209,14 +200,6 @@ const Navbar = ({ transparent = false }) => {
                         className="block w-full px-6 py-4 bg-gradient-to-r from-primary-600 to-primary-800 text-white font-black uppercase tracking-widest rounded-2xl mt-6 text-center shadow-xl shadow-primary-500/20 active:scale-95 transition-all"
                     >
                         Login
-                    </Link>
-
-                    <Link
-                        to="/register"
-                        onClick={() => setIsOpen(false)}
-                        className="block w-full px-6 py-4 border-2 border-primary text-primary dark:text-white dark:border-white/30 font-black uppercase tracking-widest rounded-2xl mt-4 text-center active:scale-95 transition-all hover:bg-primary/5"
-                    >
-                        Seafarers Registration
                     </Link>
                 </div >
             )}

@@ -29,14 +29,24 @@ const HeroCarousel = () => {
                             <span className="text-white/90">Crew Management</span> <br />
                             Solutions
                         </h1>
-                        <div className="flex flex-wrap gap-5 mt-10">
-                            <Link to="/advisory" className="bg-white text-slate-900 px-10 py-4.5 rounded-xl font-black hover:bg-primary hover:text-white transition-all flex items-center gap-2 text-lg shadow-[0_20px_40px_-15px_rgba(255,255,255,0.3)]">
-                                Our Services <span className="material-symbols-outlined">arrow_forward</span>
+                        <div className="flex flex-wrap items-center gap-3 mt-10">
+                            <Link
+                                to="/advisory"
+                                className="group inline-flex items-center gap-2 px-7 py-3 rounded-lg font-semibold text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md hover:shadow-lg transition-all duration-200"
+                            >
+                                Our Services
+                                <span className="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:translate-x-0.5">arrow_forward</span>
                             </Link>
-                            <Link to="/pricing" className="bg-white/5 backdrop-blur-xl border-2 border-white/20 text-white px-10 py-4.5 rounded-xl font-bold hover:bg-white/20 transition-all text-lg shadow-2xl">
+                            <Link
+                                to="/pricing"
+                                className="inline-flex items-center justify-center px-7 py-3 rounded-lg font-semibold text-sm text-white border border-white/60 hover:bg-white hover:text-slate-900 transition-all duration-200"
+                            >
                                 Pricing
                             </Link>
-                            <Link to="/contact" className="bg-white/5 backdrop-blur-xl border-2 border-white/20 text-white px-10 py-4.5 rounded-xl font-bold hover:bg-white/20 transition-all text-lg shadow-2xl">
+                            <Link
+                                to="/contact"
+                                className="inline-flex items-center justify-center px-7 py-3 rounded-lg font-semibold text-sm text-white border border-white/60 hover:bg-white hover:text-slate-900 transition-all duration-200"
+                            >
                                 Contact Us
                             </Link>
                         </div>

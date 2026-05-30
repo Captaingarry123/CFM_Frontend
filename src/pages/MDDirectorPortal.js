@@ -2260,20 +2260,56 @@ const MDDirectorPortal = () => {
             </div>
             <div className="tab-panels" id="set-tabs">
               <div className={`tp ${isTabActive('set-tabs', 0) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Notification Preferences</h3></div>
-                  <div className="fg">
-                    <div className="fgroup"><label>Budget Approvals (&gt;$10K)</label><select className="fc"><option defaultValue={true}>Email + SMS + Dashboard</option><option>Email + Dashboard</option><option>Dashboard Only</option></select></div>
-                    <div className="fgroup"><label>Legal / Disciplinary Escalations</label><select className="fc"><option defaultValue={true}>Email + SMS + Dashboard</option><option>Email + Dashboard</option></select></div>
-                    <div className="fgroup"><label>Safety Incidents (High/Critical)</label><select className="fc"><option defaultValue={true}>SMS + Email + Dashboard (Immediate)</option><option>Email + Dashboard</option></select></div>
-                    <div className="fgroup"><label>PSC Detention Risk Alerts</label><select className="fc"><option defaultValue={true}>SMS + Email (Immediate)</option><option>Email Only</option><option>Dashboard Only</option></select></div>
-                    <div className="fgroup"><label>Manning Below Standard</label><select className="fc"><option defaultValue={true}>SMS + Email + Dashboard</option><option>Email + Dashboard</option><option>Dashboard Only</option></select></div>
-                    <div className="fgroup"><label>Certificate Expiry (Fleet-wide)</label><select className="fc"><option defaultValue={true}>Weekly Summary — Email</option><option>Daily Digest — Email</option><option>Dashboard Only</option></select></div>
-                    <div className="fgroup"><label>Weekly Summary Report</label><select className="fc"><option defaultValue={true}>Monday 08:00 — Email</option><option>Friday 17:00 — Email</option><option>Disabled</option></select></div>
-                    <div className="fgroup"><label>AI Insights Digest</label><select className="fc"><option defaultValue={true}>Daily — Email</option><option>Weekly — Email</option><option>Dashboard Only</option></select></div>
-                    <div className="fgroup"><label>Email Address</label><input className="fc" type="email" value="md@crewdex-shipping.com" /></div>
-                    <div className="fgroup"><label>SMS Number</label><input className="fc" type="tel" value="+65 9123 4567" /></div>
+                <div className="card">
+                  <div className="ch"><h3><i className="fa-solid fa-bell" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Notification Preferences</h3></div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Budget Approvals (&gt;$10K)</div><div className="ts">Notify for budget items requiring MD sign-off above threshold</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
                   </div>
-                  <div style={{ marginTop: "14px", display: "flex", gap: "8px" }}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Notification Settings</button> <button className="tbtn"><i className="fa-solid fa-rotate-left"></i> Reset to Default</button></div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Legal / Disciplinary Escalations</div><div className="ts">Notify for MLC, legal disputes and disciplinary escalations</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Safety Incidents (High/Critical)</div><div className="ts">Immediate alerts for high or critical severity safety incidents</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">PSC Detention Risk Alerts</div><div className="ts">Notify when a vessel is at risk of PSC detention</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Manning Below Standard</div><div className="ts">Notify when vessels fall below minimum safe manning</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Certificate Expiry (Fleet-wide)</div><div className="ts">Weekly fleet-wide summary of expiring crew certificates</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Weekly Summary Report</div><div className="ts">Receive a consolidated MD summary report every Monday</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">AI Insights Digest</div><div className="ts">Daily AI-generated insights and risk highlights via email</div></div>
+                    <div className="toggle on" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                  <div className="toggle-row">
+                    <div><div className="tl">Board Report Reminders</div><div className="ts">Reminder before scheduled board reports are due</div></div>
+                    <div className="toggle" onClick={(e) => e.currentTarget.classList.toggle('on')}></div>
+                  </div>
+                </div>
+                <div className="card" style={{ marginTop: '14px' }}>
+                  <div className="ch"><h3>Notification Channels</h3></div>
+                  <div className="fg">
+                    <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="md@crewdex-shipping.com" /></div>
+                    <div className="fgroup"><label>SMS</label><input className="fc" type="tel" defaultValue="+65 9123 4567" /></div>
+                    <div className="fgroup"><label>Webhook URL</label><input className="fc" placeholder="https://hooks.slack.com/..." /></div>
+                  </div>
+                  <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}>
+                    <button className="tbtn success"><i className="fa-solid fa-save"></i> Save Notification Settings</button>
+                    <button className="tbtn"><i className="fa-solid fa-rotate-left"></i> Reset to Default</button>
+                  </div>
                 </div>
               </div>
               <div className={`tp ${isTabActive('set-tabs', 1) ? 'active' : ''}`}>

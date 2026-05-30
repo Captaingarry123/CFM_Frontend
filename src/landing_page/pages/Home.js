@@ -306,7 +306,7 @@ export default function Home() {
                                 Join hundreds of maritime companies that trust Crewdex for their daily operations.
                             </p>
                             <div className="flex flex-col sm:flex-row justify-center gap-4">
-                                <Link to="/register" className="bg-white text-primary px-10 py-4 rounded-xl text-lg font-bold hover:shadow-xl transition-all">Get Started Now</Link>
+                                <Link to="/login" className="bg-white text-primary px-10 py-4 rounded-xl text-lg font-bold hover:shadow-xl transition-all">Get Started Now</Link>
                                 <Link to="/contact" className="bg-primary/20 backdrop-blur-md border border-white/20 text-white px-10 py-4 rounded-xl text-lg font-bold hover:bg-primary/40 transition-all">Contact Sales</Link>
                             </div>
                         </div>

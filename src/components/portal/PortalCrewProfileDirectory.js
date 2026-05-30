@@ -9,6 +9,7 @@ const PortalCrewProfileDirectory = ({
   rows = [],
   detailScreenId,
   onViewProfile,
+  onViewHistory,
   notice,
 }) => {
   const {
@@ -130,15 +131,24 @@ const PortalCrewProfileDirectory = ({
                       </td>
                       <td>{row.contractEnd || '—'}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="tbtn pri"
-                          data-nav-screen={detailScreenId}
-                          data-crew-id={row.id}
-                          onClick={() => onViewProfile?.(row.id, row)}
-                        >
-                          <i className="fa-solid fa-eye" aria-hidden="true" /> View Profile
-                        </button>
+                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="tbtn pri"
+                            data-nav-screen={detailScreenId}
+                            data-crew-id={row.id}
+                            onClick={() => onViewProfile?.(row.id, row)}
+                          >
+                            <i className="fa-solid fa-eye" aria-hidden="true" /> View Profile
+                          </button>
+                          <button
+                            type="button"
+                            className="tbtn blue"
+                            onClick={() => onViewHistory?.(row.id, row)}
+                          >
+                            <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> History
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

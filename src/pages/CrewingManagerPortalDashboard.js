@@ -317,7 +317,7 @@ const menu = [
   { label: 'Agencies & Agents', items: [{ id: 's-manningagent', icon: 'building', text: 'Manning Agencies' }, { id: 's-portagent', icon: 'anchor', text: 'Port Agents' }] },
   { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment Oversight' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
   { label: 'Policy & Strategy', items: [{ id: 's-policy', icon: 'book', text: 'Policy & SOP' }, { id: 's-comms', icon: 'tower-broadcast', text: 'Crew Communication' }, { id: 's-reports', icon: 'chart-pie', text: 'Reports & Analytics' }] },
-  { label: 'AI Features', items: [{ id: 's-ai-match', icon: 'brain', text: 'AI Crew Matching' }, { id: 's-ai-cert', icon: 'wand-magic-sparkles', text: 'AI Cert Expiry Predictor' }, { id: 's-ai-rotation', icon: 'rotate', text: 'AI Rotation Optimizer' }, { id: 's-ai-wage', icon: 'scale-balanced', text: 'AI Wage Benchmarking' }, { id: 's-ai-gap', icon: 'puzzle-piece', text: 'AI Competency Gap' }, { id: 's-ai-travel', icon: 'route', text: 'AI Travel Cost Optimizer' }, { id: 's-ai-forecast', icon: 'chart-line', text: 'AI Manning Forecast' }] },
+  { label: 'AI Features', items: [{ id: 's-ai-match', icon: 'brain', text: 'AI Crew Match' }, { id: 's-ai-schedule', icon: 'calendar-check', text: 'AI Crew Scheduler' }, { id: 's-ai-chat', icon: 'comments', text: 'AI Chat' }, { id: 's-ai-compliance', icon: 'shield-halved', text: 'AI Compliance' }] },
   { label: 'System', items: [{ id: 's-escalation', icon: 'arrows-up-down', text: 'Inter-Portal Escalations', badge: '5' }, { id: 's-audit', icon: 'list-check', text: 'Audit Trail & Logs' }, { id: 's-settings', icon: 'sliders', text: 'Settings & Config' }] },
 ];
 
@@ -358,13 +358,10 @@ const titles = {
   's-policy': 'Policy & SOP',
   's-comms': 'Crew Communication',
   's-reports': 'Reports & Analytics',
-  's-ai-match': 'AI Crew Matching',
-  's-ai-cert': 'AI Cert Expiry Predictor',
-  's-ai-rotation': 'AI Rotation Optimizer',
-  's-ai-wage': 'AI Wage Benchmarking',
-  's-ai-gap': 'AI Competency Gap',
-  's-ai-travel': 'AI Travel Cost Optimizer',
-  's-ai-forecast': 'AI Manning Forecast',
+  's-ai-match': 'AI Crew Match',
+  's-ai-schedule': 'AI Crew Scheduler',
+  's-ai-chat': 'AI Chat',
+  's-ai-compliance': 'AI Compliance',
   's-escalation': 'Inter-Portal Escalations',
   's-audit': 'Audit Trail & Logs',
   's-settings': 'Settings & Configuration',
@@ -408,12 +405,9 @@ const icons = {
   's-comms': 'tower-broadcast',
   's-reports': 'chart-pie',
   's-ai-match': 'brain',
-  's-ai-cert': 'wand-magic-sparkles',
-  's-ai-rotation': 'rotate',
-  's-ai-wage': 'scale-balanced',
-  's-ai-gap': 'puzzle-piece',
-  's-ai-travel': 'route',
-  's-ai-forecast': 'chart-line',
+  's-ai-schedule': 'calendar-check',
+  's-ai-chat': 'comments',
+  's-ai-compliance': 'shield-halved',
   's-escalation': 'arrows-up-down',
   's-audit': 'list-check',
   's-settings': 'sliders',
@@ -1056,8 +1050,8 @@ const CrewingManagerPortalDashboard = () => {
                     {vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length}
                   </span>
                 </button>
-                <button type="button" className="tbtn" onClick={() => setOpenModal('notifications')} title="Notifications">
-                  <i className="fa-solid fa-bell" /> Notifications <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
+                <button type="button" className="tbtn" onClick={() => setOpenModal('notifications')} title="Notifications" aria-label="Notifications">
+                  <i className="fa-solid fa-bell" /> <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
                 </button>
                 <button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Assistant</button>
                 <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">14</span></button>
@@ -1070,7 +1064,6 @@ const CrewingManagerPortalDashboard = () => {
                   aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 >
                   <i className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden />
-                  {colorMode === 'dark' ? 'Light' : 'Dark'}
                 </button>
               </div>
             </div>
@@ -1943,7 +1936,7 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.certexpiry === '90d' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: '90d' }))}>Expiring 90d</button>
                       <button className={`tb ${activeTabs.certexpiry === 'progress' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'progress' }))}>Renewal Progress</button>
                     </div>
-                    {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3><div className="ca"><button className="tbtn brand" onClick={() => setActiveScreen('s-ai-cert')}><i className="fa-solid fa-robot" /> AI Predictor</button><button className="tbtn danger"><i className="fa-solid fa-bell" /> Send Alerts</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Vessel</th><th>Renewal By</th><th>Status</th></tr></thead><tbody><tr><td>Ahmed Khan</td><td>Bosun</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">EXPIRED</span></td><td>On Leave</td><td>Anna Kim</td><td><span className="b b-gold">In Progress</span></td></tr><tr><td>Raj Patel</td><td>2/O</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">32 days</span></td><td>MV Dragon</td><td>Sarah Lee</td><td><span className="b b-blue">Scheduled</span></td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3><div className="ca"><button className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Predictor</button><button className="tbtn danger"><i className="fa-solid fa-bell" /> Send Alerts</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Vessel</th><th>Renewal By</th><th>Status</th></tr></thead><tbody><tr><td>Ahmed Khan</td><td>Bosun</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">EXPIRED</span></td><td>On Leave</td><td>Anna Kim</td><td><span className="b b-gold">In Progress</span></td></tr><tr><td>Raj Patel</td><td>2/O</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">32 days</span></td><td>MV Dragon</td><td>Sarah Lee</td><td><span className="b b-blue">Scheduled</span></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.certexpiry === 'critical' && <div className="card"><h3>Critical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Flag Req</th><th>Impact</th><th>Action</th></tr></thead><tbody><tr><td>Hans Mueller</td><td>C/E</td><td>MV Pacific Star</td><td>CoC Engineer Class I</td><td>12-May-26</td><td>4</td><td><span className="b b-red">Yes</span></td><td>Cannot sail</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="URGENT - Renew"><i className="fa-solid fa-rotate" /> Renew</button></td></tr><tr><td>Pedro Garcia</td><td>AB</td><td>MV Atlantic</td><td>STCW Basic Safety</td><td>15-May-26</td><td>7</td><td><span className="b b-red">Yes</span></td><td>Sign-off required</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="URGENT - Schedule"><i className="fa-solid fa-calendar" /> Schedule</button></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.certexpiry === '30d' && <div className="card"><h3>Expiring 30d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Renewal Cost</th><th>Agency</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>GOC Radio</td><td>08-Jun-26</td><td>31</td><td>$450</td><td>-</td><td><span className="b b-gold">Schedule</span></td></tr><tr><td>Maria Lopez</td><td>C/E</td><td>Pool</td><td>CoC Engineer I</td><td>12-Jun-26</td><td>35</td><td>$1,200</td><td>Manila MTC</td><td><span className="b b-gold">Schedule</span></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.certexpiry === '90d' && <div className="card"><h3>Expiring 90d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Priority</th><th>Renewal Plan</th><th>Status</th></tr></thead><tbody><tr><td>Peter Jensen</td><td>C/O</td><td>MV Pacific Star</td><td>CoC Deck Class II</td><td>01-Aug-26</td><td>85</td><td>Medium</td><td>Q3 training batch</td><td><span className="b b-green">Planned</span></td></tr><tr><td>Carlos Rivera</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Proficiency Survival</td><td>28-Jul-26</td><td>81</td><td>Medium</td><td>Scheduled Jul batch</td><td><span className="b b-green">Planned</span></td></tr></tbody></table></CmTableWrap></div></div>}
@@ -1968,7 +1961,7 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.training === 'budget' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, training: 'budget' }))}>Budget</button>
                       <button className={`tb ${activeTabs.training === 'competency' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, training: 'competency' }))}>Competency Map</button>
                     </div>
-                    {activeTabs.training === 'matrix' && <div className="card"><div className="ch"><h3>Training Matrix</h3><div className="ca"><button className="tbtn brand" onClick={() => setActiveScreen('s-ai-gap')}><i className="fa-solid fa-robot" /> AI Gap Analysis</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Course</th><th>Crew Count</th><th>Provider</th><th>Cost</th><th>Submitted By</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>ECDIS Type-Specific</td><td>8</td><td>MSTC Manila</td><td>$24,000</td><td>Anna Kim</td><td>15-May-26</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr><tr><td>Advanced Fire Fighting</td><td>4</td><td>STC Rotterdam</td><td>$8,400</td><td>Sarah Lee</td><td>01-Jun-26</td><td><span className="b b-green">Approved</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.training === 'matrix' && <div className="card"><div className="ch"><h3>Training Matrix</h3><div className="ca"><button className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Gap Analysis</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Course</th><th>Crew Count</th><th>Provider</th><th>Cost</th><th>Submitted By</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>ECDIS Type-Specific</td><td>8</td><td>MSTC Manila</td><td>$24,000</td><td>Anna Kim</td><td>15-May-26</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr><tr><td>Advanced Fire Fighting</td><td>4</td><td>STC Rotterdam</td><td>$8,400</td><td>Sarah Lee</td><td>01-Jun-26</td><td><span className="b b-green">Approved</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.training === 'pending' && <div className="card"><h3>Pending Approval</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Course</th><th>Crew Count</th><th>Provider</th><th>Cost</th><th>Date</th><th>Submitted By</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>ECDIS Type-Specific</td><td>8</td><td>MSTC Manila</td><td>$24,000</td><td>15-May-26</td><td>Anna Kim</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green"><i className="fa-solid fa-check" /></button></td></tr><tr><td>BRM/BTM Refresher</td><td>6</td><td>STC Rotterdam</td><td>$9,600</td><td>01-Jun-26</td><td>Sarah Lee</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green"><i className="fa-solid fa-check" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.training === 'scheduled' && <div className="card"><h3>Scheduled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Course</th><th>Crew</th><th>Provider</th><th>Date</th><th>Location</th><th>Cost</th><th>Status</th></tr></thead><tbody><tr><td>Advanced Fire Fighting</td><td>4 crew</td><td>STC Rotterdam</td><td>01-Jun-26</td><td>Rotterdam</td><td>$8,400</td><td><span className="b b-green">Confirmed</span></td></tr><tr><td>Tanker Familiarization</td><td>6 crew</td><td>MSTC Manila</td><td>15-Jun-26</td><td>Manila</td><td>$5,400</td><td><span className="b b-blue">Scheduled</span></td></tr></tbody></table></CmTableWrap></div></div>}
                     {activeTabs.training === 'records' && <div className="card"><h3>Records</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Course</th><th>Provider</th><th>Date</th><th>Result</th><th>Certificate</th><th>Expiry</th></tr></thead><tbody><tr><td>John Smith</td><td>ECDIS Generic</td><td>MSTC Manila</td><td>15-Jun-24</td><td><span className="b b-green">Pass</span></td><td>EC-4421</td><td>15-Jun-29</td></tr><tr><td>Peter Jensen</td><td>BRM/BTM</td><td>STC Rotterdam</td><td>10-Mar-24</td><td><span className="b b-green">Pass</span></td><td>BRM-882</td><td>10-Mar-29</td></tr></tbody></table></CmTableWrap></div></div>}
@@ -2030,7 +2023,7 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
                     {activeTabs.wage === 'budget' && (
                       <div className="card">
-                        <div className="ch"><h3>Budget Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-wage')}><i className="fa-solid fa-robot" /> AI Benchmark</button><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve Disbursement</button></div></div>
+                        <div className="ch"><h3>Budget Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Benchmark</button><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve Disbursement</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Total Crew</th><th>Net Payroll</th><th>Processed By</th><th>Budget</th><th>Variance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                           <tr><td>MV Pacific Star</td><td>22</td><td>$114,800</td><td>Mark Chen</td><td>$112,000</td><td><span style={{ color: '#e84545' }}>+2.5%</span></td><td><span className="b b-green">Processed</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
                           <tr><td>MV Dragon Bulk</td><td>21</td><td>$106,700</td><td>Mark Chen</td><td>$105,000</td><td><span style={{ color: '#e84545' }}>+1.6%</span></td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /></button></td></tr>
@@ -2087,7 +2080,7 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
                     {activeTabs.travel === 'overview' && (
                       <div className="card">
-                        <div className="ch"><h3>Bookings Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-travel')}><i className="fa-solid fa-robot" /> AI Optimize</button></div></div>
+                        <div className="ch"><h3>Bookings Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Optimize</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Booking ID</th><th>Crew</th><th>Route</th><th>Cost</th><th>Booked By</th><th>Budget Status</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                           <tr><td>TRV-0234</td><td>Michael Brown</td><td>London→Singapore</td><td>$1,850</td><td>Mark Chen</td><td><span className="b b-green">Within</span></td><td><span className="b b-green">Confirmed</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
                           <tr><td>TRV-0237</td><td>Group (4 crew)</td><td>Manila→Fujairah</td><td>$4,200</td><td>Mark Chen</td><td><span className="b b-gold">Over $2K</span></td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
@@ -2933,7 +2926,7 @@ const CrewingManagerPortalDashboard = () => {
 
                 {renderAiScreen({ activeScreen, setOpenModal })}
 
-                {!['s-dash', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match', 's-ai-cert', 's-ai-rotation', 's-ai-wage', 's-ai-gap', 's-ai-travel', 's-ai-forecast'].includes(activeScreen) && (
+                {!['s-dash', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
                   <div className="card">
                     <div className="ch"><h3>{pageTitle}</h3></div>
                     <div className="placeholder">This screen is wired with full navigation and will be rendered in the same layout block-by-block next. AI screens are split into a separate file as requested.</div>

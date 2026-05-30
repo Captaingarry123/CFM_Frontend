@@ -1756,3 +1756,68 @@
 .md-portal-wrapper.dark-theme .notice-collapse-btn:hover {
   color: #0d1b2a;
 }
+
+/* SETTINGS — NOTIFICATION TOGGLE ROWS */
+.md-portal-wrapper .toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+
+.md-portal-wrapper .toggle-row:last-child {
+  border-bottom: none;
+}
+
+.md-portal-wrapper .toggle {
+  box-sizing: border-box;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: background .2s ease;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.md-portal-wrapper .toggle.on {
+  background: var(--success);
+}
+
+.md-portal-wrapper .toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform .2s ease;
+  transform: translateX(0);
+}
+
+.md-portal-wrapper .toggle.on::after {
+  transform: translateX(20px);
+}
+
+.md-portal-wrapper .tl {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.md-portal-wrapper .ts {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.md-portal-wrapper.dark-theme .tl {
+  color: #fff;
+}

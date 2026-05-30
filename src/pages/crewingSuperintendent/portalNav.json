@@ -331,7 +331,28 @@
         {
           "id": "s-ai-crew",
           "icon": "fa-solid fa-brain",
-          "label": "AI Crew Optimization",
+          "label": "AI Crew Match",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
+          "id": "s-ai-schedule",
+          "icon": "fa-solid fa-calendar-check",
+          "label": "AI Crew Scheduler",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
+          "id": "s-ai-chat",
+          "icon": "fa-solid fa-comments",
+          "label": "AI Chat",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
+          "id": "s-ai-compliance",
+          "icon": "fa-solid fa-shield-halved",
+          "label": "AI Compliance",
           "badge": null,
           "badgeClass": ""
         }
@@ -391,7 +412,10 @@
     "s-comms": "Dept Communications",
     "s-escalation": "Escalation Mgmt",
     "s-meetings": "Meetings &amp; Reviews",
-    "s-ai-crew": "AI Crew Optimization",
+    "s-ai-crew": "AI Crew Match",
+    "s-ai-schedule": "AI Crew Scheduler",
+    "s-ai-chat": "AI Chat",
+    "s-ai-compliance": "AI Compliance",
     "s-audit": "Audit Trail &amp; Reports"
   }
 }
