@@ -88,6 +88,7 @@ const CLICKABLE_NAV_IDS = new Set([
     's-complaints',
     's-grievance',
     's-training',
+    's-evaluation',
   ]),
   's-safety',
 ]);

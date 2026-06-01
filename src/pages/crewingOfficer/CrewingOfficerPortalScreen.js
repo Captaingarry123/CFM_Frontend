@@ -61,18 +61,42 @@ const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
 
 const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal }) => {
   const panelRef = useRef(null);
+  const tabCount = structure?.tabs?.length ?? 0;
+  const clampTabIndex = (idx) => {
+    if (tabCount <= 0) return 0;
+    if (idx < 0) return 0;
+    if (idx >= tabCount) return Math.max(0, tabCount - 1);
+    return idx;
+  };
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
-    getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0)
+    clampTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0))
   );
 
   useEffect(() => {
-    setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
-  }, [screenId, structure?.defaultTabIndex]);
+    setActiveTabIndex(
+      clampTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screenId, structure?.defaultTabIndex, tabCount]);
 
   useEffect(() => {
     if (!structure?.hasTabs) return;
     storeTabIndex(screenId, activeTabIndex);
   }, [screenId, activeTabIndex, structure?.hasTabs]);
+
+  useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return;
+    const targets = root.querySelectorAll('[data-show-on-tab]');
+    targets.forEach((el) => {
+      const allowed = String(el.getAttribute('data-show-on-tab') || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const visible = allowed.includes(String(activeTabIndex));
+      el.style.display = visible ? '' : 'none';
+    });
+  }, [activeTabIndex, structure]);
 
   useEffect(() => {
     const root = panelRef.current;
