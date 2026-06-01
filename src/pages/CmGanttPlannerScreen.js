@@ -14,6 +14,7 @@ export function CmGanttPlannerScreen({
   screenRootId = 's-gantt',
   wrapClassName = '',
   onOpenModal,
+  extraTabs = [],
 }) {
   const ganttTab = activeTabs?.gantt || 'vessel';
   const setGanttTab = (tabId) => {
@@ -23,6 +24,8 @@ export function CmGanttPlannerScreen({
   const openModal = (modalId) => {
     if (typeof onOpenModal === 'function') onOpenModal(modalId);
   };
+
+  const activeExtraTab = extraTabs.find((tab) => tab.key === ganttTab) || null;
 
   const rootClass = ['screen', 'active', wrapClassName].filter(Boolean).join(' ');
 
@@ -39,7 +42,19 @@ export function CmGanttPlannerScreen({
             {tab.label}
           </button>
         ))}
+        {extraTabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`tb ${ganttTab === tab.key ? 'active' : ''}`}
+            onClick={() => setGanttTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+
+      {activeExtraTab ? activeExtraTab.render() : null}
 
       {ganttTab === 'vessel' && (
         <div className="card">

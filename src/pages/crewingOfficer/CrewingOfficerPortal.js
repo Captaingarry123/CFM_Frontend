@@ -12,6 +12,7 @@ import { getCoCrewProfile, CO_CREW_PROFILES } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
+import CoGanttLegendPanel from './CoGanttLegendPanel';
 import './CrewingOfficerPortal.css';
 import './CrewingOfficerPortal.light.css';
 import '../../components/PortalSidebar.css';
@@ -90,6 +91,7 @@ const CLICKABLE_NAV_IDS = new Set([
     's-training',
     's-evaluation',
   ]),
+  ...getSectionNavIds('Vendors & Agencies', ['s-manningagents', 's-portagents']),
   's-safety',
 ]);
 
@@ -563,15 +565,17 @@ const CrewingOfficerPortal = () => {
             <i className="fa-solid fa-plus" aria-hidden="true" />
             <span className="tbtn-label">Quick Add</span>
           </button>
-          <button
-            type="button"
-            className="tbtn green"
-            onClick={() => handleOpenModal('modal-crewchange')}
-            title="New Crew Change"
-          >
-            <i className="fa-solid fa-right-left" aria-hidden="true" />
-            <span className="tbtn-label">New Crew Change</span>
-          </button>
+          {activeScreen !== 's-signonoff' && (
+            <button
+              type="button"
+              className="tbtn green"
+              onClick={() => handleOpenModal('modal-crewchange')}
+              title="New Crew Change"
+            >
+              <i className="fa-solid fa-right-left" aria-hidden="true" />
+              <span className="tbtn-label">New Crew Change</span>
+            </button>
+          )}
           <button
             type="button"
             className="tbtn blue"
@@ -642,6 +646,13 @@ const CrewingOfficerPortal = () => {
               setActiveTabs={setActiveTabs}
               screenRootId={GANTT_SCREEN_ID}
               onOpenModal={handleOpenModal}
+              extraTabs={[
+                {
+                  key: 'legend',
+                  label: 'Legend & Filters',
+                  render: () => <CoGanttLegendPanel />,
+                },
+              ]}
             />
           ) : (
             <CrewingOfficerPortalScreen
