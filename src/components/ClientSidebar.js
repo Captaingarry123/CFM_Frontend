@@ -88,9 +88,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const sidebarTitle = isStaffPortal
     ? (effectiveAssignedVesselName || 'Assigned Vessel')
     : 'Client Portal';
-  const sidebarSubtitle = isStaffPortal
-    ? 'Assigned Vessel Access'
-    : 'CFM Services';
+  const sidebarSubtitle = isStaffPortal ? '' : 'CFM Services';
   const displayName = user?.staffName || user?.fullName || user?.companyName || 'Client';
   const displayRole = user?.loginPortal
     ? `${getPortalLabel(user.loginPortal)} Login`
@@ -672,7 +670,9 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                 />
                 <div className="ml-3">
                   <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>{sidebarTitle}</h2>
-                  <p className="text-xs" style={{ color: '#64748b' }}>{sidebarSubtitle}</p>
+                  {sidebarSubtitle ? (
+                    <p className="text-xs" style={{ color: '#64748b' }}>{sidebarSubtitle}</p>
+                  ) : null}
                 </div>
               </div>
             )}

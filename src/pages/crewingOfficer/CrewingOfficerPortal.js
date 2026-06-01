@@ -92,6 +92,12 @@ const CLICKABLE_NAV_IDS = new Set([
     's-evaluation',
   ]),
   ...getSectionNavIds('Vendors & Agencies', ['s-manningagents', 's-portagents']),
+  ...getSectionNavIds('Team & Escalations', [
+    's-taskdelegate',
+    's-teammonitor',
+    's-escalations',
+    's-kpi',
+  ]),
   's-safety',
 ]);
 

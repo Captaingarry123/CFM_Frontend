@@ -1876,16 +1876,6 @@ const ClientPortal = () => {
             className="client-portal-container page-layout-stable"
         >
             <div className={styles.clientPortalContainer}>
-                <section className={styles.heroSection}>
-                    <div className={styles.heroContent}>
-                        <p className={styles.heroEyebrow}>Crew sourcing workspace</p>
-                        <h2 className={styles.heroTitle}>Find, shortlist, and manage hiring requests from one clean dashboard.</h2>
-                        <p className={styles.heroDescription}>
-                            Track crew availability, review candidates faster, and keep every client request visible in a single workflow.
-                        </p>
-                    </div>
-                </section>
-
                 <section className={styles.statsLayout}>
                     <div className={styles.statSurface}>
                         <div className={`${styles.statIconWrap} ${styles.statBlue}`}>
