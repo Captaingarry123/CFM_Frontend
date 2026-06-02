@@ -106,7 +106,16 @@ const CLICKABLE_NAV_IDS = new Set([
   's-safety',
 ]);
 
-const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
+// All sidebar items are now navigable; the CLICKABLE_NAV_IDS allow-list above is
+// kept for reference but no longer gates navigation.
+// LOCKED_NAV_IDS are explicitly disabled (rendered as "coming soon").
+const LOCKED_NAV_IDS = new Set([
+  's-budget',
+  's-reports',
+  's-aimatch',
+  's-aischedule',
+]);
+const isNavClickable = (screenId) => !LOCKED_NAV_IDS.has(screenId);
 
 const isScreenAccessible = (screenId) =>
   isNavClickable(screenId) || INTERNAL_SCREEN_IDS.has(screenId);

@@ -796,6 +796,35 @@
   background:#00897B
 }
 
+/* ---- Multi-select chips + checkbox menu (light) ---- */
+.co-modal-overlay.co-theme-light .co-custom-select-placeholder,
+.crewing-co-portal.co-theme-light .co-custom-select-placeholder{color:#64748b}
+.co-modal-overlay.co-theme-light .co-custom-select-chip,
+.crewing-co-portal.co-theme-light .co-custom-select-chip{
+  background:rgba(0,105,92,.10);border:1px solid rgba(0,105,92,.35);color:#0d1b2a
+}
+.co-modal-overlay.co-theme-light .co-custom-select-chip-remove,
+.crewing-co-portal.co-theme-light .co-custom-select-chip-remove{
+  background:rgba(15,23,42,.08);color:#0d1b2a
+}
+.co-modal-overlay.co-theme-light .co-custom-select-chip-remove:hover,
+.crewing-co-portal.co-theme-light .co-custom-select-chip-remove:hover{
+  background:#c0392b;color:#ffffff
+}
+.co-modal-overlay.co-theme-light .co-custom-select-checkbox,
+.crewing-co-portal.co-theme-light .co-custom-select-checkbox,
+.co-custom-select-menu.co-theme-light .co-custom-select-checkbox{
+  border-color:#cbd5e1;color:#ffffff
+}
+.co-modal-overlay.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox,
+.crewing-co-portal.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox,
+.co-custom-select-menu.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox{
+  background:#00695C;border-color:#00695C
+}
+.co-modal-overlay.co-theme-light .co-custom-select-option-multi:hover,
+.crewing-co-portal.co-theme-light .co-custom-select-option-multi:hover,
+.co-custom-select-menu.co-theme-light .co-custom-select-option-multi:hover{padding-left:12px}
+
 /* Buttons in light modal footer */
 .co-modal-overlay.co-theme-light .tbtn{
   background:#ffffff;border:1px solid #cbd5e1;color:#475569

@@ -85,6 +85,227 @@ const closeAllMenus = (root, except) => {
   });
 };
 
+const openMenu = (root, wrapper) => {
+  const menu = getMenu(wrapper);
+  const trigger = wrapper.querySelector('.co-custom-select-trigger');
+  if (!menu || !trigger) return;
+
+  closeAllMenus(root, wrapper);
+
+  // Move menu under document.body so transformed/overflow ancestors
+  // don't break position:fixed coordinates.
+  if (menu.parentElement !== document.body) {
+    document.body.appendChild(menu);
+  }
+
+  // Inherit theme: detect any ancestor that carries the light-theme marker
+  // (portal shell when inline, or the modal overlay when wrapper lives
+  // inside a createPortal'd modal that isn't a DOM child of the portal).
+  const themedAncestor =
+    wrapper.closest('.co-theme-light') || root.closest?.('.co-theme-light');
+  menu.classList.toggle('co-theme-light', Boolean(themedAncestor));
+  const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
+  menu.classList.toggle('co-menu-from-modal', inModal);
+
+  menu.hidden = false;
+  trigger.setAttribute('aria-expanded', 'true');
+  wrapper.classList.add('open');
+  positionMenu(wrapper);
+};
+
+const buildSingleSelect = (select, root, ownedMenus) => {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'co-custom-select';
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'co-custom-select-trigger';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+
+  const valueEl = document.createElement('span');
+  valueEl.className = 'co-custom-select-value';
+
+  const chevron = document.createElement('i');
+  chevron.className = 'fa-solid fa-chevron-down co-custom-select-chevron';
+  chevron.setAttribute('aria-hidden', 'true');
+
+  trigger.append(valueEl, chevron);
+
+  const menu = document.createElement('div');
+  menu.className = 'co-custom-select-menu';
+  menu.setAttribute('role', 'listbox');
+  menu.hidden = true;
+  menu._coWrapper = wrapper;
+  wrapper._coMenu = menu;
+  ownedMenus.add(menu);
+
+  const syncValue = () => {
+    const selected = select.options[select.selectedIndex];
+    valueEl.textContent = selected?.text || 'Select';
+    menu.querySelectorAll('.co-custom-select-option').forEach((optionBtn, idx) => {
+      optionBtn.classList.toggle('selected', idx === select.selectedIndex);
+    });
+  };
+
+  Array.from(select.options).forEach((option, index) => {
+    const optionBtn = document.createElement('button');
+    optionBtn.type = 'button';
+    optionBtn.className = 'co-custom-select-option';
+    optionBtn.setAttribute('role', 'option');
+    optionBtn.textContent = option.text;
+    optionBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncValue();
+      closeMenu(wrapper);
+    });
+    menu.appendChild(optionBtn);
+  });
+
+  trigger.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (wrapper.classList.contains('open')) {
+      closeMenu(wrapper);
+      return;
+    }
+    openMenu(root, wrapper);
+  });
+
+  select.parentNode.insertBefore(wrapper, select);
+  wrapper.append(select, trigger);
+  syncValue();
+};
+
+const buildMultiSelect = (select, root, ownedMenus) => {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'co-custom-select co-custom-select-multi';
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className =
+    'co-custom-select-trigger co-custom-select-trigger-multi';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+
+  const valueEl = document.createElement('span');
+  valueEl.className = 'co-custom-select-value co-custom-select-value-multi';
+
+  const chevron = document.createElement('i');
+  chevron.className = 'fa-solid fa-chevron-down co-custom-select-chevron';
+  chevron.setAttribute('aria-hidden', 'true');
+
+  trigger.append(valueEl, chevron);
+
+  const menu = document.createElement('div');
+  menu.className = 'co-custom-select-menu co-custom-select-menu-multi';
+  menu.setAttribute('role', 'listbox');
+  menu.setAttribute('aria-multiselectable', 'true');
+  menu.hidden = true;
+  menu._coWrapper = wrapper;
+  wrapper._coMenu = menu;
+  ownedMenus.add(menu);
+
+  // Prevent clicks inside the menu from bubbling to the document-level
+  // click handler that closes open menus.
+  menu.addEventListener('click', (event) => event.stopPropagation());
+
+  const placeholder =
+    select.getAttribute('data-placeholder') ||
+    select.getAttribute('placeholder') ||
+    'Select';
+
+  const renderChips = () => {
+    valueEl.innerHTML = '';
+    const selectedOpts = Array.from(select.options).filter((o) => o.selected);
+    if (selectedOpts.length === 0) {
+      const ph = document.createElement('span');
+      ph.className = 'co-custom-select-placeholder';
+      ph.textContent = placeholder;
+      valueEl.appendChild(ph);
+      return;
+    }
+    selectedOpts.forEach((opt) => {
+      const chip = document.createElement('span');
+      chip.className = 'co-custom-select-chip';
+
+      const label = document.createElement('span');
+      label.className = 'co-custom-select-chip-label';
+      label.textContent = opt.text;
+
+      const remove = document.createElement('span');
+      remove.className = 'co-custom-select-chip-remove';
+      remove.setAttribute('role', 'button');
+      remove.setAttribute('aria-label', `Remove ${opt.text}`);
+      remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+      remove.addEventListener('click', (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        opt.selected = false;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        renderChips();
+        syncMenuChecks();
+      });
+
+      chip.append(label, remove);
+      valueEl.appendChild(chip);
+    });
+  };
+
+  const syncMenuChecks = () => {
+    menu.querySelectorAll('.co-custom-select-option').forEach((btn, idx) => {
+      const isSel = !!select.options[idx]?.selected;
+      btn.classList.toggle('selected', isSel);
+      btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+    });
+  };
+
+  Array.from(select.options).forEach((option, index) => {
+    const optionBtn = document.createElement('button');
+    optionBtn.type = 'button';
+    optionBtn.className =
+      'co-custom-select-option co-custom-select-option-multi';
+    optionBtn.setAttribute('role', 'option');
+
+    const box = document.createElement('span');
+    box.className = 'co-custom-select-checkbox';
+    box.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+
+    const label = document.createElement('span');
+    label.className = 'co-custom-select-option-label';
+    label.textContent = option.text;
+
+    optionBtn.append(box, label);
+    optionBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const target = select.options[index];
+      if (!target) return;
+      target.selected = !target.selected;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      renderChips();
+      syncMenuChecks();
+      // Recompute menu height/position because chip area may have grown.
+      if (wrapper.classList.contains('open')) positionMenu(wrapper);
+    });
+    menu.appendChild(optionBtn);
+  });
+
+  trigger.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (wrapper.classList.contains('open')) {
+      closeMenu(wrapper);
+      return;
+    }
+    openMenu(root, wrapper);
+  });
+
+  select.parentNode.insertBefore(wrapper, select);
+  wrapper.append(select, trigger);
+  renderChips();
+  syncMenuChecks();
+};
+
 export const enhanceCoModalSelects = (root, options = {}) => {
   if (!root) return () => {};
 
@@ -92,93 +313,15 @@ export const enhanceCoModalSelects = (root, options = {}) => {
   const selector = options.selector || 'select:not([data-co-enhanced])';
   root.querySelectorAll(selector).forEach((select) => {
     if (select.dataset.coSkip === 'true') return;
-    if (select.multiple) return;
     select.dataset.coEnhanced = 'true';
     select.classList.add('co-custom-select-native');
     select.tabIndex = -1;
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'co-custom-select';
-
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.className = 'co-custom-select-trigger';
-    trigger.setAttribute('aria-haspopup', 'listbox');
-    trigger.setAttribute('aria-expanded', 'false');
-
-    const valueEl = document.createElement('span');
-    valueEl.className = 'co-custom-select-value';
-
-    const chevron = document.createElement('i');
-    chevron.className = 'fa-solid fa-chevron-down co-custom-select-chevron';
-    chevron.setAttribute('aria-hidden', 'true');
-
-    trigger.append(valueEl, chevron);
-
-    const menu = document.createElement('div');
-    menu.className = 'co-custom-select-menu';
-    menu.setAttribute('role', 'listbox');
-    menu.hidden = true;
-    menu._coWrapper = wrapper;
-    wrapper._coMenu = menu;
-    ownedMenus.add(menu);
-
-    const syncValue = () => {
-      const selected = select.options[select.selectedIndex];
-      valueEl.textContent = selected?.text || 'Select';
-      menu.querySelectorAll('.co-custom-select-option').forEach((optionBtn, idx) => {
-        optionBtn.classList.toggle('selected', idx === select.selectedIndex);
-      });
-    };
-
-    Array.from(select.options).forEach((option, index) => {
-      const optionBtn = document.createElement('button');
-      optionBtn.type = 'button';
-      optionBtn.className = 'co-custom-select-option';
-      optionBtn.setAttribute('role', 'option');
-      optionBtn.textContent = option.text;
-      optionBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        select.selectedIndex = index;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        syncValue();
-        closeMenu(wrapper);
-      });
-      menu.appendChild(optionBtn);
-    });
-
-    trigger.addEventListener('click', (event) => {
-      event.stopPropagation();
-      if (wrapper.classList.contains('open')) {
-        closeMenu(wrapper);
-        return;
-      }
-      closeAllMenus(root, wrapper);
-
-      // Move menu under document.body so transformed/overflow ancestors
-      // don't break position:fixed coordinates.
-      if (menu.parentElement !== document.body) {
-        document.body.appendChild(menu);
-      }
-
-      // Inherit theme: detect any ancestor that carries the light-theme marker
-      // (portal shell when inline, or the modal overlay when wrapper lives
-      // inside a createPortal'd modal that isn't a DOM child of the portal).
-      const themedAncestor =
-        wrapper.closest('.co-theme-light') || root.closest?.('.co-theme-light');
-      menu.classList.toggle('co-theme-light', Boolean(themedAncestor));
-      const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
-      menu.classList.toggle('co-menu-from-modal', inModal);
-
-      menu.hidden = false;
-      trigger.setAttribute('aria-expanded', 'true');
-      wrapper.classList.add('open');
-      positionMenu(wrapper);
-    });
-
-    select.parentNode.insertBefore(wrapper, select);
-    wrapper.append(select, trigger);
-    syncValue();
+    if (select.multiple) {
+      buildMultiSelect(select, root, ownedMenus);
+    } else {
+      buildSingleSelect(select, root, ownedMenus);
+    }
   });
 
   const handleDocumentClick = () => closeAllMenus(root, null);
