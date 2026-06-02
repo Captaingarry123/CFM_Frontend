@@ -110,10 +110,6 @@ const CLICKABLE_NAV_IDS = new Set([
 // kept for reference but no longer gates navigation.
 // LOCKED_NAV_IDS are explicitly disabled (rendered as "coming soon").
 const LOCKED_NAV_IDS = new Set([
-  's-budget',
-  's-reports',
-  's-aimatch',
-  's-aischedule',
 ]);
 const isNavClickable = (screenId) => !LOCKED_NAV_IDS.has(screenId);
 
