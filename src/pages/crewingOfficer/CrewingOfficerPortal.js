@@ -98,6 +98,11 @@ const CLICKABLE_NAV_IDS = new Set([
     's-escalations',
     's-kpi',
   ]),
+  ...getSectionNavIds('Inter-Portal Links', [
+    's-uplinks',
+    's-downlinks',
+    's-vessellinks',
+  ]),
   's-safety',
 ]);
 

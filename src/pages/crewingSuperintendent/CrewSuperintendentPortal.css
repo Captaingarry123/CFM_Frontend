@@ -756,6 +756,56 @@ tbody td{padding:10px 12px;vertical-align:middle}
   min-width: 200px;
 }
 
+/* Crew Change Plan screen — spacing & layout polish */
+.crewing-supt-portal #s-crewchange .form-row {
+  margin-bottom: 14px;
+}
+
+.crewing-supt-portal #s-crewchange .form-row:last-of-type {
+  margin-bottom: 0;
+}
+
+.crewing-supt-portal #s-crewchange .card .ch h3 {
+  font-size: 14px;
+}
+
+.crewing-supt-portal #s-crewchange .card > .form-row:first-of-type,
+.crewing-supt-portal #s-crewchange .card > .ch + .form-row {
+  margin-top: 4px;
+}
+
+.crewing-supt-portal #s-crewchange .row > .c4 .sc {
+  padding: 14px 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.crewing-supt-portal #s-crewchange .row > .c4 .sc .sv {
+  font-size: 28px;
+  margin: 6px 0 2px;
+}
+
+.crewing-supt-portal #s-crewchange table tbody td {
+  vertical-align: middle;
+}
+
+.crewing-supt-portal #s-crewchange table button.tbtn {
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .crewing-supt-portal #s-crewchange .row > .c4 {
+    flex: 0 0 calc(50% - 7px);
+  }
+}
+
+@media (max-width: 720px) {
+  .crewing-supt-portal #s-crewchange .row > .c4 {
+    flex: 0 0 100%;
+  }
+}
+
 /* Lock page scroll while a form modal is open */
 body.supt-form-modal-open,
 .crewing-supt-portal.supt-form-modal-open #content {

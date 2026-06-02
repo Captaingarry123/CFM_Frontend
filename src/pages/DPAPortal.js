@@ -2584,6 +2584,7 @@ const DPAPortal = () => {
               <div className="tabs">
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (7)</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-done' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-done')}>Approved</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-rej' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-rej')}>Rejected</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-esc' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-esc')}>Escalated to MD</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-hist' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-hist')}>History</button>
               </div>
@@ -2615,6 +2616,18 @@ const DPAPortal = () => {
                           <tr><td>DPA-2026-033</td><td>Fire detection system upgrade — MT Global Horizon</td><td>$35,000</td><td>18 Apr</td><td>Technical Manager</td><td><span className="b b-green">Completed</span></td></tr>
                           <tr><td>DPA-2026-032</td><td>CAPA-2026-018 closure — PPE training</td><td>—</td><td>15 Apr</td><td>Safety Officer</td><td><span className="b b-green">Completed</span></td></tr>
                           <tr><td>DPA-2026-031</td><td>Q1 ISM internal audit plan — Bulk segment</td><td>—</td><td>12 Apr</td><td>Internal Audit Lead</td><td><span className="b b-blue">In Progress</span></td></tr>
+                        </tbody></table></div>
+                    </div>
+                  </div>
+                )}
+                {activeTabs.approvals === 'tp-app-rej' && (
+                  <div className="tp active" id="tp-app-rej">
+                    <div className="card"><div className="ch"><h3>Rejected Approvals</h3><div className="ca"><span className="b b-red">3 Rejected</span></div></div>
+                      <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Rejected</th><th>Rejected By</th><th>Reason</th><th>Actions</th></tr></thead>
+                        <tbody>
+                          <tr><td>DPA-2026-030</td><td><span className="b b-brand">Budget</span></td><td>Lifejacket bulk replacement — non-urgent units</td><td>$22,800</td><td>Safety Mgr.</td><td>11 Apr</td><td>DPA Office</td><td>Existing units within recert window — defer to Q3</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
+                          <tr><td>DPA-2026-029</td><td><span className="b b-purple">Training</span></td><td>Advanced fire-fighting refresher — 4 crew (early)</td><td>$6,200</td><td>HR Portal</td><td>09 Apr</td><td>DPA Office</td><td>Current certs valid for 11 more months — schedule in Q4</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
+                          <tr><td>DPA-2026-028</td><td><span className="b b-gold">NCR</span></td><td>NCR closure — bunkering checklist (insufficient evidence)</td><td>—</td><td>Safety Officer</td><td>07 Apr</td><td>DPA Office</td><td>Missing photo evidence and supervisor sign-off</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
                         </tbody></table></div>
                     </div>
                   </div>

@@ -10,7 +10,7 @@ import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
-import { CM_CREW_DIRECTORY_ROWS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
+import { CM_CREW_DIRECTORY_ROWS, PORTAL_CREW_DIRECTORY_STATS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
 
 export const CM_TABLE_PAGE_SIZE = 5;
 export const CmPagerContext = createContext('');
@@ -1791,7 +1791,7 @@ const CrewingManagerPortalDashboard = () => {
                       screenId="s-profile"
                       title="Crew Profile (View)"
                       subtitle="Browse crew directory and open full profiles"
-                      stats={{ total: 2847, onBoard: 1892, onLeave: 156, inPool: 614 }}
+                      stats={PORTAL_CREW_DIRECTORY_STATS}
                       rows={CM_CREW_DIRECTORY_ROWS}
                       detailScreenId="s-profile-detail"
                       onViewProfile={openCrewProfileDetail}

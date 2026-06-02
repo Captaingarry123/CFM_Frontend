@@ -72,7 +72,7 @@
         {
           "id": "s-crewchange",
           "icon": "fa-solid fa-right-left",
-          "label": "Crew Change",
+          "label": "Crew Change Plan",
           "badge": "9",
           "badgeClass": ""
         },
@@ -380,7 +380,7 @@
     "s-vessel-ops": "Vessel Operations",
     "s-fleet": "Fleet Crew Overview",
     "s-manning": "Manning Planning &amp; Forecast",
-    "s-crewchange": "Crew Management",
+    "s-crewchange": "Crew Change Plan",
     "s-crew-calendar": "Crew Change Calendar",
     "s-pool": "Crew Pool &amp; Availability",
     "s-crew-pool": "Agent Crew Pool",

@@ -344,24 +344,78 @@ export const getCoCrewProfile = (crewId) => getPortalCrewProfile(crewId);
 export const personalizeCoProfileHtml = personalizeProfileHtml;
 export const CO_CREW_PROFILES = PORTAL_CREW_PROFILES;
 
-const profileToDirectoryRow = (profile) => ({
-  id: profile.id,
-  name: profile.displayName,
-  rank: profile.rank,
-  nationality: profile.nationality,
-  vessel: profile.vessel,
-  status: profile.status,
-  statusClass: profile.statusClass,
-  contractEnd: profile.contractPeriod?.includes(' to ')
-    ? profile.contractPeriod.split(' to ')[1]?.replace(/\s*\(.*\)/, '') || '—'
-    : '—',
-  initials: profile.initials,
-});
+const RANK_INIT_BG = {
+  Master: 'linear-gradient(135deg,#f4b942,#e65100)',
+  'C/O': 'linear-gradient(135deg,#00695C,#004D40)',
+  '2/O': 'linear-gradient(135deg,#0fc4b5,#00695C)',
+  '3/O': 'linear-gradient(135deg,#1a8fe3,#0d47a1)',
+  'C/E': 'linear-gradient(135deg,#EF6C00,#BF360C)',
+  '2/E': 'linear-gradient(135deg,#1a8fe3,#0d47a1)',
+  '3/E': 'linear-gradient(135deg,#8e44ad,#6a1b9a)',
+  AB: 'linear-gradient(135deg,#EF6C00,#BF360C)',
+  Bosun: 'linear-gradient(135deg,#8e44ad,#6a1b9a)',
+  OS: 'linear-gradient(135deg,#2ecc71,#1b5e20)',
+  Oiler: 'linear-gradient(135deg,#e84545,#b71c1c)',
+  Motorman: 'linear-gradient(135deg,#e84545,#b71c1c)',
+  ETO: 'linear-gradient(135deg,#0fc4b5,#00695C)',
+};
+
+const DEFAULT_INIT_BG = 'linear-gradient(135deg,#00695C,#004D40)';
+
+const idHash = (id = '') => {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+};
+
+const deriveCertStatus = (profile) => {
+  if (profile.certStatus && profile.certStatusClass) {
+    return { label: profile.certStatus, className: profile.certStatusClass };
+  }
+  const h = idHash(profile.id);
+  if (h % 7 === 0) return { label: '1 Expiring', className: 'gold' };
+  if (h % 13 === 0) return { label: 'Expired', className: 'red' };
+  return { label: 'Valid', className: 'green' };
+};
+
+const derivePerformance = (profile) => {
+  if (profile.performance) return profile.performance;
+  const h = idHash(profile.id);
+  const score = (3.5 + ((h % 15) / 10)).toFixed(1);
+  return `${score}/5`;
+};
+
+const profileToDirectoryRow = (profile) => {
+  const cert = deriveCertStatus(profile);
+  return {
+    id: profile.id,
+    name: profile.displayName,
+    rank: profile.rank,
+    nationality: profile.nationality,
+    vessel: profile.vessel,
+    age: profile.age || '—',
+    status: profile.status,
+    statusClass: profile.statusClass,
+    contractEnd: profile.contractPeriod?.includes(' to ')
+      ? profile.contractPeriod.split(' to ')[1]?.replace(/\s*\(.*\)/, '') || '—'
+      : '—',
+    initials: profile.initials,
+    initBg: profile.initBg || RANK_INIT_BG[profile.rank] || DEFAULT_INIT_BG,
+    certStatus: cert.label,
+    certStatusClass: cert.className,
+    performance: derivePerformance(profile),
+  };
+};
 
 export const CO_CREW_DIRECTORY_ROWS = ['CR-1001', 'CR-1002', 'CR-1003', 'CR-1004', 'CR-1005', 'CR-1006', 'CR-1007', 'CR-1008']
   .map((id) => profileToDirectoryRow(PORTAL_CREW_PROFILES[id]))
   .filter(Boolean);
 
-export const CM_CREW_DIRECTORY_ROWS = ['CRW-0001', 'CRW-0002', 'CRW-0005', ...CO_CREW_DIRECTORY_ROWS.map((r) => r.id)]
-  .slice(0, 8)
-  .map((id) => profileToDirectoryRow(getPortalCrewProfile(id)));
+export const CM_CREW_DIRECTORY_ROWS = CO_CREW_DIRECTORY_ROWS;
+
+export const PORTAL_CREW_DIRECTORY_STATS = {
+  total: 1248,
+  onBoard: 1186,
+  onLeave: 42,
+  inPool: 186,
+};

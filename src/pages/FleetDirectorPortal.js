@@ -1271,8 +1271,9 @@ const FleetDirectorPortal = () => {
             <div className="tabs">
               <button className={`tb ${activeTabs['ap-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 0)}>Pending (7)</button>
               <button className={`tb ${activeTabs['ap-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 1)}>Approved</button>
-              <button className={`tb ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 2)}>Escalated to MD</button>
-              <button className={`tb ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 3)}>History</button>
+              <button className={`tb ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 2)}>Rejected</button>
+              <button className={`tb ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 3)}>Escalated to MD</button>
+              <button className={`tb ${activeTabs['ap-tabs'] === 4 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 4)}>History</button>
             </div>
             <div className="tab-panels" id="ap-tabs">
               <div className={`tp ${activeTabs['ap-tabs'] === 0 ? 'active' : ''}`}>
@@ -1303,6 +1304,16 @@ const FleetDirectorPortal = () => {
                 </div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`}>
+                <div className="card"><div className="ch"><h3>Rejected Approvals</h3><div className="ca"><span className="b b-red">3 Rejected</span></div></div>
+                  <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Rejected</th><th>Rejected By</th><th>Reason</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td>FD-2026-079</td><td><span className="b b-gold">Budget</span></td><td>Discretionary deck refurb — MV Polar Explorer</td><td>$9,400</td><td>Tech Manager</td><td>11 Apr</td><td>James Henderson</td><td>Defer to next CapEx cycle</td><td><button className="tbtn" onClick={() => openModal('approve-budget')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn pri" onClick={() => openModal('approve-budget')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
+                      <tr><td>FD-2026-078</td><td><span className="b b-teal">Transfer</span></td><td>2/O lateral transfer request — MV Sea Guardian</td><td>$1,600</td><td>Crewing Mgr</td><td>09 Apr</td><td>James Henderson</td><td>Crew contract not yet 6m on current vessel</td><td><button className="tbtn" onClick={() => openModal('approve-transfer')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn pri" onClick={() => openModal('approve-transfer')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
+                      <tr><td>FD-2026-077</td><td><span className="b b-purple">Operational</span></td><td>Bunker grade change — MT Crimson Tide</td><td>—</td><td>Superintendent</td><td>07 Apr</td><td>James Henderson</td><td>Conflicts with charterer fuel clause</td><td><button className="tbtn" onClick={() => openModal('approve-ops')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
+                    </tbody></table></div>
+                </div>
+              </div>
+              <div className={`tp ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Escalated to MD (Above $10K or Policy)</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
                     <tbody>
@@ -1311,9 +1322,9 @@ const FleetDirectorPortal = () => {
                     </tbody></table></div>
                 </div>
               </div>
-              <div className={`tp ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`}>
+              <div className={`tp ${activeTabs['ap-tabs'] === 4 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Approval History — April 2026</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">23</div></div><div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>19</div></div><div class="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>3</div></div><div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div></div>
+                  <div className="row"><div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">23</div></div><div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>19</div></div><div className="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>3</div></div><div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div></div>
                 </div>
               </div>
             </div>
