@@ -415,12 +415,12 @@ const DashboardScreen = ({ goto, openModal }) => (
     <Card>
       <CardHeader title="Quick Actions" icon="fa-bolt" iconColor="var(--ca-yl)" />
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <Btn tone="p" icon="fa-cloud-arrow-up" onClick={() => openModal('quickupload')}>Upload Document</Btn>
-        <Btn tone="s" icon="fa-clock" onClick={() => goto('s-expiry')}>Check Expiry Alerts</Btn>
-        <Btn tone="w" icon="fa-right-left" onClick={() => goto('s-crewchange')}>Process Crew Change</Btn>
-        <Btn tone="s" icon="fa-certificate" onClick={() => goto('s-certificates')}>Verify Certificate</Btn>
-        <Btn tone="s" icon="fa-flag" onClick={() => goto('s-flagstate')}>Flag Endorsement</Btn>
-        <Btn tone="s" icon="fa-plane" onClick={() => goto('s-travel')}>Book Travel</Btn>
+        <Btn tone="p" icon="fa-cloud-arrow-up">Upload Document</Btn>
+        <Btn tone="s" icon="fa-clock">Check Expiry Alerts</Btn>
+        <Btn tone="w" icon="fa-right-left">Process Crew Change</Btn>
+        <Btn tone="s" icon="fa-certificate">Verify Certificate</Btn>
+        <Btn tone="s" icon="fa-flag">Flag Endorsement</Btn>
+        <Btn tone="s" icon="fa-plane">Book Travel</Btn>
       </div>
     </Card>
 
