@@ -37,6 +37,7 @@ import DPAPortal from './DPAPortal';
 import CrewingManagerPortalDashboard from './CrewingManagerPortalDashboard';
 import CrewSuperintendentPortal from './crewingSuperintendent/CrewSuperintendentPortal';
 import CrewingOfficerPortal from './crewingOfficer/CrewingOfficerPortal';
+import CrewingAssistantPortal from './crewingAssistant/CrewingAssistantPortal';
 
 const ClientDashboardContent = () => {
   const { user, logout } = useAuth();
@@ -1012,6 +1013,26 @@ const ClientDashboard = () => {
     currentRole === 'crewing officer' ||
     currentRole.includes('crewing officer') ||
     currentRole.includes('crew officer');
+  const currentName = normalizeRoleText(user?.staffName || user?.fullName || '');
+  const isCrewingAssistantRole =
+    currentRole === 'crewing assistant' ||
+    currentRole === 'crewing asst' ||
+    currentRole.includes('crewing assistant') ||
+    currentRole.includes('crewing asst') ||
+    currentRole.includes('crew assistant') ||
+    currentRole.includes('crew asst') ||
+    currentRole === 'asst' ||
+    currentRole.includes('crewing assist') ||
+    currentName === 'crewing assistant' ||
+    currentName === 'crewing asst' ||
+    currentName === 'crewing asst login' ||
+    currentName.includes('crewing asst') ||
+    currentName.includes('crewing assistant') ||
+    currentName === 'ca';
+
+  if (isCrewingAssistantRole) {
+    return <CrewingAssistantPortal />;
+  }
 
   if (isCrewSuperintendentRole) {
     return <CrewSuperintendentPortal />;

@@ -451,7 +451,26 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
   const currentRole = normalizeDesignation(user?.staffDesignation || user?.designation);
   const currentUserName = normalizeDesignation(user?.staffName || user?.fullName || '');
-  const isCrewingAssistantRole = currentRole === 'crewing assistant' || currentRole.includes('crewing assistant') || currentRole.includes('crew assistant') || currentRole === 'assist' || currentRole === 'assistant' || currentRole.includes('crewing assist') || currentUserName === 'assist' || currentUserName === 'crewing assistant' || currentUserName === 'ca';
+  const isCrewingAssistantRole =
+    currentRole === 'crewing assistant' ||
+    currentRole === 'crewing asst' ||
+    currentRole === 'crewing asst login' ||
+    currentRole.includes('crewing assistant') ||
+    currentRole.includes('crewing asst') ||
+    currentRole.includes('crew assistant') ||
+    currentRole.includes('crew asst') ||
+    currentRole === 'assist' ||
+    currentRole === 'assistant' ||
+    currentRole === 'asst' ||
+    currentRole.includes('crewing assist') ||
+    currentUserName === 'assist' ||
+    currentUserName === 'asst' ||
+    currentUserName === 'crewing assistant' ||
+    currentUserName === 'crewing asst' ||
+    currentUserName === 'crewing asst login' ||
+    currentUserName.includes('crewing asst') ||
+    currentUserName.includes('crewing assistant') ||
+    currentUserName === 'ca';
   const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
   const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
   const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
@@ -463,13 +482,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   let menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;
 
   if (isCrewingAssistantRole) {
-    menuItems = [
-      { id: 'ca-dashboard', label: 'Dashboard', icon: Home, path: '/client/dashboard' },
-      { id: 'ca-data-entry', label: 'Data Entry Queue', icon: FileText, path: '#' },
-      { id: 'ca-doc-scanning', label: 'Document Scanning', icon: LayoutDashboard, path: '#' },
-      { id: 'ca-correspondence', label: 'Correspondence', icon: Bell, path: '#' },
-      { id: 'ca-email-inbox', label: 'Email Inbox', icon: MessageSquare, path: MAIL_INBOX_PLACEHOLDER_PATH }
-    ];
+    menuItems = [];
   } else if (isCrewingOfficerCustomRole) {
     menuItems = [];
   } else if (isCrewingManagerRole) {
