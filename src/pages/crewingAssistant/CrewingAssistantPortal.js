@@ -19,11 +19,16 @@ const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const CLICKABLE_NAV_IDS = new Set([
   's-dashboard',
   's-mytasks',
-  's-inbox',
   's-crewchange',
   's-joining',
   's-leaving',
   's-accommodation',
+  's-docregistry',
+  's-certificates',
+  's-flagstate',
+  's-medical',
+  's-expiry',
+  's-upload',
 ]);
 
 /* ============================================================================
@@ -34,7 +39,6 @@ const CLICKABLE_NAV_IDS = new Set([
 const SCREEN_TITLES = {
   's-dashboard': 'Dashboard',
   's-mytasks': 'My Tasks',
-  's-inbox': 'Inbox & Messages',
   's-crewdb': 'Crew Database',
   's-crewprofile': 'Crew Profile',
   's-crewchange': 'Crew Change Support',
@@ -75,7 +79,6 @@ const NAV_SECTIONS = [
     items: [
       { id: 's-dashboard', icon: 'fa-gauge-high', label: 'Dashboard' },
       { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', badge: { text: '12', tone: 'r' } },
-      { id: 's-inbox', icon: 'fa-envelope', label: 'Inbox & Messages', badge: { text: '8', tone: 'bl' } },
     ],
   },
   {
@@ -544,18 +547,18 @@ const MyTasksScreen = ({ openModal, getTab, setTab }) => {
         iconColor="var(--ca-brand)"
         actions={<Btn tone="p" sm icon="fa-plus" onClick={() => openModal('quickupload')}>Quick Upload</Btn>}
       />
-      <Tabs tabs={['Active Tasks', 'Complete / Update', 'History']} current={t} onChange={(i) => setTab('mt', i)} />
+      <Tabs tabs={['Active Tasks', 'History']} current={t} onChange={(i) => setTab('mt', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-info-circle">Tasks assigned by CO (Priya Sharma, L7) and Superintendent (Capt. Nair, L6). Complete tasks and add notes below.</InfoBar>
         <Table>
           <tbody>
             <tr><th>ID</th><th>Task</th><th>Assigned By</th><th>Category</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr>
-            <tr><td>CC-001</td><td>Upload renewed COC — Capt. Mehta, MV Horizon</td><td>CO — Priya (L7)</td><td><Badge tone="bl">Document</Badge></td><td><Badge tone="rd">Urgent</Badge></td><td>May 28</td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="p" sm>Complete</Btn></td></tr>
-            <tr><td>CC-002</td><td>Verify 3/O medical — MV Oceanic Star</td><td>CO — Priya (L7)</td><td><Badge tone="gn">Medical</Badge></td><td><Badge tone="rd">High</Badge></td><td>May 28</td><td><Badge tone="yl">Pending</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
-            <tr><td>CC-003</td><td>Process joining kit — 2/E Ramesh, MV Neptune</td><td>Supt — Capt. Nair (L6)</td><td><Badge tone="pp">Crew Change</Badge></td><td><Badge tone="yl">Medium</Badge></td><td>May 29</td><td><Badge tone="bl">Assigned</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
-            <tr><td>CC-004</td><td>Prepare SIRE docs — MV Horizon</td><td>CO — Priya (L7)</td><td><Badge tone="yl">Audit</Badge></td><td><Badge tone="yl">Medium</Badge></td><td>May 30</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
-            <tr><td>CC-005</td><td>Renew Panama endorsement — C/E Das</td><td>CO — Priya (L7)</td><td><Badge tone="bl">Flag State</Badge></td><td><Badge tone="bl">Normal</Badge></td><td>Jun 05</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
-            <tr><td>CC-006</td><td>Archive Q1 expired medicals batch</td><td>System</td><td><Badge tone="gy">Archive</Badge></td><td><Badge tone="bl">Low</Badge></td><td>May 31</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
+            <tr><td>CC-001</td><td>Upload renewed COC — Capt. Mehta, MV Horizon</td><td>CO — Priya (L7)</td><td><Badge tone="bl">Document</Badge></td><td><Badge tone="rd">Urgent</Badge></td><td>May 28</td><td><Badge tone="yl">In Progress</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="p" sm onClick={() => openModal('completetask')}>Complete</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
+            <tr><td>CC-002</td><td>Verify 3/O medical — MV Oceanic Star</td><td>CO — Priya (L7)</td><td><Badge tone="gn">Medical</Badge></td><td><Badge tone="rd">High</Badge></td><td>May 28</td><td><Badge tone="yl">Pending</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="s" sm>Start</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
+            <tr><td>CC-003</td><td>Process joining kit — 2/E Ramesh, MV Neptune</td><td>Supt — Capt. Nair (L6)</td><td><Badge tone="pp">Crew Change</Badge></td><td><Badge tone="yl">Medium</Badge></td><td>May 29</td><td><Badge tone="bl">Assigned</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="s" sm>Start</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
+            <tr><td>CC-004</td><td>Prepare SIRE docs — MV Horizon</td><td>CO — Priya (L7)</td><td><Badge tone="yl">Audit</Badge></td><td><Badge tone="yl">Medium</Badge></td><td>May 30</td><td><Badge tone="gy">Not Started</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="s" sm>Start</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
+            <tr><td>CC-005</td><td>Renew Panama endorsement — C/E Das</td><td>CO — Priya (L7)</td><td><Badge tone="bl">Flag State</Badge></td><td><Badge tone="bl">Normal</Badge></td><td>Jun 05</td><td><Badge tone="gy">Not Started</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="s" sm>Start</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
+            <tr><td>CC-006</td><td>Archive Q1 expired medicals batch</td><td>System</td><td><Badge tone="gy">Archive</Badge></td><td><Badge tone="bl">Low</Badge></td><td>May 31</td><td><Badge tone="gy">Not Started</Badge></td><td><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><Btn tone="s" sm>Start</Btn><Btn tone="w" sm onClick={() => openModal('requestextension')}>Request</Btn></div></td></tr>
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Status Update</h4>
@@ -567,34 +570,6 @@ const MyTasksScreen = ({ openModal, getTab, setTab }) => {
         <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Update Status</Btn></div>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Complete Task</h4>
-        <FormRow>
-          <Field label="Task ID"><select><option>CC-001 — Upload renewed COC</option><option>CC-002 — Verify 3/O medical</option><option>CC-003 — Process joining kit</option><option>CC-004 — Prepare SIRE docs</option><option>CC-005 — Renew Panama endorsement</option><option>CC-006 — Archive Q1 medicals</option></select></Field>
-          <Field label="Status"><select><option>In Progress</option><option>Completed</option><option>Blocked</option><option>Returned for Revision</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Completion Notes"><textarea placeholder="Describe what was done, any issues encountered..." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Attach Supporting Document"><input type="file" accept=".pdf,.jpg,.png,.doc,.docx" /></Field>
-          <Field label="Time Spent (hours)"><input type="number" min="0" step="0.5" placeholder="e.g. 2.5" /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-check">Submit Completion</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
-
-        <h4 style={{ marginTop: 20 }}>Request Extension</h4>
-        <FormRow>
-          <Field label="Task"><select><option>CC-001 — Upload renewed COC</option><option>CC-002 — Verify 3/O medical</option><option>CC-003 — Process joining kit</option></select></Field>
-          <Field label="Requested New Deadline"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Reason for Extension"><textarea placeholder="Explain why extension is needed..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="w" icon="fa-clock">Request Extension</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
         <Table>
           <tbody>
             <tr><th>ID</th><th>Task</th><th>Completed</th><th>Notes</th><th>Rating</th></tr>
@@ -602,59 +577,6 @@ const MyTasksScreen = ({ openModal, getTab, setTab }) => {
             <tr><td>CC-097</td><td>Process leaving formalities — 3/E Shah</td><td>May 24</td><td>All docs returned, EOS settled</td><td><Badge tone="gn">Excellent</Badge></td></tr>
             <tr><td>CC-096</td><td>SIRE document pack — MV Neptune</td><td>May 23</td><td>Passed audit with no findings</td><td><Badge tone="gn">Excellent</Badge></td></tr>
             <tr><td>CC-095</td><td>Flag endorsement — Liberia, C/O Desai</td><td>May 22</td><td>Approved in 5 working days</td><td><Badge tone="gn">Good</Badge></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
-  );
-};
-
-/* ----------- 3. Inbox & Messages ----------- */
-const InboxScreen = ({ getTab, setTab }) => {
-  const t = getTab('inb');
-  return (
-    <Card>
-      <CardHeader title="Inbox & Messages" icon="fa-envelope" iconColor="var(--ca-bl)" />
-      <Tabs tabs={['Inbox', 'Compose', 'Sent']} current={t} onChange={(i) => setTab('inb', i)} />
-      <TabPanel active={t === 0}>
-        <Table>
-          <tbody>
-            <tr><th>From</th><th>Subject</th><th>Date</th><th>Priority</th><th>Status</th><th>Action</th></tr>
-            <tr><td>CO — Priya Sharma (L7)</td><td>Urgent: Upload Capt. Mehta COC before EOD</td><td>May 28, 09:15</td><td><Badge tone="rd">Urgent</Badge></td><td><Badge tone="rd">Unread</Badge></td><td><Btn tone="s" sm>Reply</Btn></td></tr>
-            <tr><td>Supt — Capt. Nair (L6)</td><td>SIRE inspection scheduled — MV Horizon, Jun 3</td><td>May 27, 16:30</td><td><Badge tone="yl">High</Badge></td><td><Badge tone="rd">Unread</Badge></td><td><Btn tone="s" sm>Reply</Btn></td></tr>
-            <tr><td>Master — Capt. Singh (MV Neptune)</td><td>Request: New crew joining — need cabin assignment docs</td><td>May 27, 14:00</td><td><Badge tone="bl">Normal</Badge></td><td><Badge tone="bl">Read</Badge></td><td><Btn tone="s" sm>Reply</Btn></td></tr>
-            <tr><td>Manning Agent — SeaLink Crew</td><td>Candidate docs ready for 2/E position</td><td>May 27, 11:00</td><td><Badge tone="bl">Normal</Badge></td><td><Badge tone="bl">Read</Badge></td><td><Btn tone="s" sm>Reply</Btn></td></tr>
-            <tr><td>Panama Maritime Authority</td><td>Endorsement approved — Ref PMA-2026-4521</td><td>May 26, 09:00</td><td><Badge tone="gn">Info</Badge></td><td><Badge tone="gn">Read</Badge></td><td><Btn tone="s" sm>File</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 16 }}>Quick Reply</h4>
-        <FormRow>
-          <Field label="Reply To"><select><option>CO — Priya Sharma: COC upload urgent</option><option>Supt — Capt. Nair: SIRE inspection</option><option>Master — Capt. Singh: Cabin docs</option><option>Manning Agent: Candidate docs</option></select></Field>
-          <Field label="Reply"><input type="text" placeholder="Type quick reply..." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Attach File"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-reply">Send Reply</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Compose Message</h4>
-        <FormRow>
-          <Field label="To"><select><option>CO — Priya Sharma (L7)</option><option>Superintendent — Capt. Nair (L6)</option><option>Master — Capt. Singh (MV Neptune)</option><option>Master — Capt. Mehta (MV Horizon)</option><option>Manning Agent — SeaLink Crew</option><option>Flag State Authority</option><option>Training Institute</option></select></Field>
-          <Field label="Category"><select><option>Document Request</option><option>Task Update</option><option>Query</option><option>Escalation</option><option>General</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Subject"><input type="text" placeholder="Message subject..." /></Field></FormRow>
-        <FormRow><Field label="Message"><textarea placeholder="Type your message..." style={{ minHeight: 100 }} /></Field></FormRow>
-        <FormRow><Field label="Attach File"><input type="file" accept=".pdf,.jpg,.png,.doc,.xlsx" /></Field></FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-paper-plane">Send</Btn>{' '}<Btn tone="s">Save Draft</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <Table>
-          <tbody>
-            <tr><th>To</th><th>Subject</th><th>Sent</th><th>Status</th></tr>
-            <tr><td>CO — Priya Sharma</td><td>Re: COC upload status — Capt. Mehta</td><td>May 28, 10:00</td><td><Badge tone="gn">Delivered</Badge></td></tr>
-            <tr><td>Panama Maritime Authority</td><td>Endorsement application — C/E Das</td><td>May 27, 15:30</td><td><Badge tone="bl">Sent</Badge></td></tr>
-            <tr><td>Master — Capt. Singh</td><td>Joining docs for 2/E Ramesh — attached</td><td>May 26, 11:00</td><td><Badge tone="gn">Read</Badge></td></tr>
           </tbody>
         </Table>
       </TabPanel>
@@ -811,8 +733,6 @@ const CrewingAssistantPortal = () => {
         return <DashboardScreen {...screenProps} />;
       case 's-mytasks':
         return <MyTasksScreen {...screenProps} />;
-      case 's-inbox':
-        return <InboxScreen {...screenProps} />;
       default: {
         const Comp = SCREEN_REGISTRY[active];
         if (Comp) return <Comp {...screenProps} />;
@@ -862,6 +782,79 @@ const Modals = ({ modal, closeModal }) => {
   return (
     <div className="ca-modal-overlay active" onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
       <div className="ca-modal">
+        {modal === 'registernewdoc' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-folder-plus" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Register New Document
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Add a new document to the central registry. Required for MLC 2006 / ISM Code document control.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>Capt. A. Mehta — MV Horizon</option>
+                  <option>C/O R. Desai — MV Neptune</option>
+                  <option>2/O S. Patel — MV Oceanic Star</option>
+                  <option>C/E M. Das — MV Horizon</option>
+                  <option>2/E Ramesh K. — MV Neptune</option>
+                  <option>3/E V. Gupta — MV Pacific Voyager</option>
+                  <option>Bosun Fernandes — MV Horizon</option>
+                  <option>AB Thomas — MV Atlantic Pride</option>
+                </select>
+              </Field>
+              <Field label="Document Type">
+                <select>
+                  <option>COC</option>
+                  <option>GMDSS</option>
+                  <option>Flag Endorsement</option>
+                  <option>Medical Fitness</option>
+                  <option>Passport</option>
+                  <option>CDC</option>
+                  <option>STCW Certificate</option>
+                  <option>Contract of Employment</option>
+                  <option>Allotment Form</option>
+                  <option>P&amp;I Letter</option>
+                  <option>Visa</option>
+                  <option>Drug &amp; Alcohol Test</option>
+                  <option>Yellow Fever</option>
+                  <option>Other</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Document Number"><input type="text" placeholder="Enter document number" /></Field>
+              <Field label="Issuing Authority"><input type="text" placeholder="e.g. DG Shipping, Panama Maritime Authority" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Issue Date"><input type="date" /></Field>
+              <Field label="Expiry Date"><input type="date" /></Field>
+              <Field label="Place of Issue"><input type="text" placeholder="City, Country" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Upload Scan (PDF/Image)"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+              <Field label="Verification Status">
+                <select>
+                  <option>Pending Verification</option>
+                  <option>Verified — Original Seen</option>
+                  <option>Verified — Authenticated Copy</option>
+                  <option>Needs Re-verification</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Notes"><textarea placeholder="Any remarks about this document..." style={{ minHeight: 60 }} /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-plus" onClick={closeModal}>Register Document</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Draft</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
         {modal === 'quickupload' && (
           <>
             <h3>
@@ -1053,6 +1046,386 @@ const Modals = ({ modal, closeModal }) => {
           </>
         )}
 
+        {modal === 'newtransit' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-route" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Log New Transit Movement
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Record a crew movement: Airport → Accommodation → Port / Heliport / Vessel. Used for safety headcount, transport coordination &amp; billing.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>2/E Ramesh K.</option>
+                  <option>AB D. Nair</option>
+                  <option>Fitter S. Rao</option>
+                  <option>3/E P. Joshi</option>
+                  <option>C/O V. Menon</option>
+                  <option>OS M. Khan</option>
+                  <option>3/O K. Iyer</option>
+                  <option>Cook R. D&apos;Souza</option>
+                </select>
+              </Field>
+              <Field label="Movement Type">
+                <select>
+                  <option>Airport → Accommodation (Arrival)</option>
+                  <option>Accommodation → Port (Joining vessel)</option>
+                  <option>Accommodation → Heliport (Offshore)</option>
+                  <option>Accommodation → Airport (Return home)</option>
+                  <option>Vessel → Accommodation (Sign-off arrival)</option>
+                  <option>Platform → Accommodation (Offshore return)</option>
+                  <option>Accommodation → Medical Center</option>
+                  <option>Accommodation → Badge Office</option>
+                  <option>Other Movement</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Date"><input type="date" /></Field>
+              <Field label="Time"><input type="time" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="From"><input type="text" placeholder="Origin location..." /></Field>
+              <Field label="To"><input type="text" placeholder="Destination..." /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Transport">
+                <select>
+                  <option>Company Vehicle</option>
+                  <option>Agent Vehicle</option>
+                  <option>Taxi</option>
+                  <option>Company Bus</option>
+                  <option>Self-arrange</option>
+                  <option>Helicopter</option>
+                  <option>Launch Boat</option>
+                </select>
+              </Field>
+              <Field label="Driver / Vehicle No."><input type="text" placeholder="Driver name, vehicle plate..." /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Notes"><input type="text" placeholder="Flight delay, midnight arrival, special instructions..." /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-plus" onClick={closeModal}>Log Movement</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'quickoccupant' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-pen-to-square" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Quick Occupant Update
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Update an in-house occupant's status — badge received, port clearance, room change, checkout, etc.
+            </p>
+            <FormRow>
+              <Field label="Select Crew">
+                <select>
+                  <option>2/E Ramesh K. — Room 3</option>
+                  <option>AB D. Nair — Room 5</option>
+                  <option>Fitter S. Rao — Room 7</option>
+                  <option>3/E P. Joshi — Room 2</option>
+                  <option>C/O V. Menon — Room 1</option>
+                  <option>OS M. Khan — Room 8</option>
+                  <option>3/O K. Iyer — Room 4</option>
+                  <option>Cook R. D&apos;Souza — Room 6 (Expected)</option>
+                </select>
+              </Field>
+              <Field label="Update Type">
+                <select>
+                  <option>Offshore ID Received</option>
+                  <option>Port Clearance Obtained</option>
+                  <option>Badge Collected</option>
+                  <option>Helicopter Scheduled</option>
+                  <option>Vessel Boarding Confirmed</option>
+                  <option>Return Flight Booked</option>
+                  <option>Checked Out</option>
+                  <option>Room Change</option>
+                  <option>Extended Stay</option>
+                  <option>Pre-assigned (Expected Arrival)</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Notes"><textarea placeholder="Update details, reference numbers, follow-up actions..." style={{ minHeight: 70 }} /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-save" onClick={closeModal}>Save Update</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'fullcheckin' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-right-to-bracket" style={{ color: 'var(--ca-gn)' }}></i>
+              {' '}Check-In — New Arrival
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Crew may arrive at any hour — record exact arrival time including late night / midnight arrivals. Required for accommodation billing, meal planning &amp; safety headcount.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>Select from joining list...</option>
+                  <option>2/E Ramesh K. (MV Neptune)</option>
+                  <option>AB D. Nair (MV Horizon)</option>
+                  <option>Fitter S. Rao (MV Oceanic Star)</option>
+                  <option>3/E P. Joshi (Platform Alpha)</option>
+                  <option>C/O V. Menon (Platform Alpha)</option>
+                  <option>New — Enter manually</option>
+                </select>
+              </Field>
+              <Field label="Direction">
+                <select>
+                  <option>Joining — Airport to Accommodation</option>
+                  <option>Joining — Self-arrived to Accommodation</option>
+                  <option>Returning — Sea/Platform to Accommodation</option>
+                  <option>Transfer — From another accommodation</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Arrival Date"><input type="date" /></Field>
+              <Field label="Arrival Time"><input type="time" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Arrived From"><input type="text" placeholder="Airport, vessel, platform..." /></Field>
+              <Field label="Flight / Transport Details"><input type="text" placeholder="Flight no, PNR, train, taxi..." /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Picked Up By"><input type="text" placeholder="Driver name / transport arranged by" /></Field>
+              <Field label="Accommodation">
+                <select>
+                  <option>Company Shore House — Fujairah</option>
+                  <option>Company Shore House — Mumbai</option>
+                  <option>Company Shore House — Abu Dhabi</option>
+                  <option>Hotel Transit — Airport</option>
+                  <option>Agent Accommodation</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Room Assigned">
+                <select>{Array.from({ length: 10 }, (_, i) => <option key={i}>{`Room ${i + 1}`}</option>)}</select>
+              </Field>
+              <Field label="Bed / Bunk">
+                <select>
+                  <option>Single Room</option>
+                  <option>Shared — Bunk A</option>
+                  <option>Shared — Bunk B</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Vessel / Platform">
+                <select>
+                  <option>MV Horizon</option>
+                  <option>MV Neptune</option>
+                  <option>MV Oceanic Star</option>
+                  <option>MV Pacific Voyager</option>
+                  <option>MV Atlantic Pride</option>
+                  <option>Platform Alpha (Offshore)</option>
+                  <option>Platform Bravo (Offshore)</option>
+                </select>
+              </Field>
+              <Field label="Waiting For">
+                <select>
+                  <option>Offshore ID Card / Badge</option>
+                  <option>Port Clearance</option>
+                  <option>ADNOC Badge Processing</option>
+                  <option>Aramco Badge Processing</option>
+                  <option>Shell Badge Processing</option>
+                  <option>Helicopter Slot</option>
+                  <option>Vessel Berthing</option>
+                  <option>Launch / Boat Transfer</option>
+                  <option>Return Flight Booking</option>
+                  <option>Medical Clearance</option>
+                  <option>Other</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Estimated Stay (days)"><input type="number" min="1" placeholder="Expected days" /></Field>
+              <Field label="Meal Preference">
+                <select>
+                  <option>Veg</option>
+                  <option>Non-Veg</option>
+                  <option>Vegan</option>
+                  <option>No Preference</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Special Requirements"><input type="text" placeholder="Medical diet, prayer room, etc." /></Field>
+              <Field label="ID Documents Collected">
+                <select>
+                  <option>Passport held by company</option>
+                  <option>Passport with crew</option>
+                  <option>CDC submitted for badge</option>
+                  <option>All docs with crew</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Check-In Notes"><textarea placeholder="Late arrival notes, condition on arrival, any issues..." style={{ minHeight: 60 }} /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-right-to-bracket" onClick={closeModal}>Check In</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Draft</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'fullcheckout' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-right-from-bracket" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Check-Out — Departure
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Crew departing accommodation — to vessel, heliport, airport, or transfer. Record transport, document return &amp; room condition.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>C/O V. Menon — Room 1 (Ready for deployment)</option>
+                  <option>3/O K. Iyer — Room 4 (Returning home)</option>
+                  <option>2/E Ramesh K. — Room 3</option>
+                  <option>AB D. Nair — Room 5</option>
+                </select>
+              </Field>
+              <Field label="Departure Type">
+                <select>
+                  <option>Departing to Vessel / Port</option>
+                  <option>Departing to Offshore Platform (Heli)</option>
+                  <option>Departing to Airport (Return Home)</option>
+                  <option>Transfer to Another Accommodation</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Check-Out Date"><input type="date" /></Field>
+              <Field label="Check-Out Time"><input type="time" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Transport Arranged">
+                <select>
+                  <option>Company Vehicle to Port</option>
+                  <option>Company Vehicle to Airport</option>
+                  <option>Company Vehicle to Heliport</option>
+                  <option>Taxi</option>
+                  <option>Agent Vehicle</option>
+                  <option>Self-arrange</option>
+                </select>
+              </Field>
+              <Field label="Destination"><input type="text" placeholder="Port, airport, heliport..." /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Documents Returned">
+                <select>
+                  <option>All docs returned to crew</option>
+                  <option>Passport returned</option>
+                  <option>CDC returned</option>
+                  <option>Badge issued — originals returned</option>
+                  <option>Documents sent to vessel</option>
+                </select>
+              </Field>
+              <Field label="Room Condition">
+                <select>
+                  <option>Good — Clean</option>
+                  <option>Needs cleaning</option>
+                  <option>Damage reported</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Checkout Notes"><textarea placeholder="Any issues, items left behind, feedback..." style={{ minHeight: 60 }} /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-right-from-bracket" onClick={closeModal}>Check Out</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'newapplication' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-id-card" style={{ color: 'var(--ca-yl)' }}></i>
+              {' '}Submit New Application
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Offshore ID / badge / port clearance application. Crew remains in shore accommodation until processed.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>Select crew in accommodation...</option>
+                  <option>2/E Ramesh K.</option>
+                  <option>AB D. Nair</option>
+                  <option>Fitter S. Rao</option>
+                  <option>3/E P. Joshi</option>
+                  <option>OS M. Khan</option>
+                </select>
+              </Field>
+              <Field label="Application Type">
+                <select>
+                  <option>ADNOC Offshore ID / Badge</option>
+                  <option>Saudi Aramco Badge</option>
+                  <option>Shell Offshore Badge</option>
+                  <option>BP Offshore Badge</option>
+                  <option>ONGC Offshore Pass</option>
+                  <option>Port Clearance</option>
+                  <option>Immigration Shore Pass</option>
+                  <option>Customs Clearance</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Client / Authority"><input type="text" placeholder="e.g. ADNOC, Singapore MPA" /></Field>
+              <Field label="Application Date"><input type="date" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Expected Processing (days)"><input type="number" min="1" placeholder="e.g. 3" /></Field>
+              <Field label="Agent / Facilitator"><input type="text" placeholder="PRO / agent handling application" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Documents Submitted">
+                <select>
+                  <option>All documents submitted</option>
+                  <option>Passport submitted</option>
+                  <option>CDC + Passport submitted</option>
+                  <option>Medical pending</option>
+                  <option>Photo pending</option>
+                  <option>Partial — see notes</option>
+                </select>
+              </Field>
+              <Field label="Upload Supporting Docs"><input type="file" accept=".pdf,.jpg,.png" multiple /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Notes"><textarea placeholder="Any special requirements, delays, issues..." style={{ minHeight: 60 }} /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-paper-plane" onClick={closeModal}>Submit Application</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Draft</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
         {modal === 'quicktask' && (
           <>
             <h3>
@@ -1111,6 +1484,264 @@ const Modals = ({ modal, closeModal }) => {
             </FormRow>
             <div style={{ marginTop: 10, display: 'flex', gap: 10 }}>
               <Btn tone="p" icon="fa-plus" onClick={closeModal}>Add Task</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'completetask' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-circle-check" style={{ color: 'var(--ca-gn)' }}></i>
+              {' '}Complete Task
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Submit completion details for the selected task. CO &amp; Superintendent will be notified.
+            </p>
+            <FormRow>
+              <Field label="Task ID">
+                <select defaultValue="CC-001 — Upload renewed COC">
+                  <option>CC-001 — Upload renewed COC</option>
+                  <option>CC-002 — Verify 3/O medical</option>
+                  <option>CC-003 — Process joining kit</option>
+                  <option>CC-004 — Prepare SIRE docs</option>
+                  <option>CC-005 — Renew Panama endorsement</option>
+                  <option>CC-006 — Archive Q1 medicals</option>
+                </select>
+              </Field>
+              <Field label="Status">
+                <select defaultValue="Completed">
+                  <option>Completed</option>
+                  <option>In Progress</option>
+                  <option>Blocked</option>
+                  <option>Returned for Revision</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Completion Notes">
+                <textarea placeholder="Describe what was done, any issues encountered..." style={{ minHeight: 80 }} />
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Attach Supporting Document"><input type="file" accept=".pdf,.jpg,.png,.doc,.docx" /></Field>
+              <Field label="Time Spent (hours)"><input type="number" min="0" step="0.5" placeholder="e.g. 2.5" /></Field>
+            </FormRow>
+            <div style={{ marginTop: 10, display: 'flex', gap: 10 }}>
+              <Btn tone="p" icon="fa-check" onClick={closeModal}>Submit Completion</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Draft</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'requestextension' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-clock" style={{ color: 'var(--ca-yl)' }}></i>
+              {' '}Request Extension
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Request a deadline extension for the selected task. CO will review and approve.
+            </p>
+            <FormRow>
+              <Field label="Task">
+                <select>
+                  <option>CC-001 — Upload renewed COC</option>
+                  <option>CC-002 — Verify 3/O medical</option>
+                  <option>CC-003 — Process joining kit</option>
+                  <option>CC-004 — Prepare SIRE docs</option>
+                  <option>CC-005 — Renew Panama endorsement</option>
+                  <option>CC-006 — Archive Q1 medicals</option>
+                </select>
+              </Field>
+              <Field label="Requested New Deadline"><input type="date" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Reason for Extension">
+                <textarea placeholder="Explain why extension is needed..." style={{ minHeight: 80 }} />
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Priority">
+                <select>
+                  <option>Normal</option>
+                  <option>High</option>
+                  <option>Urgent</option>
+                </select>
+              </Field>
+              <Field label="Attach Supporting Doc"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+            </FormRow>
+            <div style={{ marginTop: 10, display: 'flex', gap: 10 }}>
+              <Btn tone="w" icon="fa-clock" onClick={closeModal}>Request Extension</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'processjoining' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-plane-arrival" style={{ color: 'var(--ca-gn)' }}></i>
+              {' '}Process Joining
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Document verification, kit preparation, sign-on procedures &amp; P&amp;I club notification.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>2/E Ramesh K.</option>
+                  <option>AB D. Nair</option>
+                  <option>Fitter S. Rao</option>
+                </select>
+              </Field>
+              <Field label="Vessel">
+                <select>
+                  <option>MV Neptune</option>
+                  <option>MV Horizon</option>
+                  <option>MV Oceanic Star</option>
+                </select>
+              </Field>
+              <Field label="Join Date"><input type="date" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Port of Joining">
+                <select>
+                  <option>Singapore</option>
+                  <option>Fujairah</option>
+                  <option>Mumbai</option>
+                  <option>Chennai</option>
+                  <option>Jebel Ali</option>
+                  <option>Rotterdam</option>
+                </select>
+              </Field>
+              <Field label="Contract Duration">
+                <select>
+                  <option>4 months</option>
+                  <option>6 months</option>
+                  <option>8 months</option>
+                  <option>9 months</option>
+                  <option>12 months</option>
+                </select>
+              </Field>
+              <Field label="Replacement For"><input type="text" placeholder="Name of crew being relieved..." /></Field>
+            </FormRow>
+            <h4 style={{ marginTop: 12 }}>Document Verification</h4>
+            <div style={{ maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
+              {[
+                'CDC (Continuous Discharge Certificate)',
+                'COC (Certificate of Competency)',
+                'Medical Fitness Certificate',
+                'Flag State Endorsement(s)',
+                'STCW Certificates (BST, PST, PSCRB, AFF, MFA, SSO)',
+                'Passport (validity > 6 months)',
+                'Yellow Fever Vaccination',
+                'Drug & Alcohol Test Certificate',
+                'Pre-joining Medical',
+                'Contract of Employment (signed)',
+                'Allotment Form',
+                'P&I Club Letter',
+              ].map((label) => <Check key={label} label={label} />)}
+            </div>
+            <FormRow style={{ marginTop: 14 }}>
+              <Field label="Joining Notes">
+                <textarea placeholder="Any special instructions, cabin assignment, handover notes..." style={{ minHeight: 70 }} />
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Upload Additional Docs"><input type="file" accept=".pdf,.jpg,.png" multiple /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-check" onClick={closeModal}>Complete Joining Formalities</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Progress</Btn>
+              <Btn tone="w" icon="fa-arrow-up" onClick={closeModal}>Escalate to CO</Btn>
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+        {modal === 'processleaving' && (
+          <>
+            <h3>
+              <i className="fa-solid fa-plane-departure" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Process Leaving
+              <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--ca-text2)', marginTop: -4, marginBottom: 12 }}>
+              Sign-off procedures, document return, EOS settlement &amp; repatriation coordination.
+            </p>
+            <FormRow>
+              <Field label="Crew Member">
+                <select>
+                  <option>3/O K. Iyer — MV Pacific Voyager</option>
+                  <option>Cook R. D&apos;Souza — MV Neptune</option>
+                </select>
+              </Field>
+              <Field label="Reason for Leaving">
+                <select>
+                  <option>Contract completion</option>
+                  <option>Mutual consent</option>
+                  <option>Medical sign-off</option>
+                  <option>Compassionate</option>
+                  <option>Disciplinary</option>
+                  <option>Company request</option>
+                </select>
+              </Field>
+              <Field label="Sign-Off Date"><input type="date" /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Port of Sign-Off">
+                <select>
+                  <option>Jebel Ali</option>
+                  <option>Singapore</option>
+                  <option>Mumbai</option>
+                  <option>Chennai</option>
+                  <option>Fujairah</option>
+                </select>
+              </Field>
+              <Field label="Repatriation To"><input type="text" placeholder="Home airport..." /></Field>
+              <Field label="Return Flight Date"><input type="date" /></Field>
+            </FormRow>
+            <h4 style={{ marginTop: 12 }}>Leaving Checklist</h4>
+            <div style={{ maxHeight: 200, overflowY: 'auto', paddingRight: 4 }}>
+              {[
+                'Sign-off completed by Master',
+                'CDC stamped with service record',
+                'Original documents returned to crew',
+                'Discharge book updated',
+                'Final wages calculated',
+                'Leave pay settlement',
+                'Travel allowance processed',
+                'P&I notification sent',
+                'Repatriation travel booked',
+                'Experience / feedback letter issued',
+                'Company property returned',
+              ].map((label) => <Check key={label} label={label} />)}
+            </div>
+            <FormRow style={{ marginTop: 14 }}>
+              <Field label="Leaving Notes / Remarks">
+                <textarea placeholder="Any issues, disputes, feedback..." style={{ minHeight: 70 }} />
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Master's Assessment">
+                <select>
+                  <option>Excellent — Recommend re-hire</option>
+                  <option>Good — Re-hire</option>
+                  <option>Satisfactory</option>
+                  <option>Below Average</option>
+                  <option>Do Not Re-hire</option>
+                </select>
+              </Field>
+              <Field label="Upload Sign-Off Letter"><input type="file" accept=".pdf,.jpg" /></Field>
+            </FormRow>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-check" onClick={closeModal}>Complete Leaving Formalities</Btn>
+              <Btn tone="s" onClick={closeModal}>Save Progress</Btn>
               <Btn tone="s" onClick={closeModal}>Cancel</Btn>
             </div>
           </>

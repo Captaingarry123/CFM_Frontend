@@ -255,20 +255,20 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
 };
 
 /* ----------- Joining Formalities ----------- */
-SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab }) {
+SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab, openModal }) {
   const t = getTab('jfm');
   return (
     <Card>
       <CardHeader title="Joining Formalities" icon="fa-plane-arrival" iconColor="var(--ca-gn)" />
-      <Tabs tabs={['Pending Joinings', 'Process Joining', 'History']} current={t} onChange={(i) => setTab('jfm', i)} />
+      <Tabs tabs={['Pending Joinings', 'History']} current={t} onChange={(i) => setTab('jfm', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-plane-arrival">Process all joining formalities: document verification, kit preparation, sign-on procedures, P&amp;I club notification.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Join Date</th><th>Port</th><th>Docs</th><th>Kit</th><th>Sign-On</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="yl">Preparing</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">Missing</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
+            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="yl">Preparing</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
+            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">Missing</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Joining Action</h4>
@@ -280,43 +280,6 @@ SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab }) {
         <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Apply</Btn></div>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Process Joining</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>2/E Ramesh K.</option><option>AB D. Nair</option><option>Fitter S. Rao</option></select></Field>
-          <Field label="Vessel"><select><option>MV Neptune</option><option>MV Horizon</option><option>MV Oceanic Star</option></select></Field>
-          <Field label="Join Date"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Port of Joining"><select><option>Singapore</option><option>Fujairah</option><option>Mumbai</option><option>Chennai</option><option>Jebel Ali</option><option>Rotterdam</option></select></Field>
-          <Field label="Contract Duration"><select><option>4 months</option><option>6 months</option><option>8 months</option><option>9 months</option><option>12 months</option></select></Field>
-          <Field label="Replacement For"><input type="text" placeholder="Name of crew being relieved..." /></Field>
-        </FormRow>
-        <h4 style={{ marginTop: 16 }}>Document Verification</h4>
-        {[
-          'CDC (Continuous Discharge Certificate)',
-          'COC (Certificate of Competency)',
-          'Medical Fitness Certificate',
-          'Flag State Endorsement(s)',
-          'STCW Certificates (BST, PST, PSCRB, AFF, MFA, SSO)',
-          'Passport (validity > 6 months)',
-          'Yellow Fever Vaccination',
-          'Drug & Alcohol Test Certificate',
-          'Pre-joining Medical',
-          'Contract of Employment (signed)',
-          'Allotment Form',
-          'P&I Club Letter',
-        ].map((label) => <Check key={label} label={label} />)}
-        <FormRow style={{ marginTop: 14 }}>
-          <Field label="Joining Notes"><textarea placeholder="Any special instructions, cabin assignment, handover notes..." /></Field>
-        </FormRow>
-        <FormRow><Field label="Upload Additional Docs"><input type="file" accept=".pdf,.jpg,.png" multiple /></Field></FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-check">Complete Joining Formalities</Btn>{' '}
-          <Btn tone="s">Save Progress</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up">Escalate to CO</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
         <h4>Recent Joinings Processed</h4>
         <Table>
           <tbody>
@@ -332,19 +295,19 @@ SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab }) {
 };
 
 /* ----------- Leaving Formalities ----------- */
-SCREEN_REGISTRY['s-leaving'] = function LeavingScreen({ getTab, setTab }) {
+SCREEN_REGISTRY['s-leaving'] = function LeavingScreen({ getTab, setTab, openModal }) {
   const t = getTab('lfm');
   return (
     <Card>
       <CardHeader title="Leaving Formalities" icon="fa-plane-departure" iconColor="var(--ca-bl)" />
-      <Tabs tabs={['Pending Leavings', 'Process Leaving', 'History']} current={t} onChange={(i) => setTab('lfm', i)} />
+      <Tabs tabs={['Pending Leavings', 'History']} current={t} onChange={(i) => setTab('lfm', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-plane-departure">Process leaving formalities: sign-off procedures, document return, EOS settlement, repatriation coordination.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Date</th><th>Port</th><th>Sign-Off</th><th>Docs Return</th><th>EOS</th><th>Status</th><th>Action</th></tr>
-            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processleaving')}>Process</Btn></td></tr>
+            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processleaving')}>Process</Btn></td></tr>
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Leaving Action</h4>
@@ -356,44 +319,6 @@ SCREEN_REGISTRY['s-leaving'] = function LeavingScreen({ getTab, setTab }) {
         <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Apply</Btn></div>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Process Leaving</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>3/O K. Iyer — MV Pacific Voyager</option><option>Cook R. D&apos;Souza — MV Neptune</option></select></Field>
-          <Field label="Reason for Leaving"><select><option>Contract completion</option><option>Mutual consent</option><option>Medical sign-off</option><option>Compassionate</option><option>Disciplinary</option><option>Company request</option></select></Field>
-          <Field label="Sign-Off Date"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Port of Sign-Off"><select><option>Jebel Ali</option><option>Singapore</option><option>Mumbai</option><option>Chennai</option><option>Fujairah</option></select></Field>
-          <Field label="Repatriation To"><input type="text" placeholder="Home airport..." /></Field>
-          <Field label="Return Flight Date"><input type="date" /></Field>
-        </FormRow>
-        <h4 style={{ marginTop: 16 }}>Leaving Checklist</h4>
-        {[
-          'Sign-off completed by Master',
-          'CDC stamped with service record',
-          'Original documents returned to crew',
-          'Discharge book updated',
-          'Final wages calculated',
-          'Leave pay settlement',
-          'Travel allowance processed',
-          'P&I notification sent',
-          'Repatriation travel booked',
-          'Experience / feedback letter issued',
-          'Company property returned',
-        ].map((label) => <Check key={label} label={label} />)}
-        <FormRow style={{ marginTop: 14 }}>
-          <Field label="Leaving Notes / Remarks"><textarea placeholder="Any issues, disputes, feedback..." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Master's Assessment"><select><option>Excellent — Recommend re-hire</option><option>Good — Re-hire</option><option>Satisfactory</option><option>Below Average</option><option>Do Not Re-hire</option></select></Field>
-          <Field label="Upload Sign-Off Letter"><input type="file" accept=".pdf,.jpg" /></Field>
-        </FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-check">Complete Leaving Formalities</Btn>{' '}
-          <Btn tone="s">Save Progress</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
         <h4>Recent Leavings Processed</h4>
         <Table>
           <tbody>
@@ -416,7 +341,20 @@ SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen({ openModal, g
         title="Shore Accommodation & Transit Management"
         icon="fa-building"
         iconColor="var(--ca-yl)"
-        actions={<Btn tone="p" sm icon="fa-plus" onClick={() => openModal('checkin')}>New Check-In</Btn>}
+        actions={
+          t === 1
+            ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Btn tone="p" sm icon="fa-right-to-bracket" onClick={() => openModal('fullcheckin')}>Check-In</Btn>
+                <Btn tone="s" sm icon="fa-right-from-bracket" onClick={() => openModal('fullcheckout')}>Check-Out</Btn>
+              </div>
+            )
+            : t === 2
+              ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('newapplication')}>Submit New Application</Btn>
+              : t === 3
+                ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('newtransit')}>New Transit Movement</Btn>
+                : null
+        }
       />
       <Tabs
         tabs={['Current Occupants', 'Check-In / Check-Out', 'Offshore ID & Port Clearance', 'Transit Log', 'Accommodation History']}
@@ -436,84 +374,30 @@ SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen({ openModal, g
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel / Platform</th><th>Arrival</th><th>Arrived From</th><th>Room</th><th>Waiting For</th><th>Est. Departure</th><th>Days In</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 27, 22:30</td><td>Mumbai (AI-456)</td><td>Room 3</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>May 28, 01:15</td><td>Kochi (6E-789)</td><td>Room 5</td><td><Badge tone="yl">Offshore ID Card</Badge></td><td>Jun 02</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>May 26, 14:00</td><td>Vizag (Train)</td><td>Room 7</td><td><Badge tone="rd">Offshore ID (Delayed)</Badge></td><td>Jun 05</td><td>2</td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>3/E P. Joshi</td><td>3rd Engineer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Delhi (AI-123)</td><td>Room 2</td><td><Badge tone="yl">ADNOC Badge</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Mumbai (EK-501)</td><td>Room 1</td><td><Badge tone="gn">Badge Ready — Heli tomorrow</Badge></td><td>May 29</td><td>1</td><td><Badge tone="gn">Ready</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>OS M. Khan</td><td>OS</td><td>MV Neptune</td><td>May 28, 00:45</td><td>Kolkata (6E-234)</td><td>Room 8</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-bl-bg)' }}><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29, 06:00</td><td>Sign-off from vessel</td><td>Room 4</td><td><Badge tone="bl">Return flight booking</Badge></td><td>May 29 (PM)</td><td>0</td><td><Badge tone="bl">Returning</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
+            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 27, 22:30</td><td>Mumbai (AI-456)</td><td>Room 3</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>May 28, 01:15</td><td>Kochi (6E-789)</td><td>Room 5</td><td><Badge tone="yl">Offshore ID Card</Badge></td><td>Jun 02</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>May 26, 14:00</td><td>Vizag (Train)</td><td>Room 7</td><td><Badge tone="rd">Offshore ID (Delayed)</Badge></td><td>Jun 05</td><td>2</td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr><td>3/E P. Joshi</td><td>3rd Engineer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Delhi (AI-123)</td><td>Room 2</td><td><Badge tone="yl">ADNOC Badge</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Mumbai (EK-501)</td><td>Room 1</td><td><Badge tone="gn">Badge Ready — Heli tomorrow</Badge></td><td>May 29</td><td>1</td><td><Badge tone="gn">Ready</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr><td>OS M. Khan</td><td>OS</td><td>MV Neptune</td><td>May 28, 00:45</td><td>Kolkata (6E-234)</td><td>Room 8</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
+            <tr style={{ background: 'var(--ca-bl-bg)' }}><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29, 06:00</td><td>Sign-off from vessel</td><td>Room 4</td><td><Badge tone="bl">Return flight booking</Badge></td><td>May 29 (PM)</td><td>0</td><td><Badge tone="bl">Returning</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
             <tr style={{ background: 'var(--ca-bl-bg)' }}><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30 (Expected)</td><td>Sign-off from vessel</td><td>Room 6</td><td><Badge tone="bl">Return flight booking</Badge></td><td>May 30 (PM)</td><td>—</td><td><Badge tone="bl">Expected</Badge></td><td><Btn tone="s" sm>Pre-assign</Btn></td></tr>
           </tbody>
         </Table>
-        <h4 style={{ marginTop: 16 }}>Quick Occupant Update</h4>
-        <FormRow>
-          <Field label="Select Crew"><select><option>2/E Ramesh K. — Room 3</option><option>AB D. Nair — Room 5</option><option>Fitter S. Rao — Room 7</option><option>3/E P. Joshi — Room 2</option><option>C/O V. Menon — Room 1</option><option>OS M. Khan — Room 8</option><option>3/O K. Iyer — Room 4</option></select></Field>
-          <Field label="Update Type"><select><option>Offshore ID Received</option><option>Port Clearance Obtained</option><option>Badge Collected</option><option>Helicopter Scheduled</option><option>Vessel Boarding Confirmed</option><option>Return Flight Booked</option><option>Checked Out</option><option>Room Change</option><option>Extended Stay</option></select></Field>
-          <Field label="Notes"><input type="text" placeholder="Update details..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-save">Update</Btn></div>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4><i className="fa-solid fa-right-to-bracket" style={{ color: 'var(--ca-gn)' }}></i> Check-In — New Arrival</h4>
-        <InfoBar tone="yl" icon="fa-clock">Crew may arrive at any hour — record exact arrival time including late night / midnight arrivals. This is required for accommodation billing, meal planning, and safety headcount.</InfoBar>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Select from joining list...</option><option>2/E Ramesh K. (MV Neptune)</option><option>AB D. Nair (MV Horizon)</option><option>Fitter S. Rao (MV Oceanic Star)</option><option>3/E P. Joshi (Platform Alpha)</option><option>C/O V. Menon (Platform Alpha)</option><option>New — Enter manually</option></select></Field>
-          <Field label="Direction"><select><option>Joining — Airport to Accommodation</option><option>Joining — Self-arrived to Accommodation</option><option>Returning — Sea/Platform to Accommodation</option><option>Transfer — From another accommodation</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Arrival Date"><input type="date" /></Field>
-          <Field label="Arrival Time"><input type="time" /></Field>
-          <Field label="Arrived From"><input type="text" placeholder="Airport, vessel, platform..." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Flight / Transport Details"><input type="text" placeholder="Flight no, PNR, train, taxi..." /></Field>
-          <Field label="Picked Up By"><input type="text" placeholder="Driver name / transport arranged by" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Accommodation"><select><option>Company Shore House — Fujairah</option><option>Company Shore House — Mumbai</option><option>Company Shore House — Abu Dhabi</option><option>Hotel Transit — Airport</option><option>Agent Accommodation</option></select></Field>
-          <Field label="Room Assigned"><select>{Array.from({ length: 10 }, (_, i) => <option key={i}>{`Room ${i + 1}`}</option>)}</select></Field>
-          <Field label="Bed / Bunk"><select><option>Single Room</option><option>Shared — Bunk A</option><option>Shared — Bunk B</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Vessel / Platform"><select><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option><option>MV Pacific Voyager</option><option>MV Atlantic Pride</option><option>Platform Alpha (Offshore)</option><option>Platform Bravo (Offshore)</option></select></Field>
-          <Field label="Waiting For"><select><option>Offshore ID Card / Badge</option><option>Port Clearance</option><option>ADNOC Badge Processing</option><option>Aramco Badge Processing</option><option>Shell Badge Processing</option><option>Helicopter Slot</option><option>Vessel Berthing</option><option>Launch / Boat Transfer</option><option>Return Flight Booking</option><option>Medical Clearance</option><option>Other</option></select></Field>
-          <Field label="Estimated Stay (days)"><input type="number" min="1" placeholder="Expected days" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Meal Preference"><select><option>Veg</option><option>Non-Veg</option><option>Vegan</option><option>No Preference</option></select></Field>
-          <Field label="Special Requirements"><input type="text" placeholder="Medical diet, prayer room, etc." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="ID Documents Collected"><select><option>Passport held by company</option><option>Passport with crew</option><option>CDC submitted for badge</option><option>All docs with crew</option></select></Field>
-          <Field label="Notes"><textarea placeholder="Late arrival notes, condition on arrival, any issues..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 14 }}>
-          <Btn tone="p" icon="fa-right-to-bracket">Check In</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
-
-        <hr style={{ margin: '24px 0', borderColor: 'var(--ca-border)' }} />
-
-        <h4><i className="fa-solid fa-right-from-bracket" style={{ color: 'var(--ca-bl)' }}></i> Check-Out — Departure</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>C/O V. Menon — Room 1 (Ready for deployment)</option><option>3/O K. Iyer — Room 4 (Returning home)</option><option>2/E Ramesh K. — Room 3</option><option>AB D. Nair — Room 5</option></select></Field>
-          <Field label="Departure Type"><select><option>Departing to Vessel / Port</option><option>Departing to Offshore Platform (Heli)</option><option>Departing to Airport (Return Home)</option><option>Transfer to Another Accommodation</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Check-Out Date"><input type="date" /></Field>
-          <Field label="Check-Out Time"><input type="time" /></Field>
-          <Field label="Transport Arranged"><select><option>Company Vehicle to Port</option><option>Company Vehicle to Airport</option><option>Company Vehicle to Heliport</option><option>Taxi</option><option>Agent Vehicle</option><option>Self-arrange</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Destination"><input type="text" placeholder="Port, airport, heliport..." /></Field>
-          <Field label="Documents Returned"><select><option>All docs returned to crew</option><option>Passport returned</option><option>CDC returned</option><option>Badge issued — originals returned</option><option>Documents sent to vessel</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Room Condition"><select><option>Good — Clean</option><option>Needs cleaning</option><option>Damage reported</option></select></Field>
-          <Field label="Checkout Notes"><textarea placeholder="Any issues, items left behind, feedback..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 14 }}><Btn tone="p" icon="fa-right-from-bracket">Check Out</Btn></div>
+        <InfoBar tone="yl" icon="fa-clock">Crew may arrive at any hour — record exact arrival time including late night / midnight arrivals. Use the <strong>Check-In</strong> or <strong>Check-Out</strong> button at the top right to open the form. Required for accommodation billing, meal planning, and safety headcount.</InfoBar>
+        <h4 style={{ marginTop: 16 }}>Recent Check-Ins / Check-Outs</h4>
+        <Table>
+          <tbody>
+            <tr><th>Crew</th><th>Rank</th><th>Type</th><th>Date / Time</th><th>From / To</th><th>Room</th><th>Status</th></tr>
+            <tr><td>AB D. Nair</td><td>AB</td><td><Badge tone="gn">Check-In</Badge></td><td>May 28, 01:15</td><td>Kochi Airport → Room 5</td><td>Room 5</td><td><Badge tone="gn">Completed</Badge></td></tr>
+            <tr><td>OS M. Khan</td><td>OS</td><td><Badge tone="gn">Check-In</Badge></td><td>May 28, 00:45</td><td>Kolkata Airport → Room 8</td><td>Room 8</td><td><Badge tone="gn">Completed</Badge></td></tr>
+            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td><Badge tone="gn">Check-In</Badge></td><td>May 27, 22:30</td><td>Mumbai Airport → Room 3</td><td>Room 3</td><td><Badge tone="gn">Completed</Badge></td></tr>
+            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td><Badge tone="bl">Check-Out</Badge></td><td>May 29, 07:00</td><td>Room 1 → Heliport (Platform Alpha)</td><td>Room 1</td><td><Badge tone="yl">Scheduled</Badge></td></tr>
+            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td><Badge tone="bl">Check-Out</Badge></td><td>May 29, 14:00</td><td>Room 4 → Dubai Airport (AI-789)</td><td>Room 4</td><td><Badge tone="gy">Planned</Badge></td></tr>
+          </tbody>
+        </Table>
       </TabPanel>
       <TabPanel active={t === 2}>
         <InfoBar tone="yl" icon="fa-id-card">Offshore ID cards (ADNOC badge, Aramco badge, Shell badge) and port clearances can take 1–5 working days. Crew must wait in shore accommodation during this processing time. Track all applications here.</InfoBar>
@@ -534,28 +418,6 @@ SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen({ openModal, g
             <tr><td>C/O V. Menon</td><td>Offshore ID</td><td>ADNOC</td><td>May 25</td><td><Badge tone="gn">Complete</Badge></td><td>May 28</td><td>ADNOC-2026-4518</td><td>3</td><td><Badge tone="gn">Badge Collected</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
           </tbody>
         </Table>
-        <h4 style={{ marginTop: 16 }}>Submit New Application</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Select crew in accommodation...</option><option>2/E Ramesh K.</option><option>AB D. Nair</option><option>Fitter S. Rao</option><option>3/E P. Joshi</option><option>OS M. Khan</option></select></Field>
-          <Field label="Application Type"><select><option>ADNOC Offshore ID / Badge</option><option>Saudi Aramco Badge</option><option>Shell Offshore Badge</option><option>BP Offshore Badge</option><option>ONGC Offshore Pass</option><option>Port Clearance</option><option>Immigration Shore Pass</option><option>Customs Clearance</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Client / Authority"><input type="text" placeholder="e.g. ADNOC, Singapore MPA" /></Field>
-          <Field label="Application Date"><input type="date" /></Field>
-          <Field label="Expected Processing (days)"><input type="number" min="1" placeholder="e.g. 3" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Documents Submitted"><select><option>All documents submitted</option><option>Passport submitted</option><option>CDC + Passport submitted</option><option>Medical pending</option><option>Photo pending</option><option>Partial — see notes</option></select></Field>
-          <Field label="Agent / Facilitator"><input type="text" placeholder="PRO / agent handling application" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload Supporting Docs"><input type="file" accept=".pdf,.jpg,.png" multiple /></Field>
-          <Field label="Notes"><textarea placeholder="Any special requirements, delays, issues..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-paper-plane">Submit Application</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
       </TabPanel>
       <TabPanel active={t === 3}>
         <InfoBar icon="fa-route">Track all crew movements: Airport → Accommodation → Port/Heliport (joining) and Vessel → Accommodation → Airport (leaving). Essential for safety headcount, transport coordination, and billing.</InfoBar>
@@ -569,23 +431,6 @@ SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen({ openModal, g
             <tr><td>May 29, 14:00</td><td>3/O K. Iyer</td><td><Badge tone="bl">Departure</Badge></td><td>Shore House — Room 4</td><td>Dubai Airport (AI-789 to Chennai)</td><td>Company Vehicle</td><td>TBD</td><td><Badge tone="gy">Planned</Badge></td></tr>
           </tbody>
         </Table>
-        <h4 style={{ marginTop: 16 }}>Log New Transit Movement</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>2/E Ramesh K.</option><option>AB D. Nair</option><option>Fitter S. Rao</option><option>3/E P. Joshi</option><option>C/O V. Menon</option><option>OS M. Khan</option><option>3/O K. Iyer</option><option>Cook R. D&apos;Souza</option></select></Field>
-          <Field label="Movement Type"><select><option>Airport → Accommodation (Arrival)</option><option>Accommodation → Port (Joining vessel)</option><option>Accommodation → Heliport (Offshore)</option><option>Accommodation → Airport (Return home)</option><option>Vessel → Accommodation (Sign-off arrival)</option><option>Platform → Accommodation (Offshore return)</option><option>Accommodation → Medical Center</option><option>Accommodation → Badge Office</option><option>Other Movement</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Date"><input type="date" /></Field>
-          <Field label="Time"><input type="time" /></Field>
-          <Field label="From"><input type="text" placeholder="Origin location..." /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="To"><input type="text" placeholder="Destination..." /></Field>
-          <Field label="Transport"><select><option>Company Vehicle</option><option>Agent Vehicle</option><option>Taxi</option><option>Company Bus</option><option>Self-arrange</option><option>Helicopter</option><option>Launch Boat</option></select></Field>
-          <Field label="Driver / Vehicle No."><input type="text" placeholder="Driver name, vehicle plate..." /></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><input type="text" placeholder="Flight delay, midnight arrival, special instructions..." /></Field></FormRow>
-        <div style={{ marginTop: 12 }}><Btn tone="p" icon="fa-plus">Log Movement</Btn></div>
       </TabPanel>
       <TabPanel active={t === 4}>
         <FormRow>
@@ -631,7 +476,7 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
         iconColor="var(--ca-bl)"
         actions={<Btn tone="p" sm icon="fa-plus" onClick={() => openModal('quickupload')}>Quick Upload</Btn>}
       />
-      <Tabs tabs={['Browse Documents', 'Register New', 'Bulk Upload']} current={t} onChange={(i) => setTab('drg', i)} />
+      <Tabs tabs={['Browse Documents', 'Bulk Upload']} current={t} onChange={(i) => setTab('drg', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-folder-open">
           Central document registry for all crew documents. Tracks document types, versions, and filing locations. <strong>MLC 2006 / ISM Code</strong> require systematic document control.
@@ -641,6 +486,9 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
           <Stat name="This Month Uploads" value="87" color="var(--ca-gn)" />
           <Stat name="Pending Verification" value="12" color="var(--ca-yl)" />
           <Stat name="Archived" value="1,456" color="var(--ca-text2)" />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <Btn tone="p" icon="fa-plus" onClick={() => openModal && openModal('registernewdoc')}>Register New Document</Btn>
         </div>
         <FormRow>
           <Field label="Search Documents"><input type="text" placeholder="Name, number, crew member..." /></Field>
@@ -661,31 +509,6 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
         </Table>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Register New Document</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Capt. A. Mehta — MV Horizon</option><option>C/O R. Desai — MV Neptune</option><option>2/O S. Patel — MV Oceanic Star</option><option>C/E M. Das — MV Horizon</option><option>2/E Ramesh K. — MV Neptune</option><option>3/E V. Gupta — MV Pacific Voyager</option><option>Bosun Fernandes — MV Horizon</option><option>AB Thomas — MV Atlantic Pride</option></select></Field>
-          <Field label="Document Type"><select><option>COC</option><option>GMDSS</option><option>Flag Endorsement</option><option>Medical Fitness</option><option>Passport</option><option>CDC</option><option>STCW Certificate</option><option>Contract of Employment</option><option>Allotment Form</option><option>P&amp;I Letter</option><option>Visa</option><option>Drug &amp; Alcohol Test</option><option>Yellow Fever</option><option>Other</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Document Number"><input type="text" placeholder="Enter document number" /></Field>
-          <Field label="Issuing Authority"><input type="text" placeholder="e.g. DG Shipping, Panama Maritime Authority" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Issue Date"><input type="date" /></Field>
-          <Field label="Expiry Date"><input type="date" /></Field>
-          <Field label="Place of Issue"><input type="text" placeholder="City, Country" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload Scan (PDF/Image)"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Verification Status"><select><option>Pending Verification</option><option>Verified — Original Seen</option><option>Verified — Authenticated Copy</option><option>Needs Re-verification</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><textarea placeholder="Any remarks about this document..." /></Field></FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-plus">Register Document</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
         <h4>Bulk Upload Documents</h4>
         <InfoBar tone="yl" icon="fa-lightbulb">Upload multiple documents at once. System will attempt to auto-classify using AI OCR. Review classifications before confirming.</InfoBar>
         <UploadZone multiple title="Drop files here or click to browse" sub="Supports: PDF, JPG, PNG — Max 20 files, 50MB total" accept=".pdf,.jpg,.png" />
