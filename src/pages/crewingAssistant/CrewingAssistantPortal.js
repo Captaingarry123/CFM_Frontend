@@ -17,7 +17,6 @@ const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
  * (no disabled styling) but clicks are silently ignored. The top-bar
  * "Vessels" button remains clickable and is handled separately. */
 const CLICKABLE_NAV_IDS = new Set([
-  's-dashboard',
   's-mytasks',
   's-inbox',
   's-crewchange',
