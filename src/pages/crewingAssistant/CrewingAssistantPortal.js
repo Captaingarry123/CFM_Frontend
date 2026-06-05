@@ -31,6 +31,10 @@ const CLICKABLE_NAV_IDS = new Set([
   's-upload',
   's-archive',
   's-travel',
+  's-visa',
+  's-training',
+  's-compliance',
+  's-audit',
 ]);
 
 /* ============================================================================
