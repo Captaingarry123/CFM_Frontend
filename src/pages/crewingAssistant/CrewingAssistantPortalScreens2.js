@@ -259,21 +259,40 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
         </Table>
 
         <h4 style={{ marginTop: 16 }}>Itinerary Preview — 2/E Ramesh K. (Sample)</h4>
-        <div style={{ background: '#F8F9FA', border: '2px solid var(--ca-brand)', borderRadius: 12, padding: 20, fontSize: 13, lineHeight: 1.8 }}>
+        <div
+          style={{
+            background: '#F8F9FA',
+            border: '2px solid var(--ca-brand)',
+            borderRadius: 12,
+            padding: 20,
+            fontSize: 13,
+            lineHeight: 1.7,
+            maxWidth: 880,
+            margin: '0 auto',
+            boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+          }}
+        >
           <div style={{ textAlign: 'center', marginBottom: 14 }}>
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--ca-brand)' }}>🚢 CrewDex — Crew Travel Itinerary</div>
             <div style={{ fontSize: 12, color: 'var(--ca-text2)' }}>Issued by: Rajesh Kumar (Crewing Coordinator) | Date: May 28, 2026</div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14, fontSize: 12.5 }}>
             <div><strong>Crew:</strong> 2/E Ramesh Kumar</div>
             <div><strong>Rank:</strong> 2nd Engineer</div>
+            <div><strong>Itinerary No:</strong> ITN-2026-0045</div>
             <div><strong>Vessel:</strong> MV Neptune</div>
             <div><strong>Port:</strong> Singapore</div>
-            <div><strong>Itinerary No:</strong> ITN-2026-0045</div>
             <div><strong>Type:</strong> Joining</div>
           </div>
           <hr style={{ borderColor: 'var(--ca-border)' }} />
-          <div style={{ marginTop: 12 }}>
+          <div
+            style={{
+              marginTop: 12,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 10,
+            }}
+          >
             {[
               { n: 1, c: 'var(--ca-gn)', title: 'HOME PICKUP — May 29, 2026', body: <>Pickup Time: <strong>18:00</strong> from home address (Visakhapatnam)<br />Driver: <strong>Mr. Suresh</strong> | Mobile: <strong>+91 98765 00001</strong><br />Vehicle: <strong>AP-31-AB-4521 (Sedan)</strong><br />Drop: Visakhapatnam Airport (VTZ)</> },
               { n: 2, c: 'var(--ca-bl)', title: 'FLIGHT — May 29, 2026', body: <>Air India <strong>AI-456</strong> | PNR: <strong>ABC123</strong> | E-Ticket: 098-1234567890<br />Depart: <strong>VTZ 21:30</strong> (Terminal 1, Boarding: 21:00)<br />Arrive: <strong>BOM 23:45</strong> (Mumbai)<br />Baggage: 30 kg check-in + 7 kg cabin</> },
@@ -282,13 +301,25 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
               { n: 5, c: 'var(--ca-pp)', title: 'ACCOMMODATION — (If port clearance pending)', body: <>Shore House: <strong>SeaStay Lodge, 12 Maritime Drive, Singapore</strong><br />Contact: <strong>+65 6789 0123</strong><br />Check-in: May 30, ~11:00 | Expected stay: 0–1 day<br />Waiting for: Port clearance / immigration</> },
               { n: 6, c: 'var(--ca-brand)', title: 'VESSEL BOARDING — May 30 (PM)', body: <>Vessel: <strong>MV Neptune</strong> | Berth: <strong>Jurong Port, Berth 7</strong><br />Master: <strong>Capt. Singh</strong> | Contact: <strong>+65 9876 5432</strong><br />Transport: Company vehicle from shore house to port gate<br />Expected boarding: <strong>15:00 – 16:00 local time</strong></> },
             ].map((s) => (
-              <div key={s.n} className="ca-itin-step">
-                <div className="ca-itin-step-num" style={{ background: s.c }}>{s.n}</div>
-                <div><strong>{s.title}</strong><br />{s.body}</div>
+              <div
+                key={s.n}
+                className="ca-itin-step"
+                style={{
+                  background: '#fff',
+                  border: '1px solid var(--ca-border)',
+                  borderLeft: `4px solid ${s.c}`,
+                  borderRadius: 8,
+                  padding: '10px 12px',
+                  margin: 0,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <div className="ca-itin-step-num" style={{ background: s.c, flexShrink: 0 }}>{s.n}</div>
+                <div style={{ fontSize: 12.5 }}><strong>{s.title}</strong><br />{s.body}</div>
               </div>
             ))}
           </div>
-          <hr style={{ borderColor: 'var(--ca-border)' }} />
+          <hr style={{ borderColor: 'var(--ca-border)', marginTop: 14 }} />
           <div style={{ marginTop: 10, fontSize: 12 }}>
             <strong>Emergency Contacts:</strong> Company 24hr: +91 22 4000 1234 | Coordinator (Rajesh): +91 99887 76655 | CO (Priya): +91 98765 43210<br />
             <strong>Instructions:</strong> Carry original COC, passport, CDC, medical certificate. Wear company uniform. Do not check in tools as cabin baggage. Keep this itinerary printed.

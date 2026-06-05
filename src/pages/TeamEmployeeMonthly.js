@@ -1,0 +1,467 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LogOut,
+  Users,
+  UserCheck,
+  Clock,
+  CalendarDays,
+  PartyPopper,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import {
+  TEAM_AUTH_KEY,
+  ATTENDANCE,
+  getEmployeeById,
+  toMonthKey,
+  monthLabel,
+  daysInMonth,
+  dayOfWeekLabel,
+  shiftMonthKey,
+  parseMonthKey,
+  isHoliday,
+  getMonthRecords,
+  setDayRecord,
+  summarizeMonth,
+  computeOvertimeMinutes,
+  formatMinutes,
+  downloadMonthlyPdf,
+} from './teamData';
+
+const TeamEmployeeMonthly = () => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const employee = useMemo(() => getEmployeeById(id), [id]);
+
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthed, setIsAuthed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(TEAM_AUTH_KEY);
+      setIsAuthed(Boolean(raw && JSON.parse(raw)?.email));
+    } catch (_) {
+      setIsAuthed(false);
+    } finally {
+      setAuthChecked(true);
+    }
+  }, []);
+
+  const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()));
+  const [records, setRecords] = useState({});
+
+  const reload = useCallback(() => {
+    if (!employee) return;
+    setRecords(getMonthRecords(employee.id, monthKey));
+  }, [employee, monthKey]);
+
+  useEffect(() => { reload(); }, [reload]);
+
+  const totalDays = useMemo(() => daysInMonth(monthKey), [monthKey]);
+  const { year, monthIdx } = useMemo(() => parseMonthKey(monthKey), [monthKey]);
+  const today = useMemo(() => new Date(), []);
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === monthIdx;
+
+  const summary = useMemo(
+    () => summarizeMonth(records, totalDays, monthKey),
+    [records, totalDays, monthKey]
+  );
+
+  const updateField = (day, field, value) => {
+    if (!employee) return;
+    setDayRecord(employee.id, monthKey, day, { [field]: value });
+    setRecords((prev) => ({
+      ...prev,
+      [day]: {
+        attendance: prev[day]?.attendance || '',
+        otFrom: prev[day]?.otFrom || '',
+        otTo: prev[day]?.otTo || '',
+        notes: prev[day]?.notes || '',
+        [field]: value,
+      },
+    }));
+  };
+
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const handleLogout = () => {
+    try { localStorage.removeItem(TEAM_AUTH_KEY); } catch (_) { /* ignore */ }
+    navigate('/team', { replace: true });
+  };
+
+  const handleDownload = async () => {
+    if (!employee || isDownloading) return;
+    setIsDownloading(true);
+    try {
+      await downloadMonthlyPdf(employee, monthKey, records);
+      toast.success('PDF download started');
+    } catch (err) {
+      console.error('PDF generation failed', err);
+      toast.error('Could not generate PDF');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
+      </div>
+    );
+  }
+
+  if (!isAuthed) return <Navigate to="/team" replace />;
+  if (!employee) return <Navigate to="/team/dashboard" replace />;
+
+  const getInitials = (name) =>
+    String(name || '')
+      .split(/\s+/)
+      .map((s) => s[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+
+  const attendancePillClass = (val) => {
+    if (val === ATTENDANCE.PRESENT)  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (val === ATTENDANCE.ABSENT)   return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (val === ATTENDANCE.HOLIDAY)  return 'bg-violet-50 text-violet-700 border-violet-200';
+    if (val === ATTENDANCE.OVERTIME) return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-gray-50 text-gray-500 border-gray-200';
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
+      <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/Crewdex.png?v=1" alt="Logo" className="h-9 w-auto" />
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-semibold">
+                <Users className="h-3.5 w-3.5" />
+                TEAM
+              </span>
+              <h1 className="text-base sm:text-lg font-semibold text-gray-900">Team Portal</h1>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <button
+          type="button"
+          onClick={() => navigate('/team/dashboard')}
+          className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          <span className="text-sm font-medium">Back to team</span>
+        </button>
+
+        {/* Employee header */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className={`h-2 bg-gradient-to-r ${employee.color}`} />
+          <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`h-14 w-14 rounded-full bg-gradient-to-br ${employee.color} text-white flex items-center justify-center font-bold text-lg shadow-md`}>
+                {getInitials(employee.name)}
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">{employee.name}</h2>
+                <p className="text-sm text-gray-500">{employee.role}</p>
+              </div>
+            </div>
+
+            {/* Month switcher */}
+            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5">
+              <button
+                type="button"
+                onClick={() => setMonthKey((k) => shiftMonthKey(k, -1))}
+                className="p-1.5 rounded-md hover:bg-white text-gray-600"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 px-2 min-w-[140px] justify-center">
+                <CalendarDays className="h-4 w-4 text-primary-600" />
+                {monthLabel(monthKey)}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMonthKey((k) => shiftMonthKey(k, 1))}
+                className="p-1.5 rounded-md hover:bg-white text-gray-600"
+                aria-label="Next month"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              {!isCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={() => setMonthKey(toMonthKey(new Date()))}
+                  className="ml-1 text-xs font-semibold text-primary-700 hover:text-primary-800 px-2 py-1 rounded-md hover:bg-white"
+                >
+                  Today
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Summary + actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-emerald-700">
+              <UserCheck className="h-4 w-4" />
+              Attendance
+            </div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">
+              {summary.presentDays}
+              <span className="text-base font-medium text-gray-500">
+                {' '}/ {totalDays - summary.holidayDays}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-0.5">
+              Present: <span className="text-emerald-700 font-semibold">{summary.presentDays}</span>
+              {'  '}|{'  '}
+              Absent: <span className="text-rose-700 font-semibold">{summary.absentDays}</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-violet-700">
+              <PartyPopper className="h-4 w-4" />
+              Holidays
+            </div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{summary.holidayDays}</div>
+            <div className="text-xs text-gray-500 mt-0.5">Sat &amp; Sun in {monthLabel(monthKey)}</div>
+            <div className="text-[11px] mt-1 flex items-center gap-1">
+              <span className="text-gray-500">OT worked:</span>
+              <span className="text-amber-700 font-semibold">{summary.holidayWorkedDays}</span>
+              <span className="text-gray-400">day{summary.holidayWorkedDays === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-amber-700">
+              <Clock className="h-4 w-4" />
+              Total Overtime
+            </div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{formatMinutes(summary.totalOvertimeMinutes)}</div>
+            <div className="text-[11px] text-gray-500 mt-1 space-y-0.5">
+              <div className="flex items-center justify-between">
+                <span>Regular OT</span>
+                <span className="text-amber-700 font-semibold">{formatMinutes(summary.regularOvertimeMinutes)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Holiday OT</span>
+                <span className="text-violet-700 font-semibold">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4 flex flex-col justify-center">
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isDownloading}
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition-colors"
+            >
+              {isDownloading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                  Generating PDF...
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  Download PDF
+                </>
+              )}
+            </button>
+            <p className="text-[10px] text-gray-400 mt-2 text-center">Professional report with Crewdex branding</p>
+          </div>
+        </div>
+
+        {/* Daily table */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm mt-5 overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100">
+            <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times — duration is calculated automatically.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wide">
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-semibold w-16">Date</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-16">Day</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-24">Type</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-32">Attendance</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-28">OT From</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-28">OT To</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-28">Duration</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {Array.from({ length: totalDays }, (_, i) => i + 1).map((day) => {
+                  const r = records[day] || {};
+                  const isToday = isCurrentMonth && day === today.getDate();
+                  const dow = dayOfWeekLabel(monthKey, day);
+                  const holiday = isHoliday(monthKey, day);
+                  const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
+
+                  return (
+                    <tr
+                      key={day}
+                      className={[
+                        'hover:bg-blue-50/40 transition-colors',
+                        holiday ? 'bg-violet-50/40' : '',
+                        isToday ? 'bg-primary-50/50' : '',
+                      ].join(' ')}
+                    >
+                      <td className="px-4 py-2 font-semibold text-gray-900 whitespace-nowrap">
+                        {isToday && (
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary-600 mr-1.5 align-middle" />
+                        )}
+                        {day}
+                      </td>
+                      <td className={`px-4 py-2 ${holiday ? 'text-violet-600 font-semibold' : 'text-gray-700'}`}>{dow}</td>
+
+                      <td className="px-4 py-2">
+                        {holiday ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold uppercase tracking-wide border border-violet-200">
+                            <PartyPopper className="h-3 w-3" />
+                            Holiday
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-gray-400">Working</span>
+                        )}
+                      </td>
+
+                      {/* Attendance — options differ on holiday vs working days */}
+                      <td className="px-4 py-2">
+                        <select
+                          value={r.attendance || ''}
+                          onChange={(e) => updateField(day, 'attendance', e.target.value)}
+                          className={`px-2 py-1.5 rounded-md text-xs font-semibold border focus:outline-none focus:ring-2 focus:ring-primary-100 ${attendancePillClass(r.attendance)}`}
+                        >
+                          <option value="">—</option>
+                          {holiday ? (
+                            <>
+                              <option value={ATTENDANCE.HOLIDAY}>Holiday</option>
+                              <option value={ATTENDANCE.OVERTIME}>Overtime</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value={ATTENDANCE.PRESENT}>Present</option>
+                              <option value={ATTENDANCE.ABSENT}>Absent</option>
+                            </>
+                          )}
+                        </select>
+                      </td>
+
+                      {/* OT From */}
+                      <td className="px-4 py-2">
+                        <input
+                          type="time"
+                          value={r.otFrom || ''}
+                          onChange={(e) => updateField(day, 'otFrom', e.target.value)}
+                          className="px-2 py-1.5 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400"
+                        />
+                      </td>
+
+                      {/* OT To */}
+                      <td className="px-4 py-2">
+                        <input
+                          type="time"
+                          value={r.otTo || ''}
+                          onChange={(e) => updateField(day, 'otTo', e.target.value)}
+                          className="px-2 py-1.5 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400"
+                        />
+                      </td>
+
+                      {/* Computed duration */}
+                      <td className="px-4 py-2">
+                        {mins > 0 ? (
+                          <span
+                            className={
+                              holiday
+                                ? 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-violet-50 text-violet-800 text-xs font-semibold border border-violet-200'
+                                : 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-100'
+                            }
+                          >
+                            <Clock className="h-3 w-3" />
+                            {formatMinutes(mins)}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-2 align-top">
+                        {(() => {
+                          const lineCount = (r.notes || '').split(/\r?\n/).length;
+                          const noteRows = Math.max(2, Math.min(lineCount, 8));
+                          return (
+                            <textarea
+                              value={r.notes ?? ''}
+                              rows={noteRows}
+                              placeholder="Add a note..."
+                              onChange={(e) => updateField(day, 'notes', e.target.value)}
+                              className="w-full min-w-[280px] px-3 py-2 border border-gray-200 rounded-lg text-sm leading-relaxed text-gray-700 placeholder-gray-400 bg-white shadow-sm resize-y focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 transition-colors"
+                            />
+                          );
+                        })()}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="bg-gray-50 text-sm font-semibold text-gray-800">
+                <tr>
+                  <td className="px-4 py-3" colSpan={2}>Total</td>
+                  <td className="px-4 py-3 text-violet-700">
+                    <div className="leading-tight">{summary.holidayDays} hol</div>
+                    {summary.holidayWorkedDays > 0 && (
+                      <div className="text-[10px] font-normal text-amber-700 leading-tight">
+                        {summary.holidayWorkedDays} OT day{summary.holidayWorkedDays === 1 ? '' : 's'}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-emerald-700">
+                    P: {summary.presentDays} <span className="text-rose-700 ml-2">A: {summary.absentDays}</span>
+                  </td>
+                  <td className="px-4 py-3 text-gray-400" colSpan={2}>—</td>
+                  <td className="px-4 py-3">
+                    <div className="text-amber-700 leading-tight">{formatMinutes(summary.totalOvertimeMinutes)}</div>
+                    <div className="text-[10px] font-normal text-gray-500 leading-tight">
+                      reg {formatMinutes(summary.regularOvertimeMinutes)} · hol {formatMinutes(summary.holidayOvertimeMinutes)}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-gray-500 font-medium">{totalDays} days in month</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default TeamEmployeeMonthly;

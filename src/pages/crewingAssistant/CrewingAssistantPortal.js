@@ -29,6 +29,8 @@ const CLICKABLE_NAV_IDS = new Set([
   's-medical',
   's-expiry',
   's-upload',
+  's-archive',
+  's-travel',
 ]);
 
 /* ============================================================================

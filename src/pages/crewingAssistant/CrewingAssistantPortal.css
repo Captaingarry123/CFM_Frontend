@@ -452,12 +452,156 @@
   width: 100%;
   overflow: visible;
   background: transparent;
-  color: var(--text, #e2eaf4);
+  color: var(--ca-text);
   font-size: 13px;
+
+  /* Re-map Crewing Officer portal's dark-navy theme variables to the Crewing
+     Assistant portal's light cyan palette so the embedded Fleet Vessels
+     Database screen blends naturally with this portal. UI stays identical;
+     only colors change. */
+  --navy: var(--ca-card);
+  --navy2: var(--ca-bg);
+  --navy3: #ffffff;
+  --accent: var(--ca-brand);
+  --accent2: var(--ca-brand-light);
+  --gold: var(--ca-yl);
+  --danger: var(--ca-rd);
+  --success: var(--ca-gn);
+  --warn: var(--ca-yl);
+  --purple: var(--ca-pp);
+  --text: var(--ca-text);
+  --text2: var(--ca-text2);
+  --border: var(--ca-border);
+  --card: var(--ca-card);
+  --card2: #F8F9FA;
+  --brand-light: var(--ca-brand);
 }
 .ca-portal .ca-fleet-vessels-host.crewing-co-portal,
 .ca-portal .ca-fleet-vessels-host.crewing-co-portal * {
   box-sizing: border-box;
+}
+
+/* Surface-level overrides for the embedded Fleet Vessels screen so cards,
+   tables, KPI tiles, tabs, and buttons take on the Crewing Assistant look. */
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .screen,
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .sh {
+  background: transparent;
+  color: var(--ca-text);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal h2,
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal h3 {
+  color: var(--ca-text);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .sub {
+  color: var(--ca-text2);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .card {
+  background: var(--ca-card);
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  color: var(--ca-text);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .kpi {
+  background: var(--ca-card);
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
+  color: var(--ca-text);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .kl,
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .kd {
+  color: var(--ca-text2);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal table {
+  background: var(--ca-card);
+  color: var(--ca-text);
+  border-collapse: collapse;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal thead th {
+  background: #F8F9FA;
+  color: var(--ca-text2);
+  border-bottom: 2px solid var(--ca-border);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 10px 12px;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal tbody td {
+  border-bottom: 1px solid var(--ca-border);
+  color: var(--ca-text);
+  padding: 10px 12px;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal tbody tr:hover {
+  background: #FAFAFA;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tabs {
+  border-bottom: 2px solid var(--ca-border);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tb {
+  color: var(--ca-text2);
+  background: transparent;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tb:hover {
+  color: var(--ca-brand);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tb.active {
+  color: var(--ca-brand);
+  border-bottom-color: var(--ca-brand);
+  background: var(--ca-brand-bg);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tbtn {
+  background: var(--ca-card);
+  color: var(--ca-text);
+  border: 1px solid var(--ca-border);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tbtn:hover {
+  background: var(--ca-brand-bg);
+  border-color: var(--ca-brand);
+  color: var(--ca-brand);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tbtn.pri,
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tbtn.brand {
+  background: linear-gradient(135deg, var(--ca-brand), var(--ca-brand-dark));
+  color: #fff;
+  border-color: var(--ca-brand);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .tbtn.green {
+  background: var(--ca-gn);
+  color: #fff;
+  border-color: var(--ca-gn);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .b {
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-block;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .b-green {
+  background: var(--ca-gn-bg);
+  color: var(--ca-gn);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .b-gold {
+  background: var(--ca-yl-bg);
+  color: var(--ca-yl);
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .nb.bl {
+  background: var(--ca-bl-bg);
+  color: var(--ca-bl);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .progress-bar {
+  background: var(--ca-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ca-portal .ca-fleet-vessels-host.crewing-co-portal .progress-fill {
+  background: var(--ca-brand);
+  height: 100%;
 }
 
 /* CARDS */

@@ -104,6 +104,9 @@ const ClientProfile = lazy(() => import('./pages/ClientProfile'));
 const AdminProfile = lazy(() => import('./pages/AdminProfile'));
 const AdminClientDetails = lazy(() => import('./pages/AdminClientDetails'));
 const AdminHrCrewingStaffDetails = lazy(() => import('./pages/AdminHrCrewingStaffDetails'));
+const TeamLogin = lazy(() => import('./pages/TeamLogin'));
+const TeamDashboard = lazy(() => import('./pages/TeamDashboard'));
+const TeamEmployeeMonthly = lazy(() => import('./pages/TeamEmployeeMonthly'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -588,6 +591,11 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
+              {/* Team Routes - simple gated portal (hardcoded credentials) */}
+              <Route path="/team" element={<TeamLogin />} />
+              <Route path="/team/dashboard" element={<TeamDashboard />} />
+              <Route path="/team/employee/:id" element={<TeamEmployeeMonthly />} />
 
               {/* Catch all route */}
               <Route path="*" element={<Navigate to="/" />} />

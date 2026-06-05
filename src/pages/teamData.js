@@ -1,0 +1,723 @@
+// Shared helpers + constants for the simple Team portal.
+// Data is stored in localStorage only — no backend involved.
+
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export const TEAM_AUTH_KEY = 'crewdex:teamAuth';
+export const TEAM_RECORDS_KEY = 'crewdex:teamRecords';
+
+// Fixed list of 3 employees (per requirement).
+export const TEAM_EMPLOYEES = [
+  { id: 'emp-1', name: 'Siddharth Ohale', role: 'Fullstack Developer', color: 'from-blue-500 to-indigo-500' },
+  { id: 'emp-2', name: 'Kartik Ghuge',    role: 'Fullstack Developer', color: 'from-pink-500 to-rose-500'   },
+  { id: 'emp-3', name: 'Mohit Borde',     role: 'Frontend Developer',  color: 'from-emerald-500 to-teal-500'},
+];
+
+export const getEmployeeById = (id) =>
+  TEAM_EMPLOYEES.find((e) => e.id === id) || null;
+
+// Attendance values
+// - present / absent : weekday status
+// - holiday          : Sat/Sun and employee did not work (default rest)
+// - overtime         : Sat/Sun and employee came in to work (holiday OT)
+export const ATTENDANCE = {
+  PRESENT:  'present',
+  ABSENT:   'absent',
+  HOLIDAY:  'holiday',
+  OVERTIME: 'overtime',
+  NONE:     '',
+};
+
+const ALL_ATTENDANCE_VALUES = new Set(Object.values(ATTENDANCE));
+
+// monthKey is "YYYY-MM"
+export const toMonthKey = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+};
+
+export const parseMonthKey = (monthKey) => {
+  const [y, m] = String(monthKey || '').split('-').map(Number);
+  if (!y || !m) {
+    const now = new Date();
+    return { year: now.getFullYear(), monthIdx: now.getMonth() };
+  }
+  return { year: y, monthIdx: m - 1 };
+};
+
+export const monthLabel = (monthKey) => {
+  const { year, monthIdx } = parseMonthKey(monthKey);
+  return new Date(year, monthIdx, 1).toLocaleString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
+export const daysInMonth = (monthKey) => {
+  const { year, monthIdx } = parseMonthKey(monthKey);
+  return new Date(year, monthIdx + 1, 0).getDate();
+};
+
+export const dayOfWeekLabel = (monthKey, day) => {
+  const { year, monthIdx } = parseMonthKey(monthKey);
+  return new Date(year, monthIdx, day).toLocaleString(undefined, { weekday: 'short' });
+};
+
+export const shiftMonthKey = (monthKey, delta) => {
+  const { year, monthIdx } = parseMonthKey(monthKey);
+  const next = new Date(year, monthIdx + delta, 1);
+  return toMonthKey(next);
+};
+
+// Saturday & Sunday are treated as company holidays.
+export const isHoliday = (monthKey, day) => {
+  const { year, monthIdx } = parseMonthKey(monthKey);
+  const dow = new Date(year, monthIdx, day).getDay();
+  return dow === 0 || dow === 6; // Sunday or Saturday
+};
+
+export const countHolidaysInMonth = (monthKey) => {
+  const total = daysInMonth(monthKey);
+  let count = 0;
+  for (let d = 1; d <= total; d += 1) {
+    if (isHoliday(monthKey, d)) count += 1;
+  }
+  return count;
+};
+
+// ---- Time math --------------------------------------------------------
+
+// Returns minutes between "HH:MM" `from` and `to`. If `to` is earlier than
+// `from`, the range is assumed to cross midnight (add 24h).
+export const computeOvertimeMinutes = (from, to) => {
+  if (!from || !to) return 0;
+  const [fh, fm] = String(from).split(':').map(Number);
+  const [th, tm] = String(to).split(':').map(Number);
+  if ([fh, fm, th, tm].some((n) => Number.isNaN(n))) return 0;
+  let start = fh * 60 + fm;
+  let end = th * 60 + tm;
+  let diff = end - start;
+  if (diff < 0) diff += 24 * 60;
+  return diff;
+};
+
+export const formatMinutes = (mins) => {
+  const m = Number(mins) || 0;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return `${h}h ${r}m`;
+};
+
+// ---- Notes ------------------------------------------------------------
+
+// Returns the notes string trimmed of trailing whitespace for export.
+export const notesForExport = (notes) =>
+  String(notes || '').replace(/\s+$/g, '');
+
+// ---- Records storage --------------------------------------------------
+// Shape:
+// {
+//   [employeeId]: {
+//     [monthKey]: {
+//       [day:number]: {
+//         attendance: 'present' | 'absent' | '',
+//         otFrom: 'HH:MM' | '',
+//         otTo:   'HH:MM' | '',
+//         notes:  string,
+//       }
+//     }
+//   }
+// }
+
+const readAll = () => {
+  try {
+    const raw = localStorage.getItem(TEAM_RECORDS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+};
+
+const writeAll = (data) => {
+  try {
+    localStorage.setItem(TEAM_RECORDS_KEY, JSON.stringify(data));
+  } catch (_) {
+    // storage may be unavailable; silently ignore
+  }
+};
+
+const normalizeRecord = (raw) => ({
+  attendance: ALL_ATTENDANCE_VALUES.has(raw?.attendance) ? raw.attendance : '',
+  otFrom: typeof raw?.otFrom === 'string' ? raw.otFrom : '',
+  otTo:   typeof raw?.otTo   === 'string' ? raw.otTo   : '',
+  notes:  typeof raw?.notes  === 'string' ? raw.notes  : '',
+});
+
+export const getMonthRecords = (employeeId, monthKey) => {
+  const all = readAll();
+  const month = all?.[employeeId]?.[monthKey] || {};
+  // normalize on read so legacy shapes don't break the UI
+  const out = {};
+  Object.keys(month).forEach((day) => {
+    out[day] = normalizeRecord(month[day]);
+  });
+  return out;
+};
+
+export const setDayRecord = (employeeId, monthKey, day, patch) => {
+  const all = readAll();
+  if (!all[employeeId]) all[employeeId] = {};
+  if (!all[employeeId][monthKey]) all[employeeId][monthKey] = {};
+  const existing = normalizeRecord(all[employeeId][monthKey][day] || {});
+  const next = normalizeRecord({ ...existing, ...patch });
+  all[employeeId][monthKey][day] = next;
+  writeAll(all);
+  return next;
+};
+
+export const clearMonthRecords = (employeeId, monthKey) => {
+  const all = readAll();
+  if (all?.[employeeId]?.[monthKey]) {
+    delete all[employeeId][monthKey];
+    writeAll(all);
+  }
+};
+
+export const summarizeMonth = (records, totalDays, monthKey) => {
+  let presentDays = 0;
+  let absentDays = 0;
+  let holidayDays = 0;
+  let holidayWorkedDays = 0; // attendance === 'overtime' on a holiday
+  let regularOvertimeMinutes = 0;
+  let holidayOvertimeMinutes = 0;
+
+  for (let d = 1; d <= totalDays; d += 1) {
+    const holiday = monthKey ? isHoliday(monthKey, d) : false;
+    if (holiday) holidayDays += 1;
+
+    const r = records[d];
+    if (!r) continue;
+
+    if (r.attendance === ATTENDANCE.PRESENT) presentDays += 1;
+    else if (r.attendance === ATTENDANCE.ABSENT) absentDays += 1;
+    else if (r.attendance === ATTENDANCE.OVERTIME && holiday) holidayWorkedDays += 1;
+
+    const otMins = computeOvertimeMinutes(r.otFrom, r.otTo);
+    if (holiday) holidayOvertimeMinutes += otMins;
+    else regularOvertimeMinutes += otMins;
+  }
+  const totalOvertimeMinutes = regularOvertimeMinutes + holidayOvertimeMinutes;
+  return {
+    presentDays,
+    absentDays,
+    holidayDays,
+    holidayWorkedDays,
+    regularOvertimeMinutes,
+    holidayOvertimeMinutes,
+    totalOvertimeMinutes,
+  };
+};
+
+// ---- CSV download -----------------------------------------------------
+
+const csvEscape = (val) => {
+  const s = val === null || val === undefined ? '' : String(val);
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+};
+
+export const titleAttendance = (a) => {
+  if (a === ATTENDANCE.PRESENT)  return 'Present';
+  if (a === ATTENDANCE.ABSENT)   return 'Absent';
+  if (a === ATTENDANCE.HOLIDAY)  return 'Holiday';
+  if (a === ATTENDANCE.OVERTIME) return 'Overtime';
+  return '';
+};
+
+export const buildMonthlyCsv = (employee, monthKey, records) => {
+  const totalDays = daysInMonth(monthKey);
+  const header = [
+    'Date', 'Day', 'Type', 'Attendance',
+    'OT From', 'OT To', 'Overtime', 'Overtime (min)',
+    'Notes',
+  ];
+  const lines = [header.map(csvEscape).join(',')];
+
+  for (let d = 1; d <= totalDays; d += 1) {
+    const { year, monthIdx } = parseMonthKey(monthKey);
+    const dateStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const r = records[d] || {};
+    const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
+    const holiday = isHoliday(monthKey, d);
+    lines.push([
+      dateStr,
+      dayOfWeekLabel(monthKey, d),
+      holiday ? 'Holiday' : 'Working Day',
+      titleAttendance(r.attendance),
+      r.otFrom || '',
+      r.otTo   || '',
+      mins ? formatMinutes(mins) : '',
+      mins || 0,
+      notesForExport(r.notes),
+    ].map(csvEscape).join(','));
+  }
+
+  const summary = summarizeMonth(records, totalDays, monthKey);
+  lines.push('');
+  lines.push([
+    '',
+    'TOTAL',
+    `Holidays: ${summary.holidayDays} (${summary.holidayWorkedDays} OT)`,
+    `Present: ${summary.presentDays} | Absent: ${summary.absentDays}`,
+    '',
+    '',
+    formatMinutes(summary.totalOvertimeMinutes),
+    summary.totalOvertimeMinutes,
+    '',
+  ].map(csvEscape).join(','));
+  lines.push([
+    '', '', '', '',
+    '',
+    'Regular OT',
+    formatMinutes(summary.regularOvertimeMinutes),
+    summary.regularOvertimeMinutes,
+    '',
+  ].map(csvEscape).join(','));
+  lines.push([
+    '', '', '', '',
+    '',
+    'Holiday OT',
+    formatMinutes(summary.holidayOvertimeMinutes),
+    summary.holidayOvertimeMinutes,
+    '',
+  ].map(csvEscape).join(','));
+
+  // BOM so Excel opens UTF-8 correctly
+  return '\uFEFF' + lines.join('\r\n');
+};
+
+export const downloadMonthlyCsv = (employee, monthKey, records) => {
+  const csv = buildMonthlyCsv(employee, monthKey, records);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const safeName = String(employee?.name || 'employee').replace(/\s+/g, '_');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeName}_${monthKey}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// ---- PDF download -----------------------------------------------------
+
+// Loads an image (from the public folder) and returns it as a base64 data URL.
+const loadImageAsDataUrl = (src) =>
+  new Promise((resolve) => {
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          resolve({
+            dataUrl: canvas.toDataURL('image/png'),
+            width: canvas.width,
+            height: canvas.height,
+          });
+        } catch (_) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    } catch (_) {
+      resolve(null);
+    }
+  });
+
+const COLORS = {
+  primary: [37, 99, 235],     // blue-600
+  primaryDark: [29, 78, 216], // blue-700
+  ink:     [17, 24, 39],      // gray-900
+  body:    [55, 65, 81],      // gray-700
+  muted:   [107, 114, 128],   // gray-500
+  line:    [229, 231, 235],   // gray-200
+  bgSoft:  [248, 250, 252],   // slate-50
+  good:    [16, 185, 129],    // emerald-500
+  bad:     [225, 29, 72],     // rose-600
+  warn:    [217, 119, 6],     // amber-600
+  holiday: [124, 58, 237],    // violet-600
+  holidayBg: [245, 243, 255], // violet-50
+};
+
+export const downloadMonthlyPdf = async (employee, monthKey, records) => {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const pageWidth  = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 36;
+
+  const totalDays = daysInMonth(monthKey);
+  const summary = summarizeMonth(records, totalDays, monthKey);
+
+  // ---- Header band ----------------------------------------------------
+  const headerH = 72;
+  doc.setFillColor(...COLORS.primary);
+  doc.rect(0, 0, pageWidth, headerH, 'F');
+
+  // Logo (left, white background pill)
+  let logoEndX = margin;
+  const logo = await loadImageAsDataUrl('/Crewdex.png?v=1');
+  if (logo?.dataUrl) {
+    const logoH = 40;
+    const logoW = (logo.width / logo.height) * logoH;
+    const logoBgPadX = 8;
+    const logoBgPadY = 6;
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(
+      margin,
+      (headerH - logoH) / 2 - logoBgPadY,
+      logoW + logoBgPadX * 2,
+      logoH + logoBgPadY * 2,
+      6,
+      6,
+      'F'
+    );
+    doc.addImage(
+      logo.dataUrl,
+      'PNG',
+      margin + logoBgPadX,
+      (headerH - logoH) / 2,
+      logoW,
+      logoH
+    );
+    logoEndX = margin + logoW + logoBgPadX * 2 + 14;
+  } else {
+    // Fallback brand text if image fails to load
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text('CREWDEX', margin, headerH / 2 + 7);
+    logoEndX = margin + 110;
+  }
+
+  // Document title on the right side of the header
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('Monthly Attendance & Overtime Report', logoEndX, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(`Period: ${monthLabel(monthKey)}`, logoEndX, 48);
+
+  // Generated-at on far right
+  const generatedAt = new Date().toLocaleString();
+  doc.setFontSize(8);
+  const genLabel = `Generated: ${generatedAt}`;
+  doc.text(
+    genLabel,
+    pageWidth - margin - doc.getTextWidth(genLabel),
+    headerH - 10
+  );
+
+  // ---- Employee info card --------------------------------------------
+  let cursorY = headerH + 22;
+  const cardH = 72;
+  doc.setFillColor(...COLORS.bgSoft);
+  doc.setDrawColor(...COLORS.line);
+  doc.roundedRect(margin, cursorY, pageWidth - margin * 2, cardH, 8, 8, 'FD');
+
+  // Avatar circle with initials
+  const initials = String(employee?.name || '')
+    .split(/\s+/)
+    .map((s) => s[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  const avatarR = 22;
+  const avatarCx = margin + 24 + avatarR;
+  const avatarCy = cursorY + cardH / 2;
+  doc.setFillColor(...COLORS.primary);
+  doc.circle(avatarCx, avatarCy, avatarR, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  const initW = doc.getTextWidth(initials);
+  doc.text(initials, avatarCx - initW / 2, avatarCy + 5);
+
+  // Name + role
+  const infoX = avatarCx + avatarR + 18;
+  doc.setTextColor(...COLORS.ink);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text(employee?.name || '—', infoX, cursorY + 28);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(...COLORS.muted);
+  doc.text(employee?.role || '', infoX, cursorY + 44);
+  doc.setFontSize(9);
+  doc.text(`Employee ID: ${employee?.id || '—'}`, infoX, cursorY + 58);
+
+  // KPI chips on the right side of the card
+  const chips = [
+    { label: 'Present',  value: `${summary.presentDays} / ${totalDays - summary.holidayDays}`,        color: COLORS.good    },
+    { label: 'Absent',   value: String(summary.absentDays),                                            color: COLORS.bad     },
+    { label: 'Holidays', value: `${summary.holidayDays}${summary.holidayWorkedDays > 0 ? ` (${summary.holidayWorkedDays} OT)` : ''}`, color: COLORS.holiday },
+    { label: 'Total OT', value: formatMinutes(summary.totalOvertimeMinutes),                           color: COLORS.warn    },
+  ];
+  const chipW = 82;
+  const chipH = 44;
+  const chipGap = 6;
+  const chipsTotalW = chipW * chips.length + chipGap * (chips.length - 1);
+  let chipX = pageWidth - margin - chipsTotalW - 8;
+  const chipY = cursorY + (cardH - chipH) / 2;
+  chips.forEach((chip) => {
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...chip.color);
+    doc.setLineWidth(1);
+    doc.roundedRect(chipX, chipY, chipW, chipH, 6, 6, 'FD');
+    doc.setTextColor(...COLORS.muted);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.text(chip.label.toUpperCase(), chipX + 8, chipY + 13);
+    doc.setTextColor(...chip.color);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text(chip.value, chipX + 8, chipY + 32);
+    chipX += chipW + chipGap;
+  });
+
+  cursorY += cardH + 18;
+
+  // ---- Daily log table ------------------------------------------------
+  doc.setTextColor(...COLORS.ink);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('Daily Log', margin, cursorY);
+  cursorY += 8;
+
+  const body = [];
+  for (let d = 1; d <= totalDays; d += 1) {
+    const r = records[d] || {};
+    const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
+    const { year, monthIdx } = parseMonthKey(monthKey);
+    const dateStr = `${String(d).padStart(2, '0')}/${String(monthIdx + 1).padStart(2, '0')}/${year}`;
+    const holiday = isHoliday(monthKey, d);
+    body.push([
+      dateStr,
+      dayOfWeekLabel(monthKey, d),
+      holiday ? 'Holiday' : 'Working',
+      titleAttendance(r.attendance) || '—',
+      r.otFrom || '—',
+      r.otTo || '—',
+      mins ? formatMinutes(mins) : '—',
+      notesForExport(r.notes) || '—',
+    ]);
+  }
+
+  autoTable(doc, {
+    startY: cursorY,
+    head: [['Date', 'Day', 'Type', 'Attendance', 'OT From', 'OT To', 'Duration', 'Notes']],
+    body,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8,
+      cellPadding: 4,
+      textColor: COLORS.body,
+      lineColor: COLORS.line,
+      lineWidth: 0.5,
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: COLORS.primary,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 9,
+      halign: 'left',
+    },
+    alternateRowStyles: {
+      fillColor: COLORS.bgSoft,
+    },
+    columnStyles: {
+      0: { cellWidth: 52 },
+      1: { cellWidth: 32 },
+      2: { cellWidth: 46 },
+      3: { cellWidth: 54 },
+      4: { cellWidth: 42, halign: 'center' },
+      5: { cellWidth: 42, halign: 'center' },
+      6: { cellWidth: 52, halign: 'center' },
+      7: { cellWidth: 'auto' },
+    },
+    didParseCell: (data) => {
+      // Row-level tint for holiday rows (overrides alternateRow color)
+      if (data.section === 'body') {
+        const typeCell = body[data.row.index]?.[2];
+        if (typeCell === 'Holiday') {
+          data.cell.styles.fillColor = COLORS.holidayBg;
+        }
+      }
+      // Type column color (Holiday violet, Working muted)
+      if (data.section === 'body' && data.column.index === 2) {
+        const val = String(data.cell.raw || '');
+        if (val === 'Holiday') {
+          data.cell.styles.textColor = COLORS.holiday;
+          data.cell.styles.fontStyle = 'bold';
+        } else {
+          data.cell.styles.textColor = COLORS.muted;
+        }
+      }
+      // Attendance column color
+      if (data.section === 'body' && data.column.index === 3) {
+        const val = String(data.cell.raw || '').toLowerCase();
+        if (val === 'present') {
+          data.cell.styles.textColor = COLORS.good;
+          data.cell.styles.fontStyle = 'bold';
+        } else if (val === 'absent') {
+          data.cell.styles.textColor = COLORS.bad;
+          data.cell.styles.fontStyle = 'bold';
+        } else if (val === 'holiday') {
+          data.cell.styles.textColor = COLORS.holiday;
+          data.cell.styles.fontStyle = 'bold';
+        } else if (val === 'overtime') {
+          data.cell.styles.textColor = COLORS.warn;
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+      // Duration column: holiday OT in violet, regular OT in amber
+      if (data.section === 'body' && data.column.index === 6) {
+        const val = String(data.cell.raw || '');
+        if (val !== '—' && val !== '') {
+          const typeCell = body[data.row.index]?.[2];
+          if (typeCell === 'Holiday') {
+            data.cell.styles.textColor = COLORS.holiday;
+          } else {
+            data.cell.styles.textColor = COLORS.warn;
+          }
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+    },
+    didDrawPage: (data) => {
+      // Footer on every page
+      const pageNumber = doc.internal.getNumberOfPages();
+      const totalPages = doc.internal.pages.length - 1;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...COLORS.muted);
+      const footerY = pageHeight - 18;
+      doc.setDrawColor(...COLORS.line);
+      doc.setLineWidth(0.5);
+      doc.line(margin, footerY - 10, pageWidth - margin, footerY - 10);
+      doc.text('Crewdex Team Portal — Confidential', margin, footerY);
+      const pageText = `Page ${pageNumber} of ${totalPages}`;
+      doc.text(
+        pageText,
+        pageWidth - margin - doc.getTextWidth(pageText),
+        footerY
+      );
+    },
+  });
+
+  // ---- Summary footer (under the table on last page) ------------------
+  let endY = doc.lastAutoTable?.finalY || cursorY;
+  if (endY + 90 > pageHeight - 40) {
+    doc.addPage();
+    endY = margin;
+  } else {
+    endY += 18;
+  }
+
+  const summaryH = 120;
+  doc.setFillColor(...COLORS.bgSoft);
+  doc.setDrawColor(...COLORS.line);
+  doc.roundedRect(margin, endY, pageWidth - margin * 2, summaryH, 8, 8, 'FD');
+
+  doc.setTextColor(...COLORS.ink);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('Monthly Summary', margin + 14, endY + 20);
+
+  // Two-column layout inside the summary card
+  const colLeftX = margin + 14;
+  const colRightX = margin + (pageWidth - margin * 2) / 2 + 6;
+
+  // Left column — attendance/days
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.muted);
+  doc.text('ATTENDANCE', colLeftX, endY + 38);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...COLORS.body);
+  const leftLines = [
+    `Total Days in Month: ${totalDays}`,
+    `Working Days: ${totalDays - summary.holidayDays}   |   Holidays: ${summary.holidayDays}`,
+    `Days Present: ${summary.presentDays}   |   Days Absent: ${summary.absentDays}`,
+    `Holiday Days Worked (OT): ${summary.holidayWorkedDays}`,
+  ];
+  leftLines.forEach((line, i) => {
+    doc.text(line, colLeftX, endY + 54 + i * 13);
+  });
+
+  // Right column — overtime breakdown
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.muted);
+  doc.text('OVERTIME BREAKDOWN', colRightX, endY + 38);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...COLORS.body);
+  doc.text('Regular OT:', colRightX, endY + 54);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.warn);
+  doc.text(
+    `${formatMinutes(summary.regularOvertimeMinutes)} (${summary.regularOvertimeMinutes} min)`,
+    colRightX + 70,
+    endY + 54
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...COLORS.body);
+  doc.text('Holiday OT:', colRightX, endY + 67);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.holiday);
+  doc.text(
+    `${formatMinutes(summary.holidayOvertimeMinutes)} (${summary.holidayOvertimeMinutes} min)`,
+    colRightX + 70,
+    endY + 67
+  );
+
+  // Divider line for total
+  doc.setDrawColor(...COLORS.line);
+  doc.setLineWidth(0.5);
+  doc.line(colRightX, endY + 74, colRightX + 200, endY + 74);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Total Overtime:', colRightX, endY + 87);
+  doc.setTextColor(...COLORS.primary);
+  doc.text(
+    `${formatMinutes(summary.totalOvertimeMinutes)} (${summary.totalOvertimeMinutes} min)`,
+    colRightX + 70,
+    endY + 87
+  );
+
+  const safeName = String(employee?.name || 'employee').replace(/\s+/g, '_');
+  doc.save(`${safeName}_${monthKey}.pdf`);
+};

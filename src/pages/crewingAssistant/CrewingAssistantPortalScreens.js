@@ -259,16 +259,25 @@ SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab, openModa
   const t = getTab('jfm');
   return (
     <Card>
-      <CardHeader title="Joining Formalities" icon="fa-plane-arrival" iconColor="var(--ca-gn)" />
+      <CardHeader
+        title="Joining Formalities"
+        icon="fa-plane-arrival"
+        iconColor="var(--ca-gn)"
+        actions={
+          t === 0
+            ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal && openModal('processjoining')}>Add</Btn>
+            : null
+        }
+      />
       <Tabs tabs={['Pending Joinings', 'History']} current={t} onChange={(i) => setTab('jfm', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-plane-arrival">Process all joining formalities: document verification, kit preparation, sign-on procedures, P&amp;I club notification.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Join Date</th><th>Port</th><th>Docs</th><th>Kit</th><th>Sign-On</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="yl">Preparing</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">Missing</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processjoining')}>Process</Btn></td></tr>
+            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="yl">Preparing</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">Missing</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Joining Action</h4>
@@ -299,15 +308,24 @@ SCREEN_REGISTRY['s-leaving'] = function LeavingScreen({ getTab, setTab, openModa
   const t = getTab('lfm');
   return (
     <Card>
-      <CardHeader title="Leaving Formalities" icon="fa-plane-departure" iconColor="var(--ca-bl)" />
+      <CardHeader
+        title="Leaving Formalities"
+        icon="fa-plane-departure"
+        iconColor="var(--ca-bl)"
+        actions={
+          t === 0
+            ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal && openModal('processleaving')}>Add</Btn>
+            : null
+        }
+      />
       <Tabs tabs={['Pending Leavings', 'History']} current={t} onChange={(i) => setTab('lfm', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-plane-departure">Process leaving formalities: sign-off procedures, document return, EOS settlement, repatriation coordination.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Date</th><th>Port</th><th>Sign-Off</th><th>Docs Return</th><th>EOS</th><th>Status</th><th>Action</th></tr>
-            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processleaving')}>Process</Btn></td></tr>
-            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm onClick={() => openModal && openModal('processleaving')}>Process</Btn></td></tr>
+            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Leaving Action</h4>
