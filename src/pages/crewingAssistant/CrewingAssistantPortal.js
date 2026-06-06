@@ -688,6 +688,98 @@ const CrewingAssistantPortal = () => {
     }
   }, [active, showProfile, fetchVesselStats]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const root = document.querySelector('.ca-portal');
+    if (!root) return undefined;
+
+    const nativeSelects = Array.from(root.querySelectorAll('select')).filter((select) => !select.multiple);
+    const createdShells = [];
+
+    const closeAllSelectMenus = () => {
+      root.querySelectorAll('.portal-select-shell.open').forEach((shell) => shell.classList.remove('open'));
+    };
+
+    nativeSelects.forEach((select) => {
+      select.classList.add('native-select-hidden');
+
+      const existingShell = select.nextElementSibling;
+      if (existingShell && existingShell.classList.contains('portal-select-shell')) {
+        existingShell.remove();
+      }
+
+      const shell = document.createElement('div');
+      shell.className = 'portal-select-shell field';
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'portal-select-trigger';
+
+      const triggerLabel = document.createElement('span');
+      triggerLabel.className = 'portal-select-trigger-label';
+      triggerLabel.textContent = select.options[select.selectedIndex]?.text || select.options[0]?.text || 'Select';
+
+      const triggerIcon = document.createElement('span');
+      triggerIcon.className = 'portal-select-trigger-icon';
+      triggerIcon.textContent = '▾';
+
+      trigger.appendChild(triggerLabel);
+      trigger.appendChild(triggerIcon);
+      shell.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'portal-select-menu';
+
+      Array.from(select.options).forEach((option) => {
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.className = `portal-select-option${option.selected ? ' selected' : ''}`;
+        optionButton.textContent = option.text;
+
+        optionButton.addEventListener('click', () => {
+          select.value = option.value;
+          Array.from(select.options).forEach((nativeOption) => {
+            nativeOption.selected = nativeOption.value === option.value;
+          });
+          triggerLabel.textContent = option.text;
+          menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
+          optionButton.classList.add('selected');
+          shell.classList.remove('open');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        menu.appendChild(optionButton);
+      });
+
+      shell.appendChild(menu);
+      trigger.addEventListener('click', () => {
+        const isOpen = shell.classList.contains('open');
+        closeAllSelectMenus();
+        if (!isOpen) {
+          shell.classList.add('open');
+        }
+      });
+
+      select.insertAdjacentElement('afterend', shell);
+      createdShells.push(shell);
+    });
+
+    const handleDocumentClick = (event) => {
+      if (!event.target.closest('.portal-select-shell')) {
+        closeAllSelectMenus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleDocumentClick);
+
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentClick);
+      createdShells.forEach((shell) => shell.remove());
+      nativeSelects.forEach((select) => select.classList.remove('native-select-hidden'));
+    };
+  }, [active, showProfile, modal]);
+
   const toggleSidebar = useCallback(() => setSidebarCollapsed((v) => !v), []);
 
   const goto = useCallback((id) => {
