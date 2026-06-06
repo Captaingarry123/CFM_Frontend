@@ -537,21 +537,12 @@
 .ca-portal .ca-co-embedded-host.crewing-co-portal tbody tr:hover {
   background: #FAFAFA;
 }
-.ca-portal .ca-co-embedded-host.crewing-co-portal .tabs {
-  border-bottom: 2px solid var(--ca-border);
-}
-.ca-portal .ca-co-embedded-host.crewing-co-portal .tb {
-  color: var(--ca-text2);
-  background: transparent;
-}
-.ca-portal .ca-co-embedded-host.crewing-co-portal .tb:hover {
-  color: var(--ca-brand);
-}
-.ca-portal .ca-co-embedded-host.crewing-co-portal .tb.active {
-  color: var(--ca-brand);
-  border-bottom-color: var(--ca-brand);
-  background: var(--ca-brand-bg);
-}
+/* CO-hosted screens (Expiry Tracker, Crew DB, Crew Profile) embed the CO
+ * portal's `.tabs` / `.tb` markup. Intentionally let the CO portal's own
+ * light-theme styles render the tabs unchanged so they look identical to
+ * the Crewing Officer portal (slate pill container + dark-teal active
+ * button). Do NOT add Assistant-flavoured overrides for `.tabs` / `.tb`
+ * here — that would diverge from the shared design. */
 .ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn {
   background: var(--ca-card);
   color: var(--ca-text);

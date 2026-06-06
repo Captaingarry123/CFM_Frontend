@@ -142,12 +142,14 @@ const readAll = () => {
   }
 };
 
+// Persist the full team records blob. Surface failures (quota exceeded,
+// private-mode restrictions, etc.) so the UI can show an error indicator
+// instead of pretending the change was saved.
 const writeAll = (data) => {
-  try {
-    localStorage.setItem(TEAM_RECORDS_KEY, JSON.stringify(data));
-  } catch (_) {
-    // storage may be unavailable; silently ignore
+  if (typeof window === 'undefined' || !window.localStorage) {
+    throw new Error('Local storage is not available in this browser.');
   }
+  localStorage.setItem(TEAM_RECORDS_KEY, JSON.stringify(data));
 };
 
 const normalizeRecord = (raw) => ({

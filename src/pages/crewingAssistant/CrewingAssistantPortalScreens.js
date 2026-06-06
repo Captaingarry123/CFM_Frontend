@@ -609,85 +609,13 @@ SCREEN_REGISTRY['s-medical'] = function MedicalScreen({ openModal, getTab, setTa
   );
 };
 
-/* ----------- Expiry Tracker ----------- */
-SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
-  const t = getTab('exp');
-  return (
-    <Card>
-      <CardHeader title="Expiry Tracker" icon="fa-clock" iconColor="var(--ca-rd)" />
-      <Tabs tabs={['Critical Alerts', 'Calendar View', 'Alert Settings']} current={t} onChange={(i) => setTab('exp', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar tone="rd" icon="fa-clock"><strong>Critical Alerts!</strong> 22 documents expiring within 90 days across the fleet. Documents expiring within 30 days are flagged URGENT. Notifications sent to CO (L7) automatically.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Expiring 0–7 days" value="3" color="var(--ca-rd)" />
-          <Stat name="Expiring 8–30 days" value="7" color="var(--ca-yl)" />
-          <Stat name="Expiring 31–60 days" value="6" color="var(--ca-bl)" />
-          <Stat name="Expiring 61–90 days" value="6" color="var(--ca-text2)" />
-        </div>
-        <FormRow>
-          <Field label="Time Window"><select><option>All (0–90 days)</option><option>Critical (0–7 days)</option><option>Urgent (0–30 days)</option><option>Warning (31–60 days)</option><option>Notice (61–90 days)</option></select></Field>
-          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option><option>Visa</option></select></Field>
-          <Field label="Vessel"><select><option>All Vessels</option><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option></select></Field>
-        </FormRow>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Document</th><th>Vessel</th><th>Expiry</th><th>Days Left</th><th>Renewal Status</th><th>Action</th></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>Bosun Fernandes</td><td>Medical Fitness</td><td>MV Horizon</td><td>Jun 04, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>7</td><td><Badge tone="rd">NOT STARTED</Badge></td><td><Btn tone="d" sm>Urgent Action</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>3/E Gupta</td><td>Flag Endorse. (Panama)</td><td>MV Pacific Voyager</td><td>May 30, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>2</td><td><Badge tone="yl">Applied</Badge></td><td><Btn tone="d" sm>Follow Up</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>AB R. Thomas</td><td>BST Certificate</td><td>MV Atlantic Pride</td><td>Jun 01, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>4</td><td><Badge tone="yl">Enrolled</Badge></td><td><Btn tone="w" sm>Check</Btn></td></tr>
-            <tr><td>OS Varma</td><td>Medical Fitness</td><td>MV Neptune</td><td>Jul 05, 2026</td><td style={{ color: 'var(--ca-yl)' }}>38</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="w" sm>Notify</Btn></td></tr>
-            <tr><td>2/O Patel</td><td>Medical Fitness</td><td>MV Oceanic Star</td><td>Aug 02, 2026</td><td style={{ color: 'var(--ca-yl)' }}>65</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Plan</Btn></td></tr>
-            <tr><td>Capt. Mehta</td><td>COC (Master)</td><td>MV Horizon</td><td>Aug 08, 2026</td><td style={{ color: 'var(--ca-yl)' }}>72</td><td><Badge tone="yl">Renewing</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Expiry Calendar View</h4>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-          <Card style={{ borderLeft: '4px solid var(--ca-rd)' }}>
-            <h4 style={{ color: 'var(--ca-rd)' }}>June 2026</h4>
-            <div style={{ fontSize: 12, lineHeight: 1.8 }}>
-              <div>Jun 04 — Bosun Fernandes: Medical <Badge tone="rd">7d</Badge></div>
-              <div>Jun 01 — AB Thomas: BST <Badge tone="rd">4d</Badge></div>
-              <div>Jun 10 — 2/O Patel: Flag MI <Badge tone="yl">13d</Badge></div>
-            </div>
-          </Card>
-          <Card style={{ borderLeft: '4px solid var(--ca-yl)' }}>
-            <h4 style={{ color: 'var(--ca-yl)' }}>July 2026</h4>
-            <div style={{ fontSize: 12, lineHeight: 1.8 }}>
-              <div>Jul 05 — OS Varma: Medical <Badge tone="yl">38d</Badge></div>
-              <div>Jul 15 — Capt. Mehta: Contract End</div>
-              <div>Jul 30 — Bosun Fernandes: Contract End</div>
-            </div>
-          </Card>
-          <Card style={{ borderLeft: '4px solid var(--ca-bl)' }}>
-            <h4 style={{ color: 'var(--ca-bl)' }}>August 2026</h4>
-            <div style={{ fontSize: 12, lineHeight: 1.8 }}>
-              <div>Aug 02 — 2/O Patel: Medical <Badge tone="bl">65d</Badge></div>
-              <div>Aug 08 — Capt. Mehta: COC <Badge tone="bl">72d</Badge></div>
-              <div>Aug 20 — C/O Desai: Contract End</div>
-            </div>
-          </Card>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>Configure Expiry Alert Rules</h4>
-        <InfoBar icon="fa-bell">Set automatic notification rules. Alerts go to you (Coordinator) and are forwarded to CO (L7) based on urgency.</InfoBar>
-        <FormRow>
-          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option></select></Field>
-          <Field label="First Alert (days before)"><select><option>90 days</option><option>60 days</option><option>30 days</option></select></Field>
-          <Field label="Second Alert"><select><option>30 days</option><option>14 days</option></select></Field>
-          <Field label="Critical Alert"><select><option>7 days</option><option>3 days</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Auto-escalate to CO at"><select><option>30 days before expiry</option><option>14 days before expiry</option><option>7 days before expiry</option></select></Field>
-          <Field label="Email Notification"><select><option>Enabled</option><option>Disabled</option></select></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-save">Save Alert Rules</Btn></div>
-      </TabPanel>
-    </Card>
-  );
-};
+/* ----------- Expiry Tracker -----------
+ * Shared with the Crewing Officer portal. The Assistant portal renders the
+ * exact same `s-expiry` screen from `coPortalScreensStructured` via the
+ * `CrewingOfficerPortalScreen` host (see `CO_HOSTED_SCREEN_IDS` in
+ * `CrewingAssistantPortal.js`), so there is intentionally no JSX registration
+ * for `s-expiry` here. Edit the Officer JSON to update both portals at once.
+ */
 
 /* ----------- Scan & Upload ----------- */
 SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {

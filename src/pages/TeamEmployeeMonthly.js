@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,6 +11,8 @@ import {
   Clock,
   CalendarDays,
   PartyPopper,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -71,19 +73,60 @@ const TeamEmployeeMonthly = () => {
     [records, totalDays, monthKey]
   );
 
+  // Save status: 'idle' | 'saving' | 'saved' | 'error'
+  const [saveStatus, setSaveStatus] = useState('idle');
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const savedTimerRef = useRef(null);
+  const firstSaveToastShownRef = useRef(false);
+
+  // Reset save indicator when switching employee or month so the badge
+  // reflects only the activity for the currently viewed log.
+  useEffect(() => {
+    setSaveStatus('idle');
+    setLastSavedAt(null);
+    firstSaveToastShownRef.current = false;
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+  }, [employee?.id, monthKey]);
+
+  useEffect(() => () => {
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+  }, []);
+
   const updateField = (day, field, value) => {
     if (!employee) return;
-    setDayRecord(employee.id, monthKey, day, { [field]: value });
-    setRecords((prev) => ({
-      ...prev,
-      [day]: {
-        attendance: prev[day]?.attendance || '',
-        otFrom: prev[day]?.otFrom || '',
-        otTo: prev[day]?.otTo || '',
-        notes: prev[day]?.notes || '',
-        [field]: value,
-      },
-    }));
+    setSaveStatus('saving');
+    try {
+      setDayRecord(employee.id, monthKey, day, { [field]: value });
+      setRecords((prev) => ({
+        ...prev,
+        [day]: {
+          attendance: prev[day]?.attendance || '',
+          otFrom: prev[day]?.otFrom || '',
+          otTo: prev[day]?.otTo || '',
+          notes: prev[day]?.notes || '',
+          [field]: value,
+        },
+      }));
+      setLastSavedAt(new Date());
+      // Briefly show the saving spinner so the badge transition is visible
+      // even though localStorage writes are synchronous.
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaveStatus('saved'), 250);
+
+      if (!firstSaveToastShownRef.current) {
+        firstSaveToastShownRef.current = true;
+        toast.success('Auto-saved — your entries are stored on this device.', {
+          id: `team-autosave-${employee.id}-${monthKey}`,
+        });
+      }
+    } catch (err) {
+      console.error('Failed to save entry', err);
+      setSaveStatus('error');
+      toast.error('Could not save your changes');
+    }
   };
 
   const [isDownloading, setIsDownloading] = useState(false);
@@ -296,11 +339,14 @@ const TeamEmployeeMonthly = () => {
 
         {/* Daily table */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm mt-5 overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times — duration is calculated automatically.
-            </p>
+          <div className="px-5 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times — duration is calculated automatically.
+              </p>
+            </div>
+            <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} />
           </div>
 
           <div className="overflow-x-auto">
@@ -461,6 +507,48 @@ const TeamEmployeeMonthly = () => {
         </div>
       </main>
     </div>
+  );
+};
+
+// Compact badge that mirrors the auto-save state next to the Daily Log header.
+// "Auto-saved at HH:MM:SS" gives the user confidence that every keystroke is
+// being persisted to this browser's storage without needing a Save button.
+const SaveStatusBadge = ({ status, lastSavedAt }) => {
+  const time = lastSavedAt
+    ? lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : null;
+
+  if (status === 'saving') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
+        <Loader2 className="h-3 w-3 animate-spin" />
+        Saving…
+      </span>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
+        Could not save
+      </span>
+    );
+  }
+
+  if (status === 'saved' && time) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+        <CheckCircle2 className="h-3 w-3" />
+        Auto-saved at {time}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-50 text-gray-500 border border-gray-200 text-[11px] font-semibold">
+      <CheckCircle2 className="h-3 w-3 text-gray-400" />
+      Auto-save on
+    </span>
   );
 };
 
