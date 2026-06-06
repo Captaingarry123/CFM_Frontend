@@ -74,6 +74,9 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
+    // Documents tab visible but intentionally non-clickable from the
+    // admin sidebar - click handler below short-circuits when disabled.
+    { id: 'documents', label: 'Documents', icon: FileCheck, path: '/admin/documents', disabled: true },
     { id: 'compliance', label: 'Compliance Center', icon: FileCheck, path: '/admin/compliance' },
 
     // MOMS Section
@@ -151,7 +154,14 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
           return (
             <button
               key={item.id}
-              onClick={(e) => handleNavigation(item.path, e)}
+              onClick={(e) => {
+                if (item.disabled) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  return;
+                }
+                handleNavigation(item.path, e);
+              }}
               className={`w-full flex items-center px-3 py-2 rounded-lg transition-colors ${isActive(item.path)
                 ? 'bg-blue-600 text-white border-r-2 border-blue-700'
                 : 'text-gray-600 hover:bg-gray-100'

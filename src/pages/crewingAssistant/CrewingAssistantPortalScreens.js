@@ -371,7 +371,7 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Bulk Upload Documents</h4>
-        <InfoBar tone="yl" icon="fa-lightbulb">Upload multiple documents at once. System will attempt to auto-classify using AI OCR. Review classifications before confirming.</InfoBar>
+        <InfoBar tone="yl" icon="fa-lightbulb">Upload multiple documents at once. Review and classify each document before confirming.</InfoBar>
         <UploadZone multiple title="Drop files here or click to browse" sub="Supports: PDF, JPG, PNG — Max 20 files, 50MB total" accept=".pdf,.jpg,.png" />
         <FormRow>
           <Field label="Default Crew Member (for batch)"><select><option>Auto-detect from document</option><option>Capt. A. Mehta</option><option>C/O R. Desai</option><option>2/O S. Patel</option></select></Field>
@@ -883,14 +883,14 @@ SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
       <CardHeader title="Scan & Upload" icon="fa-cloud-arrow-up" iconColor="var(--ca-brand)" />
       <Tabs tabs={['Quick Upload', 'Manual Upload', 'Statistics']} current={t} onChange={(i) => setTab('upl', i)} />
       <TabPanel active={t === 0}>
-        <InfoBar icon="fa-cloud-arrow-up">Upload and digitize crew documents. AI OCR auto-detects document type, crew name, and expiry dates. Review and confirm before filing.</InfoBar>
+        <InfoBar icon="fa-cloud-arrow-up">Upload and digitize crew documents. Tag the document type, crew name, and expiry dates, then review and confirm before filing.</InfoBar>
         <div style={{ marginBottom: 16 }}>
           <UploadZone multiple title="Drop documents here or click to browse" sub="Supports: PDF, JPG, PNG, TIFF — Max 50MB per file" />
         </div>
         <h4>Recent Uploads</h4>
         <Table>
           <tbody>
-            <tr><th>File</th><th>Type (Auto-detected)</th><th>Crew (Auto-detected)</th><th>Uploaded</th><th>Size</th><th>OCR Status</th><th>Action</th></tr>
+            <tr><th>File</th><th>Type</th><th>Crew</th><th>Uploaded</th><th>Size</th><th>Status</th><th>Action</th></tr>
             <tr><td>COC_Master_AvinashMehta.pdf</td><td>COC</td><td>Capt. Mehta</td><td>May 28, 10:30</td><td>245 KB</td><td><Badge tone="gn">Processed</Badge></td><td><Btn tone="s" sm>Review</Btn></td></tr>
             <tr><td>GMDSS_Renewal_Desai.pdf</td><td>GMDSS</td><td>C/O Desai</td><td>May 28, 09:15</td><td>180 KB</td><td><Badge tone="gn">Processed</Badge></td><td><Btn tone="s" sm>Review</Btn></td></tr>
             <tr><td>Medical_Scan_Fernandes.jpg</td><td>Medical</td><td>Bosun Fernandes</td><td>May 27, 16:00</td><td>1.2 MB</td><td><Badge tone="yl">Needs Review</Badge></td><td><Btn tone="w" sm>Review</Btn></td></tr>

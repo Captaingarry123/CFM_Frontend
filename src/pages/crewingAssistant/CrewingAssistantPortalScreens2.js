@@ -953,74 +953,6 @@ SCREEN_REGISTRY['s-hierarchy'] = function HierarchyScreen({ getTab, setTab }) {
   );
 };
 
-/* ----------- AI Document OCR ----------- */
-SCREEN_REGISTRY['s-aiocr'] = function AiOcrScreen({ getTab, setTab }) {
-  const t = getTab('ocr');
-  return (
-    <Card>
-      <CardHeader title="AI Document OCR" icon="fa-robot" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['Upload & Process', 'Review Extraction', 'OCR History']} current={t} onChange={(i) => setTab('ocr', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-robot">AI-powered document recognition. Upload a scanned certificate, and the system will automatically extract crew name, document type, number, issue/expiry dates, and issuing authority. Review extracted data before saving.</InfoBar>
-        <div style={{ marginBottom: 16 }}>
-          <div className="ca-upload-zone">
-            <i className="fa-solid fa-robot" style={{ fontSize: 32 }}></i>
-            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>Drop document for AI OCR processing</div>
-            <div style={{ fontSize: 12, color: 'var(--ca-text2)' }}>Supports: PDF, JPG, PNG, TIFF — AI will extract key fields</div>
-            <input type="file" accept=".pdf,.jpg,.png,.tiff" style={{ marginTop: 10 }} />
-          </div>
-        </div>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-wand-magic-sparkles">Process with AI OCR</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>OCR Extraction Results — Review &amp; Confirm</h4>
-        <InfoBar tone="bl" icon="fa-robot">AI extracted the following from <strong>COC_Master_Scan.pdf</strong>. Please review and correct any errors before saving to the registry.</InfoBar>
-        <FormRow>
-          <Field label="Document Type (AI detected)"><select defaultValue="COC — Certificate of Competency"><option>COC — Certificate of Competency</option><option>GMDSS</option><option>Medical Fitness</option><option>Flag Endorsement</option><option>Passport</option><option>STCW Certificate</option></select></Field>
-          <Field label="Crew Name (AI detected)"><input type="text" defaultValue="Capt. Avinash Mehta" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Document Number"><input type="text" defaultValue="COC-M-45678" /></Field>
-          <Field label="Grade / Capacity"><input type="text" defaultValue="Master (Foreign Going)" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Issuing Authority"><input type="text" defaultValue="Director General of Shipping, Mumbai" /></Field>
-          <Field label="Issue Date"><input type="date" defaultValue="2021-08-15" /></Field>
-          <Field label="Expiry Date"><input type="date" defaultValue="2026-08-15" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Confidence Score">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div className="ca-progress-bar" style={{ flex: 1, height: 12 }}>
-                <div className="ca-progress-fill" style={{ width: '94%', background: 'var(--ca-gn)' }}></div>
-              </div>
-              <span style={{ fontWeight: 700, color: 'var(--ca-gn)' }}>94%</span>
-            </div>
-          </Field>
-          <Field label="Assign to Vessel"><select><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option></select></Field>
-        </FormRow>
-        <div style={{ marginTop: 14 }}>
-          <Btn tone="p" icon="fa-check">Confirm &amp; Save to Registry</Btn>{' '}
-          <Btn tone="s" icon="fa-pen">Edit Before Saving</Btn>{' '}
-          <Btn tone="d" icon="fa-xmark">Reject — Re-scan</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>OCR Processing History</h4>
-        <Table>
-          <tbody>
-            <tr><th>File</th><th>AI Detected Type</th><th>AI Detected Crew</th><th>Confidence</th><th>Date</th><th>Result</th></tr>
-            <tr><td>COC_Master_Scan.pdf</td><td>COC</td><td>Capt. Mehta</td><td>94%</td><td>May 28</td><td><Badge tone="gn">Confirmed</Badge></td></tr>
-            <tr><td>GMDSS_Renewal_Scan.pdf</td><td>GMDSS</td><td>C/O Desai</td><td>91%</td><td>May 28</td><td><Badge tone="gn">Confirmed</Badge></td></tr>
-            <tr><td>Medical_Fernandes.jpg</td><td>Medical</td><td>Bosun Fernandes</td><td>78%</td><td>May 27</td><td><Badge tone="yl">Needs Manual Review</Badge></td></tr>
-            <tr><td>Panama_Endorsement.pdf</td><td>Flag Endorsement</td><td>Capt. Mehta</td><td>96%</td><td>May 25</td><td><Badge tone="gn">Confirmed</Badge></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
-  );
-};
-
 /* ----------- Smart Expiry Alerts ----------- */
 SCREEN_REGISTRY['s-aialerts'] = function AiAlertsScreen({ openModal, getTab, setTab }) {
   const t = getTab('alt');
@@ -1140,7 +1072,7 @@ SCREEN_REGISTRY['s-auditlog'] = function AuditLogScreen() {
       <Table>
         <tbody>
           <tr><th>Time</th><th>Action</th><th>Details</th><th>Category</th></tr>
-          <tr><td>May 28, 10:30</td><td>Document Upload</td><td>Uploaded COC_Master_AvinashMehta.pdf — verified via AI OCR</td><td><Badge tone="bl">Document</Badge></td></tr>
+          <tr><td>May 28, 10:30</td><td>Document Upload</td><td>Uploaded COC_Master_AvinashMehta.pdf — verified and filed</td><td><Badge tone="bl">Document</Badge></td></tr>
           <tr><td>May 28, 09:15</td><td>Document Upload</td><td>Uploaded GMDSS_Renewal_Desai.pdf — auto-filed</td><td><Badge tone="bl">Document</Badge></td></tr>
           <tr><td>May 28, 09:00</td><td>Task Acknowledged</td><td>Acknowledged SIRE doc prep task from CO</td><td><Badge tone="gn">Task</Badge></td></tr>
           <tr><td>May 27, 16:30</td><td>Message Received</td><td>SIRE inspection scheduled — from Supt Nair</td><td><Badge tone="pp">Message</Badge></td></tr>

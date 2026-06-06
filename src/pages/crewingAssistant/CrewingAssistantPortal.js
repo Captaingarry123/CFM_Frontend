@@ -12,6 +12,8 @@ import {
 import CrewingOfficerPortalScreen from '../crewingOfficer/CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from '../crewingOfficer/CrewingOfficerProfileDetail';
 import coPortalScreensStructured from '../crewingOfficer/portalScreensStructured.json';
+import { enhanceCoModalSelects } from '../crewingOfficer/coModalSelects';
+import { enhanceTables } from '../crewingOfficer/coTableEnhance';
 import '../crewingOfficer/CrewingOfficerPortal.css';
 import '../crewingOfficer/CrewingOfficerPortal.light.css';
 import './CrewingAssistantPortal.css';
@@ -28,6 +30,9 @@ const CO_HOSTED_SCREEN_IDS = new Set([
   's-crewdb',
   's-crewprofile',
   CREW_PROFILE_DETAIL_SCREEN_ID,
+  's-uplinks',
+  's-downlinks',
+  's-vessellinks',
 ]);
 
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
@@ -59,6 +64,13 @@ const CLICKABLE_NAV_IDS = new Set([
   's-sire',
   's-comms',
   's-masters',
+  's-uplinks',
+  's-downlinks',
+  's-vessellinks',
+  's-aialerts',
+  // 's-aiassist' intentionally omitted — AI Assistant is shown in the
+  // sidebar for discoverability but is not interactive yet.
+  's-auditlog',
 ]);
 
 /* ============================================================================
@@ -95,7 +107,6 @@ const SCREEN_TITLES = {
   's-downlinks': 'Downward Links',
   's-vessellinks': 'Vessel & Department Links',
   's-hierarchy': 'RBAC Hierarchy',
-  's-aiocr': 'AI Document OCR',
   's-aialerts': 'Smart Expiry Alerts',
   's-aiassist': 'AI Assistant',
   's-settings': 'Settings',
@@ -161,17 +172,14 @@ const NAV_SECTIONS = [
   {
     label: 'Reports & Links',
     items: [
-      { id: 's-reports', icon: 'fa-chart-bar', label: 'Reports & Analytics' },
       { id: 's-uplinks', icon: 'fa-arrow-up', label: 'Upward Links' },
       { id: 's-downlinks', icon: 'fa-arrow-down', label: 'Downward Links' },
       { id: 's-vessellinks', icon: 'fa-ship', label: 'Vessel & Dept Links' },
-      { id: 's-hierarchy', icon: 'fa-sitemap', label: 'RBAC Hierarchy' },
     ],
   },
   {
     label: 'AI Features',
     items: [
-      { id: 's-aiocr', icon: 'fa-robot', label: 'AI Document OCR' },
       { id: 's-aialerts', icon: 'fa-bell', label: 'Smart Expiry Alerts' },
       { id: 's-aiassist', icon: 'fa-wand-magic-sparkles', label: 'AI Assistant' },
     ],
@@ -179,7 +187,6 @@ const NAV_SECTIONS = [
   {
     label: 'System',
     items: [
-      { id: 's-settings', icon: 'fa-gear', label: 'Settings' },
       { id: 's-auditlog', icon: 'fa-clock-rotate-left', label: 'Activity Log' },
     ],
   },
@@ -724,7 +731,9 @@ const CrewingAssistantPortal = () => {
     const root = document.querySelector('.ca-portal');
     if (!root) return undefined;
 
-    const nativeSelects = Array.from(root.querySelectorAll('select')).filter((select) => !select.multiple);
+    const nativeSelects = Array.from(root.querySelectorAll('select')).filter(
+      (select) => !select.multiple && !select.closest('.ca-co-embedded-host'),
+    );
     const createdShells = [];
 
     const closeAllSelectMenus = () => {
@@ -810,6 +819,34 @@ const CrewingAssistantPortal = () => {
       nativeSelects.forEach((select) => select.classList.remove('native-select-hidden'));
     };
   }, [active, showProfile, modal]);
+
+  /* For CO-hosted screens embedded in this portal, run the Crewing Officer
+   * portal's own select + table enhancements so the embed looks identical to
+   * the native CO portal (proper select shell styling, sortable headers,
+   * pagination). The CA portal's select-shell wrapper above intentionally
+   * skips selects inside `.ca-co-embedded-host` so we don't double-enhance. */
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (showProfile) return undefined;
+    if (!CO_HOSTED_SCREEN_IDS.has(active) && active !== FLEET_VESSELS_SCREEN_ID) {
+      return undefined;
+    }
+
+    let cleanupSelects = () => {};
+    let cleanupTables = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      const host = document.querySelector('.ca-portal .ca-co-embedded-host');
+      if (!host) return;
+      cleanupSelects = enhanceCoModalSelects(host) || (() => {});
+      cleanupTables = enhanceTables(host) || (() => {});
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanupSelects();
+      cleanupTables();
+    };
+  }, [active, showProfile, selectedCrewId]);
 
   const toggleSidebar = useCallback(() => setSidebarCollapsed((v) => !v), []);
 
@@ -1072,7 +1109,6 @@ const Modals = ({ modal, closeModal }) => {
             <FormRow>
               <Field label="Crew Member">
                 <select>
-                  <option>Auto-detect (AI OCR)</option>
                   <option>Capt. A. Mehta</option>
                   <option>C/O R. Desai</option>
                   <option>2/O S. Patel</option>
@@ -1084,7 +1120,6 @@ const Modals = ({ modal, closeModal }) => {
               </Field>
               <Field label="Document Type">
                 <select>
-                  <option>Auto-detect (AI OCR)</option>
                   <option>COC</option>
                   <option>GMDSS</option>
                   <option>Medical Fitness</option>

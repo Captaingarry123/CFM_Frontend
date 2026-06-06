@@ -654,6 +654,39 @@
   color: var(--ca-text);
 }
 
+/* CO portal's light theme applies `transform: translateY(-1px / -2px)` on hover
+   for cards, stat tiles, buttons, approval items, and connection cards. Inside
+   the embedded host this causes a noticeable jiggle / shift as the cursor moves
+   between rows or elements. Neutralise these transforms (and any associated
+   transitions) so hover stays purely color/shadow based — no layout shift. */
+.ca-portal .ca-co-embedded-host.crewing-co-portal .card:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .card:not(.profile-card):hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .sc:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .kpi:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn.pri:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn.brand:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn.purple:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn.emergency:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .approval-queue-item:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .conn-card:hover,
+.ca-portal .ca-co-embedded-host.crewing-co-portal tbody tr:hover {
+  transform: none !important;
+}
+
+/* Drop the transform transition entirely so hover state is instant and stable;
+   keep box-shadow / background transitions for a soft visual response. */
+.ca-portal .ca-co-embedded-host.crewing-co-portal .card,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .sc,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .kpi,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .approval-queue-item,
+.ca-portal .ca-co-embedded-host.crewing-co-portal .conn-card,
+.ca-portal .ca-co-embedded-host.crewing-co-portal tbody tr {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease,
+    border-color 0.15s ease, color 0.15s ease;
+}
+
 /* CARDS */
 .ca-card {
   background: var(--ca-card);
