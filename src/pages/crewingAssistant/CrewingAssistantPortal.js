@@ -22,13 +22,12 @@ import './CrewingAssistantPortalScreens2';
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
 // instead of having a duplicate JSX implementation here. This keeps a single
-// source of truth so changes to e.g. the Expiry Tracker only need to be made
+// source of truth so changes to e.g. the Crew Database only need to be made
 // once in the Officer portal's structured JSON.
 const CO_HOSTED_SCREEN_IDS = new Set([
   's-crewdb',
   's-crewprofile',
   CREW_PROFILE_DETAIL_SCREEN_ID,
-  's-expiry',
 ]);
 
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';

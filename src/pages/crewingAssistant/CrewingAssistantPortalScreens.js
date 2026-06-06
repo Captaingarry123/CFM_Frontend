@@ -564,6 +564,38 @@ SCREEN_REGISTRY['s-flagstate'] = function FlagStateScreen({ getTab, setTab }) {
             <tr><td>3/E Gupta</td><td>🇵🇦 Panama</td><td>May 25</td><td>PMA-REN-2026-012</td><td>$150</td><td>Jun 25</td><td><Badge tone="bl">Submitted</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
           </tbody>
         </Table>
+
+        <h4 style={{ marginTop: 16 }}>Update Application Status</h4>
+        <FormRow>
+          <Field label="Select Application">
+            <select>
+              <option>C/E Das — Panama (PMA-APP-2026-789)</option>
+              <option>2/O Patel — Marshall Islands (MI-APP-2026-456)</option>
+              <option>3/E Gupta — Panama (PMA-REN-2026-012)</option>
+            </select>
+          </Field>
+          <Field label="New Status">
+            <select>
+              <option>Submitted</option>
+              <option>Processing</option>
+              <option>Under Review</option>
+              <option>Issued / Valid</option>
+              <option>Rejected</option>
+              <option>Resubmission Required</option>
+            </select>
+          </Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Endorsement Number (If Received)">
+            <input type="text" placeholder="Endorsement number from flag state" />
+          </Field>
+          <Field label="Upload Endorsement Copy">
+            <input type="file" accept=".pdf,.jpg,.png" />
+          </Field>
+        </FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-save">Update Status</Btn>
+        </div>
       </TabPanel>
     </Card>
   );
@@ -646,13 +678,202 @@ SCREEN_REGISTRY['s-medical'] = function MedicalScreen({ openModal, getTab, setTa
   );
 };
 
-/* ----------- Expiry Tracker -----------
- * Shared with the Crewing Officer portal. The Assistant portal renders the
- * exact same `s-expiry` screen from `coPortalScreensStructured` via the
- * `CrewingOfficerPortalScreen` host (see `CO_HOSTED_SCREEN_IDS` in
- * `CrewingAssistantPortal.js`), so there is intentionally no JSX registration
- * for `s-expiry` here. Edit the Officer JSON to update both portals at once.
+/* ----------- Expiry Tracker ----------- */
+/* Month-grid calendar view for the Expiry Tracker. Mirrors the look of the
+ * Safety/Drills calendar (MON-SUN columns, day cells with colored event chips).
  */
+const EXPIRY_CAL_MONTHS = [
+  {
+    year: 2026,
+    month: 5, // June (0-indexed)
+    label: 'June 2026',
+    startWeekday: 1, // Mon=1 ... Sun=0; June 1, 2026 is Monday
+    daysInMonth: 30,
+    events: {
+      1: [{ text: 'AB Thomas: BST Cert Exp', tone: 'rd' }],
+      4: [{ text: 'Bosun Fernandes: Medical', tone: 'rd' }],
+      10: [{ text: '2/O Patel: Flag MI', tone: 'yl' }],
+    },
+  },
+  {
+    year: 2026,
+    month: 6, // July
+    label: 'July 2026',
+    startWeekday: 3, // July 1, 2026 is Wednesday
+    daysInMonth: 31,
+    events: {
+      5: [{ text: 'OS Varma: Medical', tone: 'yl' }],
+      15: [{ text: 'Capt. Mehta: Contract End', tone: 'bl' }],
+      30: [{ text: 'Bosun Fernandes: Contract End', tone: 'bl' }],
+    },
+  },
+  {
+    year: 2026,
+    month: 7, // August
+    label: 'August 2026',
+    startWeekday: 6, // August 1, 2026 is Saturday
+    daysInMonth: 31,
+    events: {
+      2: [{ text: '2/O Patel: Medical', tone: 'bl' }],
+      8: [{ text: 'Capt. Mehta: COC', tone: 'bl' }],
+      20: [{ text: 'C/O Desai: Contract End', tone: 'bl' }],
+    },
+  },
+];
+
+const EXPIRY_CAL_TONE_STYLES = {
+  rd: { background: 'var(--ca-rd-bg)', color: 'var(--ca-rd)', border: '1px solid var(--ca-rd)' },
+  yl: { background: 'var(--ca-yl-bg)', color: 'var(--ca-yl)', border: '1px solid var(--ca-yl)' },
+  bl: { background: 'var(--ca-bl-bg)', color: 'var(--ca-bl)', border: '1px solid var(--ca-bl)' },
+  gn: { background: 'var(--ca-gn-bg)', color: 'var(--ca-gn)', border: '1px solid var(--ca-gn)' },
+};
+
+function ExpiryCalendarMonth() {
+  const [monthIdx, setMonthIdx] = React.useState(0);
+  const m = EXPIRY_CAL_MONTHS[monthIdx];
+
+  // Compute the grid: leading blanks + month days + trailing blanks to fill weeks.
+  // We use Mon-first week. startWeekday: 0=Sun..6=Sat -> convert to Mon-first index.
+  const leading = (m.startWeekday + 6) % 7;
+  const totalCells = Math.ceil((leading + m.daysInMonth) / 7) * 7;
+  const cells = [];
+  for (let i = 0; i < totalCells; i++) {
+    const dayNum = i - leading + 1;
+    const inMonth = dayNum >= 1 && dayNum <= m.daysInMonth;
+    cells.push({ inMonth, dayNum: inMonth ? dayNum : null });
+  }
+
+  const dayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => setMonthIdx((monthIdx - 1 + EXPIRY_CAL_MONTHS.length) % EXPIRY_CAL_MONTHS.length)}
+            style={{ background: 'transparent', border: '1px solid var(--ca-border)', borderRadius: 6, width: 28, height: 28, cursor: 'pointer', color: 'var(--ca-text2)' }}
+            aria-label="Previous month"
+          >
+            <i className="fa-solid fa-chevron-left" />
+          </button>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{m.label}</h3>
+          <span style={{ color: 'var(--ca-text2)', fontSize: 13 }}>Upcoming drills &amp; certificate expiries</span>
+          <button
+            type="button"
+            onClick={() => setMonthIdx((monthIdx + 1) % EXPIRY_CAL_MONTHS.length)}
+            style={{ background: 'transparent', border: '1px solid var(--ca-border)', borderRadius: 6, width: 28, height: 28, cursor: 'pointer', color: 'var(--ca-text2)' }}
+            aria-label="Next month"
+          >
+            <i className="fa-solid fa-chevron-right" />
+          </button>
+        </div>
+        <div style={{ display: 'inline-flex', borderRadius: 6, overflow: 'hidden', border: '1px solid var(--ca-border)' }}>
+          <button type="button" style={{ background: 'var(--ca-yl)', color: '#fff', border: 'none', padding: '6px 18px', fontWeight: 600, cursor: 'pointer' }}>Month</button>
+          <button type="button" style={{ background: '#fff', color: 'var(--ca-text2)', border: 'none', padding: '6px 18px', fontWeight: 600, cursor: 'pointer' }}>Year</button>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
+        {dayHeaders.map((d) => (
+          <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, letterSpacing: 1, color: 'var(--ca-text2)', padding: '4px 0' }}>
+            {d}
+          </div>
+        ))}
+        {cells.map((c, idx) => {
+          const events = c.inMonth ? m.events[c.dayNum] || [] : [];
+          return (
+            <div
+              key={idx}
+              style={{
+                minHeight: 92,
+                background: c.inMonth ? 'var(--ca-card)' : 'transparent',
+                border: c.inMonth ? '1px solid var(--ca-border)' : '1px dashed transparent',
+                borderRadius: 8,
+                padding: 8,
+                opacity: c.inMonth ? 1 : 0.4,
+              }}
+            >
+              <div style={{ fontSize: 13, fontWeight: 700, color: c.inMonth ? 'var(--ca-text)' : 'var(--ca-text2)', marginBottom: 6 }}>
+                {c.dayNum || ''}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {events.map((e, ei) => (
+                  <div
+                    key={ei}
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '3px 6px',
+                      borderRadius: 4,
+                      lineHeight: 1.3,
+                      ...EXPIRY_CAL_TONE_STYLES[e.tone],
+                    }}
+                  >
+                    {e.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
+  const t = getTab('exp');
+  return (
+    <Card>
+      <CardHeader title="Expiry Tracker" icon="fa-clock" iconColor="var(--ca-rd)" />
+      <Tabs tabs={['Critical Alerts', 'Calendar View', 'Alert Settings']} current={t} onChange={(i) => setTab('exp', i)} />
+      <TabPanel active={t === 0}>
+        <InfoBar tone="rd" icon="fa-clock"><strong>Critical Alerts!</strong> 22 documents expiring within 90 days across the fleet. Documents expiring within 30 days are flagged URGENT. Notifications sent to CO (L7) automatically.</InfoBar>
+        <div className="ca-sg">
+          <Stat name="Expiring 0–7 days" value="3" color="var(--ca-rd)" />
+          <Stat name="Expiring 8–30 days" value="7" color="var(--ca-yl)" />
+          <Stat name="Expiring 31–60 days" value="6" color="var(--ca-bl)" />
+          <Stat name="Expiring 61–90 days" value="6" color="var(--ca-text2)" />
+        </div>
+        <FormRow>
+          <Field label="Time Window"><select><option>All (0–90 days)</option><option>Critical (0–7 days)</option><option>Urgent (0–30 days)</option><option>Warning (31–60 days)</option><option>Notice (61–90 days)</option></select></Field>
+          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option><option>Visa</option></select></Field>
+          <Field label="Vessel"><select><option>All Vessels</option><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option></select></Field>
+        </FormRow>
+        <Table>
+          <tbody>
+            <tr><th>Crew</th><th>Document</th><th>Vessel</th><th>Expiry</th><th>Days Left</th><th>Renewal Status</th><th>Action</th></tr>
+            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>Bosun Fernandes</td><td>Medical Fitness</td><td>MV Horizon</td><td>Jun 04, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>7</td><td><Badge tone="rd">NOT STARTED</Badge></td><td><Btn tone="d" sm>Urgent Action</Btn></td></tr>
+            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>3/E Gupta</td><td>Flag Endorse. (Panama)</td><td>MV Pacific Voyager</td><td>May 30, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>2</td><td><Badge tone="yl">Applied</Badge></td><td><Btn tone="d" sm>Follow Up</Btn></td></tr>
+            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>AB R. Thomas</td><td>BST Certificate</td><td>MV Atlantic Pride</td><td>Jun 01, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>4</td><td><Badge tone="yl">Enrolled</Badge></td><td><Btn tone="w" sm>Check</Btn></td></tr>
+            <tr><td>OS Varma</td><td>Medical Fitness</td><td>MV Neptune</td><td>Jul 05, 2026</td><td style={{ color: 'var(--ca-yl)' }}>38</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="w" sm>Notify</Btn></td></tr>
+            <tr><td>2/O Patel</td><td>Medical Fitness</td><td>MV Oceanic Star</td><td>Aug 02, 2026</td><td style={{ color: 'var(--ca-yl)' }}>65</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Plan</Btn></td></tr>
+            <tr><td>Capt. Mehta</td><td>COC (Master)</td><td>MV Horizon</td><td>Aug 08, 2026</td><td style={{ color: 'var(--ca-yl)' }}>72</td><td><Badge tone="yl">Renewing</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
+          </tbody>
+        </Table>
+      </TabPanel>
+      <TabPanel active={t === 1}>
+        <ExpiryCalendarMonth />
+      </TabPanel>
+      <TabPanel active={t === 2}>
+        <h4>Configure Expiry Alert Rules</h4>
+        <InfoBar icon="fa-bell">Set automatic notification rules. Alerts go to you (Coordinator) and are forwarded to CO (L7) based on urgency.</InfoBar>
+        <FormRow>
+          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option></select></Field>
+          <Field label="First Alert (days before)"><select><option>90 days</option><option>60 days</option><option>30 days</option></select></Field>
+          <Field label="Second Alert"><select><option>30 days</option><option>14 days</option></select></Field>
+          <Field label="Critical Alert"><select><option>7 days</option><option>3 days</option></select></Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Auto-escalate to CO at"><select><option>30 days before expiry</option><option>14 days before expiry</option><option>7 days before expiry</option></select></Field>
+          <Field label="Email Notification"><select><option>Enabled</option><option>Disabled</option></select></Field>
+        </FormRow>
+        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-save">Save Alert Rules</Btn></div>
+      </TabPanel>
+    </Card>
+  );
+};
 
 /* ----------- Scan & Upload ----------- */
 SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
