@@ -362,7 +362,7 @@ SCREEN_REGISTRY['s-visa'] = function VisaScreen({ getTab, setTab }) {
   return (
     <Card>
       <CardHeader title="Visa & Immigration" icon="fa-passport" iconColor="var(--ca-pp)" />
-      <Tabs tabs={['Overview', 'Apply for Visa', 'Track Applications']} current={t} onChange={(i) => setTab('vis', i)} />
+      <Tabs tabs={['Overview', 'Track Applications']} current={t} onChange={(i) => setTab('vis', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-passport">Track visa applications and immigration documents for crew. Coordinate with port agents and embassies. Crew must have valid visa/entry permit before travel can be finalized.</InfoBar>
         <div className="ca-sg">
@@ -376,36 +376,11 @@ SCREEN_REGISTRY['s-visa'] = function VisaScreen({ getTab, setTab }) {
             <tr><th>Crew</th><th>Visa Type</th><th>Country</th><th>Applied</th><th>Expected</th><th>Status</th><th>Action</th></tr>
             <tr><td>2/E Ramesh K.</td><td>Seaman Visa</td><td>🇸🇬 Singapore</td><td>May 22</td><td>May 28</td><td><Badge tone="gn">Approved</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
             <tr><td>AB D. Nair</td><td>Seaman Visa</td><td>🇦🇪 UAE</td><td>May 25</td><td>Jun 01</td><td><Badge tone="yl">Processing</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Transit Visa</td><td>🇸🇬 Singapore</td><td>—</td><td>—</td><td><Badge tone="rd">Not Applied</Badge></td><td><Btn tone="w" sm>Apply</Btn></td></tr>
+            <tr><td>Fitter S. Rao</td><td>Transit Visa</td><td>🇸🇬 Singapore</td><td>—</td><td>—</td><td><Badge tone="rd">Not Applied</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
           </tbody>
         </Table>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Submit Visa Application</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Fitter S. Rao</option><option>AB D. Nair</option><option>Other crew...</option></select></Field>
-          <Field label="Visa Type"><select><option>Seaman Visa</option><option>Transit Visa</option><option>Work Visa</option><option>Shore Pass</option><option>Schengen (Maritime)</option><option>US C1/D Visa</option><option>Australian Maritime Crew Visa</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Destination Country"><select><option>Singapore</option><option>UAE</option><option>USA</option><option>UK</option><option>Australia</option><option>Japan</option><option>South Korea</option><option>China</option><option>Schengen Zone</option><option>Saudi Arabia</option></select></Field>
-          <Field label="Port of Entry"><input type="text" placeholder="Expected port of entry" /></Field>
-          <Field label="Required By"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload Passport Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Upload Photo (35x45mm)"><input type="file" accept=".jpg,.png" /></Field>
-          <Field label="Upload CDC Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Application Fee"><input type="number" placeholder="Fee amount USD" /></Field>
-          <Field label="Notes"><textarea placeholder="Special requirements, urgency, etc." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-paper-plane">Submit Application</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
         <h4>Visa Application Tracker</h4>
         <Table>
           <tbody>

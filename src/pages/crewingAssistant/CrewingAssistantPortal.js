@@ -5,11 +5,22 @@ import SCREEN_REGISTRY from './screenRegistry';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import CrewingAssistantProfileView from './CrewingAssistantProfileView';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import {
+  CM_CREW_DIRECTORY_ROWS,
+  getPortalCrewProfile,
+} from '../../components/portal/portalCrewProfiles';
+import CrewingOfficerPortalScreen from '../crewingOfficer/CrewingOfficerPortalScreen';
+import CrewingOfficerProfileDetail from '../crewingOfficer/CrewingOfficerProfileDetail';
+import coPortalScreensStructured from '../crewingOfficer/portalScreensStructured.json';
 import '../crewingOfficer/CrewingOfficerPortal.css';
+import '../crewingOfficer/CrewingOfficerPortal.light.css';
 import './CrewingAssistantPortal.css';
 // Side-effect imports populate SCREEN_REGISTRY with the remaining screens.
 import './CrewingAssistantPortalScreens';
 import './CrewingAssistantPortalScreens2';
+
+const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
+const CO_HOSTED_SCREEN_IDS = new Set(['s-crewdb', 's-crewprofile', CREW_PROFILE_DETAIL_SCREEN_ID]);
 
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 
@@ -19,6 +30,8 @@ const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const CLICKABLE_NAV_IDS = new Set([
   's-dashboard',
   's-mytasks',
+  's-crewdb',
+  's-crewprofile',
   's-crewchange',
   's-joining',
   's-leaving',
@@ -35,6 +48,9 @@ const CLICKABLE_NAV_IDS = new Set([
   's-training',
   's-compliance',
   's-audit',
+  's-sire',
+  's-comms',
+  's-masters',
 ]);
 
 /* ============================================================================
@@ -77,6 +93,7 @@ const SCREEN_TITLES = {
   's-settings': 'Settings',
   's-auditlog': 'Activity Log',
   [FLEET_VESSELS_SCREEN_ID]: 'Fleet Vessels Database',
+  [CREW_PROFILE_DETAIL_SCREEN_ID]: 'Crew Profile',
 };
 
 const NAV_SECTIONS = [
@@ -318,11 +335,15 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
             <div className="ca-sbl">{section.label}</div>
             {section.items.map((item) => {
               const isClickable = CLICKABLE_NAV_IDS.has(item.id);
+              const isActiveItem =
+                !profileActive &&
+                (active === item.id ||
+                  (item.id === 's-crewprofile' && active === CREW_PROFILE_DETAIL_SCREEN_ID));
               return (
                 <button
                   type="button"
                   key={item.id}
-                  className={`ca-ni ${!profileActive && active === item.id ? 'active' : ''}`}
+                  className={`ca-ni ${isActiveItem ? 'active' : ''}`}
                   onClick={() => {
                     if (isClickable) onSelect(item.id);
                   }}
@@ -640,6 +661,8 @@ const CrewingAssistantPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
+  const [selectedCrewId, setSelectedCrewId] = useState('');
+  const [selectedCrewRow, setSelectedCrewRow] = useState(null);
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -782,8 +805,16 @@ const CrewingAssistantPortal = () => {
 
   const toggleSidebar = useCallback(() => setSidebarCollapsed((v) => !v), []);
 
-  const goto = useCallback((id) => {
+  const goto = useCallback((id, crewId) => {
     setShowProfile(false);
+    if (id === CREW_PROFILE_DETAIL_SCREEN_ID && crewId) {
+      setSelectedCrewId(crewId);
+      setSelectedCrewRow(CM_CREW_DIRECTORY_ROWS.find((row) => row.id === crewId) || null);
+    }
+    if (id === 's-crewprofile') {
+      setSelectedCrewId('');
+      setSelectedCrewRow(null);
+    }
     setActive(id);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -804,7 +835,51 @@ const CrewingAssistantPortal = () => {
   const getTab = useCallback((prefix) => tabs[prefix] || 0, [tabs]);
   const setTab = useCallback((prefix, idx) => setTabs((p) => ({ ...p, [prefix]: idx })), []);
 
-  const screenProps = { goto, openModal, closeModal, getTab, setTab };
+  const openCrewProfileDetail = useCallback((crewId, row) => {
+    setSelectedCrewId(crewId);
+    setSelectedCrewRow(row || CM_CREW_DIRECTORY_ROWS.find((item) => item.id === crewId) || null);
+    setShowProfile(false);
+    setActive(CREW_PROFILE_DETAIL_SCREEN_ID);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openCrewProfileList = useCallback(() => {
+    setSelectedCrewId('');
+    setSelectedCrewRow(null);
+    setShowProfile(false);
+    setActive('s-crewprofile');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const screenProps = {
+    goto,
+    openModal,
+    closeModal,
+    getTab,
+    setTab,
+    selectedCrewId,
+    selectedCrewRow,
+    openCrewProfileDetail,
+    openCrewProfileList,
+  };
+
+  const handleCoNavigate = useCallback((nextScreen, crewId) => {
+    if (nextScreen === CREW_PROFILE_DETAIL_SCREEN_ID && crewId) {
+      openCrewProfileDetail(crewId);
+      return;
+    }
+    if (nextScreen === 's-crewprofile') {
+      openCrewProfileList();
+      return;
+    }
+    if (nextScreen) goto(nextScreen);
+  }, [goto, openCrewProfileDetail, openCrewProfileList]);
+
+  const handleCoOpenModal = useCallback(() => {
+    // CO-portal modals (Add Crew, Bulk Import, etc.) are out of scope for the
+    // Crewing Assistant portal. Silently no-op so the embedded screens still
+    // render their CTA buttons without crashing.
+  }, []);
 
   const renderScreen = () => {
     if (showProfile) {
@@ -812,7 +887,7 @@ const CrewingAssistantPortal = () => {
     }
     if (active === FLEET_VESSELS_SCREEN_ID) {
       return (
-        <div className="ca-fleet-vessels-host crewing-co-portal">
+        <div className="ca-co-embedded-host crewing-co-portal">
           <CmFleetVesselsDatabaseScreen
             activeTabs={activeTabs}
             setActiveTabs={setActiveTabs}
@@ -823,6 +898,26 @@ const CrewingAssistantPortal = () => {
             setExpandedVesselId={setExpandedVesselId}
             screenRootId={FLEET_VESSELS_SCREEN_ID}
           />
+        </div>
+      );
+    }
+    if (CO_HOSTED_SCREEN_IDS.has(active)) {
+      return (
+        <div className="ca-co-embedded-host crewing-co-portal co-theme-light">
+          {active === CREW_PROFILE_DETAIL_SCREEN_ID ? (
+            <CrewingOfficerProfileDetail
+              crewId={selectedCrewId || CM_CREW_DIRECTORY_ROWS[0]?.id}
+              onNavigate={handleCoNavigate}
+              onOpenModal={handleCoOpenModal}
+            />
+          ) : (
+            <CrewingOfficerPortalScreen
+              screenId={active}
+              structure={coPortalScreensStructured[active]}
+              onNavigate={handleCoNavigate}
+              onOpenModal={handleCoOpenModal}
+            />
+          )}
         </div>
       );
     }
@@ -844,7 +939,13 @@ const CrewingAssistantPortal = () => {
     }
   };
 
-  const topBarTitle = showProfile ? 'My Profile' : (SCREEN_TITLES[active] || 'Dashboard');
+  const topBarTitle = useMemo(() => {
+    if (showProfile) return 'My Profile';
+    if (active === CREW_PROFILE_DETAIL_SCREEN_ID && selectedCrewId) {
+      return `Crew Profile — ${getPortalCrewProfile(selectedCrewId, selectedCrewRow).displayName}`;
+    }
+    return SCREEN_TITLES[active] || 'Dashboard';
+  }, [showProfile, active, selectedCrewId, selectedCrewRow]);
 
   return (
     <div className={`ca-portal${sidebarCollapsed ? ' ca-portal-collapsed' : ''}`}>
