@@ -784,35 +784,69 @@
 .ca-form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: 18px;
+  margin-bottom: 18px;
 }
-.ca-fi { display: flex; flex-direction: column; gap: 4px; }
+.ca-fi { display: flex; flex-direction: column; gap: 6px; }
 .ca-fi label {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--ca-text2);
+  font-weight: 700;
+  color: #475569;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.5px;
 }
 .ca-fi input,
 .ca-fi select,
 .ca-fi textarea {
-  padding: 8px 12px;
-  border: 1px solid var(--ca-border);
-  border-radius: 7px;
-  font-size: 13px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 14px;
   font-family: inherit;
-  transition: border 0.15s;
-  background: #ffffff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  background: #f8fbff;
   color: var(--ca-text);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ca-fi select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748B' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
+  padding-right: 40px;
+}
+.ca-fi select::-ms-expand { display: none; }
+.ca-fi input[type="file"] {
+  padding: 10px 14px;
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: none;
+}
+.ca-fi input[type="file"]::-webkit-file-upload-button,
+.ca-fi input[type="file"]::-webkit-file-upload-button:hover {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #eef6fb;
+  color: #0f172a;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ca-fi input[type="file"]::-webkit-file-upload-button:hover {
+  border-color: var(--ca-brand);
+  background: #ffffff;
 }
 .ca-fi input:focus,
 .ca-fi select:focus,
 .ca-fi textarea:focus {
   border-color: var(--ca-brand);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
 }
 .ca-fi textarea { min-height: 70px; resize: vertical; }
 
@@ -824,46 +858,48 @@
   position: relative;
   display: inline-block;
   user-select: none;
+  vertical-align: middle;
   width: 100%;
 }
 .ca-portal .portal-select-shell.field {
   width: 100%;
+  display: block;
 }
 .ca-portal .portal-select-trigger {
-  width: 100%;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--ca-border);
-  border-radius: 8px;
+  width: 100%;
   background: #ffffff;
-  color: var(--ca-text);
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
   font-size: 13px;
-  font-family: inherit;
+  font-weight: 600;
+  color: var(--ca-text);
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.18s ease;
+  padding: 12px 14px;
+  min-height: 42px;
 }
 .ca-portal .portal-select-trigger:hover {
-  border-color: var(--ca-brand);
-  background: #f8fcff;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 .ca-portal .portal-select-shell.open .portal-select-trigger {
   border-color: var(--ca-brand);
-  background: #f5fdff;
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.18);
 }
 .ca-portal .portal-select-trigger-label {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ca-portal .portal-select-trigger-icon {
-  font-size: 11px;
+  font-size: 10px;
+  transition: transform 0.2s ease;
   color: var(--ca-text2);
-  transition: transform 0.2s ease, color 0.2s ease;
+  flex-shrink: 0;
 }
 .ca-portal .portal-select-shell.open .portal-select-trigger-icon {
   transform: rotate(180deg);
@@ -871,22 +907,25 @@
 }
 .ca-portal .portal-select-menu {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 4px);
   left: 0;
-  right: 0;
-  z-index: 20;
   min-width: 100%;
   background: #ffffff;
   border: 1px solid var(--ca-border);
-  border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(0);
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+  transform: translateY(-4px);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   max-height: 260px;
   overflow-y: auto;
-  padding: 6px 0;
+  padding: 4px;
 }
 .ca-portal .portal-select-menu::-webkit-scrollbar {
   width: 6px;
@@ -905,24 +944,24 @@
   transform: translateY(0);
 }
 .ca-portal .portal-select-option {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 10px 14px;
-  border: none;
-  background: transparent;
-  color: var(--ca-text);
+  padding: 8px 12px;
   font-size: 13px;
-  border-radius: 8px;
+  font-weight: 500;
+  color: var(--ca-text);
   cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  border-radius: 6px;
   transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
 }
 .ca-portal .portal-select-option:hover {
-  background: #f8fafc;
+  background: #f1f5f9;
   color: var(--ca-brand);
 }
 .ca-portal .portal-select-option.selected {
-  background: rgba(14, 116, 144, 0.12);
+  background: rgba(14, 116, 144, 0.14);
   color: var(--ca-brand);
   font-weight: 600;
 }
@@ -1050,31 +1089,34 @@
 }
 .ca-modal-overlay.active { display: flex; }
 .ca-modal {
-  background: var(--ca-card);
-  border-radius: 14px;
-  padding: 24px;
+  background: linear-gradient(180deg, #ffffff, #f7fbfd);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 18px;
+  padding: 28px;
   width: 90%;
-  max-width: 600px;
+  max-width: 640px;
   max-height: 85vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
 }
 .ca-modal h3 {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 16px;
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  color: var(--ca-text);
 }
 .ca-modal-close {
   margin-left: auto;
   cursor: pointer;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--ca-text2);
   background: none;
   border: none;
   font-family: inherit;
+  padding: 4px;
 }
 
 /* DOC CARDS */
