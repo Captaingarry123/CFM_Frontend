@@ -490,6 +490,43 @@ SCREEN_REGISTRY['s-flagstate'] = function FlagStateScreen({ getTab, setTab }) {
             <tr><td>3/E Gupta</td><td>3rd Engineer</td><td>🇵🇦 Panama</td><td>PMA-9012 (Expired)</td><td>MV Pacific Voyager</td><td>Jun 2021</td><td>May 2026</td><td><Badge tone="rd">Expired</Badge></td><td><Btn tone="d" sm>Renew</Btn></td></tr>
           </tbody>
         </Table>
+
+        <h4 style={{ marginTop: 16 }}>Quick Endorsement Status Update</h4>
+        <FormRow>
+          <Field label="Select Endorsement">
+            <select>
+              <option>Capt. Mehta — Panama (PMA-7890)</option>
+              <option>Capt. Mehta — Liberia (LIB-3456)</option>
+              <option>C/E Das — Panama (PMA-Pending)</option>
+              <option>2/O Patel — Marshall Islands (MI-Applied)</option>
+              <option>3/E Gupta — Panama (PMA-9012)</option>
+            </select>
+          </Field>
+          <Field label="New Status">
+            <select>
+              <option>Applied</option>
+              <option>Under Review</option>
+              <option>Issued / Valid</option>
+              <option>Renewal Submitted</option>
+              <option>Rejected</option>
+              <option>Expired</option>
+            </select>
+          </Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Reference / Endorsement No.">
+            <input type="text" placeholder="Update number if received..." />
+          </Field>
+          <Field label="Issued Date"><input type="date" /></Field>
+          <Field label="Expiry Date"><input type="date" /></Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Notes"><input type="text" placeholder="Optional remarks for this update..." /></Field>
+        </FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" sm icon="fa-save">Update</Btn>{' '}
+          <Btn tone="w" sm icon="fa-arrow-up">Escalate to CO</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Apply for New Endorsement</h4>

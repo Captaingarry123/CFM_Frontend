@@ -1,11 +1,17 @@
 // Shared helpers + constants for the simple Team portal.
-// Data is stored in localStorage only — no backend involved.
+// Records are persisted to the backend (`/api/team/records`) so the same data
+// is visible from any device. A small in-memory cache keeps the UI snappy and
+// also lets the existing PDF/CSV exports stay synchronous.
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { api } from '../utils/api';
 
 export const TEAM_AUTH_KEY = 'crewdex:teamAuth';
+// Legacy localStorage key (pre-backend). Kept so we can migrate any locally
+// captured entries the first time the dashboard loads with the new API.
 export const TEAM_RECORDS_KEY = 'crewdex:teamRecords';
+export const TEAM_MIGRATION_FLAG = 'crewdex:teamRecordsMigratedV1';
 
 // Fixed list of 3 employees (per requirement).
 export const TEAM_EMPLOYEES = [
@@ -117,12 +123,13 @@ export const notesForExport = (notes) =>
   String(notes || '').replace(/\s+$/g, '');
 
 // ---- Records storage --------------------------------------------------
-// Shape:
+// Shape (kept identical to the legacy localStorage layout so renderers and
+// PDF/CSV exporters didn't have to change):
 // {
 //   [employeeId]: {
 //     [monthKey]: {
 //       [day:number]: {
-//         attendance: 'present' | 'absent' | '',
+//         attendance: 'present' | 'absent' | 'holiday' | 'overtime' | '',
 //         otFrom: 'HH:MM' | '',
 //         otTo:   'HH:MM' | '',
 //         notes:  string,
@@ -131,27 +138,6 @@ export const notesForExport = (notes) =>
 //   }
 // }
 
-const readAll = () => {
-  try {
-    const raw = localStorage.getItem(TEAM_RECORDS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch (_) {
-    return {};
-  }
-};
-
-// Persist the full team records blob. Surface failures (quota exceeded,
-// private-mode restrictions, etc.) so the UI can show an error indicator
-// instead of pretending the change was saved.
-const writeAll = (data) => {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    throw new Error('Local storage is not available in this browser.');
-  }
-  localStorage.setItem(TEAM_RECORDS_KEY, JSON.stringify(data));
-};
-
 const normalizeRecord = (raw) => ({
   attendance: ALL_ATTENDANCE_VALUES.has(raw?.attendance) ? raw.attendance : '',
   otFrom: typeof raw?.otFrom === 'string' ? raw.otFrom : '',
@@ -159,10 +145,28 @@ const normalizeRecord = (raw) => ({
   notes:  typeof raw?.notes  === 'string' ? raw.notes  : '',
 });
 
+// In-memory cache keyed by employeeId -> monthKey -> { [day]: record }.
+// The PDF/CSV builders take a `records` argument synchronously, so once a
+// month has been loaded over the network we keep the latest copy here for
+// the dashboard summaries to read on every render.
+const recordsCache = {};
+
+const setCacheEntry = (employeeId, monthKey, records) => {
+  if (!recordsCache[employeeId]) recordsCache[employeeId] = {};
+  recordsCache[employeeId][monthKey] = records || {};
+};
+
+const setCacheDay = (employeeId, monthKey, day, record) => {
+  if (!recordsCache[employeeId]) recordsCache[employeeId] = {};
+  if (!recordsCache[employeeId][monthKey]) recordsCache[employeeId][monthKey] = {};
+  recordsCache[employeeId][monthKey][day] = normalizeRecord(record);
+};
+
+// Synchronous accessor used by exports + summary calculations. Returns the
+// cached month records (empty object if not loaded yet). Callers that need
+// fresh data should call `fetchMonthRecords` first.
 export const getMonthRecords = (employeeId, monthKey) => {
-  const all = readAll();
-  const month = all?.[employeeId]?.[monthKey] || {};
-  // normalize on read so legacy shapes don't break the UI
+  const month = recordsCache?.[employeeId]?.[monthKey] || {};
   const out = {};
   Object.keys(month).forEach((day) => {
     out[day] = normalizeRecord(month[day]);
@@ -170,22 +174,130 @@ export const getMonthRecords = (employeeId, monthKey) => {
   return out;
 };
 
-export const setDayRecord = (employeeId, monthKey, day, patch) => {
-  const all = readAll();
-  if (!all[employeeId]) all[employeeId] = {};
-  if (!all[employeeId][monthKey]) all[employeeId][monthKey] = {};
-  const existing = normalizeRecord(all[employeeId][monthKey][day] || {});
-  const next = normalizeRecord({ ...existing, ...patch });
-  all[employeeId][monthKey][day] = next;
-  writeAll(all);
-  return next;
+// Returns the cached map of all loaded months for every employee. Used by the
+// dashboard so it can summarize each employee card from a single fetch.
+export const getCachedRecords = () => {
+  const out = {};
+  Object.keys(recordsCache).forEach((empId) => {
+    out[empId] = {};
+    Object.keys(recordsCache[empId]).forEach((mk) => {
+      out[empId][mk] = {};
+      Object.keys(recordsCache[empId][mk]).forEach((day) => {
+        out[empId][mk][day] = normalizeRecord(recordsCache[empId][mk][day]);
+      });
+    });
+  });
+  return out;
+};
+
+// Fetch a single employee + month combo from the backend and update the
+// cache. Returns the records map so callers can render immediately.
+export const fetchMonthRecords = async (employeeId, monthKey) => {
+  try {
+    const res = await api.get(`/team/records/${employeeId}/${monthKey}`);
+    const records = {};
+    const raw = res?.data?.records || {};
+    Object.keys(raw).forEach((day) => {
+      records[day] = normalizeRecord(raw[day]);
+    });
+    setCacheEntry(employeeId, monthKey, records);
+    return records;
+  } catch (err) {
+    console.error('[TEAM] fetchMonthRecords failed:', err);
+    throw err;
+  }
+};
+
+// Fetch the entire month of records for *every* employee in one call. Used by
+// the team dashboard to populate per-employee summary cards.
+export const fetchAllRecordsForMonth = async (monthKey) => {
+  try {
+    const res = await api.get(`/team/records`, { params: { month: monthKey } });
+    const grouped = res?.data?.records || {};
+    Object.keys(grouped).forEach((empId) => {
+      Object.keys(grouped[empId] || {}).forEach((mk) => {
+        const days = grouped[empId][mk] || {};
+        const normalized = {};
+        Object.keys(days).forEach((day) => {
+          normalized[day] = normalizeRecord(days[day]);
+        });
+        setCacheEntry(empId, mk, normalized);
+      });
+    });
+    return getCachedRecords();
+  } catch (err) {
+    console.error('[TEAM] fetchAllRecordsForMonth failed:', err);
+    throw err;
+  }
+};
+
+// Persist a single day's edits to the backend, then update the in-memory
+// cache so the next render reflects the change immediately.
+export const setDayRecord = async (employeeId, monthKey, day, patch) => {
+  try {
+    const res = await api.put(
+      `/team/records/${employeeId}/${monthKey}/${day}`,
+      patch || {}
+    );
+    const next = normalizeRecord(res?.data?.record);
+    setCacheDay(employeeId, monthKey, day, next);
+    return next;
+  } catch (err) {
+    console.error('[TEAM] setDayRecord failed:', err);
+    throw err;
+  }
 };
 
 export const clearMonthRecords = (employeeId, monthKey) => {
-  const all = readAll();
-  if (all?.[employeeId]?.[monthKey]) {
-    delete all[employeeId][monthKey];
-    writeAll(all);
+  if (recordsCache?.[employeeId]?.[monthKey]) {
+    delete recordsCache[employeeId][monthKey];
+  }
+};
+
+// One-time migration: if the browser still has team records in localStorage
+// from before the backend existed, push them up to the API and mark the
+// migration done so we don't keep re-uploading the same blob.
+export const migrateLegacyLocalRecords = async () => {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    if (localStorage.getItem(TEAM_MIGRATION_FLAG) === '1') return false;
+    const raw = localStorage.getItem(TEAM_RECORDS_KEY);
+    if (!raw) {
+      localStorage.setItem(TEAM_MIGRATION_FLAG, '1');
+      return false;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      localStorage.setItem(TEAM_MIGRATION_FLAG, '1');
+      return false;
+    }
+
+    const records = [];
+    Object.keys(parsed).forEach((employeeId) => {
+      const months = parsed[employeeId] || {};
+      Object.keys(months).forEach((monthKey) => {
+        const days = months[monthKey] || {};
+        Object.keys(days).forEach((dayKey) => {
+          const day = Number(dayKey);
+          if (!Number.isInteger(day) || day < 1 || day > 31) return;
+          const r = normalizeRecord(days[dayKey]);
+          if (!r.attendance && !r.otFrom && !r.otTo && !r.notes) return;
+          records.push({ employeeId, monthKey, day, ...r });
+        });
+      });
+    });
+
+    if (records.length === 0) {
+      localStorage.setItem(TEAM_MIGRATION_FLAG, '1');
+      return false;
+    }
+
+    await api.post('/team/records/bulk', { records });
+    localStorage.setItem(TEAM_MIGRATION_FLAG, '1');
+    return true;
+  } catch (err) {
+    console.error('[TEAM] Legacy migration failed:', err);
+    return false;
   }
 };
 

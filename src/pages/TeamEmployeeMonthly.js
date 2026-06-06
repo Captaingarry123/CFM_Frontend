@@ -13,6 +13,8 @@ import {
   PartyPopper,
   CheckCircle2,
   Loader2,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -26,7 +28,7 @@ import {
   shiftMonthKey,
   parseMonthKey,
   isHoliday,
-  getMonthRecords,
+  fetchMonthRecords,
   setDayRecord,
   summarizeMonth,
   computeOvertimeMinutes,
@@ -55,10 +57,21 @@ const TeamEmployeeMonthly = () => {
 
   const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()));
   const [records, setRecords] = useState({});
+  const [isLoadingMonth, setIsLoadingMonth] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
-  const reload = useCallback(() => {
+  const reload = useCallback(async () => {
     if (!employee) return;
-    setRecords(getMonthRecords(employee.id, monthKey));
+    setIsLoadingMonth(true);
+    setLoadError(false);
+    try {
+      const fresh = await fetchMonthRecords(employee.id, monthKey);
+      setRecords(fresh);
+    } catch (_) {
+      setLoadError(true);
+    } finally {
+      setIsLoadingMonth(false);
+    }
   }, [employee, monthKey]);
 
   useEffect(() => { reload(); }, [reload]);
@@ -95,37 +108,46 @@ const TeamEmployeeMonthly = () => {
     if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
   }, []);
 
-  const updateField = (day, field, value) => {
+  const updateField = async (day, field, value) => {
     if (!employee) return;
+
+    // Optimistic UI: update locally first so typing feels instant, then
+    // persist to the backend. Roll back if the network call fails.
+    const previous = records[day] || {
+      attendance: '', otFrom: '', otTo: '', notes: '',
+    };
+    setRecords((prev) => ({
+      ...prev,
+      [day]: {
+        attendance: prev[day]?.attendance || '',
+        otFrom: prev[day]?.otFrom || '',
+        otTo: prev[day]?.otTo || '',
+        notes: prev[day]?.notes || '',
+        [field]: value,
+      },
+    }));
+
     setSaveStatus('saving');
     try {
-      setDayRecord(employee.id, monthKey, day, { [field]: value });
-      setRecords((prev) => ({
-        ...prev,
-        [day]: {
-          attendance: prev[day]?.attendance || '',
-          otFrom: prev[day]?.otFrom || '',
-          otTo: prev[day]?.otTo || '',
-          notes: prev[day]?.notes || '',
-          [field]: value,
-        },
-      }));
+      const saved = await setDayRecord(employee.id, monthKey, day, { [field]: value });
+      setRecords((prev) => ({ ...prev, [day]: saved }));
       setLastSavedAt(new Date());
-      // Briefly show the saving spinner so the badge transition is visible
-      // even though localStorage writes are synchronous.
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-      savedTimerRef.current = setTimeout(() => setSaveStatus('saved'), 250);
+      savedTimerRef.current = setTimeout(() => setSaveStatus('saved'), 200);
 
       if (!firstSaveToastShownRef.current) {
         firstSaveToastShownRef.current = true;
-        toast.success('Auto-saved — your entries are stored on this device.', {
+        toast.success('Saved to database — visible from any device.', {
           id: `team-autosave-${employee.id}-${monthKey}`,
         });
       }
     } catch (err) {
       console.error('Failed to save entry', err);
+      // Roll back the optimistic update so the UI reflects what's actually
+      // persisted on the server.
+      setRecords((prev) => ({ ...prev, [day]: previous }));
       setSaveStatus('error');
-      toast.error('Could not save your changes');
+      toast.error('Could not save — check your connection and try again.');
     }
   };
 
@@ -346,8 +368,33 @@ const TeamEmployeeMonthly = () => {
                 Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times — duration is calculated automatically.
               </p>
             </div>
-            <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} />
+            <div className="flex items-center gap-2">
+              {isLoadingMonth && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Loading…
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={reload}
+                disabled={isLoadingMonth}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-200 bg-white text-[11px] font-semibold text-gray-600 hover:text-primary-700 hover:border-primary-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title="Refresh from server"
+              >
+                <RefreshCw className={`h-3 w-3 ${isLoadingMonth ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} />
+            </div>
           </div>
+
+          {loadError && (
+            <div className="px-5 py-2 flex items-center gap-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-semibold">
+              <AlertTriangle className="h-4 w-4" />
+              Couldn't reach the server — showing the last loaded data. Edits will retry on save.
+            </div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -539,7 +586,7 @@ const SaveStatusBadge = ({ status, lastSavedAt }) => {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
         <CheckCircle2 className="h-3 w-3" />
-        Auto-saved at {time}
+        Saved to DB at {time}
       </span>
     );
   }

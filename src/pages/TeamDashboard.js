@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { LogOut, Users, ChevronRight, UserCheck, Clock } from 'lucide-react';
+import { LogOut, Users, ChevronRight, UserCheck, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
 import {
   TEAM_AUTH_KEY,
   TEAM_EMPLOYEES,
@@ -10,13 +10,17 @@ import {
   getMonthRecords,
   summarizeMonth,
   formatMinutes,
+  fetchAllRecordsForMonth,
+  migrateLegacyLocalRecords,
 } from './teamData';
 
 const TeamDashboard = () => {
   const navigate = useNavigate();
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
-  const [tick, setTick] = useState(0); // forces summary recompute when storage changes
+  const [tick, setTick] = useState(0); // bumped when records re-load
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     try {
@@ -34,21 +38,6 @@ const TeamDashboard = () => {
     }
   }, []);
 
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (!e || e.key === null || e.key === 'crewdex:teamRecords') {
-        setTick((t) => t + 1);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    const onFocus = () => setTick((t) => t + 1);
-    window.addEventListener('focus', onFocus);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, []);
-
   const session = useMemo(() => {
     try {
       const raw = localStorage.getItem(TEAM_AUTH_KEY);
@@ -61,6 +50,45 @@ const TeamDashboard = () => {
   const currentMonth = useMemo(() => toMonthKey(new Date()), []);
   const totalDaysThisMonth = useMemo(() => daysInMonth(currentMonth), [currentMonth]);
 
+  // Load every employee's records for the current month from the backend so
+  // each card can show an accurate summary. We also run the one-time legacy
+  // localStorage → backend migration before the first fetch.
+  useEffect(() => {
+    if (!isAuthed) return undefined;
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setLoadError(false);
+      try {
+        await migrateLegacyLocalRecords();
+        await fetchAllRecordsForMonth(currentMonth);
+        if (!cancelled) setTick((t) => t + 1);
+      } catch (_) {
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [isAuthed, currentMonth]);
+
+  // Re-fetch when the tab gets focus so the dashboard stays "live" — useful
+  // when another teammate edits entries in a separate browser/tab.
+  useEffect(() => {
+    if (!isAuthed) return undefined;
+    const onFocus = async () => {
+      try {
+        await fetchAllRecordsForMonth(currentMonth);
+        setTick((t) => t + 1);
+      } catch (_) {
+        // keep last good cache; loadError stays as-is
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [isAuthed, currentMonth]);
+
   const employeeSummaries = useMemo(() => {
     return TEAM_EMPLOYEES.map((emp) => {
       const records = getMonthRecords(emp.id, currentMonth);
@@ -68,6 +96,19 @@ const TeamDashboard = () => {
       return { ...emp, ...s };
     });
   }, [currentMonth, totalDaysThisMonth, tick]);
+
+  const handleRefresh = async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      await fetchAllRecordsForMonth(currentMonth);
+      setTick((t) => t + 1);
+    } catch (_) {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     try {
@@ -134,10 +175,29 @@ const TeamDashboard = () => {
               Track daily tasks completed and overtime for each team member.
             </p>
           </div>
-          <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
-            Current month: <span className="text-primary-700">{monthLabel(currentMonth)}</span>
+          <div className="flex items-center gap-3">
+            <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+              Current month: <span className="text-primary-700">{monthLabel(currentMonth)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-200 bg-white text-xs font-semibold text-gray-600 hover:text-primary-700 hover:border-primary-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              title="Refresh from server"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
           </div>
         </div>
+
+        {loadError && (
+          <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+            <AlertTriangle className="h-4 w-4" />
+            Couldn't reach the server — showing the last known data. Click Refresh to retry.
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {employeeSummaries.map((emp) => (
