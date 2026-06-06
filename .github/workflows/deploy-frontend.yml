@@ -2,24 +2,27 @@ name: Deploy Frontend to VPS
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v3
-      
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '20'
-          
-      - name: Install dependencies
+          node-version: "20"
+
+      - name: Install Dependencies
         run: npm install
-        
-      - name: Build
+
+      - name: Build React App
         run: npm run build
         env:
           REACT_APP_API_URL: https://crewdex.com.au/api
@@ -27,13 +30,31 @@ jobs:
           GENERATE_SOURCEMAP: false
           ESLINT_NO_DEV_ERRORS: true
           DISABLE_ESLINT_PLUGIN: true
-          CI: false  # 👈 YEH ADD KARO - Warnings ko error treat nahi karega
-          
-      - name: Create deployment archive
+          CI: false
+
+      - name: Create Deployment Archive
         run: |
           cd build
           tar -czf ../deploy.tar.gz .
-          
+
+      - name: Test SSH Connection
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          timeout: 60s
+          command_timeout: 30s
+          script: |
+            echo "✅ Connected Successfully"
+            echo "Server Hostname:"
+            hostname
+            echo "Current User:"
+            whoami
+            echo "Current Date:"
+            date
+
       - name: Upload to VPS
         uses: appleboy/scp-action@v0.1.4
         with:
@@ -44,21 +65,28 @@ jobs:
           source: "deploy.tar.gz"
           target: "/var/www/crewdex/frontend/"
           rm: true
-          
-      - name: Extract and deploy
+
+      - name: Extract and Deploy
         uses: appleboy/ssh-action@v1.0.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
           script: |
             cd /var/www/crewdex/frontend
+
             rm -rf build.bak
             [ -d "build" ] && mv build build.bak
+
             mkdir -p build
+
             tar -xzf deploy.tar.gz -C build/
-            rm deploy.tar.gz
+            rm -f deploy.tar.gz
+
             chmod -R 755 build
+
             systemctl reload nginx || nginx -s reload
+
             echo "✅ Frontend deployed successfully!"
             echo "📅 $(date)"
