@@ -1,4 +1,4 @@
-const MAX_VISIBLE_ITEMS = 6;
+const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 34;
 const MENU_PADDING = 8;
 
@@ -22,25 +22,20 @@ const getMenu = (wrapper) =>
   wrapper._coMenu || wrapper.querySelector('.co-custom-select-menu');
 
 const positionMenu = (wrapper) => {
-  const boundary = findScrollBoundary(wrapper);
   const menu = getMenu(wrapper);
   const trigger = wrapper.querySelector('.co-custom-select-trigger');
   if (!menu || !trigger) return;
 
-  const boundaryRect = boundary
-    ? boundary.getBoundingClientRect()
-    : {
-        top: 0,
-        left: 0,
-        right: window.innerWidth,
-        bottom: window.innerHeight,
-      };
+  // The menu uses position:fixed and floats above the layout, so the natural
+  // bound is the viewport — not the screen-body / modal scroll container.
   const triggerRect = trigger.getBoundingClientRect();
   const compactHeight = getCompactMenuHeight(menu);
-  const spaceBelow = boundaryRect.bottom - triggerRect.bottom - 6;
-  const spaceAbove = triggerRect.top - boundaryRect.top - 6;
+  const VIEWPORT_GUTTER = 12;
+  const spaceBelow = window.innerHeight - triggerRect.bottom - VIEWPORT_GUTTER;
+  const spaceAbove = triggerRect.top - VIEWPORT_GUTTER;
   const openUp = spaceBelow < compactHeight && spaceAbove > spaceBelow;
-  const maxHeight = Math.min(compactHeight, Math.max(120, openUp ? spaceAbove : spaceBelow));
+  const availableSpace = openUp ? spaceAbove : spaceBelow;
+  const maxHeight = Math.min(compactHeight, Math.max(160, availableSpace));
 
   menu.style.position = 'fixed';
   menu.style.left = `${triggerRect.left}px`;
@@ -48,7 +43,7 @@ const positionMenu = (wrapper) => {
   menu.style.maxHeight = `${maxHeight}px`;
   menu.style.zIndex = '10001';
   menu.style.top = openUp
-    ? `${triggerRect.top - maxHeight}px`
+    ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight)}px`
     : `${triggerRect.bottom}px`;
 
   const selected = menu.querySelector('.co-custom-select-option.selected');

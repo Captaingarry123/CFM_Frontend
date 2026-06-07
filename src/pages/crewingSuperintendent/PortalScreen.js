@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { populateRankSelects } from '../../constants/crewRanks';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -375,6 +376,11 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
     getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0)
   );
+
+  useEffect(() => {
+    if (panelRef.current) populateRankSelects(panelRef.current);
+    if (modalBodyRef.current) populateRankSelects(modalBodyRef.current);
+  });
   const [approvalFormOpen, setApprovalFormOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
   const [approvalFormHtml, setApprovalFormHtml] = useState('');

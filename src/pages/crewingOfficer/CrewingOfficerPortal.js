@@ -13,6 +13,7 @@ import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesse
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import CoGanttLegendPanel from './CoGanttLegendPanel';
+import CrewContractsScreen from './CrewContractsScreen';
 import './CrewingOfficerPortal.css';
 import './CrewingOfficerPortal.light.css';
 import '../../components/PortalSidebar.css';
@@ -20,6 +21,8 @@ import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 import { enhanceCoModalSelects } from './coModalSelects';
 import { enhanceTables } from './coTableEnhance';
+import { populateRankSelects } from '../../constants/crewRanks';
+import { populateVesselSelects, setClientVessels } from '../../constants/clientFleet';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -27,6 +30,7 @@ const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
 const THEME_STORAGE_KEY = 'co-portal-theme';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const GANTT_SCREEN_ID = 's-gantt';
+const CONTRACTS_SCREEN_ID = 's-contracts';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -169,13 +173,20 @@ const CrewingOfficerPortal = () => {
     try {
       setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      const list = res.data?.vessels || [];
+      setVesselStats(list);
+      setClientVessels(list);
     } catch {
       setVesselStats([]);
+      setClientVessels([]);
     } finally {
       setVesselStatsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    fetchVesselStats();
+  }, [fetchVesselStats]);
 
   const topbarVesselsCount =
     vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
@@ -213,12 +224,15 @@ const CrewingOfficerPortal = () => {
   const screenStructure =
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
-    activeScreen === GANTT_SCREEN_ID
+    activeScreen === GANTT_SCREEN_ID ||
+    activeScreen === CONTRACTS_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
   const hasScreenHeader =
-    activeScreen === 's-crewprofile-detail' || Boolean(screenStructure?.header);
+    activeScreen === 's-crewprofile-detail' ||
+    activeScreen === CONTRACTS_SCREEN_ID ||
+    Boolean(screenStructure?.header);
 
   const liveBadges = useMemo(() => {
     const profiles = Object.values(CO_CREW_PROFILES || {});
@@ -381,7 +395,11 @@ const CrewingOfficerPortal = () => {
     const frame = window.requestAnimationFrame(() => {
       const overlay = document.getElementById(activeModal);
       const panel = overlay?.querySelector('.co-modal-panel');
-      if (panel) cleanup = enhanceCoModalSelects(panel);
+      if (panel) {
+        populateRankSelects(panel);
+        populateVesselSelects(panel);
+        cleanup = enhanceCoModalSelects(panel);
+      }
     });
 
     return () => {
@@ -394,13 +412,17 @@ const CrewingOfficerPortal = () => {
     let cleanup = () => {};
     const frame = window.requestAnimationFrame(() => {
       const root = contentRef.current;
-      if (root) cleanup = enhanceCoModalSelects(root);
+      if (root) {
+        populateRankSelects(root);
+        populateVesselSelects(root);
+        cleanup = enhanceCoModalSelects(root);
+      }
     });
     return () => {
       window.cancelAnimationFrame(frame);
       cleanup();
     };
-  }, [activeScreen, selectedCrewId, showProfile]);
+  }, [activeScreen, selectedCrewId, showProfile, vesselStats]);
 
   useEffect(() => {
     let cleanup = () => {};
@@ -670,6 +692,8 @@ const CrewingOfficerPortal = () => {
                 },
               ]}
             />
+          ) : activeScreen === CONTRACTS_SCREEN_ID ? (
+            <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

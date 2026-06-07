@@ -640,8 +640,10 @@ tbody td{padding:10px 12px;vertical-align:middle}
   border-top:none;border-radius:0 0 8px 8px;box-shadow:0 14px 28px rgba(0,0,0,.5),0 0 0 1px rgba(46,125,50,.15);
   padding:6px
 }
-.co-custom-select-menu::-webkit-scrollbar{width:4px}
-.co-custom-select-menu::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.co-custom-select-menu::-webkit-scrollbar{width:8px}
+.co-custom-select-menu::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:6px}
+.co-custom-select-menu::-webkit-scrollbar-thumb{background:rgba(46,125,50,.55);border-radius:6px;border:1px solid rgba(255,255,255,.04)}
+.co-custom-select-menu::-webkit-scrollbar-thumb:hover{background:rgba(46,125,50,.85)}
 .co-custom-select-option{
   display:block;width:100%;text-align:left;padding:8px 10px 8px 14px;margin:1px 0;border:none;border-radius:6px;
   background:transparent;color:var(--text);font-size:12px;line-height:1.35;cursor:pointer;font-family:inherit;

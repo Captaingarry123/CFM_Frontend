@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { populateRankSelects } from '../../constants/crewRanks';
+import { populateVesselSelects } from '../../constants/clientFleet';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 
@@ -97,6 +99,13 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       el.style.display = visible ? '' : 'none';
     });
   }, [activeTabIndex, structure]);
+
+  useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return;
+    populateRankSelects(root);
+    populateVesselSelects(root);
+  }, [structure, activeTabIndex, screenId]);
 
   useEffect(() => {
     const root = panelRef.current;

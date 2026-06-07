@@ -102,11 +102,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'urgent-crew', label: 'Urgent Crew', icon: AlertTriangle, path: '/admin/dashboard?tab=urgent-crew', badge: urgentCrew.length },
     { id: 'screening', label: 'Screening Analytics', icon: TrendingUp, path: '/admin/dashboard?tab=screening' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
-    // Documents tab is shown for discoverability but is intentionally not
-    // clickable from the admin sidebar right now. Removing `path` and
-    // setting `disabled: true` keeps the item visible while the click
-    // handler short-circuits below.
-    { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents', disabled: true },
+    { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
 
     // MOMS/PMS tabs only for Client & Vessel login; admin manages permissions via Edit Client

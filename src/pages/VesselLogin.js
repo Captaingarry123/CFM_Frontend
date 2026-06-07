@@ -1,17 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
-import { Ship, Eye, EyeOff, Lock, ArrowLeft } from 'lucide-react';
+import { Ship, Eye, EyeOff, Lock, ArrowLeft, UserCheck } from 'lucide-react';
+
+const TIER_ACCENTS = {
+  '1': { color: '#f59e0b', soft: 'rgba(245, 158, 11, 0.10)', label: 'Senior Command' },
+  '2': { color: '#3b82f6', soft: 'rgba(59, 130, 246, 0.10)', label: 'Heads of Department' },
+  '3': { color: '#10b981', soft: 'rgba(16, 185, 129, 0.10)', label: 'Officers & Bosun' },
+  '4': { color: '#64748b', soft: 'rgba(100, 116, 139, 0.10)', label: 'Ratings & Catering' }
+};
 
 const VesselLogin = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUser, setUserType } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  
+
+  const crewContext = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const rank = params.get('rank');
+    if (!rank) return null;
+    const tierId = params.get('tier') || '';
+    const tierName = params.get('tierName') || TIER_ACCENTS[tierId]?.label || '';
+    const accent = TIER_ACCENTS[tierId] || { color: '#3b82f6', soft: 'rgba(59, 130, 246, 0.10)' };
+    return { rank, tierId, tierName, accent };
+  }, [location.search]);
+
   const { register, handleSubmit, formState: { errors } } = useForm();
 
   const onSubmit = async (data) => {
@@ -207,6 +225,37 @@ const VesselLogin = () => {
             </div>
             <p className="text-sm text-gray-500 mt-1">Access the vessel portal</p>
           </div>
+
+          {crewContext && (
+            <div
+              className="mb-6 rounded-xl border px-4 py-3 flex items-center gap-3"
+              style={{
+                backgroundColor: crewContext.accent.soft,
+                borderColor: crewContext.accent.color,
+                borderLeftWidth: '4px'
+              }}
+            >
+              <div
+                className="rounded-lg p-2"
+                style={{ backgroundColor: 'rgba(255,255,255,0.85)', color: crewContext.accent.color }}
+              >
+                <UserCheck className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                  Logging in as
+                </p>
+                <p className="text-sm font-bold text-gray-900 leading-tight truncate">
+                  {crewContext.rank}
+                </p>
+                {crewContext.tierName && (
+                  <p className="text-[11px] font-semibold mt-0.5" style={{ color: crewContext.accent.color }}>
+                    {crewContext.tierId ? `Tier ${crewContext.tierId} \u00b7 ` : ''}{crewContext.tierName}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Login Form */}
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>

@@ -74,9 +74,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
-    // Documents tab visible but intentionally non-clickable from the
-    // admin sidebar - click handler below short-circuits when disabled.
-    { id: 'documents', label: 'Documents', icon: FileCheck, path: '/admin/documents', disabled: true },
+    { id: 'documents', label: 'Documents', icon: FileCheck, path: '/admin/documents' },
     { id: 'compliance', label: 'Compliance Center', icon: FileCheck, path: '/admin/compliance' },
 
     // MOMS Section

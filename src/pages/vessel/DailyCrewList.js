@@ -1,9 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText } from 'lucide-react';
+import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck } from 'lucide-react';
+import { CREW_TIERS } from '../../constants/crewRanks';
+import { validateContractLogin } from '../../utils/contractAuth';
 import './DailyCrewList.css';
+
+const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
 
 const DailyCrewList = () => {
   const { user } = useAuth();
@@ -31,6 +36,100 @@ const DailyCrewList = () => {
   const [savedDates, setSavedDates] = useState([]);
   const [showSavedDates, setShowSavedDates] = useState(false);
   const [showAddCrewModal, setShowAddCrewModal] = useState(false);
+  const [showLoginDropdown, setShowLoginDropdown] = useState(false);
+  const [expandedTier, setExpandedTier] = useState(null);
+  const [loginPanelPos, setLoginPanelPos] = useState({ top: 0, right: 0 });
+  const loginButtonRef = useRef(null);
+  const loginPanelRef = useRef(null);
+  const [crewLoginContext, setCrewLoginContext] = useState(null);
+  const [crewLoginForm, setCrewLoginForm] = useState({ userId: '' });
+  const [crewLoginSubmitting, setCrewLoginSubmitting] = useState(false);
+
+  const crewTiers = CREW_TIERS.map((tier) => ({
+    ...tier,
+    icon: TIER_ICONS[tier.iconName] || Users
+  }));
+
+  useEffect(() => {
+    if (!showLoginDropdown) return;
+    const handleClickOutside = (e) => {
+      const clickedButton = loginButtonRef.current && loginButtonRef.current.contains(e.target);
+      const clickedPanel = loginPanelRef.current && loginPanelRef.current.contains(e.target);
+      if (!clickedButton && !clickedPanel) {
+        setShowLoginDropdown(false);
+        setExpandedTier(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showLoginDropdown]);
+
+  const updateLoginPanelPosition = () => {
+    if (loginButtonRef.current) {
+      const rect = loginButtonRef.current.getBoundingClientRect();
+      setLoginPanelPos({
+        top: rect.bottom + 12,
+        right: Math.max(8, window.innerWidth - rect.right)
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!showLoginDropdown) return;
+    updateLoginPanelPosition();
+    window.addEventListener('resize', updateLoginPanelPosition);
+    window.addEventListener('scroll', updateLoginPanelPosition, true);
+    return () => {
+      window.removeEventListener('resize', updateLoginPanelPosition);
+      window.removeEventListener('scroll', updateLoginPanelPosition, true);
+    };
+  }, [showLoginDropdown]);
+
+  const handleRankLogin = (tier, rank) => {
+    setCrewLoginContext({ tier, rank });
+    setCrewLoginForm({ userId: '' });
+    setShowLoginDropdown(false);
+    setExpandedTier(null);
+  };
+
+  const closeCrewLoginModal = () => {
+    if (crewLoginSubmitting) return;
+    setCrewLoginContext(null);
+    setCrewLoginForm({ userId: '' });
+  };
+
+  const handleCrewLoginSubmit = async (e) => {
+    e?.preventDefault?.();
+    if (crewLoginSubmitting) return;
+    const userId = crewLoginForm.userId.trim();
+    if (!userId) {
+      toast.error('Please enter your Contract ID');
+      return;
+    }
+    try {
+      setCrewLoginSubmitting(true);
+      console.log('[CREW LOGIN] Attempting login', { enteredContractId: userId });
+
+      const result = await validateContractLogin({ userId });
+
+      if (!result.ok) {
+        console.warn('[CREW LOGIN] Failed:', result);
+        toast.error(result.reason || 'Invalid credentials');
+        return;
+      }
+
+      const crewName = result.contract.crewMember || crewLoginContext?.rank || 'Crew';
+      const contractRank = result.contract.rank || crewLoginContext?.rank || '';
+      toast.success(
+        contractRank ? `Signed in as ${crewName} (${contractRank})` : `Signed in as ${crewName}`
+      );
+      closeCrewLoginModal();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Login failed');
+    } finally {
+      setCrewLoginSubmitting(false);
+    }
+  };
   const [newCrewMember, setNewCrewMember] = useState({
     // Vessel and Voyage Information
     vesselName: '',
@@ -565,6 +664,22 @@ const DailyCrewList = () => {
                   LOCKED
                 </div>
               )}
+
+              {/* Login Dropdown Trigger */}
+              <button
+                ref={loginButtonRef}
+                onClick={() => {
+                  setShowLoginDropdown((prev) => !prev);
+                  setExpandedTier(null);
+                }}
+                className="login-trigger-btn group flex items-center gap-2.5 px-5 py-2.5 rounded-xl font-bold text-sm transition-all"
+              >
+                <LogIn className="h-4 w-4" />
+                <span className="tracking-wide">LOGIN</span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${showLoginDropdown ? 'rotate-180' : ''}`}
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -575,468 +690,7 @@ const DailyCrewList = () => {
               <p className="mt-4 text-gray-600">Loading crew list...</p>
             </div>
           ) : (
-            <>
-              {/* Form Type Selector */}
-              <div className="mb-8 flex items-center gap-2 p-1 bg-slate-100 w-fit rounded-xl">
-                <button 
-                  onClick={() => setFormType('Arrival')}
-                  disabled={isLocked}
-                  className={`px-6 py-2 rounded-lg font-bold text-sm transition-all ${formType === 'Arrival' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  ARRIVAL
-                </button>
-                <button 
-                  onClick={() => setFormType('Departure')}
-                  disabled={isLocked}
-                  className={`px-6 py-2 rounded-lg font-bold text-sm transition-all ${formType === 'Departure' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  DEPARTURE
-                </button>
-              </div>
-
-              {/* Vessel Information Section */}
-              <div className="vessel-info-section">
-                <div className="flex items-center gap-2 mb-6 border-b border-slate-100 pb-4">
-                  <Ship className="h-5 w-5 text-blue-600" />
-                  <h2 className="text-lg font-bold text-slate-900">Vessel and Voyage Information</h2>
-                </div>
-                <div className="vessel-info-grid">
-                  <div className="info-input-group">
-                    <label>1.1 Name of ship</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.name}
-                      onChange={(e) => handleVesselInfoChange('name', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="Enter vessel name"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>1.2 IMO number</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.imoNumber}
-                      onChange={(e) => handleVesselInfoChange('imoNumber', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="IMO Number"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>1.3 Call sign</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.callSign}
-                      onChange={(e) => handleVesselInfoChange('callSign', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="Call Sign"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>1.4 Voyage number</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.voyageNumber}
-                      onChange={(e) => handleVesselInfoChange('voyageNumber', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="Voyage Number"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>2. Port of arrival/departure</label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      <input
-                        type="text"
-                        value={vesselInfo.portOfArrivalDeparture}
-                        onChange={(e) => handleVesselInfoChange('portOfArrivalDeparture', e.target.value)}
-                        disabled={isLocked}
-                        className="premium-input pl-10"
-                        placeholder="Port Name"
-                      />
-                    </div>
-                  </div>
-                  <div className="info-input-group">
-                    <label>3. Date of arrival/departure</label>
-                    <input
-                      type="date"
-                      value={vesselInfo.dateOfArrivalDeparture || selectedDate}
-                      onChange={(e) => handleVesselInfoChange('dateOfArrivalDeparture', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>4. Flag State of ship</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.flagState}
-                      onChange={(e) => handleVesselInfoChange('flagState', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="Flag State"
-                    />
-                  </div>
-                  <div className="info-input-group">
-                    <label>5. Last port of call</label>
-                    <input
-                      type="text"
-                      value={vesselInfo.lastPortOfCall}
-                      onChange={(e) => handleVesselInfoChange('lastPortOfCall', e.target.value)}
-                      disabled={isLocked}
-                      className="premium-input"
-                      placeholder="Last Port"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Crew Member Details Table */}
-              <div className="premium-table-container">
-                <div className="flex items-center justify-between p-6 bg-slate-50 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <Users className="h-5 w-5 text-blue-600" />
-                    <h3 className="text-lg font-bold text-slate-900">Crew Member List</h3>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {!isLocked && (
-                      <button
-                        onClick={() => {
-                          setNewCrewMember({
-                            // Vessel and Voyage Information - pre-populate from vesselInfo
-                            vesselName: vesselInfo.name || '',
-                            imoNumber: vesselInfo.imoNumber || '',
-                            callSign: vesselInfo.callSign || '',
-                            voyageNumber: vesselInfo.voyageNumber || '',
-                            portOfArrivalDeparture: vesselInfo.portOfArrivalDeparture || '',
-                            dateOfArrivalDeparture: vesselInfo.dateOfArrivalDeparture || selectedDate,
-                            flagState: vesselInfo.flagState || '',
-                            lastPortOfCall: vesselInfo.lastPortOfCall || '',
-                            // Crew Member Information
-                            familyName: '',
-                            givenNames: '',
-                            rankOrRating: '',
-                            nationality: '',
-                            dateOfBirth: '',
-                            placeOfBirth: '',
-                            gender: '',
-                            identityDocument: {
-                              nature: '',
-                              number: '',
-                              issuingState: '',
-                              expiryDate: ''
-                            },
-                            onboardStatus: 'Signing On',
-                            signingOnDate: new Date().toISOString().split('T')[0],
-                            signingOffDate: '',
-                            workingHours: 0,
-                            remarks: ''
-                          });
-                          setShowAddCrewModal(true);
-                        }}
-                        className="btn-premium-add px-6 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all"
-                      >
-                        <Plus className="h-4 w-4" />
-                        ADD PASSENGER
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="overflow-x-auto overflow-y-auto crew-list-table-wrap" style={{ maxHeight: '600px' }}>
-                  <table className="min-w-full divide-y divide-slate-100 crew-list-table" style={{ minWidth: '2400px' }}>
-                    <thead className="premium-table-header sticky top-0 z-10">
-                      <tr>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '80px' }}>6. No.</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '150px' }}>7. Family name</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '150px' }}>8. Given names</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '150px' }}>9. Rank or rating</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '150px' }}>10. Nationality</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>11. Date of birth</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>12. Place of birth</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '120px' }}>13. Gender</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '200px' }}>14. Identity Document</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '200px' }}>15. Document Number</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '150px' }}>16. Issuing State</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>17. Expiry date</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>Onboard Status</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>Signing On Date</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '160px' }}>Signing Off Date</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '140px' }}>Working Hours</th>
-                        <th className="px-6 py-4 text-left border-r border-slate-100" style={{ minWidth: '200px' }}>Remarks</th>
-                        {!isLocked && (
-                          <th className="px-6 py-4 text-center" style={{ minWidth: '80px' }}>Action</th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {crewList.map((item, index) => (
-                        <tr key={index} className="premium-table-row group">
-                          <td className="px-6 py-4 border-r border-slate-50 text-center font-bold text-slate-500 text-sm">
-                            {item.sequenceNumber || index + 1}
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.familyName || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'familyName', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Family Name"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.givenNames || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'givenNames', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Given Names"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.rankOrRating || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'rankOrRating', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Rank/Rating"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.nationality || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'nationality', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Nationality"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="date"
-                              value={formatDate(item.dateOfBirth)}
-                              onChange={(e) => handleUpdateCrew(index, 'dateOfBirth', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.placeOfBirth || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'placeOfBirth', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Place of Birth"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <select
-                              value={item.gender || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'gender', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                            >
-                              <option value="">Select</option>
-                              <option value="Male">Male</option>
-                              <option value="Female">Female</option>
-                              <option value="Other">Other</option>
-                            </select>
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.identityDocument?.nature || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'identityDocument.nature', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Passport/Seaman Book"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.identityDocument?.number || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'identityDocument.number', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Doc Number"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.identityDocument?.issuingState || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'identityDocument.issuingState', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Issuing State"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="date"
-                              value={formatDate(item.identityDocument?.expiryDate)}
-                              onChange={(e) => handleUpdateCrew(index, 'identityDocument.expiryDate', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <select
-                              value={item.onboardStatus || 'Onboard'}
-                              onChange={(e) => handleUpdateCrew(index, 'onboardStatus', e.target.value)}
-                              disabled={isLocked}
-                              className={`premium-input font-bold ${
-                                item.onboardStatus === 'Signing Off' ? 'text-rose-600 bg-rose-50' : 
-                                item.onboardStatus === 'Signing On' ? 'text-emerald-600 bg-emerald-50' : 'text-blue-600 bg-blue-50'
-                              }`}
-                            >
-                              <option value="Onboard">Onboard</option>
-                              <option value="On Leave">On Leave</option>
-                              <option value="Signing Off">Signing Off</option>
-                              <option value="Signing On">Signing On</option>
-                            </select>
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            {(item.onboardStatus === 'Signing On' || item.signingOnDate) ? (
-                              <input
-                                type="date"
-                                value={formatDate(item.signingOnDate) || ''}
-                                onChange={(e) => handleUpdateCrew(index, 'signingOnDate', e.target.value)}
-                                disabled={isLocked}
-                                className="premium-input"
-                              />
-                            ) : (
-                              <div className="text-center py-2"><span className="tz-badge bg-slate-100 text-slate-400">N/A</span></div>
-                            )}
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            {(item.onboardStatus === 'Signing Off' || item.signingOffDate) ? (
-                              <input
-                                type="date"
-                                value={formatDate(item.signingOffDate) || ''}
-                                onChange={(e) => handleUpdateCrew(index, 'signingOffDate', e.target.value)}
-                                disabled={isLocked}
-                                className="premium-input"
-                              />
-                            ) : (
-                              <div className="text-center py-2"><span className="tz-badge bg-slate-100 text-slate-400">N/A</span></div>
-                            )}
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="number"
-                              min="0"
-                              max="24"
-                              value={item.workingHours || 0}
-                              onChange={(e) => handleUpdateCrew(index, 'workingHours', parseInt(e.target.value) || 0)}
-                              disabled={isLocked}
-                              className="premium-input"
-                            />
-                          </td>
-                          <td className="px-4 py-2 border-r border-slate-50">
-                            <input
-                              type="text"
-                              value={item.remarks || ''}
-                              onChange={(e) => handleUpdateCrew(index, 'remarks', e.target.value)}
-                              disabled={isLocked}
-                              className="premium-input"
-                              placeholder="Remarks"
-                            />
-                          </td>
-                          {!isLocked && (
-                            <td className="px-4 py-2 text-center">
-                              <button
-                                onClick={() => handleRemoveCrewMember(index)}
-                                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                                title="Remove crew member"
-                              >
-                                <X className="h-5 w-5" />
-                              </button>
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {crewList.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p>No crew members found for this date</p>
-                </div>
-              )}
-
-              {/* Premium Signature Section */}
-              <div className="vessel-info-section mb-12 border-l-4 border-blue-600">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
-                      18. Master / Authorized Officer Signature
-                    </label>
-                    <div className="flex items-center gap-3">
-                      {masterSignOff.signed ? (
-                        <div className="flex items-center gap-3 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl border border-emerald-100">
-                          <CheckCircle className="h-5 w-5" />
-                          <div>
-                            <p className="text-sm font-bold leading-none">Signed off by {masterSignOff.signedBy?.fullName || 'Master'}</p>
-                            <p className="text-[10px] opacity-75 mt-1">{new Date(masterSignOff.signedAt).toLocaleString()}</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3 bg-slate-50 text-slate-400 px-4 py-3 rounded-xl border border-slate-100 italic text-sm">
-                          <Clock className="h-4 w-4" />
-                          <span>Awaiting official signature and lock...</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    {!isLocked && (
-                      <>
-                        <button
-                          onClick={handleSubmit}
-                          disabled={loading}
-                          className="btn-premium-save px-8 py-3 rounded-xl flex items-center gap-2 font-bold transition-all disabled:opacity-50"
-                        >
-                          <Save className="h-5 w-5" />
-                          SAVE CHANGES
-                        </button>
-                        {!masterSignOff.signed && (
-                          <button
-                            onClick={handleSignOff}
-                            disabled={loading}
-                            className="bg-slate-900 hover:bg-black text-white px-8 py-3 rounded-xl flex items-center gap-2 font-bold transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
-                          >
-                            <Lock className="h-5 w-5" />
-                            LOCK & SIGN
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {isLocked && (
-                      <button
-                        onClick={() => setShowUnlockModal(true)}
-                        className="bg-amber-500 hover:bg-amber-600 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-bold transition-all shadow-lg shadow-amber-500/20"
-                      >
-                        <Unlock className="h-5 w-5" />
-                        REQUEST UNLOCK
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </>
+            <></>
           )}
 
       {/* Premium Add Crew Member Modal */}
@@ -1539,6 +1193,195 @@ const DailyCrewList = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Login Dropdown Panel (rendered in portal to escape clipping parents) */}
+      {showLoginDropdown && createPortal(
+        <div
+          ref={loginPanelRef}
+          className="login-dropdown-panel"
+          style={{
+            top: `${loginPanelPos.top}px`,
+            right: `${loginPanelPos.right}px`
+          }}
+        >
+          <div className="login-dropdown-header">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 bg-sky-500/15 rounded-lg">
+                <Users className="h-4 w-4 text-sky-400" />
+              </div>
+              <div>
+                <p className="text-[13px] font-bold text-white leading-tight">Login as Crew</p>
+                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mt-0.5">Select tier &amp; rank</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="login-dropdown-body">
+            {crewTiers.map((tier) => {
+              const TierIcon = tier.icon;
+              const isExpanded = expandedTier === tier.id;
+              return (
+                <div key={tier.id} className="tier-item">
+                  <button
+                    onClick={() => setExpandedTier(isExpanded ? null : tier.id)}
+                    className="tier-header"
+                    style={{
+                      borderLeftColor: tier.accent,
+                      backgroundColor: isExpanded ? tier.accentSoft : 'transparent'
+                    }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="tier-icon-wrap"
+                        style={{ backgroundColor: tier.accentSoft, color: tier.accent }}
+                      >
+                        <TierIcon className="h-4 w-4" />
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="text-[13px] font-extrabold leading-tight" style={{ color: tier.accent }}>
+                          {tier.name}
+                        </p>
+                        <p className="text-[11px] text-slate-600 font-semibold truncate">{tier.title}</p>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      className={`h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+                    />
+                  </button>
+
+                  {isExpanded && (
+                    <div className="tier-ranks">
+                      {tier.ranks.map((rank) => (
+                        <button
+                          key={rank}
+                          onClick={() => handleRankLogin(tier, rank)}
+                          className="rank-pill"
+                          style={{ borderColor: tier.accentBorder }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = tier.accentSoft;
+                            e.currentTarget.style.color = tier.accent;
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = '#334155';
+                          }}
+                        >
+                          <span className="rank-dot" style={{ backgroundColor: tier.accent }} />
+                          <span className="truncate">{rank}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Crew Rank Login Modal */}
+      {crewLoginContext && createPortal(
+        <div
+          className="crew-login-modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeCrewLoginModal();
+          }}
+        >
+          <div className="crew-login-modal-card" role="dialog" aria-modal="true">
+            <button
+              type="button"
+              className="crew-login-modal-close"
+              onClick={closeCrewLoginModal}
+              aria-label="Close"
+              disabled={crewLoginSubmitting}
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="crew-login-modal-header">
+              <div className="crew-login-modal-logo">
+                <img src="/Crewdex.png?v=1" alt="Crewdex" />
+              </div>
+              <h2 className="crew-login-modal-title">Crew Sign In</h2>
+              <p className="crew-login-modal-subtitle">Enter your credentials to continue</p>
+            </div>
+
+            <div
+              className="crew-login-modal-context"
+              style={{
+                backgroundColor: crewLoginContext.tier.accentSoft,
+                borderLeftColor: crewLoginContext.tier.accent
+              }}
+            >
+              <div
+                className="crew-login-modal-context-icon"
+                style={{ color: crewLoginContext.tier.accent }}
+              >
+                <UserCheck className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="crew-login-modal-context-label">Logging in as</p>
+                <p className="crew-login-modal-context-rank">{crewLoginContext.rank}</p>
+                <p
+                  className="crew-login-modal-context-tier"
+                  style={{ color: crewLoginContext.tier.accent }}
+                >
+                  {crewLoginContext.tier.name} &middot; {crewLoginContext.tier.title}
+                </p>
+              </div>
+            </div>
+
+            <form className="crew-login-modal-form" onSubmit={handleCrewLoginSubmit}>
+              <div className="crew-login-field">
+                <label htmlFor="crew-login-id">CONTRACT ID *</label>
+                <div className="crew-login-input-wrap">
+                  <User2 className="crew-login-input-icon" />
+                  <input
+                    id="crew-login-id"
+                    type="text"
+                    autoComplete="username"
+                    value={crewLoginForm.userId}
+                    onChange={(e) => setCrewLoginForm((prev) => ({ ...prev, userId: e.target.value }))}
+                    placeholder="e.g. SEA-2026-0451"
+                    disabled={crewLoginSubmitting}
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="crew-login-actions">
+                <button
+                  type="button"
+                  className="crew-login-cancel"
+                  onClick={closeCrewLoginModal}
+                  disabled={crewLoginSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="crew-login-submit"
+                  disabled={crewLoginSubmitting}
+                  style={{
+                    background: `linear-gradient(135deg, ${crewLoginContext.tier.accent}, ${crewLoginContext.tier.accent}cc)`
+                  }}
+                >
+                  {crewLoginSubmitting ? (
+                    <span className="crew-login-spinner" />
+                  ) : (
+                    <>
+                      <LogIn className="h-4 w-4" />
+                      <span>SIGN IN</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
       )}
       </div>
     </div>
