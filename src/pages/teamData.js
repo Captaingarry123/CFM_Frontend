@@ -95,15 +95,41 @@ export const countHolidaysInMonth = (monthKey) => {
 
 // ---- Time math --------------------------------------------------------
 
-// Returns minutes between "HH:MM" `from` and `to`. If `to` is earlier than
+// Returns the same time parsed into a 24-hour hour/minute pair.
+export const parseTimeString = (raw) => {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+
+  const normalized = value.replace(/\s+/g, ' ').trim().toLowerCase();
+  const match = normalized.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return null;
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || '0');
+  const meridiem = match[3] && match[3].toLowerCase();
+
+  if (Number.isNaN(hour) || Number.isNaN(minute) || minute < 0 || minute > 59) return null;
+
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return null;
+    if (meridiem === 'pm' && hour !== 12) hour += 12;
+    if (meridiem === 'am' && hour === 12) hour = 0;
+  } else {
+    if (hour < 0 || hour > 23) return null;
+  }
+
+  return { hour, minute };
+};
+
+// Returns minutes between "HH:MM" or "HH:MM AM/PM" `from` and `to`. If `to` is earlier than
 // `from`, the range is assumed to cross midnight (add 24h).
 export const computeOvertimeMinutes = (from, to) => {
-  if (!from || !to) return 0;
-  const [fh, fm] = String(from).split(':').map(Number);
-  const [th, tm] = String(to).split(':').map(Number);
-  if ([fh, fm, th, tm].some((n) => Number.isNaN(n))) return 0;
-  let start = fh * 60 + fm;
-  let end = th * 60 + tm;
+  const fromTime = parseTimeString(from);
+  const toTime = parseTimeString(to);
+  if (!fromTime || !toTime) return 0;
+
+  const start = fromTime.hour * 60 + fromTime.minute;
+  const end = toTime.hour * 60 + toTime.minute;
   let diff = end - start;
   if (diff < 0) diff += 24 * 60;
   return diff;

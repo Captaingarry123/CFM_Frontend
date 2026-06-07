@@ -33,8 +33,22 @@ import {
   summarizeMonth,
   computeOvertimeMinutes,
   formatMinutes,
+  parseTimeString,
   downloadMonthlyPdf,
 } from './teamData';
+
+const TIME_SLOTS = (() => {
+  const slots = [{ value: '', label: '—' }];
+  for (let minutes = 0; minutes < 24 * 60; minutes += 30) {
+    const hour = Math.floor(minutes / 60);
+    const minute = minutes % 60;
+    const meridiem = hour >= 12 ? 'PM' : 'AM';
+    const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+    const label = `${String(hour12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${meridiem}`;
+    slots.push({ value: label, label });
+  }
+  return slots;
+})();
 
 const TeamEmployeeMonthly = () => {
   const navigate = useNavigate();
@@ -198,6 +212,19 @@ const TeamEmployeeMonthly = () => {
     if (val === ATTENDANCE.HOLIDAY)  return 'bg-violet-50 text-violet-700 border-violet-200';
     if (val === ATTENDANCE.OVERTIME) return 'bg-amber-50 text-amber-700 border-amber-200';
     return 'bg-gray-50 text-gray-500 border-gray-200';
+  };
+
+  const format12HourTime = (value) => {
+    const parsed = parseTimeString(value);
+    if (!parsed) return '';
+    const meridiem = parsed.hour >= 12 ? 'PM' : 'AM';
+    const hour12 = parsed.hour % 12 === 0 ? 12 : parsed.hour % 12;
+    return `${String(hour12).padStart(2, '0')}:${String(parsed.minute).padStart(2, '0')} ${meridiem}`;
+  };
+
+  const normalizeSlotValue = (value) => {
+    const formatted = format12HourTime(value);
+    return formatted || '';
   };
 
   return (
@@ -365,7 +392,7 @@ const TeamEmployeeMonthly = () => {
             <div>
               <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times — duration is calculated automatically.
+                Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times (HH:MM AM/PM) — duration is calculated automatically.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -397,7 +424,7 @@ const TeamEmployeeMonthly = () => {
           )}
 
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wide">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-semibold w-16">Date</th>
@@ -451,7 +478,7 @@ const TeamEmployeeMonthly = () => {
                         <select
                           value={r.attendance || ''}
                           onChange={(e) => updateField(day, 'attendance', e.target.value)}
-                          className={`px-2 py-1.5 rounded-md text-xs font-semibold border focus:outline-none focus:ring-2 focus:ring-primary-100 ${attendancePillClass(r.attendance)}`}
+                          className={`appearance-none w-full px-3 py-2 rounded-xl text-xs font-semibold border border-gray-200 bg-white text-gray-700 shadow-sm transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-100 ${attendancePillClass(r.attendance)}`}
                         >
                           <option value="">—</option>
                           {holiday ? (
@@ -469,23 +496,35 @@ const TeamEmployeeMonthly = () => {
                       </td>
 
                       {/* OT From */}
-                      <td className="px-4 py-2">
-                        <input
-                          type="time"
-                          value={r.otFrom || ''}
-                          onChange={(e) => updateField(day, 'otFrom', e.target.value)}
-                          className="px-2 py-1.5 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400"
-                        />
+                      <td className="px-3 py-2">
+                        <div className="relative inline-block w-full max-w-[140px]">
+                          <select
+                            value={normalizeSlotValue(r.otFrom)}
+                            onChange={(e) => updateField(day, 'otFrom', e.target.value)}
+                            className="appearance-none w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400 shadow-sm transition duration-150 ease-in-out cursor-pointer"
+                          >
+                            {TIME_SLOTS.map((slot) => (
+                              <option key={slot.value} value={slot.value}>{slot.label}</option>
+                            ))}
+                          </select>
+                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">▾</span>
+                        </div>
                       </td>
 
                       {/* OT To */}
-                      <td className="px-4 py-2">
-                        <input
-                          type="time"
-                          value={r.otTo || ''}
-                          onChange={(e) => updateField(day, 'otTo', e.target.value)}
-                          className="px-2 py-1.5 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400"
-                        />
+                      <td className="px-3 py-2">
+                        <div className="relative inline-block w-full max-w-[140px]">
+                          <select
+                            value={normalizeSlotValue(r.otTo)}
+                            onChange={(e) => updateField(day, 'otTo', e.target.value)}
+                            className="appearance-none w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400 shadow-sm transition duration-150 ease-in-out cursor-pointer"
+                          >
+                            {TIME_SLOTS.map((slot) => (
+                              <option key={slot.value} value={slot.value}>{slot.label}</option>
+                            ))}
+                          </select>
+                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">▾</span>
+                        </div>
                       </td>
 
                       {/* Computed duration */}
@@ -506,7 +545,7 @@ const TeamEmployeeMonthly = () => {
                         )}
                       </td>
 
-                      <td className="px-4 py-2 align-top">
+                      <td className="px-3 py-2 align-top max-w-[280px]">
                         {(() => {
                           const lineCount = (r.notes || '').split(/\r?\n/).length;
                           const noteRows = Math.max(2, Math.min(lineCount, 8));
@@ -516,7 +555,7 @@ const TeamEmployeeMonthly = () => {
                               rows={noteRows}
                               placeholder="Add a note..."
                               onChange={(e) => updateField(day, 'notes', e.target.value)}
-                              className="w-full min-w-[280px] px-3 py-2 border border-gray-200 rounded-lg text-sm leading-relaxed text-gray-700 placeholder-gray-400 bg-white shadow-sm resize-y focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 transition-colors"
+                              className="w-full min-w-0 max-w-full px-3 py-2 border border-gray-200 rounded-lg text-sm leading-relaxed text-gray-700 placeholder-gray-400 bg-white shadow-sm resize-y focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 transition-colors"
                             />
                           );
                         })()}
