@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
@@ -12,6 +13,7 @@ const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
 
 const DailyCrewList = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [crewList, setCrewList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -120,10 +122,34 @@ const DailyCrewList = () => {
 
       const crewName = result.contract.crewMember || crewLoginContext?.rank || 'Crew';
       const contractRank = result.contract.rank || crewLoginContext?.rank || '';
+      const tierForLogin = crewLoginContext?.tier;
+
+      const portalSession = {
+        id: result.contract.id || userId,
+        crewMember: crewName,
+        rank: contractRank,
+        vessel: result.contract.vessel || '',
+        tierId: tierForLogin?.id || 1,
+        tierName: tierForLogin?.name || 'Tier 1',
+        tierTitle: tierForLogin?.title || '',
+        signedInAt: new Date().toISOString()
+      };
+
+      try {
+        sessionStorage.setItem('crewPortalSession', JSON.stringify(portalSession));
+      } catch {
+        /* ignore storage failures */
+      }
+
       toast.success(
         contractRank ? `Signed in as ${crewName} (${contractRank})` : `Signed in as ${crewName}`
       );
       closeCrewLoginModal();
+
+      const targetTierId = portalSession.tierId;
+      navigate(`/vessel/crew-portal/${targetTierId}`, {
+        state: { session: portalSession }
+      });
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Login failed');
     } finally {
