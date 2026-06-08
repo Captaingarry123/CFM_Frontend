@@ -421,12 +421,12 @@
   }
 }
 
-/* === Navigation: only Dashboard + Crew On Board are reachable ============
+/* === Navigation: enabled screens =========================================
    Block every element with `data-action="nav"` whose target is NOT one of
    the enabled screens. This covers the sidebar rows AND the in-page Quick
    Action tiles (Submit Noon Report, Record Drill, Report Incident, etc.).
    Visuals stay the same (no fade) — clicks are silently absorbed. */
-.mp-shell [data-action="nav"][data-target]:not([data-target="s-dashboard"]):not([data-target="s-crewonboard"]) {
+.mp-shell [data-action="nav"][data-target]:not([data-target="s-dashboard"]):not([data-target="s-crewonboard"]):not([data-target="s-watchschedule"]):not([data-target="s-resthours"]):not([data-target="s-crewchange"]):not([data-target="s-familiarization"]):not([data-target="s-appraisal"]) {
   cursor: default;
   pointer-events: none;
 }
@@ -435,19 +435,34 @@
   border-left-color: transparent;
 }
 .mp-shell .sb .ni[data-target="s-dashboard"],
-.mp-shell .sb .ni[data-target="s-crewonboard"] {
+.mp-shell .sb .ni[data-target="s-crewonboard"],
+.mp-shell .sb .ni[data-target="s-watchschedule"],
+.mp-shell .sb .ni[data-target="s-resthours"],
+.mp-shell .sb .ni[data-target="s-crewchange"],
+.mp-shell .sb .ni[data-target="s-familiarization"],
+.mp-shell .sb .ni[data-target="s-appraisal"] {
   cursor: pointer;
   pointer-events: auto;
 }
 .mp-shell .sb .ni[data-target="s-dashboard"]:hover,
-.mp-shell .sb .ni[data-target="s-crewonboard"]:hover {
+.mp-shell .sb .ni[data-target="s-crewonboard"]:hover,
+.mp-shell .sb .ni[data-target="s-watchschedule"]:hover,
+.mp-shell .sb .ni[data-target="s-resthours"]:hover,
+.mp-shell .sb .ni[data-target="s-crewchange"]:hover,
+.mp-shell .sb .ni[data-target="s-familiarization"]:hover,
+.mp-shell .sb .ni[data-target="s-appraisal"]:hover {
   background: rgba(96, 165, 250, 0.18);
   border-left-color: #60A5FA;
   color: #fff;
   font-weight: 600;
 }
 .mp-shell .sb .ni[data-target="s-dashboard"]:hover i,
-.mp-shell .sb .ni[data-target="s-crewonboard"]:hover i {
+.mp-shell .sb .ni[data-target="s-crewonboard"]:hover i,
+.mp-shell .sb .ni[data-target="s-watchschedule"]:hover i,
+.mp-shell .sb .ni[data-target="s-resthours"]:hover i,
+.mp-shell .sb .ni[data-target="s-crewchange"]:hover i,
+.mp-shell .sb .ni[data-target="s-familiarization"]:hover i,
+.mp-shell .sb .ni[data-target="s-appraisal"]:hover i {
   color: #93C5FD;
   opacity: 1;
 }
