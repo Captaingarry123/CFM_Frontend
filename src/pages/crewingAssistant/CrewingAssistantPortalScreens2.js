@@ -390,6 +390,18 @@ SCREEN_REGISTRY['s-visa'] = function VisaScreen({ getTab, setTab }) {
             <tr><td>AB Patel</td><td>🇪🇺 Schengen</td><td>Maritime Crew</td><td>May 10</td><td>SCHEN-MC-2026-123</td><td>€80</td><td><Badge tone="gn">Approved</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Update Application</h4>
+        <FormRow>
+          <Field label="Select Application"><select><option>AB D. Nair — UAE Seaman (UAE-SM-2026-456)</option><option>2/E Ramesh — Singapore Seaman (SG-SM-2026-789)</option><option>AB Patel — Schengen Maritime (SCHEN-MC-2026-123)</option><option>Fitter S. Rao — Singapore Transit</option></select></Field>
+          <Field label="New Status"><select><option>Submitted</option><option>Processing</option><option>Approved</option><option>Rejected</option><option>Additional Docs Required</option><option>Cancelled</option></select></Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Visa Number (if approved)"><input type="text" placeholder="Visa / permit number" /></Field>
+          <Field label="Upload Visa Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+        </FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-save">Update</Btn>
+        </div>
       </TabPanel>
     </Card>
   );
@@ -420,6 +432,15 @@ SCREEN_REGISTRY['s-training'] = function TrainingScreen({ getTab, setTab }) {
             <tr><td>Bosun Fernandes</td><td>AFF Refresher</td><td>LBS Nautical College</td><td>—</td><td>—</td><td>—</td><td><Badge tone="rd">Due</Badge></td><td><Btn tone="w" sm>Enroll</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Quick Training Action</h4>
+        <FormRow>
+          <Field label="Crew Member"><select><option>Bosun Fernandes — AFF Refresher DUE</option><option>AB Thomas — BST Refresher Enrolled</option><option>OS Varma — BST Refresher due Aug 26</option><option>Capt. Mehta — BRM Valid</option><option>C/O Desai — ECDIS Valid</option><option>C/E Das — ERM Valid</option></select></Field>
+          <Field label="Action"><select><option>Enroll in Course</option><option>Confirm Booking</option><option>Mark Completed</option><option>Reschedule</option><option>Cancel Enrollment</option><option>Issue Certificate</option></select></Field>
+        </FormRow>
+        <FormRow><Field label="Institute / Date"><input type="text" placeholder="Institute and date..." /></Field></FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-graduation-cap">Apply Action</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Register Training / Certificate</h4>
@@ -501,6 +522,15 @@ SCREEN_REGISTRY['s-compliance'] = function ComplianceScreen({ getTab, setTab }) 
             <tr><td>MV Atlantic Pride</td><td>AB Thomas</td><td>BST expiring Jun 01</td><td>Jun 01, 2026</td><td><Badge tone="yl">Medium</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Quick Resolve Non-Compliance</h4>
+        <FormRow>
+          <Field label="Select Item"><select><option>Bosun Fernandes — Medical expiring 7d</option><option>3/E Gupta — Panama flag endorsement expired</option><option>2/O Patel — Marshall Islands endorsement pending</option><option>AB Thomas — BST expiring Jun 01</option></select></Field>
+          <Field label="Action Taken"><select><option>Renewal Initiated</option><option>Document Requested from Crew</option><option>Application Submitted</option><option>Escalated to CO</option><option>Crew Off-Signed</option><option>Resolved</option></select></Field>
+        </FormRow>
+        <FormRow><Field label="Notes"><textarea placeholder="Details..." /></Field></FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-save">Update</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Compliance by Document Type</h4>
@@ -554,6 +584,15 @@ SCREEN_REGISTRY['s-audit'] = function AuditScreen({ getTab, setTab }) {
             <tr><td>Internal ISM Audit</td><td>MV Neptune</td><td>Jun 15, 2026</td><td>DPA — Capt. Krishnan</td><td><Badge tone="gn">92%</Badge></td><td><Badge tone="bl">Scheduled</Badge></td><td><Btn tone="s" sm>Start</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Quick Audit Update</h4>
+        <FormRow>
+          <Field label="Select Audit"><select><option>SIRE 2.0 — MV Horizon, Jun 03</option><option>Internal ISM — MV Neptune, Jun 15</option></select></Field>
+          <Field label="Update"><select><option>Doc Readiness Updated</option><option>Bundle Generated</option><option>Sent to CO for Review</option><option>Auditor Confirmed</option><option>Postponed</option></select></Field>
+        </FormRow>
+        <FormRow><Field label="Notes"><textarea placeholder="Update details..." /></Field></FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-save">Update</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Prepare Audit Document Bundle</h4>
@@ -588,6 +627,19 @@ SCREEN_REGISTRY['s-audit'] = function AuditScreen({ getTab, setTab }) {
             <tr><td>Medical records not filed systematically</td><td>SIRE 2023</td><td>MV Horizon</td><td>MLC 2006</td><td><Badge tone="bl">Observation</Badge></td><td>Closed</td><td><Badge tone="gn">Closed</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Close Finding</h4>
+        <FormRow>
+          <Field label="Select Finding"><select><option>Familiarization missing — 2/E Ramesh (ISM 6.3)</option><option>Expired flag endorsement — MV Pacific Voyager (STCW I/10)</option><option>Medical records filing — MV Horizon (MLC 2006)</option></select></Field>
+          <Field label="Corrective Action Taken"><textarea placeholder="Describe what was done to resolve this finding..." /></Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Upload Evidence"><input type="file" accept=".pdf,.jpg,.png,.doc" multiple /></Field>
+          <Field label="Closed Date"><input type="date" /></Field>
+        </FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-check">Close Finding</Btn>{' '}
+          <Btn tone="w" icon="fa-arrow-up">Submit to CO for Verification</Btn>
+        </div>
       </TabPanel>
     </Card>
   );
@@ -669,6 +721,15 @@ SCREEN_REGISTRY['s-comms'] = function CommsScreen({ getTab, setTab }) {
             <tr><td>Supt — Capt. Nair</td><td>You</td><td>Internal audit prep — MV Neptune, start collecting docs</td><td>May 26</td><td><Badge tone="pp">Task</Badge></td><td><Btn tone="s" sm>Acknowledge</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Quick Acknowledge / Reply</h4>
+        <FormRow>
+          <Field label="Select Message"><select><option>CO — Prepare SIRE docs (Directive)</option><option>Master — Cabin assignment docs (Request)</option><option>Manning Agent — Candidate docs (Info)</option><option>Supt — Internal audit prep (Task)</option></select></Field>
+          <Field label="Response"><select><option>Acknowledged</option><option>In Progress</option><option>Completed</option><option>Need Clarification</option><option>Escalate</option></select></Field>
+        </FormRow>
+        <FormRow><Field label="Quick Reply"><textarea placeholder="Brief response..." /></Field></FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-paper-plane">Send</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Send Message</h4>
@@ -706,6 +767,17 @@ SCREEN_REGISTRY['s-masters'] = function MastersScreen({ openModal, getTab, setTa
             <tr><td>Capt. Thomas</td><td>MV Atlantic Pride</td><td>Copies of all STCW certs needed for upcoming PSC</td><td>May 24</td><td><Badge tone="yl">Medium</Badge></td><td><Badge tone="gn">Completed</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
           </tbody>
         </Table>
+        <h4 style={{ marginTop: 20 }}>Quick Response to Master</h4>
+        <FormRow>
+          <Field label="Select Request"><select><option>Capt. Singh — Cabin docs for 2/E</option><option>Capt. Mehta — Bosun medical (MV Horizon)</option><option>Capt. Rao — AB replacement (MV Pacific Voyager)</option><option>Capt. Thomas — STCW certs (MV Atlantic Pride)</option></select></Field>
+          <Field label="Response"><select><option>Documents Sent</option><option>In Progress — will send by [date]</option><option>Escalated to CO</option><option>Need More Info</option><option>Cannot Process</option></select></Field>
+        </FormRow>
+        <FormRow><Field label="Notes"><textarea placeholder="Response details..." /></Field></FormRow>
+        <FormRow><Field label="Attach Document"><input type="file" accept=".pdf,.jpg,.png,.doc" /></Field></FormRow>
+        <div style={{ marginTop: 10 }}>
+          <Btn tone="p" icon="fa-reply">Send</Btn>{' '}
+          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal('escalate')}>Escalate</Btn>
+        </div>
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Respond to Master Request</h4>
@@ -995,11 +1067,16 @@ SCREEN_REGISTRY['s-aialerts'] = function AiAlertsScreen({ openModal, getTab, set
 
 /* ----------- AI Assistant ----------- */
 SCREEN_REGISTRY['s-aiassist'] = function AiAssistScreen() {
+  // `--ca-surface-soft` is a theme-aware variable defined in
+  // CrewingAssistantPortal.css. It resolves to a near-white panel in light
+  // mode and a raised dark-slate surface in dark mode, so the quick-question
+  // strip and AI response card adapt automatically when the user toggles
+  // themes from the top bar.
   return (
     <Card>
       <CardHeader title="AI Assistant" icon="fa-wand-magic-sparkles" iconColor="var(--ca-pp)" />
       <InfoBar tone="bl" icon="fa-wand-magic-sparkles">AI-powered assistant for document control queries. Ask about document requirements, flag state procedures, compliance checks, and more.</InfoBar>
-      <div style={{ background: '#F8F9FA', borderRadius: 10, padding: 16, marginBottom: 14 }}>
+      <div style={{ background: 'var(--ca-surface-soft)', borderRadius: 10, padding: 16, marginBottom: 14, border: '1px solid var(--ca-border)' }}>
         <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8, color: 'var(--ca-text2)' }}>Quick Questions</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Btn tone="s" sm>What documents expire this week?</Btn>
@@ -1011,7 +1088,7 @@ SCREEN_REGISTRY['s-aiassist'] = function AiAssistScreen() {
       </div>
       <FormRow><Field label="Ask AI Assistant"><textarea placeholder="Type your question about documents, compliance, procedures..." style={{ minHeight: 80 }} /></Field></FormRow>
       <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-wand-magic-sparkles">Ask AI</Btn></div>
-      <div style={{ marginTop: 16, padding: 16, background: '#F8F9FA', borderRadius: 10, border: '1px solid var(--ca-border)' }}>
+      <div style={{ marginTop: 16, padding: 16, background: 'var(--ca-surface-soft)', borderRadius: 10, border: '1px solid var(--ca-border)', color: 'var(--ca-text)' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ca-brand)', marginBottom: 8 }}>
           <i className="fa-solid fa-robot"></i> AI Response
         </div>

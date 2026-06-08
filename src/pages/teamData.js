@@ -37,6 +37,14 @@ export const ATTENDANCE = {
 
 const ALL_ATTENDANCE_VALUES = new Set(Object.values(ATTENDANCE));
 
+// Approval workflow values (must mirror the backend enum).
+export const STATUS = {
+  DRAFT:    'draft',
+  PENDING:  'pending',
+  APPROVED: 'approved',
+};
+const ALL_STATUS_VALUES = new Set(Object.values(STATUS));
+
 // monthKey is "YYYY-MM"
 export const toMonthKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -121,9 +129,16 @@ export const parseTimeString = (raw) => {
   return { hour, minute };
 };
 
-// Returns minutes between "HH:MM" or "HH:MM AM/PM" `from` and `to`. If `to` is earlier than
-// `from`, the range is assumed to cross midnight (add 24h).
-export const computeOvertimeMinutes = (from, to) => {
+// Regular working hours per day. Any time worked beyond this threshold on a
+// non-holiday day counts as overtime. On holidays *every* minute worked
+// counts as overtime (there are no regular hours expected on a day off).
+export const REGULAR_HOURS_PER_DAY = 8;
+export const REGULAR_MINUTES_PER_DAY = REGULAR_HOURS_PER_DAY * 60;
+
+// Returns the total minutes between "HH:MM" or "HH:MM AM/PM" `from` and `to`.
+// If `to` is earlier than `from`, the range is assumed to cross midnight
+// (add 24h). This is the raw "shift length" — overtime is derived from it.
+export const computeWorkedMinutes = (from, to) => {
   const fromTime = parseTimeString(from);
   const toTime = parseTimeString(to);
   if (!fromTime || !toTime) return 0;
@@ -133,6 +148,30 @@ export const computeOvertimeMinutes = (from, to) => {
   let diff = end - start;
   if (diff < 0) diff += 24 * 60;
   return diff;
+};
+
+// Returns just the regular (non-OT) portion of the worked time:
+//  - holiday  → 0 (no regular hours on a day off — it's all OT)
+//  - working  → min(worked, 8h)
+export const computeRegularMinutes = (from, to, { holiday = false } = {}) => {
+  const worked = computeWorkedMinutes(from, to);
+  if (worked <= 0) return 0;
+  if (holiday) return 0;
+  return Math.min(worked, REGULAR_MINUTES_PER_DAY);
+};
+
+// Returns the overtime portion of the worked time:
+//  - holiday  → entire worked time (every minute is OT)
+//  - working  → max(0, worked − 8h)
+//
+// Kept as `computeOvertimeMinutes` (same name as before) so existing callers
+// keep working. The `holiday` flag is new; old call sites that omit it will
+// treat the day as a regular working day, which is the safe default.
+export const computeOvertimeMinutes = (from, to, { holiday = false } = {}) => {
+  const worked = computeWorkedMinutes(from, to);
+  if (worked <= 0) return 0;
+  if (holiday) return worked;
+  return Math.max(0, worked - REGULAR_MINUTES_PER_DAY);
 };
 
 export const formatMinutes = (mins) => {
@@ -169,6 +208,9 @@ const normalizeRecord = (raw) => ({
   otFrom: typeof raw?.otFrom === 'string' ? raw.otFrom : '',
   otTo:   typeof raw?.otTo   === 'string' ? raw.otTo   : '',
   notes:  typeof raw?.notes  === 'string' ? raw.notes  : '',
+  status: ALL_STATUS_VALUES.has(raw?.status) ? raw.status : STATUS.DRAFT,
+  submittedAt: raw?.submittedAt || null,
+  approvedAt:  raw?.approvedAt  || null,
 });
 
 // In-memory cache keyed by employeeId -> monthKey -> { [day]: record }.
@@ -274,6 +316,60 @@ export const setDayRecord = async (employeeId, monthKey, day, patch) => {
   }
 };
 
+// Team member submits a single day for admin approval. The backend will
+// reject the call if the day has no attendance recorded yet.
+export const submitDayRecord = async (employeeId, monthKey, day) => {
+  try {
+    const res = await api.post(
+      `/team/records/${employeeId}/${monthKey}/${day}/submit`
+    );
+    const next = normalizeRecord(res?.data?.record);
+    setCacheDay(employeeId, monthKey, day, next);
+    return next;
+  } catch (err) {
+    console.error('[TEAM] submitDayRecord failed:', err);
+    throw err;
+  }
+};
+
+// Admin approves a pending day from the Team Management page.
+export const approveDayRecord = async (employeeId, monthKey, day) => {
+  try {
+    const res = await api.post(
+      `/team/records/${employeeId}/${monthKey}/${day}/approve`
+    );
+    const next = normalizeRecord(res?.data?.record);
+    setCacheDay(employeeId, monthKey, day, next);
+    return next;
+  } catch (err) {
+    console.error('[TEAM] approveDayRecord failed:', err);
+    throw err;
+  }
+};
+
+// Fetch every pending submission for a month (across all employees). Used by
+// the admin Team Management page to populate the approvals queue.
+export const fetchPendingRecordsForMonth = async (monthKey) => {
+  try {
+    const res = await api.get(`/team/records`, {
+      params: { month: monthKey, status: STATUS.PENDING },
+    });
+    const grouped = res?.data?.records || {};
+    Object.keys(grouped).forEach((empId) => {
+      Object.keys(grouped[empId] || {}).forEach((mk) => {
+        const days = grouped[empId][mk] || {};
+        Object.keys(days).forEach((day) => {
+          setCacheDay(empId, mk, day, days[day]);
+        });
+      });
+    });
+    return grouped;
+  } catch (err) {
+    console.error('[TEAM] fetchPendingRecordsForMonth failed:', err);
+    throw err;
+  }
+};
+
 export const clearMonthRecords = (employeeId, monthKey) => {
   if (recordsCache?.[employeeId]?.[monthKey]) {
     delete recordsCache[employeeId][monthKey];
@@ -334,6 +430,9 @@ export const summarizeMonth = (records, totalDays, monthKey) => {
   let holidayWorkedDays = 0; // attendance === 'overtime' on a holiday
   let regularOvertimeMinutes = 0;
   let holidayOvertimeMinutes = 0;
+  let regularWorkedMinutes = 0;   // capped at 8h per working day
+  let holidayWorkedMinutes = 0;   // all minutes on holiday rows (all OT)
+  let totalWorkedMinutes = 0;     // raw shift length across the month
 
   for (let d = 1; d <= totalDays; d += 1) {
     const holiday = monthKey ? isHoliday(monthKey, d) : false;
@@ -346,9 +445,18 @@ export const summarizeMonth = (records, totalDays, monthKey) => {
     else if (r.attendance === ATTENDANCE.ABSENT) absentDays += 1;
     else if (r.attendance === ATTENDANCE.OVERTIME && holiday) holidayWorkedDays += 1;
 
-    const otMins = computeOvertimeMinutes(r.otFrom, r.otTo);
-    if (holiday) holidayOvertimeMinutes += otMins;
-    else regularOvertimeMinutes += otMins;
+    const worked = computeWorkedMinutes(r.otFrom, r.otTo);
+    if (worked > 0) {
+      totalWorkedMinutes += worked;
+      if (holiday) {
+        holidayWorkedMinutes += worked;
+        holidayOvertimeMinutes += worked; // every minute on a holiday is OT
+      } else {
+        const reg = Math.min(worked, REGULAR_MINUTES_PER_DAY);
+        regularWorkedMinutes   += reg;
+        regularOvertimeMinutes += Math.max(0, worked - REGULAR_MINUTES_PER_DAY);
+      }
+    }
   }
   const totalOvertimeMinutes = regularOvertimeMinutes + holidayOvertimeMinutes;
   return {
@@ -359,6 +467,9 @@ export const summarizeMonth = (records, totalDays, monthKey) => {
     regularOvertimeMinutes,
     holidayOvertimeMinutes,
     totalOvertimeMinutes,
+    regularWorkedMinutes,
+    holidayWorkedMinutes,
+    totalWorkedMinutes,
   };
 };
 
@@ -384,7 +495,10 @@ export const buildMonthlyCsv = (employee, monthKey, records) => {
   const totalDays = daysInMonth(monthKey);
   const header = [
     'Date', 'Day', 'Type', 'Attendance',
-    'OT From', 'OT To', 'Overtime', 'Overtime (min)',
+    'From', 'To',
+    'Worked', 'Worked (min)',
+    'Regular', 'Regular (min)',
+    'Overtime', 'Overtime (min)',
     'Notes',
   ];
   const lines = [header.map(csvEscape).join(',')];
@@ -393,8 +507,10 @@ export const buildMonthlyCsv = (employee, monthKey, records) => {
     const { year, monthIdx } = parseMonthKey(monthKey);
     const dateStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const r = records[d] || {};
-    const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
     const holiday = isHoliday(monthKey, d);
+    const worked = computeWorkedMinutes(r.otFrom, r.otTo);
+    const reg = computeRegularMinutes(r.otFrom, r.otTo, { holiday });
+    const ot  = computeOvertimeMinutes(r.otFrom, r.otTo, { holiday });
     lines.push([
       dateStr,
       dayOfWeekLabel(monthKey, d),
@@ -402,8 +518,12 @@ export const buildMonthlyCsv = (employee, monthKey, records) => {
       titleAttendance(r.attendance),
       r.otFrom || '',
       r.otTo   || '',
-      mins ? formatMinutes(mins) : '',
-      mins || 0,
+      worked ? formatMinutes(worked) : '',
+      worked || 0,
+      reg ? formatMinutes(reg) : '',
+      reg || 0,
+      ot ? formatMinutes(ot) : '',
+      ot || 0,
       notesForExport(r.notes),
     ].map(csvEscape).join(','));
   }
@@ -415,24 +535,29 @@ export const buildMonthlyCsv = (employee, monthKey, records) => {
     'TOTAL',
     `Holidays: ${summary.holidayDays} (${summary.holidayWorkedDays} OT)`,
     `Present: ${summary.presentDays} | Absent: ${summary.absentDays}`,
-    '',
-    '',
+    '', '',
+    formatMinutes(summary.totalWorkedMinutes),
+    summary.totalWorkedMinutes,
+    formatMinutes(summary.regularWorkedMinutes),
+    summary.regularWorkedMinutes,
     formatMinutes(summary.totalOvertimeMinutes),
     summary.totalOvertimeMinutes,
     '',
   ].map(csvEscape).join(','));
   lines.push([
     '', '', '', '',
-    '',
-    'Regular OT',
+    '', 'Regular OT',
+    '', '',
+    '', '',
     formatMinutes(summary.regularOvertimeMinutes),
     summary.regularOvertimeMinutes,
     '',
   ].map(csvEscape).join(','));
   lines.push([
     '', '', '', '',
-    '',
-    'Holiday OT',
+    '', 'Holiday OT',
+    '', '',
+    '', '',
     formatMinutes(summary.holidayOvertimeMinutes),
     summary.holidayOvertimeMinutes,
     '',
@@ -612,10 +737,10 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
 
   // KPI chips on the right side of the card
   const chips = [
-    { label: 'Present',  value: `${summary.presentDays} / ${totalDays - summary.holidayDays}`,        color: COLORS.good    },
-    { label: 'Absent',   value: String(summary.absentDays),                                            color: COLORS.bad     },
-    { label: 'Holidays', value: `${summary.holidayDays}${summary.holidayWorkedDays > 0 ? ` (${summary.holidayWorkedDays} OT)` : ''}`, color: COLORS.holiday },
-    { label: 'Total OT', value: formatMinutes(summary.totalOvertimeMinutes),                           color: COLORS.warn    },
+    { label: 'Present',     value: `${summary.presentDays} / ${totalDays - summary.holidayDays}`,        color: COLORS.good    },
+    { label: 'Holidays',    value: `${summary.holidayDays}${summary.holidayWorkedDays > 0 ? ` (${summary.holidayWorkedDays} OT)` : ''}`, color: COLORS.holiday },
+    { label: 'Total Hours', value: formatMinutes(summary.totalWorkedMinutes),                            color: COLORS.primary },
+    { label: 'Total OT',    value: formatMinutes(summary.totalOvertimeMinutes),                          color: COLORS.warn    },
   ];
   const chipW = 82;
   const chipH = 44;
@@ -651,10 +776,11 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
   const body = [];
   for (let d = 1; d <= totalDays; d += 1) {
     const r = records[d] || {};
-    const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
     const { year, monthIdx } = parseMonthKey(monthKey);
     const dateStr = `${String(d).padStart(2, '0')}/${String(monthIdx + 1).padStart(2, '0')}/${year}`;
     const holiday = isHoliday(monthKey, d);
+    const worked = computeWorkedMinutes(r.otFrom, r.otTo);
+    const ot     = computeOvertimeMinutes(r.otFrom, r.otTo, { holiday });
     body.push([
       dateStr,
       dayOfWeekLabel(monthKey, d),
@@ -662,14 +788,15 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
       titleAttendance(r.attendance) || '—',
       r.otFrom || '—',
       r.otTo || '—',
-      mins ? formatMinutes(mins) : '—',
+      worked ? formatMinutes(worked) : '—',
+      ot ? formatMinutes(ot) : '—',
       notesForExport(r.notes) || '—',
     ]);
   }
 
   autoTable(doc, {
     startY: cursorY,
-    head: [['Date', 'Day', 'Type', 'Attendance', 'OT From', 'OT To', 'Duration', 'Notes']],
+    head: [['Date', 'Day', 'Type', 'Attendance', 'From', 'To', 'Total', 'OT', 'Notes']],
     body,
     margin: { left: margin, right: margin },
     theme: 'grid',
@@ -694,13 +821,14 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
     },
     columnStyles: {
       0: { cellWidth: 52 },
-      1: { cellWidth: 32 },
-      2: { cellWidth: 46 },
-      3: { cellWidth: 54 },
-      4: { cellWidth: 42, halign: 'center' },
-      5: { cellWidth: 42, halign: 'center' },
-      6: { cellWidth: 52, halign: 'center' },
-      7: { cellWidth: 'auto' },
+      1: { cellWidth: 30 },
+      2: { cellWidth: 42 },
+      3: { cellWidth: 50 },
+      4: { cellWidth: 40, halign: 'center' },
+      5: { cellWidth: 40, halign: 'center' },
+      6: { cellWidth: 42, halign: 'center' },
+      7: { cellWidth: 42, halign: 'center' },
+      8: { cellWidth: 'auto' },
     },
     didParseCell: (data) => {
       // Row-level tint for holiday rows (overrides alternateRow color)
@@ -737,8 +865,16 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
           data.cell.styles.fontStyle = 'bold';
         }
       }
-      // Duration column: holiday OT in violet, regular OT in amber
+      // Total worked column: neutral ink (it's the headline number per row)
       if (data.section === 'body' && data.column.index === 6) {
+        const val = String(data.cell.raw || '');
+        if (val !== '—' && val !== '') {
+          data.cell.styles.textColor = COLORS.ink;
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+      // OT column: holiday OT in violet, regular OT in amber
+      if (data.section === 'body' && data.column.index === 7) {
         const val = String(data.cell.raw || '');
         if (val !== '—' && val !== '') {
           const typeCell = body[data.row.index]?.[2];
@@ -774,14 +910,14 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
 
   // ---- Summary footer (under the table on last page) ------------------
   let endY = doc.lastAutoTable?.finalY || cursorY;
-  if (endY + 90 > pageHeight - 40) {
+  if (endY + 160 > pageHeight - 40) {
     doc.addPage();
     endY = margin;
   } else {
     endY += 18;
   }
 
-  const summaryH = 120;
+  const summaryH = 140;
   doc.setFillColor(...COLORS.bgSoft);
   doc.setDrawColor(...COLORS.line);
   doc.roundedRect(margin, endY, pageWidth - margin * 2, summaryH, 8, 8, 'FD');
@@ -790,6 +926,14 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text('Monthly Summary', margin + 14, endY + 20);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.muted);
+  doc.text(
+    `Regular day = first ${REGULAR_HOURS_PER_DAY}h, anything beyond counts as overtime.`,
+    margin + 14,
+    endY + 32
+  );
 
   // Two-column layout inside the summary card
   const colLeftX = margin + 14;
@@ -799,7 +943,7 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLORS.muted);
-  doc.text('ATTENDANCE', colLeftX, endY + 38);
+  doc.text('ATTENDANCE', colLeftX, endY + 50);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -811,51 +955,75 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
     `Holiday Days Worked (OT): ${summary.holidayWorkedDays}`,
   ];
   leftLines.forEach((line, i) => {
-    doc.text(line, colLeftX, endY + 54 + i * 13);
+    doc.text(line, colLeftX, endY + 66 + i * 13);
   });
 
-  // Right column — overtime breakdown
+  // Right column — hours breakdown
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLORS.muted);
-  doc.text('OVERTIME BREAKDOWN', colRightX, endY + 38);
+  doc.text('HOURS BREAKDOWN', colRightX, endY + 50);
+
+  const labelX = colRightX;
+  const valueX = colRightX + 80;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(...COLORS.body);
-  doc.text('Regular OT:', colRightX, endY + 54);
+  doc.text('Regular Hours:', labelX, endY + 66);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...COLORS.warn);
+  doc.setTextColor(...COLORS.good);
   doc.text(
-    `${formatMinutes(summary.regularOvertimeMinutes)} (${summary.regularOvertimeMinutes} min)`,
-    colRightX + 70,
-    endY + 54
+    `${formatMinutes(summary.regularWorkedMinutes)} (${summary.regularWorkedMinutes} min)`,
+    valueX,
+    endY + 66
   );
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(...COLORS.body);
-  doc.text('Holiday OT:', colRightX, endY + 67);
+  doc.text('Regular OT:', labelX, endY + 79);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.warn);
+  doc.text(
+    `${formatMinutes(summary.regularOvertimeMinutes)} (${summary.regularOvertimeMinutes} min)`,
+    valueX,
+    endY + 79
+  );
+
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...COLORS.body);
+  doc.text('Holiday OT:', labelX, endY + 92);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...COLORS.holiday);
   doc.text(
     `${formatMinutes(summary.holidayOvertimeMinutes)} (${summary.holidayOvertimeMinutes} min)`,
-    colRightX + 70,
-    endY + 67
+    valueX,
+    endY + 92
   );
 
-  // Divider line for total
+  // Divider before totals
   doc.setDrawColor(...COLORS.line);
   doc.setLineWidth(0.5);
-  doc.line(colRightX, endY + 74, colRightX + 200, endY + 74);
+  doc.line(colRightX, endY + 99, colRightX + 220, endY + 99);
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...COLORS.ink);
-  doc.text('Total Overtime:', colRightX, endY + 87);
-  doc.setTextColor(...COLORS.primary);
+  doc.text('Total Overtime:', labelX, endY + 112);
+  doc.setTextColor(...COLORS.warn);
   doc.text(
     `${formatMinutes(summary.totalOvertimeMinutes)} (${summary.totalOvertimeMinutes} min)`,
-    colRightX + 70,
-    endY + 87
+    valueX,
+    endY + 112
+  );
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Total Hours Worked:', labelX, endY + 126);
+  doc.setTextColor(...COLORS.primary);
+  doc.text(
+    `${formatMinutes(summary.totalWorkedMinutes)} (${summary.totalWorkedMinutes} min)`,
+    valueX,
+    endY + 126
   );
 
   const safeName = String(employee?.name || 'employee').replace(/\s+/g, '_');

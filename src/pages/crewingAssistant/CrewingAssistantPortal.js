@@ -68,8 +68,7 @@ const CLICKABLE_NAV_IDS = new Set([
   's-downlinks',
   's-vessellinks',
   's-aialerts',
-  // 's-aiassist' intentionally omitted — AI Assistant is shown in the
-  // sidebar for discoverability but is not interactive yet.
+  's-aiassist',
   's-auditlog',
 ]);
 
@@ -413,31 +412,45 @@ const TopBar = ({
   onOpenVessels,
   vesselsActive,
   vesselsCount,
-}) => (
-  <div className="ca-top-bar">
-    <div className="ca-tb-title">{title}</div>
-    <div className="ca-tb-actions">
-      <input className="ca-tb-search" type="text" placeholder="Search crew, docs, tasks..." />
-      <button
-        type="button"
-        className={`ca-tb-btn ca-vessels-btn${vesselsActive ? ' active' : ''}`}
-        onClick={onOpenVessels}
-        title="Fleet Vessels Database"
-      >
-        <i className="fa-solid fa-ship"></i>
-        <span>Vessels</span>
-        <span className="ca-vessels-count">{vesselsCount}</span>
-      </button>
-      <button type="button" className="ca-tb-btn" onClick={onQuickUpload}>
-        <i className="fa-solid fa-cloud-arrow-up"></i> Quick Upload
-      </button>
-      <button type="button" className="ca-tb-btn" onClick={onNotifications}>
-        <i className="fa-solid fa-bell"></i>
-        <span className="ca-nb r" style={{ marginLeft: 4 }}>5</span>
-      </button>
+  theme,
+  onToggleTheme,
+}) => {
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  return (
+    <div className="ca-top-bar">
+      <div className="ca-tb-title">{title}</div>
+      <div className="ca-tb-actions">
+        <input className="ca-tb-search" type="text" placeholder="Search crew, docs, tasks..." />
+        <button
+          type="button"
+          className={`ca-tb-btn ca-vessels-btn${vesselsActive ? ' active' : ''}`}
+          onClick={onOpenVessels}
+          title="Fleet Vessels Database"
+        >
+          <i className="fa-solid fa-ship"></i>
+          <span>Vessels</span>
+          <span className="ca-vessels-count">{vesselsCount}</span>
+        </button>
+        <button type="button" className="ca-tb-btn" onClick={onQuickUpload}>
+          <i className="fa-solid fa-cloud-arrow-up"></i> Quick Upload
+        </button>
+        <button type="button" className="ca-tb-btn" onClick={onNotifications}>
+          <i className="fa-solid fa-bell"></i>
+          <span className="ca-nb r" style={{ marginLeft: 4 }}>5</span>
+        </button>
+        <button
+          type="button"
+          className={`ca-tb-btn ca-theme-toggle${theme === 'dark' ? ' is-dark' : ''}`}
+          onClick={onToggleTheme}
+          title={`Switch to ${nextTheme} mode`}
+          aria-label={`Switch to ${nextTheme} mode`}
+        >
+          <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`}></i>
+        </button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /* ============================================================================
  *                                SCREENS
@@ -634,6 +647,7 @@ const ACTIVE_SCREEN_STORAGE_KEY = 'crewing-asst-portal-active';
 const PROFILE_VIEW_STORAGE_KEY = 'crewing-asst-portal-profile';
 const TABS_STORAGE_KEY = 'crewing-asst-portal-tabs';
 const SIDEBAR_STORAGE_KEY = 'crewing-asst-sidebar-collapsed';
+const THEME_STORAGE_KEY = 'crewing-asst-portal-theme';
 
 const isKnownScreen = (id) =>
   Boolean(id) && (Object.prototype.hasOwnProperty.call(SCREEN_TITLES, id) || Boolean(SCREEN_REGISTRY[id]));
@@ -671,6 +685,17 @@ const CrewingAssistantPortal = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+  });
+  // 'light' | 'dark'. Defaults to whatever the user picked last, otherwise the
+  // light theme (existing look) so unchanged users see no surprises.
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
   });
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
@@ -717,6 +742,17 @@ const CrewingAssistantPortal = () => {
       localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed ? '1' : '0');
     }
   }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(
+    () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+    []
+  );
 
   useEffect(() => {
     if (active === FLEET_VESSELS_SCREEN_ID && !showProfile) {
@@ -947,8 +983,9 @@ const CrewingAssistantPortal = () => {
       );
     }
     if (CO_HOSTED_SCREEN_IDS.has(active)) {
+      const embeddedHostClass = `ca-co-embedded-host crewing-co-portal${theme === 'dark' ? '' : ' co-theme-light'}`;
       return (
-        <div className="ca-co-embedded-host crewing-co-portal co-theme-light">
+        <div className={embeddedHostClass}>
           {active === CREW_PROFILE_DETAIL_SCREEN_ID ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId || CM_CREW_DIRECTORY_ROWS[0]?.id}
@@ -993,7 +1030,10 @@ const CrewingAssistantPortal = () => {
   }, [showProfile, active, selectedCrewId, selectedCrewRow]);
 
   return (
-    <div className={`ca-portal${sidebarCollapsed ? ' ca-portal-collapsed' : ''}`}>
+    <div
+      className={`ca-portal ca-theme-${theme}${sidebarCollapsed ? ' ca-portal-collapsed' : ''}`}
+      data-theme={theme}
+    >
       <Sidebar
         active={active}
         onSelect={goto}
@@ -1012,6 +1052,8 @@ const CrewingAssistantPortal = () => {
           onOpenVessels={openVessels}
           vesselsActive={!showProfile && active === FLEET_VESSELS_SCREEN_ID}
           vesselsCount={topbarVesselsCount}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
         {renderScreen()}
       </main>

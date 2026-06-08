@@ -22,7 +22,8 @@ import {
   Unlock,
   MapPin,
   Calendar,
-  FileText
+  FileText,
+  Users2
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -98,6 +99,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     },
     { id: 'assignments', label: 'Crew Assignments', icon: Users, path: '/admin/assignments' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
+    { id: 'team-management', label: 'Team Management', icon: Users2, path: '/admin/team-management' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: unreadCount },
     { id: 'urgent-crew', label: 'Urgent Crew', icon: AlertTriangle, path: '/admin/dashboard?tab=urgent-crew', badge: urgentCrew.length },
     { id: 'screening', label: 'Screening Analytics', icon: TrendingUp, path: '/admin/dashboard?tab=screening' },

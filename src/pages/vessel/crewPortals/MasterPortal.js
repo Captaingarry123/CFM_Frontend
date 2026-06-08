@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './MasterPortal.css';
@@ -3643,10 +3643,32 @@ const SIDEBAR_NAV_HTML = _rawSidebarNav.replace(
 );
 const MAIN_AREA_HTML = _rawMain;
 
-const MasterPortal = ({ onSignOut }) => {
+// Placeholder name baked into the original HTML mockup. It is swapped at
+// runtime for the logged-in crew member's name so the portal greets the
+// actual signed-in Master instead of the demo persona.
+const PLACEHOLDER_MASTER_NAME = 'Capt. Vikram Mehta';
+
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const MasterPortal = ({ onSignOut, session }) => {
   const rootRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
+
+  const displayName = String(session?.crewMember || '').trim();
+  const userInitial =
+    (displayName.replace(/^Capt\.?\s+/i, '').trim()[0] || displayName[0] || 'M').toUpperCase();
+
+  const mainAreaHtml = useMemo(() => {
+    if (!displayName) return MAIN_AREA_HTML;
+    return MAIN_AREA_HTML.split(PLACEHOLDER_MASTER_NAME).join(escapeHtml(displayName));
+  }, [displayName]);
 
   // Load Font Awesome once (icons used throughout the mockup)
   useEffect(() => {
@@ -3788,11 +3810,11 @@ const MasterPortal = ({ onSignOut }) => {
 
         <div className="user-block">
           <div className="user-ava" aria-hidden>
-            M
+            {userInitial}
           </div>
           {!isMinimized && (
             <div className="user-info">
-              <div className="un">Master</div>
+              <div className="un">{displayName || 'Master'}</div>
               <div className="ur">Vessel Command</div>
             </div>
           )}
@@ -3802,7 +3824,7 @@ const MasterPortal = ({ onSignOut }) => {
 
       <div
         className="mp-main-host"
-        dangerouslySetInnerHTML={{ __html: MAIN_AREA_HTML }}
+        dangerouslySetInnerHTML={{ __html: mainAreaHtml }}
       />
     </div>
   );

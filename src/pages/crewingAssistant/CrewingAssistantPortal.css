@@ -1622,3 +1622,675 @@
   .ca-profile-stats-row,
   .ca-profile-grid { padding-left: 16px; padding-right: 16px; }
 }
+
+/* ============================================================================
+   THEME TOGGLE BUTTON (works in both themes)
+   ============================================================================ */
+.ca-portal .ca-tb-btn.ca-theme-toggle {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.ca-portal .ca-tb-btn.ca-theme-toggle i {
+  font-size: 14px;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ca-portal .ca-tb-btn.ca-theme-toggle:hover i {
+  transform: rotate(15deg) scale(1.08);
+}
+.ca-portal .ca-tb-btn.ca-theme-toggle.is-dark i {
+  color: #FACC15;
+}
+
+/* ============================================================================
+   DARK THEME
+   ----------------------------------------------------------------------------
+   Everything below only applies when the user has toggled the portal to dark
+   mode (root `.ca-portal.ca-theme-dark`). The light theme above stays the
+   single source of truth so undeducated callers still get the original look.
+   ============================================================================ */
+.ca-portal.ca-theme-dark {
+  /* Surfaces */
+  --ca-bg: #0B1220;
+  --ca-card: #131C2E;
+  --ca-text: #E2E8F0;
+  --ca-text2: #94A3B8;
+  --ca-border: #243049;
+
+  /* Brand — punch up the cyan a touch so it remains legible on dark surfaces */
+  --ca-brand: #22D3EE;
+  --ca-brand-light: #67E8F9;
+  --ca-brand-dark: #0E7490;
+  --ca-brand-deep: #134E4A;
+  --ca-brand-bg: rgba(34, 211, 238, 0.12);
+
+  /* Status colour tinted backgrounds — translucent so they pick up the dark
+     surface beneath without producing a washed-out pastel rectangle. */
+  --ca-gn-bg: rgba(76, 175, 80, 0.16);
+  --ca-rd-bg: rgba(229, 57, 53, 0.18);
+  --ca-yl-bg: rgba(255, 152, 0, 0.18);
+  --ca-bl-bg: rgba(25, 118, 210, 0.20);
+  --ca-pp-bg: rgba(167, 139, 250, 0.18);
+
+  color-scheme: dark;
+}
+
+/* Soft surfaces (search bar, file-upload zone, table head, modal gradient etc.
+   originally hardcoded #F8F9FA / #F8FAFC / #ffffff). Re-map them to a slightly
+   raised dark surface so depth still reads correctly. */
+.ca-portal.ca-theme-dark .ca-tb-search {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-tb-search::placeholder { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-tb-search:focus {
+  background: #1B2638;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+  border-color: var(--ca-brand);
+}
+
+.ca-portal.ca-theme-dark .ca-tbl th {
+  background: #0F172A;
+  color: var(--ca-text2);
+}
+.ca-portal.ca-theme-dark .ca-tbl tr:hover { background: rgba(34, 211, 238, 0.06); }
+.ca-portal.ca-theme-dark .ca-b.gy {
+  background: rgba(148, 163, 184, 0.18);
+  color: #CBD5E1;
+}
+
+/* Form fields */
+.ca-portal.ca-theme-dark .ca-fi label { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-fi input,
+.ca-portal.ca-theme-dark .ca-fi select,
+.ca-portal.ca-theme-dark .ca-fi textarea {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.ca-portal.ca-theme-dark .ca-fi input:focus,
+.ca-portal.ca-theme-dark .ca-fi select:focus,
+.ca-portal.ca-theme-dark .ca-fi textarea:focus {
+  background: #1B2638;
+  border-color: var(--ca-brand);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+.ca-portal.ca-theme-dark .ca-fi select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2394A3B8' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+.ca-portal.ca-theme-dark .ca-fi input[type="file"] {
+  background: #0F172A;
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-fi input[type="file"]::-webkit-file-upload-button {
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-fi input[type="file"]::-webkit-file-upload-button:hover {
+  background: rgba(34, 211, 238, 0.20);
+  border-color: var(--ca-brand);
+}
+
+/* Custom select shell */
+.ca-portal.ca-theme-dark .portal-select-trigger {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.ca-portal.ca-theme-dark .portal-select-menu {
+  background: #131C2E;
+  border-color: var(--ca-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.ca-portal.ca-theme-dark .portal-select-option:hover {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .portal-select-option.selected {
+  background: rgba(34, 211, 238, 0.18);
+  color: var(--ca-brand);
+}
+
+/* Cards and surfaces that hardcoded white directly via inline styles in
+   children of the AI Assistant + Profile views. The screen JSX uses
+   `var(--ca-surface-soft)` (added below) — set it per theme. */
+.ca-portal { --ca-surface-soft: #F8F9FA; }
+.ca-portal.ca-theme-dark { --ca-surface-soft: #0F172A; }
+
+/* Modal */
+.ca-portal.ca-theme-dark .ca-modal {
+  background: linear-gradient(180deg, #131C2E, #0F172A);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: var(--ca-text);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.ca-portal.ca-theme-dark .ca-modal-overlay { background: rgba(2, 8, 23, 0.78); }
+.ca-portal.ca-theme-dark .ca-modal-close { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-modal-close:hover { color: var(--ca-text); }
+
+/* Top-bar surface */
+.ca-portal.ca-theme-dark .ca-top-bar {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(34, 211, 238, 0.05);
+}
+.ca-portal.ca-theme-dark .ca-tb-title { color: var(--ca-brand-light); }
+.ca-portal.ca-theme-dark .ca-tb-btn:hover {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-brand-light);
+  border-color: var(--ca-brand);
+}
+
+/* Cards & shadows */
+.ca-portal.ca-theme-dark .ca-card,
+.ca-portal.ca-theme-dark .ca-sc {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.ca-portal.ca-theme-dark .ca-card:hover {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Info bar — bump up the bg tint of the brand variant a touch */
+.ca-portal.ca-theme-dark .ca-info-bar {
+  background: rgba(34, 211, 238, 0.10);
+  border-color: var(--ca-brand);
+  color: var(--ca-text);
+}
+
+/* Upload zone */
+.ca-portal.ca-theme-dark .ca-upload-zone {
+  background: rgba(15, 23, 42, 0.4);
+  border-color: var(--ca-border);
+}
+
+/* Embedded CO portal host — match dark surfaces so the Crew DB / Fleet
+   Vessels screens don't look like a bright box dropped onto a dark page.
+   The CO portal already supports a `co-theme-light` look; we just steer the
+   re-mapped variables to dark values. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal {
+  --navy: var(--ca-card);
+  --navy2: var(--ca-bg);
+  --navy3: var(--ca-card);
+  --text: var(--ca-text);
+  --text2: var(--ca-text2);
+  --border: var(--ca-border);
+  --card: var(--ca-card);
+  --card2: #0F172A;
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-profile-summary {
+  background: #0F172A;
+  border-color: var(--ca-border);
+}
+
+/* The base assistant CSS hardcodes `#FAFAFA` for the embedded CO portal's
+   table row hover (works fine on the light theme but lights up bright white
+   on the dark theme). Override to a soft cyan-tinted highlight that reads
+   correctly on the dark surface. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal tbody tr:hover {
+  background: rgba(34, 211, 238, 0.08);
+}
+/* Keep cell text legible on the highlighted row */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal tbody tr:hover td {
+  color: var(--ca-text);
+}
+
+/* CRITICAL: The CO portal's light-theme stylesheet (loaded unconditionally by
+   the assistant portal) forces table rows + cell text to white-and-black via
+   `!important` rules:
+     .crewing-co-portal.co-theme-light table tbody tr:has(td)  → bg #ffffff
+     .crewing-co-portal.co-theme-light table tbody td          → color #0d1b2a
+   In dark mode this lights up the whole Crew Directory / table area as a
+   bright white panel. The host div carries `co-theme-light` unconditionally,
+   so we cannot drop the class — instead, beat those rules with the same
+   `!important` weight plus a more specific selector chain that includes
+   `.ca-portal.ca-theme-dark`. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table tbody tr:has(td),
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table tbody tr:has(td) {
+  background-color: var(--ca-card) !important;
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table tbody tr:has(td):hover,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table tbody tr:has(td):hover {
+  background-color: rgba(34, 211, 238, 0.10) !important;
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table tbody td,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table tbody td {
+  color: var(--ca-text) !important;
+}
+/* Header row + sub-header rows pull bg from --card2, which is already remapped
+   to dark above, but they also `!important`-force colors. Re-apply with the
+   same weight so dark wins over light. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table thead th,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table thead th {
+  background: #0F172A !important;
+  color: var(--ca-text2) !important;
+  border-bottom-color: var(--ca-border) !important;
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table tbody tr:has(th),
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light table tbody tr:has(th) th,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table tbody tr:has(th),
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table tbody tr:has(th) th {
+  background: #0F172A !important;
+  color: var(--ca-text2) !important;
+}
+/* The light theme forces dark text on every inline-styled pill span inside
+   table cells. Pills have light pastel backgrounds (status chips like
+   "Valid", "On Board") so the dark text actually stays correct in dark mode
+   too — leave that rule alone. We just need to relax it for the normal cell
+   text we changed above. (Specificity of the pill rule is higher than the td
+   rule above, so the cascade already handles this — nothing extra needed.) */
+
+/* The CO portal's `.tw` table wrapper hardcodes `background: var(--card)` —
+   `--card` is remapped to dark in our embed scope, but `co-theme-light` also
+   sets `--card: #ffffff`. The host element carries BOTH classes; my dark
+   override has higher specificity so the variable should win, but to be safe
+   force the wrapper background here too. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .tw,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tw {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+}
+
+/* CO portal's `.tabs` strip — used as the segmented tab control inside every
+   tabbed screen (e.g. "Send Message to Vessel", "Follow-up / Reassign",
+   "Policies & Circulars"). The CO light stylesheet hardcodes
+       .crewing-co-portal.co-theme-light .tabs { background:#e2e8f0; }
+   which beats my --card2 remap (literal value > variable). In dark mode this
+   leaves a bright pale strip across the card. Force the strip + its inner
+   buttons to dark surfaces. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .tabs,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tabs,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .co-screen-tabs.tabs,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-screen-tabs.tabs {
+  background: #0F172A;
+  border: 1px solid var(--ca-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .tb,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tb {
+  color: var(--ca-text2);
+  background: transparent;
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .tb:hover:not(.active),
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tb:hover:not(.active) {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-text);
+}
+/* Keep the active pill brand-tinted but on a dark-mode appropriate shadow */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal.co-theme-light .tb.active,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tb.active {
+  background: var(--ca-brand);
+  color: #06121F;
+  box-shadow: 0 4px 14px rgba(34, 211, 238, 0.30);
+}
+
+/* The embedded CO portal renders various sub-surfaces with `--card2` (light:
+   #F8F9FA). The variable is already remapped to dark above, but a handful of
+   selectors in the CO base CSS hardcode literal whites (#ffffff / #fff / #F8F9FA)
+   that bleed through in dark mode. Patch those that are visible inside the
+   Crew Directory / Fleet Vessels embeds so nothing looks like a bright panel
+   dropped onto the dark page. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal thead,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal thead tr,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal thead th {
+  background: #0F172A;
+  color: var(--ca-text2);
+  border-bottom-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal tbody td {
+  border-bottom-color: var(--ca-border);
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal table {
+  background: transparent;
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal input,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal textarea {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal input::placeholder,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal textarea::placeholder {
+  color: var(--ca-text2);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal input:focus,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select:focus,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal textarea:focus {
+  background: #1B2638;
+  border-color: var(--ca-brand);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+/* The CO portal's custom select shells live inside the embedded host too —
+   match their trigger + menu surfaces to the dark theme so they don't render
+   as bright white pop-overs. */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .portal-select-trigger,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-select-trigger {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .portal-select-menu,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-select-menu {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .portal-select-option:hover,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-select-option:hover {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-text);
+}
+/* Search input on the Crew Directory header */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .search-input,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-search input {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+/* Pagination + footer rows */
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .pagination,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-pagination,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .tbl-footer {
+  background: var(--ca-card);
+  color: var(--ca-text2);
+  border-top-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .pagination button,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-pagination button {
+  background: transparent;
+  color: var(--ca-text2);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .pagination button:hover,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-pagination button:hover {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-brand-light);
+  border-color: var(--ca-brand);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .pagination button.active,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal .co-pagination button.active {
+  background: var(--ca-brand);
+  color: #0B1220;
+  border-color: var(--ca-brand);
+}
+
+/* Profile info cards */
+.ca-portal.ca-theme-dark .ca-profile-info-card { background: #0F172A; }
+
+/* Switch FontAwesome dropdown caret color when the form is in dark mode (browser
+   default arrow color stays readable) */
+.ca-portal.ca-theme-dark .portal-select-trigger-icon { color: var(--ca-text2); }
+
+/* Sidebar — match the main page surface so the rail blends with the rest of
+   the dark UI instead of standing out as the original mid-grey panel. Borders
+   + subtle inner shadow keep separation from the main content readable. */
+.ca-portal.ca-theme-dark .ca-sidebar {
+  background: var(--ca-bg);
+  border-right: 1px solid var(--ca-border);
+  box-shadow: 2px 0 14px rgba(0, 0, 0, 0.45);
+}
+.ca-portal.ca-theme-dark .ca-sb-hdr {
+  border-bottom-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-sb-app-name span { color: var(--ca-brand-light); }
+.ca-portal.ca-theme-dark .ca-sb-app-sub { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-sb-app-rbac {
+  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-brand-light);
+  border-color: rgba(34, 211, 238, 0.25);
+}
+.ca-portal.ca-theme-dark .ca-sbl { color: var(--ca-text2); }
+
+/* Sidebar nav items — keep them readable on the new darker surface and use
+   the brand cyan tint for hover / active states. */
+.ca-portal.ca-theme-dark .ca-ni { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-ni:hover {
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--ca-text);
+  border-left-color: var(--ca-brand);
+}
+.ca-portal.ca-theme-dark .ca-ni.active {
+  background: rgba(34, 211, 238, 0.14);
+  border-left-color: var(--ca-brand);
+  color: var(--ca-brand-light);
+}
+.ca-portal.ca-theme-dark .ca-ni.active i { color: var(--ca-brand-light); }
+.ca-portal.ca-theme-dark .ca-sb-content::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+/* Sidebar footer (profile + logout) — soft elevated band instead of the
+   default semi-transparent black wash which gets crushed on dark bg. */
+.ca-portal.ca-theme-dark .ca-sb-footer {
+  background: rgba(34, 211, 238, 0.04);
+  border-top-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-sb-user-name { color: var(--ca-text); }
+.ca-portal.ca-theme-dark .ca-sb-user-role { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-sb-avatar {
+  background: #243049;
+  color: var(--ca-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(34, 211, 238, 0.18);
+}
+
+/* Floating sidebar collapse toggle */
+.ca-portal.ca-theme-dark .ca-sb-toggle {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+  color: var(--ca-brand-light);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.ca-portal.ca-theme-dark .ca-sb-toggle:hover {
+  background: var(--ca-brand);
+  border-color: var(--ca-brand);
+  color: #0B1220;
+}
+
+/* ============================================================================
+   DARK MODE — HOVER REFINEMENTS
+   ----------------------------------------------------------------------------
+   Tightens every interactive surface so hover/focus reads correctly on the
+   darker background: better contrast on button hovers, subtle brand-tinted
+   card lift, visible tab + select hovers, and crisper top-bar feedback.
+   ============================================================================ */
+
+/* --- Top-bar buttons --- */
+.ca-portal.ca-theme-dark .ca-tb-btn {
+  background: var(--ca-card);
+  color: var(--ca-text);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-tb-btn:hover {
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--ca-brand-light);
+  border-color: var(--ca-brand);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.08);
+}
+.ca-portal.ca-theme-dark .ca-tb-btn.ca-theme-toggle:hover {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.55);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.10);
+}
+.ca-portal.ca-theme-dark .ca-tb-btn.ca-theme-toggle.is-dark:hover i {
+  color: #FDE68A;
+}
+
+/* --- Action buttons (Btn tone="s"/"w"/"d") --- */
+/* Secondary (brand-tinted) chips — used for Quick Questions, table actions, etc.
+   In dark mode the default state already sits on a cyan-tinted background. The
+   hover swaps to a solid brand fill — switch the foreground to deep navy so
+   the label stays high-contrast (white-on-bright-cyan is muddy). */
+.ca-portal.ca-theme-dark .ca-tbtn-s {
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--ca-brand-light);
+  border-color: rgba(34, 211, 238, 0.45);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-s:hover {
+  background: var(--ca-brand);
+  color: #0B1220;
+  border-color: var(--ca-brand);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.25);
+  transform: translateY(-1px);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-w {
+  background: rgba(255, 152, 0, 0.16);
+  color: #FBBF24;
+  border-color: rgba(255, 152, 0, 0.55);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-w:hover {
+  background: var(--ca-yl);
+  color: #1F0F00;
+  border-color: var(--ca-yl);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.30);
+  transform: translateY(-1px);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-d {
+  background: rgba(229, 57, 53, 0.18);
+  color: #FCA5A5;
+  border-color: rgba(229, 57, 53, 0.50);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-d:hover {
+  background: var(--ca-rd);
+  color: #fff;
+  border-color: var(--ca-rd);
+  box-shadow: 0 4px 12px rgba(229, 57, 53, 0.35);
+  transform: translateY(-1px);
+}
+.ca-portal.ca-theme-dark .ca-tbtn-p:hover {
+  box-shadow: 0 6px 18px rgba(34, 211, 238, 0.35);
+  transform: translateY(-1px);
+}
+
+/* --- Cards & stat tiles --- */
+.ca-portal.ca-theme-dark .ca-card {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.ca-portal.ca-theme-dark .ca-card:hover {
+  border-color: rgba(34, 211, 238, 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(34, 211, 238, 0.10);
+}
+.ca-portal.ca-theme-dark .ca-sc {
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.ca-portal.ca-theme-dark .ca-sc:hover {
+  border-color: rgba(34, 211, 238, 0.30);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(34, 211, 238, 0.08);
+  transform: translateY(-2px);
+}
+
+/* --- Tabs --- */
+.ca-portal.ca-theme-dark .ca-tb { color: var(--ca-text2); }
+.ca-portal.ca-theme-dark .ca-tb:hover {
+  color: var(--ca-brand-light);
+  background: rgba(34, 211, 238, 0.06);
+}
+.ca-portal.ca-theme-dark .ca-tb.active {
+  color: var(--ca-brand-light);
+  background: rgba(34, 211, 238, 0.10);
+  border-bottom-color: var(--ca-brand);
+}
+
+/* --- Tables --- */
+.ca-portal.ca-theme-dark .ca-tbl td { color: var(--ca-text); }
+.ca-portal.ca-theme-dark .ca-tbl tr {
+  transition: background 0.15s ease;
+}
+.ca-portal.ca-theme-dark .ca-tbl tr:hover {
+  background: rgba(34, 211, 238, 0.08);
+}
+
+/* --- Sidebar nav items --- */
+/* The original light theme uses a 4px padding-left shift on hover which gives
+   the impression of items "jumping". Keep the colour swap but remove the
+   layout shift in dark mode so navigation feels precise and stable. */
+.ca-portal.ca-theme-dark .ca-ni {
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.ca-portal.ca-theme-dark .ca-ni:hover {
+  padding-left: 16px;
+}
+.ca-portal.ca-theme-dark .ca-ni:hover i { color: var(--ca-brand-light); opacity: 1; }
+
+/* Sidebar profile button hover */
+.ca-portal.ca-theme-dark .ca-sb-profile-trigger {
+  transition: background 0.18s ease;
+}
+.ca-portal.ca-theme-dark .ca-sb-profile-trigger:hover {
+  background: rgba(34, 211, 238, 0.10);
+  border-radius: 10px;
+}
+.ca-portal.ca-theme-dark .ca-sb-profile-trigger.active {
+  background: rgba(34, 211, 238, 0.16);
+  border-radius: 10px;
+}
+
+/* --- Upload zone --- */
+.ca-portal.ca-theme-dark .ca-upload-zone:hover {
+  border-color: var(--ca-brand);
+  background: rgba(34, 211, 238, 0.06);
+}
+
+/* --- Custom select shell --- */
+.ca-portal.ca-theme-dark .portal-select-trigger:hover {
+  border-color: var(--ca-brand);
+  background: #1B2638;
+}
+.ca-portal.ca-theme-dark .portal-select-shell.open .portal-select-trigger {
+  border-color: var(--ca-brand);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.20);
+}
+
+/* --- Modal close button --- */
+.ca-portal.ca-theme-dark .ca-modal-close {
+  transition: background 0.15s ease, color 0.15s ease;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.ca-portal.ca-theme-dark .ca-modal-close:hover {
+  background: rgba(229, 57, 53, 0.18);
+  color: #FCA5A5;
+}
+
+/* --- Activity timeline rows --- */
+.ca-portal.ca-theme-dark .ca-tl-item {
+  transition: background 0.15s ease, border-radius 0.15s ease;
+  padding-left: 8px;
+  padding-right: 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+.ca-portal.ca-theme-dark .ca-tl-item:hover {
+  background: rgba(34, 211, 238, 0.06);
+  border-radius: 8px;
+}
+.ca-portal.ca-theme-dark .ca-tl-title { color: var(--ca-text); }
+
+/* --- Checklist items (Joining / Leaving formalities) --- */
+.ca-portal.ca-theme-dark .ca-chk-item {
+  transition: background 0.15s ease;
+  padding: 6px 8px;
+  border-radius: 6px;
+  margin-left: -8px;
+  margin-right: -8px;
+}
+.ca-portal.ca-theme-dark .ca-chk-item:hover {
+  background: rgba(34, 211, 238, 0.06);
+}
+
+/* --- Sidebar collapse toggle: deeper feedback --- */
+.ca-portal.ca-theme-dark .ca-sb-toggle:hover {
+  transform: scale(1.12);
+  box-shadow: 0 4px 14px rgba(34, 211, 238, 0.45);
+}

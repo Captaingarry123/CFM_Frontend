@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 import {
   TEAM_AUTH_KEY,
   ATTENDANCE,
+  STATUS,
   getEmployeeById,
   toMonthKey,
   monthLabel,
@@ -30,8 +31,11 @@ import {
   isHoliday,
   fetchMonthRecords,
   setDayRecord,
+  submitDayRecord,
   summarizeMonth,
   computeOvertimeMinutes,
+  computeWorkedMinutes,
+  REGULAR_HOURS_PER_DAY,
   formatMinutes,
   parseTimeString,
   downloadMonthlyPdf,
@@ -166,6 +170,46 @@ const TeamEmployeeMonthly = () => {
   };
 
   const [isDownloading, setIsDownloading] = useState(false);
+  // Set of day numbers currently being submitted, so we can show a spinner
+  // on the specific row without blocking the rest of the table.
+  const [submittingDays, setSubmittingDays] = useState(() => new Set());
+
+  const handleSubmitDay = async (day) => {
+    if (!employee) return;
+    const current = records[day] || {};
+    if (!current.attendance) {
+      toast.error('Please fill the attendance for this day before submitting.');
+      return;
+    }
+    if (current.status === STATUS.PENDING) {
+      toast('Already submitted — waiting for admin approval.', { icon: 'ℹ️' });
+      return;
+    }
+    if (current.status === STATUS.APPROVED) {
+      toast.success('This day is already approved.');
+      return;
+    }
+
+    setSubmittingDays((prev) => {
+      const next = new Set(prev);
+      next.add(day);
+      return next;
+    });
+    try {
+      const saved = await submitDayRecord(employee.id, monthKey, day);
+      setRecords((prev) => ({ ...prev, [day]: saved }));
+      toast.success(`Day ${day} submitted for approval.`);
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Could not submit this day.';
+      toast.error(msg);
+    } finally {
+      setSubmittingDays((prev) => {
+        const next = new Set(prev);
+        next.delete(day);
+        return next;
+      });
+    }
+  };
 
   const handleLogout = () => {
     try { localStorage.removeItem(TEAM_AUTH_KEY); } catch (_) { /* ignore */ }
@@ -346,19 +390,27 @@ const TeamEmployeeMonthly = () => {
           </div>
 
           <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-amber-700">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-primary-700">
               <Clock className="h-4 w-4" />
-              Total Overtime
+              Total Hours
             </div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{formatMinutes(summary.totalOvertimeMinutes)}</div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{formatMinutes(summary.totalWorkedMinutes)}</div>
             <div className="text-[11px] text-gray-500 mt-1 space-y-0.5">
               <div className="flex items-center justify-between">
-                <span>Regular OT</span>
-                <span className="text-amber-700 font-semibold">{formatMinutes(summary.regularOvertimeMinutes)}</span>
+                <span>Regular ({REGULAR_HOURS_PER_DAY}h/day)</span>
+                <span className="text-emerald-700 font-semibold">{formatMinutes(summary.regularWorkedMinutes)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span>Holiday OT</span>
-                <span className="text-violet-700 font-semibold">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
+                <span>Overtime</span>
+                <span className="text-amber-700 font-semibold">{formatMinutes(summary.totalOvertimeMinutes)}</span>
+              </div>
+              <div className="flex items-center justify-between text-[10px] pt-0.5 mt-0.5 border-t border-gray-100">
+                <span className="text-gray-400">└ reg OT</span>
+                <span className="text-amber-600 font-medium">{formatMinutes(summary.regularOvertimeMinutes)}</span>
+              </div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-gray-400">└ hol OT</span>
+                <span className="text-violet-600 font-medium">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
               </div>
             </div>
           </div>
@@ -392,7 +444,7 @@ const TeamEmployeeMonthly = () => {
             <div>
               <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Mark attendance and enter overtime <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times (HH:MM AM/PM) — duration is calculated automatically.
+                Enter your shift <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times (HH:MM AM/PM). First <span className="font-semibold text-gray-700">{REGULAR_HOURS_PER_DAY}h</span> count as regular work — anything beyond is shown as overtime.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -435,6 +487,7 @@ const TeamEmployeeMonthly = () => {
                   <th className="px-4 py-2.5 text-left font-semibold w-28">OT To</th>
                   <th className="px-4 py-2.5 text-left font-semibold w-28">Duration</th>
                   <th className="px-4 py-2.5 text-left font-semibold">Notes</th>
+                  <th className="px-4 py-2.5 text-left font-semibold w-36">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -443,7 +496,8 @@ const TeamEmployeeMonthly = () => {
                   const isToday = isCurrentMonth && day === today.getDate();
                   const dow = dayOfWeekLabel(monthKey, day);
                   const holiday = isHoliday(monthKey, day);
-                  const mins = computeOvertimeMinutes(r.otFrom, r.otTo);
+                  const workedMins = computeWorkedMinutes(r.otFrom, r.otTo);
+                  const otMins     = computeOvertimeMinutes(r.otFrom, r.otTo, { holiday });
 
                   return (
                     <tr
@@ -527,19 +581,40 @@ const TeamEmployeeMonthly = () => {
                         </div>
                       </td>
 
-                      {/* Computed duration */}
+                      {/* Computed duration: total worked + overtime split */}
                       <td className="px-4 py-2">
-                        {mins > 0 ? (
-                          <span
-                            className={
-                              holiday
-                                ? 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-violet-50 text-violet-800 text-xs font-semibold border border-violet-200'
-                                : 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-100'
-                            }
-                          >
-                            <Clock className="h-3 w-3" />
-                            {formatMinutes(mins)}
-                          </span>
+                        {workedMins > 0 ? (
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200"
+                              title="Total time between From and To"
+                            >
+                              <Clock className="h-3 w-3" />
+                              {formatMinutes(workedMins)}
+                            </span>
+                            {otMins > 0 ? (
+                              <span
+                                className={
+                                  holiday
+                                    ? 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200'
+                                    : 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100'
+                                }
+                                title={
+                                  holiday
+                                    ? 'Holiday — every minute counts as overtime'
+                                    : `Overtime beyond ${REGULAR_HOURS_PER_DAY}h`
+                                }
+                              >
+                                +{formatMinutes(otMins)} OT
+                              </span>
+                            ) : (
+                              !holiday && (
+                                <span className="text-[10px] text-emerald-600 font-medium">
+                                  Within {REGULAR_HOURS_PER_DAY}h
+                                </span>
+                              )
+                            )}
+                          </div>
                         ) : (
                           <span className="text-xs text-gray-400">—</span>
                         )}
@@ -559,6 +634,17 @@ const TeamEmployeeMonthly = () => {
                             />
                           );
                         })()}
+                      </td>
+
+                      {/* Status / Submit action */}
+                      <td className="px-3 py-2 align-top">
+                        <DayStatusCell
+                          day={day}
+                          status={r.status || STATUS.DRAFT}
+                          hasAttendance={Boolean(r.attendance)}
+                          submitting={submittingDays.has(day)}
+                          onSubmit={() => handleSubmitDay(day)}
+                        />
                       </td>
                     </tr>
                   );
@@ -580,12 +666,18 @@ const TeamEmployeeMonthly = () => {
                   </td>
                   <td className="px-4 py-3 text-gray-400" colSpan={2}>—</td>
                   <td className="px-4 py-3">
-                    <div className="text-amber-700 leading-tight">{formatMinutes(summary.totalOvertimeMinutes)}</div>
+                    <div className="text-primary-700 leading-tight">
+                      {formatMinutes(summary.totalWorkedMinutes)}
+                    </div>
                     <div className="text-[10px] font-normal text-gray-500 leading-tight">
-                      reg {formatMinutes(summary.regularOvertimeMinutes)} · hol {formatMinutes(summary.holidayOvertimeMinutes)}
+                      reg {formatMinutes(summary.regularWorkedMinutes)}
+                    </div>
+                    <div className="text-[10px] font-normal text-amber-700 leading-tight">
+                      OT {formatMinutes(summary.totalOvertimeMinutes)}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-500 font-medium">{totalDays} days in month</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">—</td>
                 </tr>
               </tfoot>
             </table>
@@ -635,6 +727,61 @@ const SaveStatusBadge = ({ status, lastSavedAt }) => {
       <CheckCircle2 className="h-3 w-3 text-gray-400" />
       Auto-save on
     </span>
+  );
+};
+
+// Renders the per-day Status column: either an actionable Submit button (when
+// the row is still in draft) or a coloured pill reflecting the current
+// approval state.
+const DayStatusCell = ({ day, status, hasAttendance, submitting, onSubmit }) => {
+  if (status === STATUS.APPROVED) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+        <CheckCircle2 className="h-3 w-3" />
+        Approved
+      </span>
+    );
+  }
+
+  if (status === STATUS.PENDING) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
+        <Loader2 className="h-3 w-3" />
+        Pending
+      </span>
+    );
+  }
+
+  // status === draft (or anything else) → show Submit button
+  const disabled = submitting || !hasAttendance;
+  return (
+    <button
+      type="button"
+      onClick={onSubmit}
+      disabled={disabled}
+      title={
+        !hasAttendance
+          ? 'Fill attendance first to submit this day'
+          : `Submit day ${day} for approval`
+      }
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+        disabled
+          ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+          : 'bg-primary-600 text-white hover:bg-primary-700 border border-primary-600 shadow-sm'
+      }`}
+    >
+      {submitting ? (
+        <>
+          <Loader2 className="h-3 w-3 animate-spin" />
+          Submitting…
+        </>
+      ) : (
+        <>
+          <CheckCircle2 className="h-3 w-3" />
+          Submit
+        </>
+      )}
+    </button>
   );
 };
 

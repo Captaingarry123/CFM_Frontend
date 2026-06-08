@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Crown,
   Shield,
@@ -147,7 +148,7 @@ const CrewRankPortal = () => {
   // Every other tier/rank keeps the regular generic crew layout below.
   const rankIsMaster = String(session.rank || '').trim().toLowerCase() === 'master';
   if (tier.id === 1 && rankIsMaster) {
-    return <MasterPortal onSignOut={handleSignOut} />;
+    return <MasterPortal onSignOut={handleSignOut} session={session} />;
   }
 
   const initials = (session.rank || 'C')

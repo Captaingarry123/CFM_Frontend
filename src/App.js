@@ -108,6 +108,8 @@ const AdminHrCrewingStaffDetails = lazy(() => import('./pages/AdminHrCrewingStaf
 const TeamLogin = lazy(() => import('./pages/TeamLogin'));
 const TeamDashboard = lazy(() => import('./pages/TeamDashboard'));
 const TeamEmployeeMonthly = lazy(() => import('./pages/TeamEmployeeMonthly'));
+const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
+const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -131,6 +133,8 @@ const AdminRoutes = () => {
       <Route path="documents" element={<AdminDocuments />} />
       <Route path="reports" element={<Reports />} />
       <Route path="admin-management" element={<AdminManagement />} />
+      <Route path="team-management" element={<AdminTeamManagement />} />
+      <Route path="team-management/:id" element={<AdminTeamApprovedDetails />} />
       <Route path="settings" element={<Settings />} />
       {/* Maintenance Routes */}
       <Route path="maintenance" element={<AdminMaintenanceOverview />} />
