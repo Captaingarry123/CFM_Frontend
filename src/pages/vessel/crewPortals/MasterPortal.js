@@ -1,16 +1,19 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './MasterPortal.css';
 
 /**
  * MasterPortal
- * Auto-generated from the original HTML mockup by
- *   Crewdex_Frontend/scripts/convertMasterPortal.js
  *
- * The full body markup is embedded as a string; React owns the lifecycle and
- * a single click delegate drives navigation, tab switching, and modal toggles
- * by manipulating the .active class names just as the original mockup did.
+ * Single source of truth for the Vessel Master Portal UI. The body markup is
+ * embedded as a string; the sidebar is then re-extracted from that string and
+ * rebuilt in JSX so it can host the shared <PortalSidebarLogo />, the
+ * floating collapse toggle, and the common <PortalLogoutButton />, while the
+ * rest of the portal continues to render via dangerouslySetInnerHTML. A
+ * single click delegate handles nav, tab, modal, and sign-out actions via
+ * data-* attributes. The active screen / tab selection is persisted in
+ * localStorage so a page refresh restores the previous view.
  */
 
 const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
@@ -93,7 +96,6 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <span style="font-size:12px;color:var(--text2)">Capt. Vikram Mehta &bull; Master</span>
 <i class="fa-solid fa-bell" style="font-size:16px;color:var(--text2);cursor:pointer"></i><span class="tbadge">7</span>
 <i class="fa-solid fa-circle-user" style="font-size:22px;color:var(--brand);cursor:pointer"></i>
-<button data-action="signOut" style="margin-left:6px;padding:6px 14px;border-radius:6px;border:1px solid #FFCDD2;background:#FFEBEE;color:#C62828;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
 </div>
 </div>
 <div class="content">
@@ -660,7 +662,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 
 <div class="screen" id="s-crewchange">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-people-arrows" style="color:var(--yl)"></i> Crew Change Planning</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-paper-plane"></i> Request Change</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-people-arrows" style="color:var(--yl)"></i> Crew Change Planning</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-request-change"><i class="fa-solid fa-paper-plane"></i> Request Change</button></div></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="cc">Upcoming Changes</button>
 <button class="tb" data-action="stab" data-tabgroup="cc">Handover Checklist</button>
@@ -675,16 +677,6 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>Jun 8</td><td>Fujairah</td><td>P. Rajendra</td><td>C/E Prakash</td><td>Chief Engineer</td><td><span class="b gn">Issued</span></td><td><span class="b gn">Confirmed</span></td><td><button class="tbtn tbtn-s tbtn-sm">View</button> <button class="tbtn tbtn-g tbtn-sm">Prep</button></td></tr>
 <tr><td>Jun 25</td><td>TBD</td><td>K. Tanaka</td><td>2/O TBD</td><td>2nd Officer</td><td><span class="b yl">Pending</span></td><td><span class="b yl">Searching</span></td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Request Crew Change</h4>
-<div class="form-row">
-<div class="fi"><label>Crew to be Relieved</label><select><option>Select crew member...</option><option>C/E P. Rajendra — 5.8 months OB</option><option>Bosun B. Osei — 5.0 months OB</option><option>2/O K. Tanaka — 4.8 months OB</option></select></div>
-<div class="fi"><label>Preferred Port</label><input type="text" placeholder="e.g., Fujairah, Singapore"></div>
-<div class="fi"><label>Preferred Date</label><input type="date"></div>
-<div class="fi"><label>Reason</label><select><option>Contract Completion</option><option>Medical</option><option>Family Emergency</option><option>Performance</option><option>Company Decision</option><option>Crew Request</option></select></div>
-</div>
-<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Master's Remarks</label><textarea placeholder="Any specific requirements or recommendations..."></textarea></div></div>
-<div style="display:flex;gap:8px"><button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Submit Request to Shore</button><button class="tbtn tbtn-s">Save Draft</button></div>
 </div>
 <div class="tp" id="cc-1">
 <h4 style="margin-bottom:12px">Crew Change Handover Checklist — C/E Rajendra → C/E Prakash (Jun 8)</h4>
@@ -831,7 +823,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 
 <div class="screen" id="s-appraisal">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-star-half-stroke" style="color:var(--yl)"></i> Crew Appraisal & Recommendations</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-pen"></i> Write Appraisal</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-star-half-stroke" style="color:var(--yl)"></i> Crew Appraisal & Recommendations</h3></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="apr">Appraisal Overview</button>
 <button class="tb" data-action="stab" data-tabgroup="apr">Write Appraisal</button>
@@ -849,11 +841,6 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>M. Hassan</td><td>2/E</td><td>3.4</td><td><span class="b yl">Due Jun</span></td><td><span class="b gy">Aug</span></td><td>—</td><td><button class="tbtn tbtn-s tbtn-sm">Write</button></td></tr>
 <tr><td>B. Osei</td><td>Bosun</td><td>5.0</td><td><span class="b gn">Done</span></td><td><span class="b yl">Due Jul</span></td><td><span class="b gn">Good</span></td><td><button class="tbtn tbtn-s tbtn-sm">Write</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Quick Appraisal Action</h4>
-<div class="form-row"><div class="fi"><label>Crew</label><select><option>C/E Rajendra — End-Contract Due Now</option><option>2/E Hassan — Mid-Contract Due Jun</option><option>C/O Raghavan — Mid-Contract Due Aug</option></select></div>
-<div class="fi"><label>Action</label><select><option>Start Appraisal</option><option>Send Reminder</option><option>Schedule Meeting</option></select></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-pen"></i> Proceed</button>
 </div>
 <div class="tp" id="apr-1">
 <h4 style="margin-bottom:12px">Write Crew Appraisal</h4>
@@ -953,19 +940,10 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <h4 style="margin-bottom:12px">Non-Conformities & Observations</h4>
 <table class="tbl">
 <tr><th>NCR/OBS</th><th>Date Raised</th><th>Source</th><th>Description</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
-<tr><td>OBS-2024-07</td><td>May 15</td><td>Internal Audit</td><td>Enclosed space entry checklist — entry #4 not consistently filled</td><td>Jun 15</td><td><span class="b yl">Open</span></td><td><button class="tbtn tbtn-p tbtn-sm">Close</button></td></tr>
-<tr><td>OBS-2024-06</td><td>Apr 20</td><td>DPA Review</td><td>Navigation checklist — BRM section needs update</td><td>May 30</td><td><span class="b yl">Overdue</span></td><td><button class="tbtn tbtn-d tbtn-sm">Action</button></td></tr>
+<tr><td>OBS-2024-07</td><td>May 15</td><td>Internal Audit</td><td>Enclosed space entry checklist — entry #4 not consistently filled</td><td>Jun 15</td><td><span class="b yl">Open</span></td><td><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-close-ncr">Close</button></td></tr>
+<tr><td>OBS-2024-06</td><td>Apr 20</td><td>DPA Review</td><td>Navigation checklist — BRM section needs update</td><td>May 30</td><td><span class="b yl">Overdue</span></td><td><button class="tbtn tbtn-d tbtn-sm" data-action="openModal" data-modal="modal-close-ncr">Action</button></td></tr>
 <tr><td>NCR-2024-03</td><td>Mar 10</td><td>ISM Audit</td><td>Fire fighting equipment maintenance log gaps</td><td>Apr 10</td><td><span class="b gn">Closed</span></td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Close Non-Conformity / Observation</h4>
-<div class="form-row">
-<div class="fi"><label>NCR/OBS Reference</label><select><option>OBS-2024-07 — Enclosed space checklist</option><option>OBS-2024-06 — Navigation checklist BRM</option></select></div>
-<div class="fi"><label>Corrective Action Taken</label><select><option>Procedure Updated</option><option>Training Conducted</option><option>Checklist Revised</option><option>Equipment Repaired</option><option>System Improved</option></select></div>
-<div class="fi"><label>Date Completed</label><input type="date"></div>
-</div>
-<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Evidence / Details</label><textarea placeholder="Describe corrective action taken and provide evidence of effectiveness..."></textarea></div></div>
-<div style="display:flex;gap:8px"><button class="tbtn tbtn-p"><i class="fa-solid fa-check"></i> Submit Closure</button><button class="tbtn tbtn-s">Notify DPA</button></div>
 </div>
 <div class="tp" id="ism-2">
 <h4 style="margin-bottom:12px">Safety Committee Meeting Minutes</h4>
@@ -995,25 +973,17 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <h4 style="margin-bottom:12px">Management Review Items from Shore</h4>
 <table class="tbl">
 <tr><th>Date</th><th>From</th><th>Subject</th><th>Due</th><th>Status</th><th>Action</th></tr>
-<tr><td>May 20</td><td>DPA (L4)</td><td>Close NCR-2024-07 — evidence required</td><td>Jun 15</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Respond</button></td></tr>
+<tr><td>May 20</td><td>DPA (L4)</td><td>Close NCR-2024-07 — evidence required</td><td>Jun 15</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-mr-respond">Respond</button></td></tr>
 <tr><td>May 10</td><td>Fleet Dir (L2)</td><td>Q2 safety objectives — target zero LTI</td><td>Ongoing</td><td><span class="b gn">Noted</span></td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 <tr><td>Apr 30</td><td>Supt (L6)</td><td>Review and update bridge procedures for ECDIS</td><td>May 30</td><td><span class="b gn">Completed</span></td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Submit Response to Shore</h4>
-<div class="form-row">
-<div class="fi"><label>Reference</label><select><option>DPA — Close NCR-2024-07</option><option>Fleet Dir — Q2 Safety Objectives</option></select></div>
-<div class="fi"><label>Response Type</label><select><option>Corrective Action Report</option><option>Status Update</option><option>Evidence Submission</option><option>Request Extension</option></select></div>
-</div>
-<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Response Details</label><textarea placeholder="Provide your response..."></textarea></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Submit Response</button>
 </div>
 </div>
 </div>
 
 <div class="screen" id="s-drills">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-fire-extinguisher" style="color:var(--rd)"></i> Drills & Exercises</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-plus"></i> Record Drill</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-fire-extinguisher" style="color:var(--rd)"></i> Drills & Exercises</h3></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="drl">Drill Schedule</button>
 <button class="tb" data-action="stab" data-tabgroup="drl">Record Drill</button>
@@ -1025,21 +995,15 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="info-bar" style="background:#FFEBEE;border-color:#E53935"><i class="fa-solid fa-calendar-check" style="color:#C62828"></i> <strong>SOLAS Requirements:</strong> Fire drill & abandon ship — monthly. MOB — quarterly. Oil spill (SOPEP) — quarterly. Enclosed space rescue — quarterly.</div>
 <table class="tbl">
 <tr><th>Drill</th><th>Required By</th><th>Last Done</th><th>Next Due</th><th>Status</th><th>Action</th></tr>
-<tr><td><i class="fa-solid fa-fire" style="color:var(--rd)"></i> Fire Drill</td><td>SOLAS III/19</td><td>Jun 1</td><td>Jul 1</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-life-ring" style="color:var(--yl)"></i> Abandon Ship</td><td>SOLAS III/19</td><td>Jun 1</td><td>Jul 1</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-person-drowning" style="color:var(--bl)"></i> Man Overboard</td><td>SOLAS III/19</td><td>May 15</td><td>Jun 15</td><td><span class="b yl">Due Soon</span></td><td><button class="tbtn tbtn-p tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-oil-can" style="color:var(--cy)"></i> Oil Spill (SOPEP)</td><td>MARPOL</td><td>May 25</td><td>Aug 25</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-box-open" style="color:var(--vt)"></i> Enclosed Space Rescue</td><td>SOLAS XI-1/7</td><td>May 10</td><td>Aug 10</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-ship" style="color:var(--bl)"></i> Steering Gear Failure</td><td>SOLAS V/26</td><td>Apr 20</td><td>Jul 20</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-lock" style="color:var(--yl)"></i> ISPS Security Drill</td><td>ISPS Code</td><td>May 5</td><td>Aug 5</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
-<tr><td><i class="fa-solid fa-helicopter" style="color:var(--pk)"></i> Helicopter Operations</td><td>As Required</td><td>—</td><td>Before ops</td><td><span class="b gy">N/A</span></td><td><button class="tbtn tbtn-s tbtn-sm">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-fire" style="color:var(--rd)"></i> Fire Drill</td><td>SOLAS III/19</td><td>Jun 1</td><td>Jul 1</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Fire Drill (Jul 1)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-life-ring" style="color:var(--yl)"></i> Abandon Ship</td><td>SOLAS III/19</td><td>Jun 1</td><td>Jul 1</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Abandon Ship (Jul 1)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-person-drowning" style="color:var(--bl)"></i> Man Overboard</td><td>SOLAS III/19</td><td>May 15</td><td>Jun 15</td><td><span class="b yl">Due Soon</span></td><td><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Man Overboard (Due Jun 15)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-oil-can" style="color:var(--cy)"></i> Oil Spill (SOPEP)</td><td>MARPOL</td><td>May 25</td><td>Aug 25</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Oil Spill / SOPEP (Aug 25)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-box-open" style="color:var(--vt)"></i> Enclosed Space Rescue</td><td>SOLAS XI-1/7</td><td>May 10</td><td>Aug 10</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Enclosed Space Rescue (Aug 10)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-ship" style="color:var(--bl)"></i> Steering Gear Failure</td><td>SOLAS V/26</td><td>Apr 20</td><td>Jul 20</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Steering Gear Failure (Jul 20)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-lock" style="color:var(--yl)"></i> ISPS Security Drill</td><td>ISPS Code</td><td>May 5</td><td>Aug 5</td><td><span class="b gn">Current</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="ISPS Security Drill (Aug 5)">Schedule</button></td></tr>
+<tr><td><i class="fa-solid fa-helicopter" style="color:var(--pk)"></i> Helicopter Operations</td><td>As Required</td><td>—</td><td>Before ops</td><td><span class="b gy">N/A</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-schedule-drill" data-prefill="Helicopter Operations (Before ops)">Schedule</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Quick Schedule Drill</h4>
-<div class="form-row"><div class="fi"><label>Drill</label><select><option>Man Overboard (Due Jun 15)</option><option>Fire Drill (Jul 1)</option><option>Abandon Ship (Jul 1)</option></select></div>
-<div class="fi"><label>Date</label><input type="date" value="2026-06-07"></div>
-<div class="fi"><label>Time</label><input type="time" value="10:00"></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-calendar-plus"></i> Schedule Drill</button>
 </div>
 <div class="tp" id="drl-1">
 <h4 style="margin-bottom:12px">Record Drill / Exercise</h4>
@@ -1103,7 +1067,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 
 <div class="screen" id="s-ptw">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-helmet-safety" style="color:var(--yl)"></i> Permit to Work System</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-plus"></i> New Permit</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-helmet-safety" style="color:var(--yl)"></i> Permit to Work System</h3></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="ptw">Active Permits</button>
 <button class="tb" data-action="stab" data-tabgroup="ptw">Issue New Permit</button>
@@ -1127,47 +1091,72 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 </div>
 <div class="tp" id="ptw-1">
 <h4 style="margin-bottom:12px">Issue New Permit to Work</h4>
+<div class="info-bar"><i class="fa-solid fa-circle-info"></i> <strong>Permit Issuance:</strong> All Permits to Work require Master's approval before commencement. Complete every section accurately — the permit is only valid for the time, location and personnel stated.</div>
+
+<h5 style="margin:14px 0 8px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">1. Permit Details</h5>
 <div class="form-row">
 <div class="fi"><label>Permit Type</label><select><option>Hot Work (Welding/Cutting/Grinding)</option><option>Enclosed Space Entry</option><option>Working Aloft</option><option>Working Over Side</option><option>Electrical Isolation</option><option>Cold Work</option><option>Diving Operations</option><option>Helicopter Operations</option><option>Use of Open Flame</option></select></div>
 <div class="fi"><label>Location</label><input type="text" placeholder="e.g., Engine Room, Ballast Tank 3S"></div>
-<div class="fi"><label>Date & Start Time</label><input type="datetime-local"></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Date &amp; Start Time</label><input type="datetime-local"></div>
 <div class="fi"><label>Valid Until</label><input type="datetime-local"></div>
 </div>
+
+<h5 style="margin:18px 0 8px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">2. Personnel</h5>
 <div class="form-row">
 <div class="fi"><label>Responsible Person</label><select><option>C/O Raghavan</option><option>C/E Rajendra</option><option>2/O Tanaka</option><option>3/O Fernandez</option><option>2/E Hassan</option><option>3/E Petrov</option><option>Bosun Osei</option></select></div>
 <div class="fi"><label>Workers Involved</label><input type="text" placeholder="e.g., Fitter R. Prasad, Oiler Ramos"></div>
-<div class="fi"><label>Number of Persons</label><input type="number" value="2"></div>
+<div class="fi"><label>Number of Persons</label><input type="number" min="1" value="2"></div>
 </div>
 
-<h4 style="margin-top:14px">Risk Assessment & Precautions</h4>
+<h5 style="margin:18px 0 8px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">3. Risk Assessment &amp; Precautions</h5>
 <div class="form-row">
-<div class="fi"><label>Hazards Identified</label><select multiple><option>Fire/Explosion</option><option>Oxygen Deficiency</option><option>Toxic Gases</option><option>Fall from Height</option><option>Electrical Shock</option><option>Falling Objects</option><option>Confined Space</option><option>Hot Surfaces</option></select></div>
+<div class="fi" style="grid-column:1/-1"><label>Hazards Identified</label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 14px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;background:#fafbfc">
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Fire / Explosion</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Oxygen Deficiency</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Toxic Gases</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Fall from Height</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Electrical Shock</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Falling Objects</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Confined Space</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text);margin:0"><input type="checkbox"> Hot Surfaces</label>
+</div>
+</div>
+</div>
+<div class="form-row">
 <div class="fi"><label>Risk Level</label><select><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
+<div class="fi"><label>Risk Assessment Ref</label><input type="text" placeholder="e.g., RA-2026-018"></div>
 </div>
 
-<h4 style="margin-top:14px">Pre-Work Checklist</h4>
-<ul class="checklist">
-<li><div class="ck"></div> Area inspected and safe</li>
-<li><div class="ck"></div> Gas testing completed (if enclosed space / hot work)</li>
-<li><div class="ck"></div> PPE verified and issued</li>
-<li><div class="ck"></div> Fire watch posted (if hot work)</li>
-<li><div class="ck"></div> Communication equipment tested</li>
-<li><div class="ck"></div> Rescue equipment at standby</li>
-<li><div class="ck"></div> Toolbox talk conducted</li>
-<li><div class="ck"></div> Adjacent spaces checked</li>
-</ul>
-
-<div class="form-row" style="margin-top:14px">
-<div class="fi"><label>Gas Test O2 (%)</label><input type="text" placeholder="20.9%"></div>
-<div class="fi"><label>Gas Test LEL (%)</label><input type="text" placeholder="0%"></div>
-<div class="fi"><label>Gas Test H2S (ppm)</label><input type="text" placeholder="0"></div>
-<div class="fi"><label>Gas Test CO (ppm)</label><input type="text" placeholder="0"></div>
+<h5 style="margin:18px 0 8px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">4. Atmosphere / Gas Test Readings <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text2)">(if enclosed space or hot work)</span></h5>
+<div class="form-row">
+<div class="fi"><label>O&#8322; (%)</label><input type="number" step="0.1" placeholder="20.9"></div>
+<div class="fi"><label>LEL (%)</label><input type="number" step="0.1" placeholder="0"></div>
+<div class="fi"><label>H&#8322;S (ppm)</label><input type="number" step="1" placeholder="0"></div>
+<div class="fi"><label>CO (ppm)</label><input type="number" step="1" placeholder="0"></div>
 </div>
-<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Additional Precautions</label><textarea placeholder="List any additional precautions or special instructions..."></textarea></div></div>
-<div style="display:flex;gap:8px">
-<button class="tbtn tbtn-p"><i class="fa-solid fa-file-signature"></i> Issue Permit (Master Approval)</button>
-<button class="tbtn tbtn-s">Save Draft</button>
+
+<h5 style="margin:18px 0 8px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">5. Pre-Work Checklist</h5>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 24px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;background:#fafbfc">
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Area inspected and safe</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Gas testing completed (if enclosed space / hot work)</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> PPE verified and issued</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Fire watch posted (if hot work)</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Communication equipment tested</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Rescue equipment at standby</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Toolbox talk conducted</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;cursor:pointer;margin:0"><input type="checkbox"> Adjacent spaces checked</label>
+</div>
+
+<div class="form-row" style="margin-top:14px"><div class="fi" style="grid-column:1/-1"><label>Additional Precautions / Special Instructions</label><textarea rows="3" placeholder="List any additional precautions or special instructions..."></textarea></div></div>
+
+<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+<button type="reset" class="tbtn">Reset</button>
 <button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Permit</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-save"></i> Save Draft</button>
+<button class="tbtn tbtn-p"><i class="fa-solid fa-file-signature"></i> Issue Permit (Master Approval)</button>
 </div>
 </div>
 <div class="tp" id="ptw-2">
@@ -1202,7 +1191,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 
 <div class="screen" id="s-risk">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-triangle-exclamation" style="color:var(--yl)"></i> Risk Assessment & Toolbox Talks</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-plus"></i> New Assessment</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-triangle-exclamation" style="color:var(--yl)"></i> Risk Assessment & Toolbox Talks</h3></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="rsk">Active Assessments</button>
 <button class="tb" data-action="stab" data-tabgroup="rsk">New Assessment</button>
@@ -1463,20 +1452,14 @@ Why 5: (Root cause)"></textarea></div></div>
 <tr><td>Ch 1</td><td>General Information</td><td><span class="b gn">95%</span></td><td>0</td><td>Master</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 <tr><td>Ch 2</td><td>Certification & Documentation</td><td><span class="b gn">90%</span></td><td>1</td><td>Master</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 <tr><td>Ch 3</td><td>Crew Management</td><td><span class="b gn">85%</span></td><td>1</td><td>C/O</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
-<tr><td>Ch 4</td><td>Navigation & Communications</td><td><span class="b yl">70%</span></td><td>3</td><td>Master</td><td><button class="tbtn tbtn-p tbtn-sm">Action</button></td></tr>
+<tr><td>Ch 4</td><td>Navigation & Communications</td><td><span class="b yl">70%</span></td><td>3</td><td>Master</td><td><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-viq-prep" data-prefill="Ch 4 — Navigation (70%)">Action</button></td></tr>
 <tr><td>Ch 5</td><td>Safety Management</td><td><span class="b gn">85%</span></td><td>1</td><td>C/O</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 <tr><td>Ch 6</td><td>Pollution Prevention</td><td><span class="b gn">90%</span></td><td>0</td><td>C/O</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 <tr><td>Ch 7</td><td>Structural Condition</td><td><span class="b gn">80%</span></td><td>1</td><td>C/O</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
-<tr><td>Ch 8</td><td>Cargo & Ballast</td><td><span class="b yl">75%</span></td><td>2</td><td>C/O</td><td><button class="tbtn tbtn-p tbtn-sm">Action</button></td></tr>
+<tr><td>Ch 8</td><td>Cargo & Ballast</td><td><span class="b yl">75%</span></td><td>2</td><td>C/O</td><td><button class="tbtn tbtn-p tbtn-sm" data-action="openModal" data-modal="modal-viq-prep" data-prefill="Ch 8 — Cargo & Ballast (75%)">Action</button></td></tr>
 <tr><td>Ch 9</td><td>Mooring</td><td><span class="b gn">85%</span></td><td>0</td><td>C/O</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 <tr><td>Ch 10</td><td>Engine & Steering</td><td><span class="b gn">80%</span></td><td>1</td><td>C/E</td><td><button class="tbtn tbtn-s tbtn-sm">Review</button></td></tr>
 </table>
-
-<h4 style="margin-top:16px">Quick VIQ Prep Action</h4>
-<div class="form-row"><div class="fi"><label>Chapter</label><select><option>Ch 4 — Navigation (70%)</option><option>Ch 8 — Cargo & Ballast (75%)</option><option>Ch 2 — Certification (90%)</option><option>Ch 3 — Crew Management (85%)</option></select></div>
-<div class="fi"><label>Action</label><select><option>Assign to Officer</option><option>Mark Ready</option><option>Schedule Review Session</option><option>Request Shore Support</option></select></div>
-<div class="fi"><label>Due Date</label><input type="date" value="2026-06-18"></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-check"></i> Update</button>
 </div>
 <div class="tp" id="sir-1">
 <h4 style="margin-bottom:12px">VIQ Preparation Notes</h4>
@@ -3566,6 +3549,150 @@ Why 5: (Root cause)"></textarea></div></div>
 </div>
 </div>
 
+<!-- MODAL: Write Crew Appraisal -->
+<div class="modal-overlay" id="modal-quick-appraisal">
+<div class="modal" style="max-width:900px">
+<div class="mh"><h3><i class="fa-solid fa-pen" style="color:var(--yl)"></i> Write Crew Appraisal</h3><span class="mx" data-action="closeModal" data-modal="modal-quick-appraisal">&times;</span></div>
+<div class="mb">
+<div class="form-row">
+<div class="fi"><label>Crew Member</label><select><option>Select crew...</option><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>C/E P. Rajendra</option><option>2/E M. Hassan</option><option>3/E A. Petrov</option><option>ETO J. Santos</option><option>Bosun B. Osei</option></select></div>
+<div class="fi"><label>Appraisal Type</label><select><option>Mid-Contract</option><option>End-of-Contract</option><option>Special (Early Termination)</option></select></div>
+<div class="fi"><label>Period From</label><input type="date"></div>
+<div class="fi"><label>Period To</label><input type="date" value="2026-06-03"></div>
+</div>
+
+<h4 style="margin-top:14px">Competency Ratings</h4>
+<table class="tbl">
+<tr><th>Competency Area</th><th>Rating</th><th>Comments</th></tr>
+<tr><td>Professional Knowledge & Skills</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+<tr><td>Safety Awareness & Compliance</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+<tr><td>Teamwork & Communication</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+<tr><td>Leadership (if applicable)</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option><option>N/A</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+<tr><td>Reliability & Discipline</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+<tr><td>Maintenance & Housekeeping</td><td><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></td><td><input type="text" placeholder="Comments..."></td></tr>
+</table>
+
+<div class="form-row" style="margin-top:14px">
+<div class="fi"><label>Overall Rating</label><select><option>Outstanding</option><option>Very Good</option><option>Good</option><option>Satisfactory</option><option>Below Average</option></select></div>
+<div class="fi"><label>Recommend for Re-employment?</label><select><option>Yes — Strongly Recommended</option><option>Yes — Recommended</option><option>Yes — With Conditions</option><option>Not Recommended</option></select></div>
+<div class="fi"><label>Ready for Promotion?</label><select><option>Not Yet</option><option>Within 12 Months</option><option>Ready Now</option><option>Already Qualified</option></select></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Master's Detailed Remarks</label><textarea rows="4" placeholder="Provide detailed assessment of the crew member's performance..."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-quick-appraisal"><i class="fa-solid fa-save"></i> Save Appraisal</button>
+<button class="tbtn tbtn-s" data-action="closeModal" data-modal="modal-quick-appraisal"><i class="fa-solid fa-paper-plane"></i> Submit to Shore</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-quick-appraisal">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Request Crew Change -->
+<div class="modal-overlay" id="modal-request-change">
+<div class="modal" style="max-width:760px">
+<div class="mh"><h3><i class="fa-solid fa-paper-plane" style="color:var(--yl)"></i> Request Crew Change</h3><span class="mx" data-action="closeModal" data-modal="modal-request-change">&times;</span></div>
+<div class="mb">
+<div class="info-bar"><i class="fa-solid fa-circle-info"></i> Submit a new crew change request to the Crewing Office (L7) for review and scheduling.</div>
+<div class="form-row">
+<div class="fi"><label>Crew to be Relieved</label><select><option>Select crew member...</option><option>C/E P. Rajendra — 5.8 months OB</option><option>Bosun B. Osei — 5.0 months OB</option><option>2/O K. Tanaka — 4.8 months OB</option><option>2/E M. Hassan — 3.4 months OB</option><option>C/O S. Raghavan — 2.0 months OB</option></select></div>
+<div class="fi"><label>Preferred Port</label><input type="text" placeholder="e.g., Fujairah, Singapore"></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Preferred Date</label><input type="date"></div>
+<div class="fi"><label>Reason</label><select><option>Contract Completion</option><option>Medical</option><option>Family Emergency</option><option>Performance</option><option>Company Decision</option><option>Crew Request</option></select></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Master's Remarks</label><textarea rows="4" placeholder="Any specific requirements or recommendations..."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-request-change"><i class="fa-solid fa-paper-plane"></i> Submit Request to Shore</button>
+<button class="tbtn tbtn-s" data-action="closeModal" data-modal="modal-request-change"><i class="fa-solid fa-save"></i> Save Draft</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-request-change">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Close Non-Conformity / Observation -->
+<div class="modal-overlay" id="modal-close-ncr">
+<div class="modal" style="max-width:760px">
+<div class="mh"><h3><i class="fa-solid fa-clipboard-check" style="color:var(--yl)"></i> Close Non-Conformity / Observation</h3><span class="mx" data-action="closeModal" data-modal="modal-close-ncr">&times;</span></div>
+<div class="mb">
+<div class="form-row">
+<div class="fi"><label>NCR/OBS Reference</label><select><option>OBS-2024-07 — Enclosed space checklist</option><option>OBS-2024-06 — Navigation checklist BRM</option></select></div>
+<div class="fi"><label>Corrective Action Taken</label><select><option>Procedure Updated</option><option>Training Conducted</option><option>Checklist Revised</option><option>Equipment Repaired</option><option>System Improved</option></select></div>
+<div class="fi"><label>Date Completed</label><input type="date"></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Evidence / Details</label><textarea rows="4" placeholder="Describe corrective action taken and provide evidence of effectiveness..."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-close-ncr"><i class="fa-solid fa-check"></i> Submit Closure</button>
+<button class="tbtn tbtn-s" data-action="closeModal" data-modal="modal-close-ncr">Notify DPA</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-close-ncr">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Quick VIQ Prep Action -->
+<div class="modal-overlay" id="modal-viq-prep">
+<div class="modal" style="max-width:620px">
+<div class="mh"><h3><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--yl)"></i> Quick VIQ Prep Action</h3><span class="mx" data-action="closeModal" data-modal="modal-viq-prep">&times;</span></div>
+<div class="mb">
+<div class="info-bar"><i class="fa-solid fa-circle-info"></i> Assign an action against this VIQ 8 chapter to bring it to inspection-ready status.</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Chapter</label><select data-prefill-select><option>Ch 1 — General Information (95%)</option><option>Ch 2 — Certification (90%)</option><option>Ch 3 — Crew Management (85%)</option><option>Ch 4 — Navigation (70%)</option><option>Ch 5 — Safety Management (85%)</option><option>Ch 6 — Pollution Prevention (90%)</option><option>Ch 7 — Structural Condition (80%)</option><option>Ch 8 — Cargo &amp; Ballast (75%)</option><option>Ch 9 — Mooring (85%)</option><option>Ch 10 — Engine &amp; Steering (80%)</option></select></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Action</label><select><option>Assign to Officer</option><option>Mark Ready</option><option>Schedule Review Session</option><option>Request Shore Support</option></select></div>
+<div class="fi"><label>Assign To</label><select><option>Master</option><option>C/O Raghavan</option><option>C/E Rajendra</option><option>2/O Tanaka</option><option>3/O Fernandez</option></select></div>
+<div class="fi"><label>Due Date</label><input type="date" value="2026-06-18"></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Notes (optional)</label><textarea rows="3" placeholder="Specific items, evidence needed, follow-up..."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-viq-prep"><i class="fa-solid fa-check"></i> Update</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-viq-prep">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Quick Schedule Drill -->
+<div class="modal-overlay" id="modal-schedule-drill">
+<div class="modal" style="max-width:620px">
+<div class="mh"><h3><i class="fa-solid fa-calendar-plus" style="color:var(--bl)"></i> Quick Schedule Drill</h3><span class="mx" data-action="closeModal" data-modal="modal-schedule-drill">&times;</span></div>
+<div class="mb">
+<div class="info-bar"><i class="fa-solid fa-circle-info"></i> Select the drill, pick a date and time, and confirm to add it to the upcoming schedule.</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Drill</label><select data-prefill-select><option>Fire Drill (Jul 1)</option><option>Abandon Ship (Jul 1)</option><option>Man Overboard (Due Jun 15)</option><option>Oil Spill / SOPEP (Aug 25)</option><option>Enclosed Space Rescue (Aug 10)</option><option>Steering Gear Failure (Jul 20)</option><option>ISPS Security Drill (Aug 5)</option><option>Helicopter Operations (Before ops)</option></select></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Date</label><input type="date" value="2026-06-07"></div>
+<div class="fi"><label>Time</label><input type="time" value="10:00"></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Notes (optional)</label><textarea rows="3" placeholder="Scenario, participants, location, etc."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-schedule-drill"><i class="fa-solid fa-calendar-plus"></i> Schedule Drill</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-schedule-drill">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Submit Response to Shore (Management Review) -->
+<div class="modal-overlay" id="modal-mr-respond">
+<div class="modal" style="max-width:760px">
+<div class="mh"><h3><i class="fa-solid fa-paper-plane" style="color:var(--yl)"></i> Submit Response to Shore</h3><span class="mx" data-action="closeModal" data-modal="modal-mr-respond">&times;</span></div>
+<div class="mb">
+<div class="form-row">
+<div class="fi"><label>Reference</label><select><option>DPA — Close NCR-2024-07</option><option>Fleet Dir — Q2 Safety Objectives</option><option>Supt — Bridge procedures ECDIS</option></select></div>
+<div class="fi"><label>Response Type</label><select><option>Corrective Action Report</option><option>Status Update</option><option>Evidence Submission</option><option>Request Extension</option></select></div>
+</div>
+<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Response Details</label><textarea rows="4" placeholder="Provide your response..."></textarea></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-mr-respond"><i class="fa-solid fa-paper-plane"></i> Submit Response</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-mr-respond">Cancel</button>
+</div>
+</div>
+</div>
+</div>
 
 </div></div>
 <!-- END content + main -->`;
@@ -3643,32 +3770,10 @@ const SIDEBAR_NAV_HTML = _rawSidebarNav.replace(
 );
 const MAIN_AREA_HTML = _rawMain;
 
-// Placeholder name baked into the original HTML mockup. It is swapped at
-// runtime for the logged-in crew member's name so the portal greets the
-// actual signed-in Master instead of the demo persona.
-const PLACEHOLDER_MASTER_NAME = 'Capt. Vikram Mehta';
-
-const escapeHtml = (str) =>
-  String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-const MasterPortal = ({ onSignOut, session }) => {
+const MasterPortal = ({ onSignOut }) => {
   const rootRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
-
-  const displayName = String(session?.crewMember || '').trim();
-  const userInitial =
-    (displayName.replace(/^Capt\.?\s+/i, '').trim()[0] || displayName[0] || 'M').toUpperCase();
-
-  const mainAreaHtml = useMemo(() => {
-    if (!displayName) return MAIN_AREA_HTML;
-    return MAIN_AREA_HTML.split(PLACEHOLDER_MASTER_NAME).join(escapeHtml(displayName));
-  }, [displayName]);
 
   // Load Font Awesome once (icons used throughout the mockup)
   useEffect(() => {
@@ -3687,7 +3792,27 @@ const MasterPortal = ({ onSignOut, session }) => {
     const root = rootRef.current;
     if (!root) return undefined;
 
-    const setActiveScreen = (id) => {
+    const SCREEN_KEY = 'mp:activeScreen';
+    const TABS_KEY = 'mp:activeTabs';
+
+    const readTabsState = () => {
+      try {
+        const raw = window.localStorage.getItem(TABS_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    };
+
+    const writeTabsState = (state) => {
+      try {
+        window.localStorage.setItem(TABS_KEY, JSON.stringify(state));
+      } catch (_) {
+        /* ignore quota / privacy errors */
+      }
+    };
+
+    const setActiveScreen = (id, { persist = true } = {}) => {
       root.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
       const target = root.querySelector('#' + CSS.escape(id));
       if (target) target.classList.add('active');
@@ -3702,9 +3827,42 @@ const MasterPortal = ({ onSignOut, session }) => {
       }
       const main = root.querySelector('.main');
       if (main) main.scrollTop = 0;
+
+      if (persist) {
+        try {
+          window.localStorage.setItem(SCREEN_KEY, id);
+        } catch (_) {
+          /* ignore */
+        }
+      }
     };
 
-    const switchTab = (btn, prefix) => {
+    const applyTab = (prefix, idx) => {
+      const panels = root.querySelectorAll('.tp[id^="' + prefix + '-"]');
+      if (!panels.length) return false;
+      let found = false;
+      let tabsContainer = null;
+      panels.forEach((p) => {
+        p.classList.remove('active');
+        const card = p.closest('.card');
+        if (card && !tabsContainer) tabsContainer = card.querySelector('.tabs');
+      });
+      const targetPanel = root.querySelector('#' + CSS.escape(prefix + '-' + idx));
+      if (targetPanel) {
+        targetPanel.classList.add('active');
+        found = true;
+      }
+      if (tabsContainer) {
+        const tabButtons = Array.from(tabsContainer.children).filter(
+          (c) => c.classList && c.classList.contains('tb')
+        );
+        tabButtons.forEach((t) => t.classList.remove('active'));
+        if (tabButtons[idx]) tabButtons[idx].classList.add('active');
+      }
+      return found;
+    };
+
+    const switchTab = (btn, prefix, { persist = true } = {}) => {
       const tabs = btn.parentElement;
       if (!tabs) return;
       tabs.querySelectorAll('.tb').forEach((t) => t.classList.remove('active'));
@@ -3719,7 +3877,28 @@ const MasterPortal = ({ onSignOut, session }) => {
       });
       const panel = card.querySelector('#' + CSS.escape(prefix + '-' + idx));
       if (panel) panel.classList.add('active');
+
+      if (persist) {
+        const state = readTabsState();
+        state[prefix] = idx;
+        writeTabsState(state);
+      }
     };
+
+    // Restore screen + tabs from previous session
+    try {
+      const savedScreen = window.localStorage.getItem(SCREEN_KEY);
+      if (savedScreen && root.querySelector('#' + CSS.escape(savedScreen))) {
+        setActiveScreen(savedScreen, { persist: false });
+      }
+    } catch (_) {
+      /* ignore */
+    }
+    const savedTabs = readTabsState();
+    Object.keys(savedTabs).forEach((prefix) => {
+      const idx = savedTabs[prefix];
+      if (typeof idx === 'number') applyTab(prefix, idx);
+    });
 
     const setModal = (id, open) => {
       const overlay = root.querySelector('#' + CSS.escape(id));
@@ -3744,7 +3923,21 @@ const MasterPortal = ({ onSignOut, session }) => {
         if (group) switchTab(el, group);
       } else if (action === 'openModal') {
         const id = el.getAttribute('data-modal');
-        if (id) setModal(id, true);
+        if (id) {
+          setModal(id, true);
+          const prefill = el.getAttribute('data-prefill');
+          if (prefill) {
+            const overlay = root.querySelector('#' + CSS.escape(id));
+            const targetSelect =
+              overlay && overlay.querySelector('select[data-prefill-select]');
+            if (targetSelect) {
+              const match = Array.from(targetSelect.options).find(
+                (o) => o.value === prefill || o.textContent.trim() === prefill,
+              );
+              if (match) targetSelect.value = match.value;
+            }
+          }
+        }
       } else if (action === 'closeModal') {
         const id = el.getAttribute('data-modal');
         if (id) setModal(id, false);
@@ -3810,11 +4003,11 @@ const MasterPortal = ({ onSignOut, session }) => {
 
         <div className="user-block">
           <div className="user-ava" aria-hidden>
-            {userInitial}
+            M
           </div>
           {!isMinimized && (
             <div className="user-info">
-              <div className="un">{displayName || 'Master'}</div>
+              <div className="un">Master</div>
               <div className="ur">Vessel Command</div>
             </div>
           )}
@@ -3824,7 +4017,7 @@ const MasterPortal = ({ onSignOut, session }) => {
 
       <div
         className="mp-main-host"
-        dangerouslySetInnerHTML={{ __html: mainAreaHtml }}
+        dangerouslySetInnerHTML={{ __html: MAIN_AREA_HTML }}
       />
     </div>
   );
