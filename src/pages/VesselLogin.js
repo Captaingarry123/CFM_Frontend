@@ -13,6 +13,71 @@ const TIER_ACCENTS = {
   '4': { color: '#64748b', soft: 'rgba(100, 116, 139, 0.10)', label: 'Ratings & Catering' }
 };
 
+// Fast location fetch helper.
+// Browsers cannot programmatically toggle the OS-level GPS, but calling
+// getCurrentPosition automatically triggers the in-browser permission prompt
+// when the state is "prompt", which is the closest we can get to
+// "auto turning location on".
+const fetchLocationFast = () => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(Object.assign(new Error('UNSUPPORTED'), { code: 'UNSUPPORTED' }));
+      return;
+    }
+
+    let settled = false;
+    const safeResolve = (pos) => {
+      if (settled) return;
+      settled = true;
+      resolve(pos);
+    };
+    const safeReject = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
+    // 1) Kick off a fast, low-accuracy read in parallel so we (almost) always
+    //    return something within 1-3 seconds even if GPS is slow to lock.
+    navigator.geolocation.getCurrentPosition(
+      (pos) => safeResolve(pos),
+      () => { /* swallow; high-accuracy attempt below will report errors */ },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+    );
+
+    // 2) In parallel, request a high-accuracy fix; if it wins the race we use it.
+    navigator.geolocation.getCurrentPosition(
+      (pos) => safeResolve(pos),
+      (err) => safeReject(err),
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+    );
+  });
+};
+
+// Reverse geocode coordinates -> human-readable place (best-effort, non-blocking).
+const reverseGeocode = async (latitude, longitude) => {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=12&addressdetails=1`,
+      { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const a = data.address || {};
+    const parts = [
+      a.city || a.town || a.village || a.hamlet || a.suburb,
+      a.state,
+      a.country
+    ].filter(Boolean);
+    return parts.join(', ') || data.display_name || null;
+  } catch (_) {
+    return null;
+  }
+};
+
 const VesselLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,128 +104,64 @@ const VesselLogin = () => {
         vesselName: data.vesselName.trim(),
         hasPassword: !!data.password
       });
-      
-      // Get user's location with improved accuracy
+
       let locationData = {};
-      try {
-        // Check if geolocation is supported
-        if (!navigator.geolocation) {
-          console.warn('[FRONTEND VESSEL LOGIN] Geolocation not supported');
-          toast.error('Location access not supported in this browser');
+      let locationAccuracy = null;
+
+      if (!navigator.geolocation) {
+        toast.error('Location is not supported in this browser.');
+      } else {
+        // Pre-check permission state so we can give clearer guidance when the
+        // user has previously denied. If state is "prompt" the browser will
+        // automatically show its native permission dialog when we call
+        // getCurrentPosition below (this is the closest thing to
+        // "auto-enabling" location that web apps are allowed to do).
+        let permissionState = null;
+        if (navigator.permissions?.query) {
+          try {
+            const p = await navigator.permissions.query({ name: 'geolocation' });
+            permissionState = p.state;
+          } catch (_) { /* permissions.query not supported for geolocation in some browsers */ }
+        }
+
+        if (permissionState === 'denied') {
+          toast.error(
+            'Location is OFF for this site. Please enable Location in your browser site settings (and turn ON device GPS) and try again.',
+            { duration: 6500 }
+          );
         } else {
-          // Try to get the most accurate location possible
-          // Use watchPosition to get multiple readings and pick the most accurate one
-          let bestPosition = null;
-          let bestAccuracy = Infinity;
-          let attempts = 0;
-          const maxAttempts = 3;
-          
-          const positionPromise = new Promise((resolve, reject) => {
-            const watchId = navigator.geolocation.watchPosition(
-              (position) => {
-                attempts++;
-                const accuracy = position.coords.accuracy || Infinity;
-                
-                console.log(`[FRONTEND VESSEL LOGIN] Location attempt ${attempts}:`, {
-                  lat: position.coords.latitude,
-                  lng: position.coords.longitude,
-                  accuracy: accuracy,
-                  bestAccuracy: bestAccuracy
-                });
-                
-                // Keep track of the most accurate reading
-                if (accuracy < bestAccuracy) {
-                  bestPosition = position;
-                  bestAccuracy = accuracy;
-                }
-                
-                // If we have a good reading (accuracy < 50 meters) or tried enough times, use it
-                if (accuracy < 50 || attempts >= maxAttempts) {
-                  navigator.geolocation.clearWatch(watchId);
-                  resolve(bestPosition || position);
-                }
-              },
-              (error) => {
-                navigator.geolocation.clearWatch(watchId);
-                if (error.code === error.PERMISSION_DENIED) {
-                  toast.error('Location permission denied. Please allow location access in browser settings.');
-                } else if (error.code === error.POSITION_UNAVAILABLE) {
-                  toast.error('Location information unavailable.');
-                } else if (error.code === error.TIMEOUT) {
-                  // If timeout but we have a position, use it
-                  if (bestPosition) {
-                    resolve(bestPosition);
-                  } else {
-                    toast.error('Location request timed out. Trying fallback method...');
-                    // Fallback to getCurrentPosition
-                    navigator.geolocation.getCurrentPosition(
-                      resolve,
-                      reject,
-                      {
-                        enableHighAccuracy: true,
-                        timeout: 15000,
-                        maximumAge: 0
-                      }
-                    );
-                  }
-                } else {
-                  reject(error);
-                }
-              },
-              {
-                enableHighAccuracy: true,
-                timeout: 20000,
-                maximumAge: 0
-              }
-            );
-            
-            // Safety timeout - if watchPosition doesn't resolve in 25 seconds, use getCurrentPosition
-            setTimeout(() => {
-              navigator.geolocation.clearWatch(watchId);
-              if (bestPosition) {
-                resolve(bestPosition);
-              } else {
-                // Fallback to getCurrentPosition
-                navigator.geolocation.getCurrentPosition(
-                  resolve,
-                  reject,
-                  {
-                    enableHighAccuracy: true,
-                    timeout: 15000,
-                    maximumAge: 0
-                  }
-                );
-              }
-            }, 25000);
-          });
-          
-          const position = await positionPromise;
-          locationData = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          };
-          
-          const accuracy = position.coords.accuracy || 'Unknown';
-          console.log('[FRONTEND VESSEL LOGIN] Final location obtained:', {
-            ...locationData,
-            accuracy: accuracy,
-            attempts: attempts
-          });
-          
-          // Show accuracy info to user
-          if (accuracy && accuracy > 100) {
-            toast(`Location captured (Accuracy: ~${Math.round(accuracy)}m)`, { icon: '⚠️' });
-          } else {
-            toast.success(`Location captured successfully${accuracy ? ` (Accuracy: ~${Math.round(accuracy)}m)` : ''}`);
+          const locToast = toast.loading('Fetching your location...');
+          try {
+            const position = await fetchLocationFast();
+            locationData = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude
+            };
+            locationAccuracy = position.coords.accuracy || null;
+            toast.dismiss(locToast);
+            console.log('[FRONTEND VESSEL LOGIN] Location obtained:', {
+              ...locationData,
+              accuracy: locationAccuracy
+            });
+          } catch (geoError) {
+            toast.dismiss(locToast);
+            console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
+            if (geoError?.code === 1 /* PERMISSION_DENIED */) {
+              toast.error(
+                'Location permission was denied. Please allow Location for this site and retry.',
+                { duration: 6000 }
+              );
+            } else if (geoError?.code === 2 /* POSITION_UNAVAILABLE */) {
+              toast.error('Location unavailable. Please turn ON device GPS and retry. Login will continue without location.');
+            } else if (geoError?.code === 3 /* TIMEOUT */) {
+              toast.error('Location is taking too long. Login will continue without location.');
+            } else {
+              toast.error('Could not fetch location. Login will continue without it.');
+            }
           }
         }
-      } catch (geoError) {
-        console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
-        toast.error('Could not get accurate location. Login will continue without location data.');
-        // Continue without location if geolocation fails
       }
-      
-      // Login using vessel name and password
+
       const response = await api.post('/auth/vessel/login', {
         vesselName: data.vesselName.trim(),
         password: data.password,
@@ -168,28 +169,38 @@ const VesselLogin = () => {
       });
 
       console.log('[FRONTEND VESSEL LOGIN] Login response:', response);
-      console.log('[FRONTEND VESSEL LOGIN] User data:', response.data.user);
 
       const { token, user: userData } = response.data;
-      
       localStorage.setItem('token', token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      
-      console.log('[FRONTEND VESSEL LOGIN] Token saved, updating auth context');
-      console.log('[FRONTEND VESSEL LOGIN] User data to set:', userData);
-      
-      // Update auth context directly
       setUser(userData);
       setUserType('vessel');
-      
-      console.log('[FRONTEND VESSEL LOGIN] Auth context updated, navigating...');
-      
-      toast.success('Login successful!');
+
+      if (locationData.latitude != null && locationData.longitude != null) {
+        const lat = Number(locationData.latitude).toFixed(4);
+        const lng = Number(locationData.longitude).toFixed(4);
+        const accuracyText = locationAccuracy ? ` (~${Math.round(locationAccuracy)}m)` : '';
+        const successId = toast.success(
+          `Login successful at ${lat}, ${lng}${accuracyText}`,
+          { duration: 5000 }
+        );
+
+        // Upgrade the toast with a readable place name once reverse-geocoding
+        // resolves (non-blocking; safe to run after navigate because the
+        // Toaster lives at the app root).
+        reverseGeocode(locationData.latitude, locationData.longitude).then((place) => {
+          if (place) {
+            toast.success(`Login successful at ${place}`, { id: successId, duration: 5500 });
+          }
+        });
+      } else {
+        toast.success('Login successful!');
+      }
+
       navigate('/vessel/dashboard', { replace: true });
     } catch (error) {
       console.error('[FRONTEND VESSEL LOGIN] Error:', error);
       console.error('[FRONTEND VESSEL LOGIN] Error response:', error.response);
-      console.error('[FRONTEND VESSEL LOGIN] Error data:', error.response?.data);
       toast.error(error.response?.data?.message || 'Login failed. Check vessel name or user ID and password.');
     } finally {
       setIsLoading(false);
