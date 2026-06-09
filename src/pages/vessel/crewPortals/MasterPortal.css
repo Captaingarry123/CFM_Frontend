@@ -437,12 +437,13 @@
 }
 
 /* === Navigation: gated to enabled screens ============================
-   Targets allowed: s-dashboard, s-crewonboard, s-watchschedule, s-resthours, s-crewchange, s-familiarization, s-appraisal.
+   Targets allowed: Bridge Overview + Crew Management + Safety & Compliance
+   (s-ism, s-drills, s-ptw, s-risk, s-incidents, s-psc).
    Block every element with `data-action="nav"` whose target is NOT one
    of these. This covers the sidebar rows AND the in-page Quick Action
    tiles (Submit Noon Report, Record Drill, Report Incident, etc.).
    Visuals stay the same (no fade) — clicks are silently absorbed. */
-.mp-shell [data-action="nav"][data-target]:not(:is([data-target="s-dashboard"], [data-target="s-crewonboard"], [data-target="s-watchschedule"], [data-target="s-resthours"], [data-target="s-crewchange"], [data-target="s-familiarization"], [data-target="s-appraisal"])) {
+.mp-shell [data-action="nav"][data-target]:not(:is([data-target="s-dashboard"], [data-target="s-crewonboard"], [data-target="s-watchschedule"], [data-target="s-resthours"], [data-target="s-crewchange"], [data-target="s-familiarization"], [data-target="s-appraisal"], [data-target="s-ism"], [data-target="s-drills"], [data-target="s-ptw"], [data-target="s-risk"], [data-target="s-incidents"], [data-target="s-psc"])) {
   cursor: default;
   pointer-events: none;
 }
@@ -456,7 +457,13 @@
 .mp-shell .sb .ni[data-target="s-resthours"],
 .mp-shell .sb .ni[data-target="s-crewchange"],
 .mp-shell .sb .ni[data-target="s-familiarization"],
-.mp-shell .sb .ni[data-target="s-appraisal"] {
+.mp-shell .sb .ni[data-target="s-appraisal"],
+.mp-shell .sb .ni[data-target="s-ism"],
+.mp-shell .sb .ni[data-target="s-drills"],
+.mp-shell .sb .ni[data-target="s-ptw"],
+.mp-shell .sb .ni[data-target="s-risk"],
+.mp-shell .sb .ni[data-target="s-incidents"],
+.mp-shell .sb .ni[data-target="s-psc"] {
   cursor: pointer;
   pointer-events: auto;
 }
@@ -466,7 +473,13 @@
 .mp-shell .sb .ni[data-target="s-resthours"]:hover,
 .mp-shell .sb .ni[data-target="s-crewchange"]:hover,
 .mp-shell .sb .ni[data-target="s-familiarization"]:hover,
-.mp-shell .sb .ni[data-target="s-appraisal"]:hover {
+.mp-shell .sb .ni[data-target="s-appraisal"]:hover,
+.mp-shell .sb .ni[data-target="s-ism"]:hover,
+.mp-shell .sb .ni[data-target="s-drills"]:hover,
+.mp-shell .sb .ni[data-target="s-ptw"]:hover,
+.mp-shell .sb .ni[data-target="s-risk"]:hover,
+.mp-shell .sb .ni[data-target="s-incidents"]:hover,
+.mp-shell .sb .ni[data-target="s-psc"]:hover {
   background: rgba(96, 165, 250, 0.18);
   border-left-color: #60A5FA;
   color: #fff;
@@ -478,7 +491,13 @@
 .mp-shell .sb .ni[data-target="s-resthours"]:hover i,
 .mp-shell .sb .ni[data-target="s-crewchange"]:hover i,
 .mp-shell .sb .ni[data-target="s-familiarization"]:hover i,
-.mp-shell .sb .ni[data-target="s-appraisal"]:hover i {
+.mp-shell .sb .ni[data-target="s-appraisal"]:hover i,
+.mp-shell .sb .ni[data-target="s-ism"]:hover i,
+.mp-shell .sb .ni[data-target="s-drills"]:hover i,
+.mp-shell .sb .ni[data-target="s-ptw"]:hover i,
+.mp-shell .sb .ni[data-target="s-risk"]:hover i,
+.mp-shell .sb .ni[data-target="s-incidents"]:hover i,
+.mp-shell .sb .ni[data-target="s-psc"]:hover i {
   color: #93C5FD;
   opacity: 1;
 }

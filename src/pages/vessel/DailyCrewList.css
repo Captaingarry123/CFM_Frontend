@@ -4,6 +4,79 @@
     animation: fadeIn 0.6s ease-out;
 }
 
+/* ============================================
+   Maritime Hero Scene — animated ocean banner
+   ============================================ */
+.vessel-hero {
+    background: linear-gradient(180deg, #0b1326 0%, #0a1a36 50%, #061a36 100%);
+    box-shadow:
+        0 30px 60px -20px rgba(2, 132, 199, 0.18),
+        0 0 0 1px rgba(56, 189, 248, 0.06) inset;
+}
+
+.vessel-hero-stars circle {
+    animation: vesselHeroTwinkle 4s ease-in-out infinite;
+}
+
+.vessel-hero-stars circle:nth-child(2n) {
+    animation-delay: 0.8s;
+}
+
+.vessel-hero-stars circle:nth-child(3n) {
+    animation-delay: 1.6s;
+}
+
+.vessel-hero-stars circle:nth-child(5n) {
+    animation-delay: 2.4s;
+}
+
+@keyframes vesselHeroTwinkle {
+    0%, 100% { opacity: 0.85; }
+    50%      { opacity: 0.25; }
+}
+
+.vessel-hero-wave-1 {
+    animation: vesselHeroWaveDrift 9s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.vessel-hero-wave-2 {
+    animation: vesselHeroWaveDrift 12s ease-in-out -3s infinite;
+}
+
+.vessel-hero-wave-3 {
+    animation: vesselHeroWaveDrift 15s ease-in-out -6s infinite;
+}
+
+@keyframes vesselHeroWaveDrift {
+    0%, 100% { transform: translateX(0); }
+    50%      { transform: translateX(-40px); }
+}
+
+.vessel-hero-ship {
+    animation: vesselHeroShipBob 5.5s ease-in-out infinite;
+    transform-origin: center;
+}
+
+@keyframes vesselHeroShipBob {
+    0%, 100% { transform: translate(560px, 240px) rotate(-0.6deg); }
+    50%      { transform: translate(560px, 236px) rotate(0.6deg); }
+}
+
+.vessel-hero-compass {
+    filter: drop-shadow(0 10px 20px rgba(14, 165, 233, 0.35));
+}
+
+.vessel-hero-needle {
+    transform-origin: 50px 50px;
+    animation: vesselHeroNeedle 7s ease-in-out infinite;
+}
+
+@keyframes vesselHeroNeedle {
+    0%, 100% { transform: rotate(-6deg); }
+    50%      { transform: rotate(6deg); }
+}
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }

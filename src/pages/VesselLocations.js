@@ -421,7 +421,7 @@ const VesselLocations = () => {
                 <MapPin className="h-8 w-8 text-blue-600" />
                 Vessel Locations
               </h1>
-              <p className="text-gray-600 mt-2">Track real-time locations of all vessels</p>
+              <p className="text-gray-600 mt-2">Live locations of currently active vessels (updated in the last 10 minutes)</p>
             </div>
             <div className="flex items-center gap-3">
               {locations.length > 0 && (
@@ -530,7 +530,8 @@ const VesselLocations = () => {
                 {locations.length === 0 ? (
                   <div className="text-center py-8">
                     <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                    <p className="text-gray-600">No vessel locations available</p>
+                    <p className="text-gray-600">No vessels are currently active</p>
+                    <p className="text-xs text-gray-400 mt-1">Vessels appear here only while a user is logged in and sharing location</p>
                   </div>
                 ) : (
                   <div className="space-y-4 max-h-[540px] overflow-y-auto">
